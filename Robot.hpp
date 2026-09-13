@@ -105,15 +105,19 @@ struct Robot {
                     break;
                 }
 
-                std::normal_distribution<float> noise_l(0.0f, cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_l));
-                std::normal_distribution<float> noise_r(0.0f, cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_r));
+                float sigma_l = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_l);
+                float sigma_r = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_r);
+                float noise_val_l = 0.0f;
+                float noise_val_r = 0.0f;
+                if (sigma_l > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_l); noise_val_l = n(rng); }
+                if (sigma_r > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_r); noise_val_r = n(rng); }
                 
                 float in[5] = {
                     dists[0] / cfg.tof_max_range_m,
                     dists[1] / cfg.tof_max_range_m,
                     dists[2] / cfg.tof_max_range_m,
-                    ((v_l + noise_l(rng)) / brain.hw.max_linear_speed + 1.0f) * 0.5f,
-                    ((v_r + noise_r(rng)) / brain.hw.max_linear_speed + 1.0f) * 0.5f
+                    ((v_l + noise_val_l) / brain.hw.max_linear_speed + 1.0f) * 0.5f,
+                    ((v_r + noise_val_r) / brain.hw.max_linear_speed + 1.0f) * 0.5f
                 };
 
                 float out[2];

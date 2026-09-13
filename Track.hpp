@@ -9,6 +9,20 @@
 #include <cmath>
 #include <algorithm>
 
+
+inline std::vector<Wall> PerturbTrack(const std::vector<Wall>& track, float noise_std, std::mt19937& rng) {
+    if (noise_std <= 0.0f) return track;
+    std::vector<Wall> perturbed = track;
+    std::normal_distribution<float> dist(0.0f, noise_std);
+    for (auto& w : perturbed) {
+        w.p1.x += dist(rng);
+        w.p1.y += dist(rng);
+        w.p2.x += dist(rng);
+        w.p2.y += dist(rng);
+    }
+    return perturbed;
+}
+
 inline std::vector<Wall> GenerateBenchmarkTrack(Vec2& out_spawn_point, float& out_spawn_heading_rad) {
     out_spawn_point = {2.5f, 1.6f};
     out_spawn_heading_rad = 0.0f;

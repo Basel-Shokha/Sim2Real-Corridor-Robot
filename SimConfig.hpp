@@ -26,7 +26,7 @@ struct SimConfig {
     float wheel_length_m = 0.04f;
     float wheel_width_m = 0.015f;
     float chassis_collision_radius_m = 0.065f;
-    SensorMount sensors[3] = {{-0.02f, 0.04f, -45.0f}, {0.05f, 0.0f, 0.0f}, {-0.02f, -0.04f, 45.0f}};
+    SensorMount sensors[3] = {{0.0f, 0.0f, -45.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 45.0f}};
 
     // Noise & Physics
     float tof_max_range_m = 4.0f;

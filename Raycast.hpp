@@ -46,8 +46,11 @@ inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const Sen
     float r3 = CastSingleRay({world_x, world_y}, world_angle + TOF_CONE_HALF_ANGLE, walls, tof_max_range);
 
     float closest_surface = std::min({r1, r2, r3});
-    std::normal_distribution<float> noise(0.0f, noise_std);
-    float noisy_reading = closest_surface + noise(rng);
+    float noisy_reading = closest_surface;
+    if (noise_std > 0.0f) {
+        std::normal_distribution<float> noise(0.0f, noise_std);
+        noisy_reading += noise(rng);
+    }
 
     return std::clamp(noisy_reading, 0.03f, tof_max_range);
 }
