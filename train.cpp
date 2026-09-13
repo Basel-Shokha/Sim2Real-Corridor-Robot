@@ -9,7 +9,6 @@
 #include <random>
 #include <algorithm>
 #include <unordered_set>
-#include <omp.h>
 #include <chrono>
 
 struct Candidate {
@@ -17,7 +16,6 @@ struct Candidate {
     float fitness = 0.0f;
 };
 
-// Spatial hash key for 15cm x 15cm grid cells
 inline uint64_t PosToGridKey(float x, float y) {
     const float CELL_SIZE = 0.15f;
     int32_t gx = static_cast<int32_t>(std::floor(x / CELL_SIZE));
@@ -25,14 +23,16 @@ inline uint64_t PosToGridKey(float x, float y) {
     return (static_cast<uint64_t>(gx) << 32) | static_cast<uint32_t>(gy);
 }
 
-float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading) {
+float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation) {
+    std::mt19937 rng(42);
+    std::mt19937 track_rng(generation);
+    std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
+
     Robot bot;
     bot.brain = brain;
-    bot.Reset(spawn_pos, spawn_heading);
+    bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
 
-    std::mt19937 rng(42);
     float score = 0.0f;
-    
     std::unordered_set<uint64_t> visited_cells;
     visited_cells.reserve(500);
 
@@ -40,30 +40,24 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     int ticks_on_old_ground = 0;
 
     for (int step = 0; step < MAX_STEPS; ++step) {
-        bot.Step(track, rng);
+        bot.Step(active_track, cfg, rng);
 
         if (!bot.alive) {
             score -= 150.0f;
             break;
         }
 
-        // 1. Evaluate Scan Trigger Magnitude & Penalties
         if (bot.performed_scan) {
-            // Hard collision occurs at 0.065m. Target emergency zone is ~0.08m to 0.11m.
             float distance_cushion = bot.scan_trigger_dist - 0.065f;
-            
             if (distance_cushion > 0.055f) { 
-                // Stopped too early / cowardly stop: scale penalty with how premature it was
                 float premature_error = distance_cushion - 0.055f;
                 score -= premature_error * 80.0f;
             } else {
-                // Justified stop right at the barrier: reward successful hazard avoidance
                 score += 5.0f;
             }
             bot.performed_scan = false;
         }
 
-        // 2. Exploration Breadcrumbs (Progress along track)
         uint64_t cell_key = PosToGridKey(bot.pos.x, bot.pos.y);
         auto insert_res = visited_cells.insert(cell_key);
 
@@ -74,13 +68,11 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             ticks_on_old_ground++;
         }
 
-        // Kill bot if it gets stuck, circles, or lingers on visited cells
         if (ticks_on_old_ground > 35) {
             score -= 100.0f;
             break;
         }
 
-        // 3. Dynamic Speed Modulation (Tunnel width & front approach)
         float d_l = bot.dists[0];
         float d_c = bot.dists[1];
         float d_r = bot.dists[2];
@@ -89,7 +81,6 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
         float corridor_span = d_l + d_r;
         float target_v = 0.45f;
 
-        // Narrow corridor (< 0.50m) or approaching obstacle (< 0.45m)
         if (corridor_span < 0.50f || d_c < 0.45f) {
             float clearance_factor = std::min(corridor_span / 0.50f, d_c / 0.45f);
             target_v = 0.15f + 0.30f * std::max(0.0f, clearance_factor);
@@ -99,10 +90,9 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             float speed_error = std::abs(forward_v - target_v);
             score += (1.0f - (speed_error / 0.45f)) * 0.8f;
         } else {
-            score -= 3.0f; // Penalize reverse drive
+            score -= 3.0f;
         }
 
-        // 4. Corner Escape vs. Straight Centering
         if (d_c < 0.40f) {
             float room_diff = d_l - d_r;
             float omega = (bot.v_r - bot.v_l) / bot.brain.hw.track_width;
@@ -117,7 +107,6 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             }
         }
 
-        // 5. Stall Detection
         float wheel_activity = std::abs(bot.v_l) + std::abs(bot.v_r);
         if (wheel_activity < 0.03f) {
             score -= 5.0f;
@@ -167,18 +156,38 @@ int main() {
 
         #pragma omp parallel for
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading);
+            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen);
         }
 
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
             return a.fitness > b.fitness;
         });
 
+        float avg_fitness = 0.0f;
+        for (const auto& cand : pop) {
+            avg_fitness += cand.fitness;
+        }
+        avg_fitness /= POP_SIZE;
+
+        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - start_time).count();
+
+        {
+            bool exists = false;
+            {
+                std::ifstream check("training_log.csv");
+                if (check.good()) exists = true;
+            }
+            std::ofstream log_file("training_log.csv", std::ios::app);
+            if (!exists) {
+                log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
+            }
+            log_file << gen << "," << pop[0].fitness << "," << avg_fitness << "," << elapsed << "\n";
+        }
+
         pop[0].brain.Save("best_robot_model.txt");
 
         if (gen % 25 == 0) {
-            auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                std::chrono::steady_clock::now() - start_time).count();
             std::cout << "[Gen " << gen << " | " << elapsed << "s] Best Fitness: " 
                       << pop[0].fitness << "\n";
         }

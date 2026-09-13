@@ -22,25 +22,28 @@ struct Robot {
     float v_r{0.0f};
     float prev_v_l{0.0f};
     float prev_v_r{0.0f};
-    float dists[3]{MAX_TOF_RANGE, MAX_TOF_RANGE, MAX_TOF_RANGE};
+    float dists[3]{4.0f, 4.0f, 4.0f};
     bool alive{true};
     float fitness{0.0f};
 
-    // Tunable dead-end recovery parameter
-    float emergency_stop_threshold{0.12f}; // Trigger scanning when dc < 12cm
+    float emergency_stop_threshold{0.12f};
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
 
-    // State machine variables
     RobotState state{RobotState::NAVIGATING};
     float target_angle{0.0f};
     float start_heading{0.0f};
     float left_recorded_dist{0.0f};
     float right_recorded_dist{0.0f};
 
+    float last_valid_dists[3]{4.0f, 4.0f, 4.0f};
+    float last_raw_center_dist{4.0f};
+    float last_eff_v_l{0.0f};
+    float last_eff_v_r{0.0f};
+
     NeuralBrain brain;
 
-    void Reset(Vec2 start_pos, float start_heading_rad = 0.0f) {
+    void Reset(Vec2 start_pos, float start_heading_rad = 0.0f, float tof_max_range = 4.0f) {
         pos = start_pos;
         theta = start_heading_rad;
         v_l = 0.0f;
@@ -52,21 +55,34 @@ struct Robot {
         state = RobotState::NAVIGATING;
         performed_scan = false;
         scan_trigger_dist = 0.0f;
-        for (float& d : dists) d = MAX_TOF_RANGE;
+        last_raw_center_dist = tof_max_range;
+        last_eff_v_l = 0.0f;
+        last_eff_v_r = 0.0f;
+        for (float& d : dists) d = tof_max_range;
+        for (float& d : last_valid_dists) d = tof_max_range;
     }
 
-    void Step(const std::vector<Wall>& track, std::mt19937& rng) {
+    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng) {
         if (!alive) return;
 
-        float phi = brain.hw.side_angle_deg * (PI_F / 180.0f);
-        float sensor_angles[3] = {-phi, 0.0f, phi};
-
         for (int i = 0; i < 3; ++i) {
-            dists[i] = SampleToFSensor(pos, theta + sensor_angles[i], track, rng);
+            float raw_dist = SampleToFSensorAtMount(pos, theta, cfg.sensors[i], track, 
+                                                    cfg.tof_noise_std_m, cfg.tof_dropout_rate,
+                                                    cfg.tof_max_range_m, rng);
+            if (i == 1) {
+                last_raw_center_dist = raw_dist;
+            }
+
+            // Asymmetric glitch rejection: only reject upward spikes (dropouts toward max range)
+            if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m) {
+                dists[i] = last_valid_dists[i];
+            } else {
+                dists[i] = raw_dist;
+                last_valid_dists[i] = raw_dist;
+            }
         }
 
-        // Hard collision cutoff (chassis radius ~65mm)
-        if (std::min({dists[0], dists[1], dists[2]}) < 0.065f) {
+        if (std::min({dists[0], dists[1], dists[2]}) < cfg.chassis_collision_radius_m) {
             alive = false;
             return;
         }
@@ -74,18 +90,14 @@ struct Robot {
         prev_v_l = v_l;
         prev_v_r = v_r;
 
-        // ==========================================
-        // HIERARCHICAL RECOVERY STATE MACHINE
-        // ==========================================
-        const float SCAN_ROTATION_SPEED = 0.20f; // Controlled rotation (m/s)
+        const float SCAN_ROTATION_SPEED = 0.20f;
 
         switch (state) {
             case RobotState::NAVIGATING: {
-                // Check trigger condition: front wall is dangerously close
                 if (dists[1] < emergency_stop_threshold) {
                     state = RobotState::SCAN_TURN_LEFT;
                     start_heading = theta;
-                    target_angle = start_heading + (PI_F * 0.5f); // +90 deg
+                    target_angle = start_heading + (PI_F * 0.5f);
                     performed_scan = true;
                     scan_trigger_dist = dists[1];
                     v_l = -SCAN_ROTATION_SPEED;
@@ -93,13 +105,15 @@ struct Robot {
                     break;
                 }
 
-                // Normal neural network forward inference
+                std::normal_distribution<float> noise_l(0.0f, cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_l));
+                std::normal_distribution<float> noise_r(0.0f, cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_r));
+                
                 float in[5] = {
-                    dists[0] / MAX_TOF_RANGE,
-                    dists[1] / MAX_TOF_RANGE,
-                    dists[2] / MAX_TOF_RANGE,
-                    (v_l / brain.hw.max_linear_speed + 1.0f) * 0.5f,
-                    (v_r / brain.hw.max_linear_speed + 1.0f) * 0.5f
+                    dists[0] / cfg.tof_max_range_m,
+                    dists[1] / cfg.tof_max_range_m,
+                    dists[2] / cfg.tof_max_range_m,
+                    ((v_l + noise_l(rng)) / brain.hw.max_linear_speed + 1.0f) * 0.5f,
+                    ((v_r + noise_r(rng)) / brain.hw.max_linear_speed + 1.0f) * 0.5f
                 };
 
                 float out[2];
@@ -110,25 +124,22 @@ struct Robot {
             }
 
             case RobotState::SCAN_TURN_LEFT: {
-                // Pivot Left until 90 degrees reached
                 v_l = -SCAN_ROTATION_SPEED;
                 v_r =  SCAN_ROTATION_SPEED;
                 if (theta >= target_angle) {
-                    left_recorded_dist = dists[1]; // Record forward corridor depth on left
+                    left_recorded_dist = dists[1];
                     state = RobotState::SCAN_TURN_RIGHT;
-                    target_angle = start_heading - (PI_F * 0.5f); // -90 deg from origin
+                    target_angle = start_heading - (PI_F * 0.5f);
                 }
                 break;
             }
 
             case RobotState::SCAN_TURN_RIGHT: {
-                // Pivot Right across to -90 degrees
                 v_l =  SCAN_ROTATION_SPEED;
                 v_r = -SCAN_ROTATION_SPEED;
                 if (theta <= target_angle) {
-                    right_recorded_dist = dists[1]; // Record forward corridor depth on right
+                    right_recorded_dist = dists[1];
                     state = RobotState::SCAN_ALIGN_BEST;
-                    // Pick the direction with more open space
                     target_angle = (left_recorded_dist > right_recorded_dist) 
                                    ? (start_heading + PI_F * 0.5f) 
                                    : (start_heading - PI_F * 0.5f);
@@ -137,10 +148,9 @@ struct Robot {
             }
 
             case RobotState::SCAN_ALIGN_BEST: {
-                // Slew to the best identified heading
                 float diff = target_angle - theta;
                 if (std::abs(diff) < 0.08f) {
-                    state = RobotState::NAVIGATING; // Hand back to NN
+                    state = RobotState::NAVIGATING;
                     v_l = 0.15f;
                     v_r = 0.15f;
                 } else {
@@ -152,9 +162,19 @@ struct Robot {
             }
         }
 
-        // Differential kinematic integration
-        float v = (v_l + v_r) * 0.5f;
-        float omega = (v_r - v_l) / brain.hw.track_width;
+        // Differential kinematic integration with slip
+        float accel_l = std::abs(v_l - prev_v_l) / SIMULATION_DT;
+        float accel_r = std::abs(v_r - prev_v_r) / SIMULATION_DT;
+        float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
+        float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
+
+        float v_eff_l = v_l * slip_factor_l;
+        float v_eff_r = v_r * slip_factor_r;
+        last_eff_v_l = v_eff_l;
+        last_eff_v_r = v_eff_r;
+
+        float v = (v_eff_l + v_eff_r) * 0.5f;
+        float omega = (v_eff_r - v_eff_l) / brain.hw.track_width;
 
         pos.x += v * std::cos(theta) * SIMULATION_DT;
         pos.y += v * std::sin(theta) * SIMULATION_DT;

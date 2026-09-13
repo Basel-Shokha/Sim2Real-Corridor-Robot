@@ -4,6 +4,12 @@
 #include <iostream>
 #include <sstream>
 
+struct SensorMount {
+    float x_m{0.0f};
+    float y_m{0.0f};
+    float angle_deg{0.0f};
+};
+
 struct SimConfig {
     float track_width_m = 0.120f;
     float wheel_radius_m = 0.032f;
@@ -12,6 +18,25 @@ struct SimConfig {
     float side_angle_max_deg = 75.0f;
     float side_angle_start_deg = 45.0f;
     std::string track_name = "benchmark";
+
+    // Geometry
+    float chassis_length_m = 0.10f;
+    float chassis_width_m = 0.08f;
+    float wheel_offset_from_center_m = 0.03f;
+    float wheel_length_m = 0.04f;
+    float wheel_width_m = 0.015f;
+    float chassis_collision_radius_m = 0.065f;
+    SensorMount sensors[3] = {{-0.02f, 0.04f, -45.0f}, {0.05f, 0.0f, 0.0f}, {-0.02f, -0.04f, 45.0f}};
+
+    // Noise & Physics
+    float tof_max_range_m = 4.0f;
+    float tof_noise_std_m = 0.008f;
+    float tof_dropout_rate = 0.02f;
+    float wheel_slip_coefficient = 0.02f;
+    float encoder_noise_base = 0.005f;
+    float encoder_noise_speed_coeff = 0.02f;
+    float tof_glitch_threshold_m = 0.3f;
+    float wall_noise_std_m = 0.010f;
 };
 
 inline SimConfig LoadConfig(const std::string& path) {
@@ -19,29 +44,51 @@ inline SimConfig LoadConfig(const std::string& path) {
     std::ifstream file(path);
     if (!file.is_open()) {
         std::cout << "Warning: " << path << " not found, using defaults.\n";
-        return config;
+    } else {
+        std::string line;
+        while (std::getline(file, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "track_width_m") ss >> config.track_width_m;
+            else if (key == "wheel_radius_m") ss >> config.wheel_radius_m;
+            else if (key == "max_linear_speed_mps") ss >> config.max_linear_speed_mps;
+            else if (key == "side_angle_min_deg") ss >> config.side_angle_min_deg;
+            else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
+            else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
+            else if (key == "track_name") ss >> config.track_name;
+            else if (key == "chassis_length_m") ss >> config.chassis_length_m;
+            else if (key == "chassis_width_m") ss >> config.chassis_width_m;
+            else if (key == "wheel_offset_from_center_m") ss >> config.wheel_offset_from_center_m;
+            else if (key == "wheel_length_m") ss >> config.wheel_length_m;
+            else if (key == "wheel_width_m") ss >> config.wheel_width_m;
+            else if (key == "chassis_collision_radius_m") ss >> config.chassis_collision_radius_m;
+            else if (key == "sensor_0_pose") ss >> config.sensors[0].x_m >> config.sensors[0].y_m >> config.sensors[0].angle_deg;
+            else if (key == "sensor_1_pose") ss >> config.sensors[1].x_m >> config.sensors[1].y_m >> config.sensors[1].angle_deg;
+            else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
+        }
     }
-    std::string line;
-    while (std::getline(file, line)) {
-        if (line.empty() || line[0] == '#') continue;
-        std::stringstream ss(line);
-        std::string key;
-        ss >> key;
-        if (key == "track_width_m") ss >> config.track_width_m;
-        else if (key == "wheel_radius_m") ss >> config.wheel_radius_m;
-        else if (key == "max_linear_speed_mps") ss >> config.max_linear_speed_mps;
-        else if (key == "side_angle_min_deg") ss >> config.side_angle_min_deg;
-        else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
-        else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
-        else if (key == "track_name") ss >> config.track_name;
+
+    std::ifstream err_file("error_params.txt");
+    if (!err_file.is_open()) {
+        std::cout << "Warning: error_params.txt not found, using defaults.\n";
+    } else {
+        std::string line;
+        while (std::getline(err_file, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
+            else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
+            else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
+            else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
+            else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
+            else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
+            else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
+            else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
+        }
     }
-    std::cout << "Loaded configuration:\n"
-              << "  track_width_m: " << config.track_width_m << "\n"
-              << "  wheel_radius_m: " << config.wheel_radius_m << "\n"
-              << "  max_linear_speed_mps: " << config.max_linear_speed_mps << "\n"
-              << "  side_angle_min_deg: " << config.side_angle_min_deg << "\n"
-              << "  side_angle_max_deg: " << config.side_angle_max_deg << "\n"
-              << "  side_angle_start_deg: " << config.side_angle_start_deg << "\n"
-              << "  track_name: " << config.track_name << "\n";
     return config;
 }

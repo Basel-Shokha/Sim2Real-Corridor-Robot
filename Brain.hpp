@@ -7,10 +7,6 @@
 #include <fstream>
 #include <iostream>
 
-// =========================================================================
-// SENSOR MOUNT ANGLE CONFIGURATION (TWEAK HERE)
-// Examples: 90.0f (pure lateral), 45.0f (diagonal), 30.0f (forward-biased)
-// =========================================================================
 constexpr float SENSOR_SIDE_ANGLE_DEG = 45.0f; 
 
 struct HardwareParams {
@@ -25,7 +21,6 @@ struct HardwareParams {
 struct NeuralBrain {
     HardwareParams hw;
 
-    // Architecture: 5 Inputs -> 8 Hidden -> 2 Outputs
     float w1[5][8];
     float b1[8];
     float w2[8][2];
@@ -130,7 +125,6 @@ struct NeuralBrain {
         if (!f.is_open()) return false;
         float ignored_file_angle = 0.0f;
         f >> ignored_file_angle >> hw.track_width;
-        // Always enforce the top constant on load
         hw.side_angle_deg = SENSOR_SIDE_ANGLE_DEG; 
         for (int i = 0; i < 5; ++i)
             for (int j = 0; j < 8; ++j)

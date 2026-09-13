@@ -1,0 +1,91 @@
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include <iostream>
+#include <vector>
+#include <random>
+#include <fstream>
+#include <iomanip>
+#include <algorithm>
+
+int main() {
+    SimConfig base_cfg = LoadConfig("sim_config.txt");
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto base_track = GenerateTrack(base_cfg.track_name, spawn_pos, spawn_heading);
+
+    NeuralBrain brain(base_cfg);
+    if (!brain.Load("best_robot_model.txt")) {
+        std::cerr << "Warning: Could not load best_robot_model.txt, evaluating default network.\n";
+    }
+
+    float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
+    const int NUM_TRIALS = 50;
+    const int MAX_STEPS = 800;
+
+    std::cout << "=======================================================================\n";
+    std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)\n";
+    std::cout << " Track: " << base_cfg.track_name << "\n";
+    std::cout << "=======================================================================\n";
+    std::cout << " Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)\n";
+    std::cout << "-----------------------------------------------------------------------\n";
+
+    std::ofstream csv("benchmark_results.csv");
+    csv << "multiplier,crash_rate_pct,avg_time_s\n";
+
+    for (float M : multipliers) {
+        SimConfig cfg = base_cfg;
+        cfg.tof_noise_std_m *= M;
+        cfg.tof_dropout_rate *= M;
+        cfg.wheel_slip_coefficient *= M;
+        cfg.encoder_noise_base *= M;
+        cfg.encoder_noise_speed_coeff *= M;
+        cfg.wall_noise_std_m *= M;
+
+        int crashes = 0;
+        double total_survived_time = 0.0;
+        int survived_count = 0;
+
+        for (int trial = 0; trial < NUM_TRIALS; ++trial) {
+            std::mt19937 trial_rng(2000 + trial);
+            auto active_track = PerturbTrack(base_track, cfg.wall_noise_std_m, trial_rng);
+
+            Robot bot;
+            bot.brain = brain;
+            bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+
+            int steps_run = 0;
+            for (int step = 0; step < MAX_STEPS; ++step) {
+                bot.Step(active_track, cfg, trial_rng);
+                steps_run++;
+                if (!bot.alive) break;
+            }
+
+            if (!bot.alive) {
+                crashes++;
+            } else {
+                survived_count++;
+                total_survived_time += (steps_run * SIMULATION_DT);
+            }
+        }
+
+        float crash_rate = (float)crashes / NUM_TRIALS * 100.0f;
+        std::cout << "  " << std::setw(8) << std::fixed << std::setprecision(1) << M << "x | "
+                  << std::setw(7) << crashes << " | "
+                  << std::setw(9) << std::setprecision(1) << crash_rate << "% | ";
+        if (survived_count > 0) {
+            double avg_time = total_survived_time / survived_count;
+            std::cout << std::setw(18) << std::setprecision(2) << avg_time << " s\n";
+            csv << M << "," << crash_rate << "," << avg_time << "\n";
+        } else {
+            std::cout << std::setw(18) << "N/A (All Crashed)\n";
+            csv << M << "," << crash_rate << ",N/A\n";
+        }
+    }
+    std::cout << "=======================================================================\n";
+    std::cout << "Benchmark results exported to benchmark_results.csv\n";
+    return 0;
+}
