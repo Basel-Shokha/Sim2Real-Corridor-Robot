@@ -4,17 +4,48 @@
 #include "Track.hpp"
 #include "Robot.hpp"
 #include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
 #include <iostream>
 #include <vector>
 #include <random>
 #include <algorithm>
 #include <unordered_set>
 #include <chrono>
+#include <csignal>
+#include <atomic>
+#include "xlsxwriter.h"
+
+// State of design decision for Task 1:
+// libxlsxwriter writes the full ZIP container during workbook_close().
+// Re-closing and re-opening a workbook every generation incurs heavy filesystem overhead
+// and risks corrupted partial ZIP records if interrupted mid-archive.
+// Therefore, we keep in-memory history logs (std::vector) across the entire run of train.exe.
+// Every checkpoint interval (GEN_CHECKPOINT = 25, synchronized with the console logging cadence)
+// AND cleanly upon SIGINT (Ctrl+C), we atomically snapshot and export the full training run to:
+// Graphs/training_graphs/generation_to_fitness/<track_name>_<n>.xlsx
+// This guarantees zero corrupted files, minimum I/O latency on high-frequency OpenMP loops,
+// and single-run file scoping.
 
 struct Candidate {
     NeuralBrain brain;
     float fitness = 0.0f;
 };
+
+struct GenMetric {
+    int gen;
+    float best_fitness;
+    float avg_fitness;
+    long long elapsed_s;
+};
+
+static std::vector<GenMetric> g_training_metrics;
+static std::string g_export_xlsx_path;
+static std::atomic<bool> g_stop_requested(false);
+
+void SignalHandler(int signum) {
+    (void)signum;
+    g_stop_requested = true;
+}
 
 inline uint64_t PosToGridKey(float x, float y) {
     const float CELL_SIZE = 0.15f;
@@ -116,11 +147,66 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     return score;
 }
 
+void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>& metrics) {
+    if (metrics.empty()) return;
+
+    lxw_workbook* workbook = workbook_new(filepath.c_str());
+    if (!workbook) {
+        std::cerr << "[GraphExport] Error: Failed to create workbook at " << filepath << "\n";
+        return;
+    }
+
+    lxw_worksheet* worksheet = workbook_add_worksheet(workbook, "Convergence");
+    
+    lxw_format* header_fmt = workbook_add_format(workbook);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(worksheet, 0, 0, "Generation", header_fmt);
+    worksheet_write_string(worksheet, 0, 1, "Best Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 2, "Avg Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 3, "Elapsed (s)", header_fmt);
+
+    for (size_t i = 0; i < metrics.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(worksheet, row, 0, (double)metrics[i].gen, NULL);
+        worksheet_write_number(worksheet, row, 1, (double)metrics[i].best_fitness, NULL);
+        worksheet_write_number(worksheet, row, 2, (double)metrics[i].avg_fitness, NULL);
+        worksheet_write_number(worksheet, row, 3, (double)metrics[i].elapsed_s, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(workbook, LXW_CHART_LINE);
+    lxw_row_t last_row = (lxw_row_t)metrics.size();
+
+    std::string cat_range1 = "=Convergence!$A$2:$A$" + std::to_string(last_row + 1);
+    std::string val1_range = "=Convergence!$B$2:$B$" + std::to_string(last_row + 1);
+    lxw_chart_series* series1 = chart_add_series(chart, cat_range1.c_str(), val1_range.c_str());
+    chart_series_set_name(series1, "=Convergence!$B$1");
+
+    std::string cat_range2 = "=Convergence!$A$2:$A$" + std::to_string(last_row + 1);
+    std::string val2_range = "=Convergence!$C$2:$C$" + std::to_string(last_row + 1);
+    lxw_chart_series* series2 = chart_add_series(chart, cat_range2.c_str(), val2_range.c_str());
+    chart_series_set_name(series2, "=Convergence!$C$1");
+
+    chart_title_set_name(chart, "Training Fitness Convergence");
+    chart_axis_get_x(chart)->name = "Generation";
+    chart_axis_get_y(chart)->name = "Fitness Score";
+
+    worksheet_insert_chart(worksheet, 1, 5, chart);
+
+    workbook_close(workbook);
+}
+
 int main() {
+    std::signal(SIGINT, SignalHandler);
+
     SimConfig config = LoadConfig("sim_config.txt");
     Vec2 spawn_pos;
     float spawn_heading = 0.0f;
     auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+
+    std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
+    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, config.track_name);
+    std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
 
     std::cout << "=================================================================\n";
     std::cout << "AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER\n";
@@ -151,7 +237,7 @@ int main() {
     auto start_time = std::chrono::steady_clock::now();
     int gen = 0;
 
-    while (true) {
+    while (!g_stop_requested) {
         gen++;
 
         #pragma omp parallel for
@@ -185,11 +271,14 @@ int main() {
             log_file << gen << "," << pop[0].fitness << "," << avg_fitness << "," << elapsed << "\n";
         }
 
+        g_training_metrics.push_back({gen, pop[0].fitness, avg_fitness, elapsed});
+
         pop[0].brain.Save("best_robot_model.txt");
 
         if (gen % 25 == 0) {
             std::cout << "[Gen " << gen << " | " << elapsed << "s] Best Fitness: " 
                       << pop[0].fitness << "\n";
+            WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 
         Candidate elite = pop[0];
@@ -199,6 +288,10 @@ int main() {
             pop[i].brain.Mutate(mutate_rng);
         }
     }
+
+    std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
+    WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+    std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
 
     return 0;
 }

@@ -5,10 +5,142 @@
 #include "Track.hpp"
 #include "Robot.hpp"
 #include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
 #include <iostream>
 #include <string>
 #include <vector>
 #include <deque>
+#include "xlsxwriter.h"
+
+struct TelemetryRecord {
+    float time;
+    float v_l;
+    float eff_v_l;
+    float v_r;
+    float eff_v_r;
+    float dists[3];
+    float raw_center_dist;
+};
+
+void ExportRunMotorVelocity(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_motor_velocity";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "MotorVelocity");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "v_l_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 2, "v_l_eff", header_fmt);
+    worksheet_write_string(ws, 0, 3, "v_r_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 4, "v_r_eff", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].v_l, NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].eff_v_l, NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].v_r, NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].eff_v_r, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    std::string cat_range_s1 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_s1 = "=MotorVelocity!$B$2:$B$" + num_rows_str;
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range_s1.c_str(), val_range_s1.c_str());
+    chart_series_set_name(s1, "=MotorVelocity!$B$1");
+
+    std::string cat_range_s2 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_s2 = "=MotorVelocity!$C$2:$C$" + num_rows_str;
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range_s2.c_str(), val_range_s2.c_str());
+    chart_series_set_name(s2, "=MotorVelocity!$C$1");
+
+    std::string cat_range_s3 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_s3 = "=MotorVelocity!$D$2:$D$" + num_rows_str;
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range_s3.c_str(), val_range_s3.c_str());
+    chart_series_set_name(s3, "=MotorVelocity!$D$1");
+
+    std::string cat_range_s4 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_s4 = "=MotorVelocity!$E$2:$E$" + num_rows_str;
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range_s4.c_str(), val_range_s4.c_str());
+    chart_series_set_name(s4, "=MotorVelocity!$E$1");
+
+    chart_title_set_name(chart, "Commanded vs Effective Wheel Velocity");
+    chart_axis_get_x(chart)->name = "Time (s)";
+    chart_axis_get_y(chart)->name = "Velocity (m/s)";
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved motor velocity telemetry: " << filepath << "\n";
+}
+
+void ExportRunSensorReadings(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_sensor_readings";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "SensorReadings");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "Left", header_fmt);
+    worksheet_write_string(ws, 0, 2, "Right", header_fmt);
+    worksheet_write_string(ws, 0, 3, "Center_Filtered", header_fmt);
+    worksheet_write_string(ws, 0, 4, "Center_Raw", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].dists[0], NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].dists[2], NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].dists[1], NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].raw_center_dist, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    std::string cat_range_sr1 = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_sr1 = "=SensorReadings!$B$2:$B$" + num_rows_str;
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range_sr1.c_str(), val_range_sr1.c_str());
+    chart_series_set_name(s1, "=SensorReadings!$B$1");
+
+    std::string cat_range_sr2 = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_sr2 = "=SensorReadings!$C$2:$C$" + num_rows_str;
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range_sr2.c_str(), val_range_sr2.c_str());
+    chart_series_set_name(s2, "=SensorReadings!$C$1");
+
+    std::string cat_range_sr3 = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_sr3 = "=SensorReadings!$D$2:$D$" + num_rows_str;
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range_sr3.c_str(), val_range_sr3.c_str());
+    chart_series_set_name(s3, "=SensorReadings!$D$1");
+
+    std::string cat_range_sr4 = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_sr4 = "=SensorReadings!$E$2:$E$" + num_rows_str;
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range_sr4.c_str(), val_range_sr4.c_str());
+    chart_series_set_name(s4, "=SensorReadings!$E$1");
+
+    chart_title_set_name(chart, "ToF Sensor Readings and Glitch Filtering");
+    chart_axis_get_x(chart)->name = "Time (s)";
+    chart_axis_get_y(chart)->name = "Distance (m)";
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved sensor telemetry: " << filepath << "\n";
+}
 
 int main() {
     SimConfig config = LoadConfig("sim_config.txt");
@@ -46,23 +178,30 @@ int main() {
     std::vector<Vec2> trail;
     float time_accum = 0.0f;
     
-    struct TelemetryPoint {
-        float time;
-        float v_l;
-        float v_r;
-        float eff_v_l;
-        float eff_v_r;
-        float dists[3];
-        float raw_center_dist;
-    };
-    std::deque<TelemetryPoint> telemetry_history;
+    std::deque<TelemetryRecord> telemetry_history;
+    std::vector<TelemetryRecord> full_run_records;
     
     float elapsed_time = 0.0f;
     const float tiers[] = {10.0f, 25.0f, 60.0f, 90.0f, 120.0f};
     int current_window_tier = 0;
 
+    auto HandleRunEndAndReset = [&](bool was_collision) {
+        if (!full_run_records.empty()) {
+            std::cout << (was_collision ? "[Reset] Collision triggered run termination.\n" 
+                                        : "[Reset] User initiated manual run termination.\n");
+            ExportRunMotorVelocity(config.track_name, full_run_records);
+            ExportRunSensorReadings(config.track_name, full_run_records);
+        }
+        bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+        trail.clear();
+        elapsed_time = 0.0f;
+        current_window_tier = 0;
+        telemetry_history.clear();
+        full_run_records.clear();
+        time_accum = 0.0f;
+    };
+
     while (!WindowShouldClose()) {
-        // Keyboard controls
         if (IsKeyDown(KEY_RIGHT_BRACKET)) {
             bot.brain.hw.side_angle_deg = std::min(90.0f, bot.brain.hw.side_angle_deg + 0.5f);
         }
@@ -86,12 +225,7 @@ int main() {
         if (IsKeyPressed(KEY_THREE)) { sim_speed = 3.0f; }
 
         if (IsKeyPressed(KEY_R)) {
-            bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
-            trail.clear();
-            elapsed_time = 0.0f;
-            current_window_tier = 0;
-            telemetry_history.clear();
-            time_accum = 0.0f;
+            HandleRunEndAndReset(false);
         }
 
         if (!paused || step_once) {
@@ -116,27 +250,23 @@ int main() {
                     telemetry_history.pop_front();
                 }
 
-                TelemetryPoint pt;
+                TelemetryRecord pt;
                 pt.time = elapsed_time;
                 pt.v_l = bot.v_l;
-                pt.v_r = bot.v_r;
                 pt.eff_v_l = bot.last_eff_v_l;
+                pt.v_r = bot.v_r;
                 pt.eff_v_r = bot.last_eff_v_r;
                 pt.dists[0] = bot.dists[0];
                 pt.dists[1] = bot.dists[1];
                 pt.dists[2] = bot.dists[2];
                 pt.raw_center_dist = bot.last_raw_center_dist;
-                telemetry_history.push_back(pt);
 
+                telemetry_history.push_back(pt);
+                full_run_records.push_back(pt);
                 trail.push_back(bot.pos);
 
                 if (!bot.alive) {
-                    bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
-                    trail.clear();
-                    elapsed_time = 0.0f;
-                    current_window_tier = 0;
-                    telemetry_history.clear();
-                    time_accum = 0.0f;
+                    HandleRunEndAndReset(true);
                     break;
                 }
             }
@@ -272,7 +402,6 @@ int main() {
                 DrawLineV({x1, dist_y(p1.dists[0])}, {x2, dist_y(p2.dists[0])}, RED);
                 DrawLineV({x1, dist_y(p1.dists[2])}, {x2, dist_y(p2.dists[2])}, PINK);
                 DrawLineV({x1, dist_y(p1.dists[1])}, {x2, dist_y(p2.dists[1])}, ORANGE);
-                // Raw center pre-filter trace (shows dropout spikes in white)
                 DrawLineV({x1, dist_y(p1.raw_center_dist)}, {x2, dist_y(p2.raw_center_dist)}, Fade(WHITE, 0.6f));
             }
         }
