@@ -1,0 +1,9 @@
+corridor_width 0.30
+block_length 0.25
+start_heading 0.0
+path:
+F 6
+L 90
+F 4
+R 90
+F 4

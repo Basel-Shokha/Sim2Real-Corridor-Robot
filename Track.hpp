@@ -1,0 +1,150 @@
+#pragma once
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include <vector>
+#include <string>
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <cmath>
+#include <algorithm>
+
+inline std::vector<Wall> GenerateBenchmarkTrack(Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    out_spawn_point = {2.5f, 1.6f};
+    out_spawn_heading_rad = 0.0f;
+    return {
+        {{1.0f, 1.0f}, {8.0f, 1.0f}},
+        {{8.0f, 1.0f}, {9.5f, 2.5f}},
+        {{9.5f, 2.5f}, {8.5f, 4.0f}},
+        {{8.5f, 4.0f}, {9.8f, 5.5f}},
+        {{9.8f, 5.5f}, {8.5f, 8.0f}},
+        {{8.5f, 8.0f}, {4.0f, 8.5f}},
+        {{4.0f, 8.5f}, {1.0f, 6.5f}},
+        {{1.0f, 6.5f}, {1.0f, 1.0f}},
+        {{2.2f, 2.2f}, {6.8f, 2.2f}},
+        {{6.8f, 2.2f}, {7.8f, 3.0f}},
+        {{7.8f, 3.0f}, {7.0f, 4.2f}},
+        {{7.0f, 4.2f}, {8.0f, 5.4f}},
+        {{8.0f, 5.4f}, {7.0f, 6.8f}},
+        {{7.0f, 6.8f}, {3.8f, 7.2f}},
+        {{3.8f, 7.2f}, {2.2f, 5.5f}},
+        {{2.2f, 5.5f}, {2.2f, 2.2f}}
+    };
+}
+
+inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    std::ifstream file(filepath);
+    if (!file.is_open()) {
+        std::cout << "Error: Could not open track file " << filepath << "\n";
+        return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+    }
+
+    std::vector<std::string> lines;
+    std::string l;
+    bool is_freeform = false;
+
+    while (std::getline(file, l)) {
+        if (!l.empty() && l.back() == '\r') l.pop_back();
+        if (l.find("wall ") == 0 || l.find("spawn ") == 0) {
+            is_freeform = true;
+        }
+        lines.push_back(l);
+    }
+
+    // --- Mode A: New Freeform Format ---
+    if (is_freeform) {
+        out_spawn_point = {0.0f, 0.0f};
+        out_spawn_heading_rad = 0.0f;
+        std::vector<Wall> walls;
+
+        for (const auto& line : lines) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string tag;
+            ss >> tag;
+            if (tag == "spawn") {
+                float heading_deg = 0.0f;
+                ss >> out_spawn_point.x >> out_spawn_point.y >> heading_deg;
+                out_spawn_heading_rad = heading_deg * (PI_F / 180.0f);
+            } else if (tag == "wall") {
+                Wall w;
+                ss >> w.p1.x >> w.p1.y >> w.p2.x >> w.p2.y;
+                walls.push_back(w);
+            }
+        }
+        return walls;
+    }
+
+    // --- Mode B: Legacy Centerline Format (gentle_curve) ---
+    float corridor_width = 0.30f;
+    float segment_length = 0.25f;
+    float heading_deg = 0.0f;
+    std::vector<Vec2> centerline;
+    centerline.push_back({0.0f, 0.0f});
+    Vec2 curr = {0.0f, 0.0f};
+    bool in_segments = false;
+
+    for (const auto& line : lines) {
+        if (line.empty() || line[0] == '#') continue;
+        std::stringstream ss(line);
+        std::string token;
+        if (!(ss >> token)) continue;
+
+        if (token == "segments:") {
+            in_segments = true;
+            continue;
+        }
+
+        if (!in_segments) {
+            if (token == "corridor_width") ss >> corridor_width;
+            else if (token == "segment_length") ss >> segment_length;
+            else if (token == "start_heading") ss >> heading_deg;
+        } else {
+            float turn_deg = std::stof(token);
+            heading_deg += turn_deg;
+            float rad = heading_deg * PI_F / 180.0f;
+            curr.x += std::cos(rad) * segment_length;
+            curr.y += std::sin(rad) * segment_length;
+            centerline.push_back(curr);
+        }
+    }
+
+    if (centerline.size() > 1) {
+        out_spawn_point = {
+            (centerline[0].x + centerline[1].x) * 0.5f,
+            (centerline[0].y + centerline[1].y) * 0.5f
+        };
+        float dx = centerline[1].x - centerline[0].x;
+        float dy = centerline[1].y - centerline[0].y;
+        out_spawn_heading_rad = std::atan2(dy, dx);
+    } else {
+        out_spawn_point = centerline[0];
+        out_spawn_heading_rad = 0.0f;
+    }
+
+    std::vector<Wall> walls;
+    float w2 = corridor_width / 2.0f;
+    for (size_t i = 0; i < centerline.size() - 1; ++i) {
+        Vec2 p1 = centerline[i];
+        Vec2 p2 = centerline[i + 1];
+        float dx = p2.x - p1.x;
+        float dy = p2.y - p1.y;
+        float len = std::sqrt(dx * dx + dy * dy);
+        if (len < 1e-5f) continue;
+        Vec2 perp = {-dy / len, dx / len};
+        walls.push_back({p1 + perp * w2, p2 + perp * w2});
+        walls.push_back({p1 - perp * w2, p2 - perp * w2});
+    }
+    return walls;
+}
+
+inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    if (track_name == "benchmark") return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+
+    std::string filepath = "tracks/" + track_name + ".track";
+    std::ifstream f(filepath);
+    if (f.good()) return LoadTrackFromFile(filepath, out_spawn_point, out_spawn_heading_rad);
+
+    std::cout << "Warning: Unknown track '" << track_name << "', defaulting to benchmark.\n";
+    return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+}

@@ -1,0 +1,7 @@
+﻿*.exe
+*.o
+weights.h
+training_log.csv
+benchmark_results.txt
+benchmark_results.csv
+.vscode/
