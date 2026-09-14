@@ -73,7 +73,7 @@ struct Robot {
                 last_raw_center_dist = raw_dist;
             }
 
-            // Asymmetric glitch rejection: only reject upward spikes (dropouts toward max range)
+            // Asymmetric glitch rejection
             if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m) {
                 dists[i] = last_valid_dists[i];
             } else {

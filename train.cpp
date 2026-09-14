@@ -226,6 +226,9 @@ int main() {
     auto start_time = std::chrono::steady_clock::now();
     int gen = 0;
 
+    Candidate global_best = pop[0];
+    float global_best_fitness = -1e9f;
+
     while (!g_stop_requested) {
         gen++;
 
@@ -237,6 +240,12 @@ int main() {
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
             return a.fitness > b.fitness;
         });
+
+        if (pop[0].fitness > global_best_fitness) {
+            global_best_fitness = pop[0].fitness;
+            global_best = pop[0];
+            global_best.brain.Save("best_robot_model.txt");
+        }
 
         float avg_fitness = 0.0f;
         for (const auto& cand : pop) {
@@ -257,23 +266,22 @@ int main() {
             if (!exists) {
                 log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
             }
-            log_file << gen << "," << pop[0].fitness << "," << avg_fitness << "," << elapsed << "\n";
+            log_file << gen << "," << global_best_fitness << "," << avg_fitness << "," << elapsed << "\n";
         }
 
-        g_training_metrics.push_back({gen, pop[0].fitness, avg_fitness, elapsed});
-
-        pop[0].brain.Save("best_robot_model.txt");
+        g_training_metrics.push_back({gen, global_best_fitness, avg_fitness, elapsed});
 
         if (gen % 25 == 0) {
-            std::cout << "[Gen " << gen << " | " << elapsed << "s] Best Fitness: " 
-                      << pop[0].fitness << "\n";
+            std::cout << "[Gen " << gen << " | " << elapsed << "s] All-Time Best: " 
+                      << global_best_fitness << " | Gen Best: " << pop[0].fitness << "\n";
             WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 
-        Candidate elite = pop[0];
+        // Strict Elitism: Hall of Fame champion produces variants
+        pop[0] = global_best;
         for (int i = 1; i < POP_SIZE; ++i) {
             std::mt19937 mutate_rng(gen * 100 + i);
-            pop[i].brain = elite.brain;
+            pop[i].brain = global_best.brain;
             pop[i].brain.Mutate(mutate_rng);
         }
     }
