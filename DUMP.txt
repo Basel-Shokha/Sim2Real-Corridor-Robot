@@ -1,0 +1,1057 @@
+=== FILE: GraphExportHelper.hpp ===
+#pragma once
+
+#include <string>
+#include <vector>
+#include <regex>
+#include <filesystem>
+#include <iostream>
+#include "xlsxwriter.h"
+
+namespace GraphExport {
+
+namespace fs = std::filesystem;
+
+inline void EnsureDirectoryExists(const std::string& path_str) {
+    try {
+        fs::path p(path_str);
+        if (!fs::exists(p)) {
+            fs::create_directories(p);
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[GraphExport] Error creating directory " << path_str << ": " << e.what() << "\n";
+    }
+}
+
+inline int GetNextRunIndex(const std::string& folder_path, const std::string& track_name) {
+    EnsureDirectoryExists(folder_path);
+    int max_idx = 0;
+    std::string escaped_track;
+    for (char c : track_name) {
+        if (c == '.' || c == '\\' || c == '+' || c == '*' || c == '?' ||
+            c == '[' || c == '^' || c == ']' || c == '$' || c == '(' ||
+            c == ')' || c == '{' || c == '}' || c == '=' || c == '!' ||
+            c == '<' || c == '>' || c == '|' || c == ':' || c == '-') {
+            escaped_track += '\\';
+        }
+        escaped_track += c;
+    }
+
+    std::regex pattern("^" + escaped_track + "_([0-9]+)\\.xlsx$");
+
+    try {
+        for (const auto& entry : fs::directory_iterator(folder_path)) {
+            if (entry.is_regular_file()) {
+                std::string fname = entry.path().filename().string();
+                std::smatch match;
+                if (std::regex_match(fname, match, pattern)) {
+                    int val = std::stoi(match[1].str());
+                    if (val > max_idx) {
+                        max_idx = val;
+                    }
+                }
+            }
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[GraphExport] Error scanning directory " << folder_path << ": " << e.what() << "\n";
+    }
+
+    return max_idx + 1;
+}
+
+inline std::string FormTrackXlsxPath(const std::string& folder_path, const std::string& track_name) {
+    int next_idx = GetNextRunIndex(folder_path, track_name);
+    fs::path dir(folder_path);
+    std::string filename = track_name + "_" + std::to_string(next_idx) + ".xlsx";
+    return (dir / filename).string();
+}
+
+} // namespace GraphExport
+=== END FILE ===
+
+=== FILE: train.cpp ===
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <vector>
+#include <random>
+#include <algorithm>
+#include <unordered_set>
+#include <chrono>
+#include <csignal>
+#include <atomic>
+#include "xlsxwriter.h"
+
+// State of design decision for Task 1:
+// libxlsxwriter writes the full ZIP container during workbook_close().
+// Re-closing and re-opening a workbook every generation incurs heavy filesystem overhead
+// and risks corrupted partial ZIP records if interrupted mid-archive.
+// Therefore, we keep in-memory history logs (std::vector) across the entire run of train.exe.
+// Every checkpoint interval (GEN_CHECKPOINT = 25, synchronized with the console logging cadence)
+// AND cleanly upon SIGINT (Ctrl+C), we atomically snapshot and export the full training run to:
+// Graphs/training_graphs/generation_to_fitness/<track_name>_<n>.xlsx
+// This guarantees zero corrupted files, minimum I/O latency on high-frequency OpenMP loops,
+// and single-run file scoping.
+
+struct Candidate {
+    NeuralBrain brain;
+    float fitness = 0.0f;
+};
+
+struct GenMetric {
+    int gen;
+    float best_fitness;
+    float avg_fitness;
+    long long elapsed_s;
+};
+
+static std::vector<GenMetric> g_training_metrics;
+static std::string g_export_xlsx_path;
+static std::atomic<bool> g_stop_requested(false);
+
+void SignalHandler(int signum) {
+    (void)signum;
+    g_stop_requested = true;
+}
+
+inline uint64_t PosToGridKey(float x, float y) {
+    const float CELL_SIZE = 0.15f;
+    int32_t gx = static_cast<int32_t>(std::floor(x / CELL_SIZE));
+    int32_t gy = static_cast<int32_t>(std::floor(y / CELL_SIZE));
+    return (static_cast<uint64_t>(gx) << 32) | static_cast<uint32_t>(gy);
+}
+
+float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation) {
+    std::mt19937 rng(42);
+    std::mt19937 track_rng(generation);
+    std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
+
+    Robot bot;
+    bot.brain = brain;
+    bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+
+    float score = 0.0f;
+    std::unordered_set<uint64_t> visited_cells;
+    visited_cells.reserve(500);
+
+    const int MAX_STEPS = 800;
+    int ticks_on_old_ground = 0;
+
+    for (int step = 0; step < MAX_STEPS; ++step) {
+        bot.Step(active_track, cfg, rng);
+
+        if (!bot.alive) {
+            score -= 150.0f;
+            break;
+        }
+
+        if (bot.performed_scan) {
+            float distance_cushion = bot.scan_trigger_dist - 0.065f;
+            if (distance_cushion > 0.055f) { 
+                float premature_error = distance_cushion - 0.055f;
+                score -= premature_error * 80.0f;
+            } else {
+                score += 5.0f;
+            }
+            bot.performed_scan = false;
+        }
+
+        uint64_t cell_key = PosToGridKey(bot.pos.x, bot.pos.y);
+        auto insert_res = visited_cells.insert(cell_key);
+
+        if (insert_res.second) {
+            score += 50.0f;
+            ticks_on_old_ground = 0;
+        } else {
+            ticks_on_old_ground++;
+        }
+
+        if (ticks_on_old_ground > 35) {
+            score -= 100.0f;
+            break;
+        }
+
+        float d_l = bot.dists[0];
+        float d_c = bot.dists[1];
+        float d_r = bot.dists[2];
+        float forward_v = (bot.v_l + bot.v_r) * 0.5f;
+
+        float corridor_span = d_l + d_r;
+        float target_v = 0.45f;
+
+        if (corridor_span < 0.50f || d_c < 0.45f) {
+            float clearance_factor = std::min(corridor_span / 0.50f, d_c / 0.45f);
+            target_v = 0.15f + 0.30f * std::max(0.0f, clearance_factor);
+        }
+
+        if (forward_v > 0.0f) {
+            float speed_error = std::abs(forward_v - target_v);
+            score += (1.0f - (speed_error / 0.45f)) * 0.8f;
+        } else {
+            score -= 3.0f;
+        }
+
+        if (d_c < 0.40f) {
+            float room_diff = d_l - d_r;
+            float omega = (bot.v_r - bot.v_l) / bot.brain.hw.track_width;
+            if ((room_diff > 0.05f && omega > 0.0f) || (room_diff < -0.05f && omega < 0.0f)) {
+                score += std::abs(omega) * 0.8f;
+            }
+        } else {
+            if (d_l < 0.70f && d_r < 0.70f) {
+                float total_span = d_l + d_r + 1e-4f;
+                float balance = 1.0f - (std::abs(d_l - d_r) / total_span);
+                score += balance * 0.5f;
+            }
+        }
+
+        float wheel_activity = std::abs(bot.v_l) + std::abs(bot.v_r);
+        if (wheel_activity < 0.03f) {
+            score -= 5.0f;
+        }
+    }
+
+    return score;
+}
+
+void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>& metrics) {
+    if (metrics.empty()) return;
+
+    lxw_workbook* workbook = workbook_new(filepath.c_str());
+    if (!workbook) {
+        std::cerr << "[GraphExport] Error: Failed to create workbook at " << filepath << "\n";
+        return;
+    }
+
+    lxw_worksheet* worksheet = workbook_add_worksheet(workbook, "Convergence");
+    
+    lxw_format* header_fmt = workbook_add_format(workbook);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(worksheet, 0, 0, "Generation", header_fmt);
+    worksheet_write_string(worksheet, 0, 1, "Best Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 2, "Avg Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 3, "Elapsed (s)", header_fmt);
+
+    for (size_t i = 0; i < metrics.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(worksheet, row, 0, (double)metrics[i].gen, NULL);
+        worksheet_write_number(worksheet, row, 1, (double)metrics[i].best_fitness, NULL);
+        worksheet_write_number(worksheet, row, 2, (double)metrics[i].avg_fitness, NULL);
+        worksheet_write_number(worksheet, row, 3, (double)metrics[i].elapsed_s, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(workbook, LXW_CHART_LINE);
+    lxw_row_t last_row = (lxw_row_t)metrics.size();
+
+    lxw_chart_series* series1 = chart_add_series(chart, "=Convergence!$A$2:$A$" + std::to_string(last_row + 1),
+                                                        "=Convergence!$B$2:$B$" + std::to_string(last_row + 1));
+    chart_series_set_name(series1, "=Convergence!$B$1");
+
+    lxw_chart_series* series2 = chart_add_series(chart, "=Convergence!$A$2:$A$" + std::to_string(last_row + 1),
+                                                        "=Convergence!$C$2:$C$" + std::to_string(last_row + 1));
+    chart_series_set_name(series2, "=Convergence!$C$1");
+
+    chart_title_set_name(chart, "Training Fitness Convergence");
+    chart_axis_get_x(chart)->name = "Generation";
+    chart_axis_get_y(chart)->name = "Fitness Score";
+
+    worksheet_insert_chart(worksheet, 1, 5, chart);
+
+    workbook_close(workbook);
+}
+
+int main() {
+    std::signal(SIGINT, SignalHandler);
+
+    SimConfig config = LoadConfig("sim_config.txt");
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+
+    std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
+    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, config.track_name);
+    std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
+
+    std::cout << "=================================================================\n";
+    std::cout << "AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER\n";
+    std::cout << "=================================================================\n";
+
+    const int POP_SIZE = 64;
+    std::vector<Candidate> pop(POP_SIZE);
+
+    NeuralBrain base_brain(config);
+    bool resumed = base_brain.Load("best_robot_model.txt");
+
+    if (resumed) {
+        std::cout << "Resumed from checkpoint: best_robot_model.txt\n";
+        pop[0].brain = base_brain;
+        #pragma omp parallel for
+        for (int i = 1; i < POP_SIZE; ++i) {
+            std::mt19937 init_rng(1000 + i);
+            pop[i].brain = base_brain;
+            pop[i].brain.Mutate(init_rng);
+        }
+    } else {
+        std::cout << "No checkpoint found. Initializing random population.\n";
+        for (int i = 0; i < POP_SIZE; ++i) {
+            pop[i].brain = NeuralBrain(config, 1000 + i);
+        }
+    }
+
+    auto start_time = std::chrono::steady_clock::now();
+    int gen = 0;
+
+    while (!g_stop_requested) {
+        gen++;
+
+        #pragma omp parallel for
+        for (int i = 0; i < POP_SIZE; ++i) {
+            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen);
+        }
+
+        std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
+            return a.fitness > b.fitness;
+        });
+
+        float avg_fitness = 0.0f;
+        for (const auto& cand : pop) {
+            avg_fitness += cand.fitness;
+        }
+        avg_fitness /= POP_SIZE;
+
+        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - start_time).count();
+
+        {
+            bool exists = false;
+            {
+                std::ifstream check("training_log.csv");
+                if (check.good()) exists = true;
+            }
+            std::ofstream log_file("training_log.csv", std::ios::app);
+            if (!exists) {
+                log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
+            }
+            log_file << gen << "," << pop[0].fitness << "," << avg_fitness << "," << elapsed << "\n";
+        }
+
+        g_training_metrics.push_back({gen, pop[0].fitness, avg_fitness, elapsed});
+
+        pop[0].brain.Save("best_robot_model.txt");
+
+        if (gen % 25 == 0) {
+            std::cout << "[Gen " << gen << " | " << elapsed << "s] Best Fitness: " 
+                      << pop[0].fitness << "\n";
+            WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+        }
+
+        Candidate elite = pop[0];
+        for (int i = 1; i < POP_SIZE; ++i) {
+            std::mt19937 mutate_rng(gen * 100 + i);
+            pop[i].brain = elite.brain;
+            pop[i].brain.Mutate(mutate_rng);
+        }
+    }
+
+    std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
+    WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+    std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
+
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: visualizer.cpp ===
+#include "raylib.h"
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <string>
+#include <vector>
+#include <deque>
+#include "xlsxwriter.h"
+
+struct TelemetryRecord {
+    float time;
+    float v_l;
+    float eff_v_l;
+    float v_r;
+    float eff_v_r;
+    float dists[3];
+    float raw_center_dist;
+};
+
+void ExportRunMotorVelocity(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_motor_velocity";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "MotorVelocity");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "v_l_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 2, "v_l_eff", header_fmt);
+    worksheet_write_string(ws, 0, 3, "v_r_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 4, "v_r_eff", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].v_l, NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].eff_v_l, NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].v_r, NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].eff_v_r, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    lxw_chart_series* s1 = chart_add_series(chart, "=MotorVelocity!$A$2:$A$" + num_rows_str, "=MotorVelocity!$B$2:$B$" + num_rows_str);
+    chart_series_set_name(s1, "=MotorVelocity!$B$1");
+
+    lxw_chart_series* s2 = chart_add_series(chart, "=MotorVelocity!$A$2:$A$" + num_rows_str, "=MotorVelocity!$C$2:$C$" + num_rows_str);
+    chart_series_set_name(s2, "=MotorVelocity!$C$1");
+
+    lxw_chart_series* s3 = chart_add_series(chart, "=MotorVelocity!$A$2:$A$" + num_rows_str, "=MotorVelocity!$D$2:$D$" + num_rows_str);
+    chart_series_set_name(s3, "=MotorVelocity!$D$1");
+
+    lxw_chart_series* s4 = chart_add_series(chart, "=MotorVelocity!$A$2:$A$" + num_rows_str, "=MotorVelocity!$E$2:$E$" + num_rows_str);
+    chart_series_set_name(s4, "=MotorVelocity!$E$1");
+
+    chart_title_set_name(chart, "Commanded vs Effective Wheel Velocity");
+    chart_axis_get_x(chart)->name = "Time (s)";
+    chart_axis_get_y(chart)->name = "Velocity (m/s)";
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved motor velocity telemetry: " << filepath << "\n";
+}
+
+void ExportRunSensorReadings(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_sensor_readings";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "SensorReadings");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "Left", header_fmt);
+    worksheet_write_string(ws, 0, 2, "Right", header_fmt);
+    worksheet_write_string(ws, 0, 3, "Center_Filtered", header_fmt);
+    worksheet_write_string(ws, 0, 4, "Center_Raw", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].dists[0], NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].dists[2], NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].dists[1], NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].raw_center_dist, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    lxw_chart_series* s1 = chart_add_series(chart, "=SensorReadings!$A$2:$A$" + num_rows_str, "=SensorReadings!$B$2:$B$" + num_rows_str);
+    chart_series_set_name(s1, "=SensorReadings!$B$1");
+
+    lxw_chart_series* s2 = chart_add_series(chart, "=SensorReadings!$A$2:$A$" + num_rows_str, "=SensorReadings!$C$2:$C$" + num_rows_str);
+    chart_series_set_name(s2, "=SensorReadings!$C$1");
+
+    lxw_chart_series* s3 = chart_add_series(chart, "=SensorReadings!$A$2:$A$" + num_rows_str, "=SensorReadings!$D$2:$D$" + num_rows_str);
+    chart_series_set_name(s3, "=SensorReadings!$D$1");
+
+    lxw_chart_series* s4 = chart_add_series(chart, "=SensorReadings!$A$2:$A$" + num_rows_str, "=SensorReadings!$E$2:$E$" + num_rows_str);
+    chart_series_set_name(s4, "=SensorReadings!$E$1");
+
+    chart_title_set_name(chart, "ToF Sensor Readings and Glitch Filtering");
+    chart_axis_get_x(chart)->name = "Time (s)";
+    chart_axis_get_y(chart)->name = "Distance (m)";
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved sensor telemetry: " << filepath << "\n";
+}
+
+int main() {
+    SimConfig config = LoadConfig("sim_config.txt");
+    const int screenWidth = 1100;
+    const int screenHeight = 850;
+    
+    InitWindow(screenWidth, screenHeight, "Autonomous 3-ToF Robot - Live Simulation Dashboard");
+    SetTargetFPS(60);
+
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+
+    const float render_scale = 90.0f;
+    Camera2D camera = {0};
+    camera.offset = {screenWidth / 2.0f, screenHeight / 2.0f};
+    camera.target = {spawn_pos.x * render_scale, spawn_pos.y * render_scale};
+    camera.zoom = 1.1f;
+    camera.rotation = 0.0f;
+
+    Robot bot;
+    bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+
+    if (bot.brain.Load("best_robot_model.txt")) {
+        std::cout << "Loaded checkpoint model from best_robot_model.txt\n";
+    } else {
+        std::cout << "No trained model found. Running default network.\n";
+    }
+
+    std::mt19937 rng(1234);
+
+    bool paused = false;
+    bool step_once = false;
+    float sim_speed = 1.0f;
+    std::vector<Vec2> trail;
+    float time_accum = 0.0f;
+    
+    std::deque<TelemetryRecord> telemetry_history;
+    std::vector<TelemetryRecord> full_run_records;
+    
+    float elapsed_time = 0.0f;
+    const float tiers[] = {10.0f, 25.0f, 60.0f, 90.0f, 120.0f};
+    int current_window_tier = 0;
+
+    auto HandleRunEndAndReset = [&](bool was_collision) {
+        if (!full_run_records.empty()) {
+            std::cout << (was_collision ? "[Reset] Collision triggered run termination.\n" 
+                                        : "[Reset] User initiated manual run termination.\n");
+            ExportRunMotorVelocity(config.track_name, full_run_records);
+            ExportRunSensorReadings(config.track_name, full_run_records);
+        }
+        bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+        trail.clear();
+        elapsed_time = 0.0f;
+        current_window_tier = 0;
+        telemetry_history.clear();
+        full_run_records.clear();
+        time_accum = 0.0f;
+    };
+
+    while (!WindowShouldClose()) {
+        if (IsKeyDown(KEY_RIGHT_BRACKET)) {
+            bot.brain.hw.side_angle_deg = std::min(90.0f, bot.brain.hw.side_angle_deg + 0.5f);
+        }
+        if (IsKeyDown(KEY_LEFT_BRACKET)) {
+            bot.brain.hw.side_angle_deg = std::max(25.0f, bot.brain.hw.side_angle_deg - 0.5f);
+        }
+        if (IsKeyDown(KEY_EQUAL)) {
+            bot.brain.hw.track_width = std::min(0.160f, bot.brain.hw.track_width + 0.0005f);
+        }
+        if (IsKeyDown(KEY_MINUS)) {
+            bot.brain.hw.track_width = std::max(0.090f, bot.brain.hw.track_width - 0.0005f);
+        }
+        if (IsKeyPressed(KEY_SPACE)) {
+            paused = !paused;
+        }
+        if (paused && IsKeyPressed(KEY_PERIOD)) {
+            step_once = true;
+        }
+        if (IsKeyPressed(KEY_ONE)) { sim_speed = 0.25f; }
+        if (IsKeyPressed(KEY_TWO)) { sim_speed = 1.0f; }
+        if (IsKeyPressed(KEY_THREE)) { sim_speed = 3.0f; }
+
+        if (IsKeyPressed(KEY_R)) {
+            HandleRunEndAndReset(false);
+        }
+
+        if (!paused || step_once) {
+            if (step_once) {
+                time_accum = SIMULATION_DT;
+                step_once = false;
+            } else {
+                time_accum += GetFrameTime() * sim_speed;
+            }
+            
+            while (time_accum >= SIMULATION_DT) {
+                bot.Step(track, config, rng);
+                elapsed_time += SIMULATION_DT;
+                time_accum -= SIMULATION_DT;
+
+                if (current_window_tier < 4 && elapsed_time > tiers[current_window_tier]) {
+                    current_window_tier++;
+                }
+
+                float window_size = tiers[current_window_tier];
+                while (!telemetry_history.empty() && telemetry_history.front().time < elapsed_time - window_size) {
+                    telemetry_history.pop_front();
+                }
+
+                TelemetryRecord pt;
+                pt.time = elapsed_time;
+                pt.v_l = bot.v_l;
+                pt.eff_v_l = bot.last_eff_v_l;
+                pt.v_r = bot.v_r;
+                pt.eff_v_r = bot.last_eff_v_r;
+                pt.dists[0] = bot.dists[0];
+                pt.dists[1] = bot.dists[1];
+                pt.dists[2] = bot.dists[2];
+                pt.raw_center_dist = bot.last_raw_center_dist;
+
+                telemetry_history.push_back(pt);
+                full_run_records.push_back(pt);
+                trail.push_back(bot.pos);
+
+                if (!bot.alive) {
+                    HandleRunEndAndReset(true);
+                    break;
+                }
+            }
+        }
+
+        Vector2 botScreenPos = {bot.pos.x * render_scale, bot.pos.y * render_scale};
+        camera.target.x += (botScreenPos.x - camera.target.x) * 0.1f;
+        camera.target.y += (botScreenPos.y - camera.target.y) * 0.1f;
+
+        BeginDrawing();
+        ClearBackground(GetColor(0x181a20ff));
+
+        BeginMode2D(camera);
+
+        for (size_t i = 1; i < trail.size(); ++i) {
+            DrawLineEx(
+                {trail[i-1].x * render_scale, trail[i-1].y * render_scale},
+                {trail[i].x * render_scale, trail[i].y * render_scale},
+                1.5f,
+                Fade(GREEN, 0.4f)
+            );
+        }
+
+        for (const auto& w : track) {
+            DrawLineEx(
+                {w.p1.x * render_scale, w.p1.y * render_scale},
+                {w.p2.x * render_scale, w.p2.y * render_scale},
+                3.5f,
+                GetColor(0xdce0e8ff)
+            );
+        }
+
+        for (int i = 0; i < 3; ++i) {
+            float mount_angle_rad = config.sensors[i].angle_deg * (PI_F / 180.0f);
+            float a = bot.theta + mount_angle_rad;
+            
+            float world_x = bot.pos.x + std::cos(bot.theta)*config.sensors[i].x_m - std::sin(bot.theta)*config.sensors[i].y_m;
+            float world_y = bot.pos.y + std::sin(bot.theta)*config.sensors[i].x_m + std::cos(bot.theta)*config.sensors[i].y_m;
+
+            Vector2 sensorPos = { world_x * render_scale, world_y * render_scale };
+            Vector2 hitPoint = {
+                (world_x + std::cos(a) * bot.dists[i]) * render_scale,
+                (world_y + std::sin(a) * bot.dists[i]) * render_scale
+            };
+            DrawLineV(sensorPos, hitPoint, RED);
+            DrawCircleV(hitPoint, 4.0f, MAROON);
+        }
+
+        float chassis_width = config.chassis_width_m * render_scale;
+        float chassis_length = config.chassis_length_m * render_scale;
+        Rectangle chassis = {
+            botScreenPos.x, botScreenPos.y,
+            chassis_length, chassis_width
+        };
+        Vector2 origin = {chassis_length * 0.4f, chassis_width * 0.5f};
+        DrawRectanglePro(chassis, origin, bot.theta * 180.0f / PI_F, GetColor(0x32a852ff));
+
+        float wheel_len = config.wheel_length_m * render_scale;
+        float wheel_w = config.wheel_width_m * render_scale;
+        float wheel_offset = config.wheel_offset_from_center_m * render_scale;
+        
+        Vector2 wheelPos1 = {
+            botScreenPos.x - std::cos(bot.theta) * 0.02f * render_scale - std::sin(bot.theta) * wheel_offset,
+            botScreenPos.y - std::sin(bot.theta) * 0.02f * render_scale + std::cos(bot.theta) * wheel_offset
+        };
+        Vector2 wheelPos2 = {
+            botScreenPos.x - std::cos(bot.theta) * 0.02f * render_scale + std::sin(bot.theta) * wheel_offset,
+            botScreenPos.y - std::sin(bot.theta) * 0.02f * render_scale - std::cos(bot.theta) * wheel_offset
+        };
+        
+        DrawRectanglePro({wheelPos1.x, wheelPos1.y, wheel_len, wheel_w}, {wheel_len / 2.0f, wheel_w / 2.0f}, bot.theta * 180.0f / PI_F, DARKGRAY);
+        DrawRectanglePro({wheelPos2.x, wheelPos2.y, wheel_len, wheel_w}, {wheel_len / 2.0f, wheel_w / 2.0f}, bot.theta * 180.0f / PI_F, DARKGRAY);
+
+        DrawLine(
+            botScreenPos.x, botScreenPos.y,
+            botScreenPos.x + std::cos(bot.theta) * 20.0f,
+            botScreenPos.y + std::sin(bot.theta) * 20.0f,
+            WHITE
+        );
+
+        EndMode2D();
+
+        DrawRectangle(20, 20, 340, 235, Fade(BLACK, 0.82f));
+        DrawRectangleLines(20, 20, 340, 235, DARKGRAY);
+
+        DrawText("HARDWARE & SENSOR TELEMETRY", 35, 30, 14, YELLOW);
+        DrawText(TextFormat("Side ToF Angle : %.1f deg ([ / ])", bot.brain.hw.side_angle_deg), 35, 50, 14, RAYWHITE);
+        DrawText(TextFormat("Axle Width     : %.1f mm (- / =)", bot.brain.hw.track_width * 1000.0f), 35, 70, 14, RAYWHITE);
+        DrawText(TextFormat("Left ToF (m)   : %.2f", bot.dists[0]), 35, 95, 14, RED);
+        DrawText(TextFormat("Center ToF (m) : %.2f (Raw: %.2f)", bot.dists[1], bot.last_raw_center_dist), 35, 115, 14, ORANGE);
+        DrawText(TextFormat("Right ToF (m)  : %.2f", bot.dists[2]), 35, 135, 14, PINK);
+        DrawText(TextFormat("Motors (m/s)   : L:%.2f  R:%.2f", bot.v_l, bot.v_r), 35, 160, 14, SKYBLUE);
+        DrawText(TextFormat("Sim Speed      : %.2f x (1:0.25, 2:1.0, 3:3.0)", sim_speed), 35, 185, 12, GREEN);
+        DrawText("[SPACE] Pause   [.] Step   [R] Reset", 35, 208, 12, GRAY);
+
+        DrawRectangle(730, 530, 340, 290, Fade(BLACK, 0.82f));
+        DrawRectangleLines(730, 530, 340, 290, DARKGRAY);
+        DrawText("GRAPHICAL TELEMETRY HISTORY", 745, 540, 14, YELLOW);
+
+        DrawRectangle(740, 560, 320, 100, GetColor(0x0e1012ff));
+        DrawRectangleLines(740, 560, 320, 100, DARKGRAY);
+        DrawText("Velocity (Solid: Command, Dim: Effective)", 745, 665, 11, GRAY);
+
+        DrawRectangle(740, 700, 320, 100, GetColor(0x0e1012ff));
+        DrawRectangleLines(740, 700, 320, 100, DARKGRAY);
+        DrawText("ToF: L(Red) R(Pink) C-Filt(Orange) C-Raw(White)", 745, 805, 11, GRAY);
+
+        float window_size = tiers[current_window_tier];
+        float min_t = (elapsed_time < window_size) ? 0.0f : (elapsed_time - window_size);
+
+        if (telemetry_history.size() > 1) {
+            for (size_t i = 1; i < telemetry_history.size(); ++i) {
+                const auto& p1 = telemetry_history[i - 1];
+                const auto& p2 = telemetry_history[i];
+                
+                float x1 = 740 + ((p1.time - min_t) / window_size) * 320.0f;
+                float x2 = 740 + ((p2.time - min_t) / window_size) * 320.0f;
+                
+                auto vel_y = [](float v) -> float {
+                    float norm = (v + 0.5f) / 1.0f;
+                    return 660.0f - norm * 100.0f;
+                };
+                DrawLineV({x1, vel_y(p1.v_l)}, {x2, vel_y(p2.v_l)}, GetColor(0x32a852ff));
+                DrawLineV({x1, vel_y(p1.eff_v_l)}, {x2, vel_y(p2.eff_v_l)}, GetColor(0x8ae6a0ff));
+                
+                DrawLineV({x1, vel_y(p1.v_r)}, {x2, vel_y(p2.v_r)}, GetColor(0x3280a8ff));
+                DrawLineV({x1, vel_y(p1.eff_v_r)}, {x2, vel_y(p2.eff_v_r)}, GetColor(0x8ac7e6ff));
+                
+                auto dist_y = [&](float d) -> float {
+                    float norm = d / config.tof_max_range_m;
+                    return 800.0f - norm * 100.0f;
+                };
+                DrawLineV({x1, dist_y(p1.dists[0])}, {x2, dist_y(p2.dists[0])}, RED);
+                DrawLineV({x1, dist_y(p1.dists[2])}, {x2, dist_y(p2.dists[2])}, PINK);
+                DrawLineV({x1, dist_y(p1.dists[1])}, {x2, dist_y(p2.dists[1])}, ORANGE);
+                DrawLineV({x1, dist_y(p1.raw_center_dist)}, {x2, dist_y(p2.raw_center_dist)}, Fade(WHITE, 0.6f));
+            }
+        }
+
+        if (paused) {
+            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.5f));
+            DrawText("PAUSED", screenWidth / 2 - 80, screenHeight / 2 - 20, 40, RED);
+            DrawText("Press SPACE to Resume or '.' to Step", screenWidth / 2 - 160, screenHeight / 2 + 30, 20, RAYWHITE);
+        }
+
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: benchmark.cpp ===
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <vector>
+#include <random>
+#include <fstream>
+#include <iomanip>
+#include <algorithm>
+#include "xlsxwriter.h"
+
+// State of design decision for Task 3:
+// Crash Rate (%) and Average Completion Time (s) have fundamentally different units and dynamic ranges
+// (Crash rate spans 0-100%, while lap time spans ~5-40s).
+// Overlaying both onto a single Y-axis distorts visual interpretation.
+// Therefore, we embed 2 separate, dedicated Excel charts stacked vertically on the worksheet:
+// Chart 1: Noise Multiplier vs. Crash Rate (%)
+// Chart 2: Noise Multiplier vs. Average Lap Completion Time (s)
+// This preserves clean axis scaling while fulfilling all metric requirements.
+
+struct BenchmarkRow {
+    double multiplier;
+    int crashes;
+    double crash_rate_pct;
+    double avg_completion_time_s;
+    bool has_survivor;
+};
+
+void ExportBenchmarkXlsx(const std::string& track_name, const std::vector<BenchmarkRow>& rows) {
+    std::string folder = "Graphs/benchmark_graphs/noise_to_crash_rate";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "NoiseBenchmark");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Noise_Multiplier", header_fmt);
+    worksheet_write_string(ws, 0, 1, "Crash_Rate_Pct", header_fmt);
+    worksheet_write_string(ws, 0, 2, "Avg_Completion_Time_s", header_fmt);
+
+    for (size_t i = 0; i < rows.size(); ++i) {
+        lxw_row_t r = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, r, 0, rows[i].multiplier, NULL);
+        worksheet_write_number(ws, r, 1, rows[i].crash_rate_pct, NULL);
+        if (rows[i].has_survivor) {
+            worksheet_write_number(ws, r, 2, rows[i].avg_completion_time_s, NULL);
+        } else {
+            worksheet_write_string(ws, r, 2, "N/A", NULL);
+        }
+    }
+
+    std::string num_rows_str = std::to_string(rows.size() + 1);
+
+    // Chart 1: Noise Multiplier vs Crash Rate (%)
+    lxw_chart* chart1 = workbook_add_chart(wb, LXW_CHART_LINE);
+    lxw_chart_series* s1 = chart_add_series(chart1, "=NoiseBenchmark!$A$2:$A$" + num_rows_str, "=NoiseBenchmark!$B$2:$B$" + num_rows_str);
+    chart_series_set_name(s1, "=NoiseBenchmark!$B$1");
+    chart_title_set_name(chart1, "Sim-to-Real Crash Rate vs Noise Multiplier");
+    chart_axis_get_x(chart1)->name = "Noise Multiplier (x)";
+    chart_axis_get_y(chart1)->name = "Crash Rate (%)";
+    worksheet_insert_chart(ws, 1, 4, chart1);
+
+    // Chart 2: Noise Multiplier vs Avg Completion Time (s)
+    lxw_chart* chart2 = workbook_add_chart(wb, LXW_CHART_LINE);
+    lxw_chart_series* s2 = chart_add_series(chart2, "=NoiseBenchmark!$A$2:$A$" + num_rows_str, "=NoiseBenchmark!$C$2:$C$" + num_rows_str);
+    chart_series_set_name(s2, "=NoiseBenchmark!$C$1");
+    chart_title_set_name(chart2, "Average Lap Completion Time vs Noise Multiplier");
+    chart_axis_get_x(chart2)->name = "Noise Multiplier (x)";
+    chart_axis_get_y(chart2)->name = "Completion Time (s)";
+    worksheet_insert_chart(ws, 17, 4, chart2);
+
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved benchmark workbook: " << filepath << "\n";
+}
+
+int main() {
+    SimConfig base_cfg = LoadConfig("sim_config.txt");
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto base_track = GenerateTrack(base_cfg.track_name, spawn_pos, spawn_heading);
+
+    NeuralBrain brain(base_cfg);
+    if (!brain.Load("best_robot_model.txt")) {
+        std::cerr << "Warning: Could not load best_robot_model.txt, evaluating default network.\n";
+    }
+
+    float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
+    const int NUM_TRIALS = 50;
+    const int MAX_STEPS = 800;
+
+    std::cout << "=======================================================================\n";
+    std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)\n";
+    std::cout << " Track: " << base_cfg.track_name << "\n";
+    std::cout << "=======================================================================\n";
+    std::cout << " Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)\n";
+    std::cout << "-----------------------------------------------------------------------\n";
+
+    std::ofstream csv("benchmark_results.csv");
+    csv << "multiplier,crash_rate_pct,avg_time_s\n";
+
+    std::vector<BenchmarkRow> benchmark_rows;
+
+    for (float M : multipliers) {
+        SimConfig cfg = base_cfg;
+        cfg.tof_noise_std_m *= M;
+        cfg.tof_dropout_rate *= M;
+        cfg.wheel_slip_coefficient *= M;
+        cfg.encoder_noise_base *= M;
+        cfg.encoder_noise_speed_coeff *= M;
+        cfg.wall_noise_std_m *= M;
+
+        int crashes = 0;
+        double total_survived_time = 0.0;
+        int survived_count = 0;
+
+        for (int trial = 0; trial < NUM_TRIALS; ++trial) {
+            std::mt19937 trial_rng(2000 + trial);
+            auto active_track = PerturbTrack(base_track, cfg.wall_noise_std_m, trial_rng);
+
+            Robot bot;
+            bot.brain = brain;
+            bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+
+            int steps_run = 0;
+            for (int step = 0; step < MAX_STEPS; ++step) {
+                bot.Step(active_track, cfg, trial_rng);
+                steps_run++;
+                if (!bot.alive) break;
+            }
+
+            if (!bot.alive) {
+                crashes++;
+            } else {
+                survived_count++;
+                total_survived_time += (steps_run * SIMULATION_DT);
+            }
+        }
+
+        float crash_rate = (float)crashes / NUM_TRIALS * 100.0f;
+        BenchmarkRow row;
+        row.multiplier = (double)M;
+        row.crashes = crashes;
+        row.crash_rate_pct = (double)crash_rate;
+
+        std::cout << "  " << std::setw(8) << std::fixed << std::setprecision(1) << M << "x | "
+                  << std::setw(7) << crashes << " | "
+                  << std::setw(9) << std::setprecision(1) << crash_rate << "% | ";
+        if (survived_count > 0) {
+            double avg_time = total_survived_time / survived_count;
+            row.avg_completion_time_s = avg_time;
+            row.has_survivor = true;
+            std::cout << std::setw(18) << std::setprecision(2) << avg_time << " s\n";
+            csv << M << "," << crash_rate << "," << avg_time << "\n";
+        } else {
+            row.avg_completion_time_s = 0.0;
+            row.has_survivor = false;
+            std::cout << std::setw(18) << "N/A (All Crashed)\n";
+            csv << M << "," << crash_rate << ",N/A\n";
+        }
+
+        benchmark_rows.push_back(row);
+    }
+    std::cout << "=======================================================================\n";
+    std::cout << "Benchmark results exported to benchmark_results.csv\n";
+
+    ExportBenchmarkXlsx(base_cfg.track_name, benchmark_rows);
+
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: Makefile ===
+CXX ?= g++
+CXXFLAGS = -std=c++17 -O3 -Wall -Wextra -pedantic
+OPENMP_FLAG = -fopenmp
+
+XLSX_INC ?= -I/usr/local/include
+XLSX_LIB ?= -L/usr/local/lib -lxlsxwriter -lz
+
+ifeq ($(OS),Windows_NT)
+    BIN_EXT = .exe
+    LDFLAGS = -lws2_32 -lpthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -I C:/raylib/raylib/src -L C:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm $(XLSX_LIB)
+    RM = del /Q /F
+else
+    BIN_EXT =
+    LDFLAGS = -pthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 $(XLSX_LIB)
+    RM = rm -f
+endif
+
+TRAIN_BIN = train$(BIN_EXT)
+BENCH_BIN = benchmark$(BIN_EXT)
+EXPORT_BIN = export_weights$(BIN_EXT)
+VISUAL_BIN = visualizer$(BIN_EXT)
+
+HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
+
+.PHONY: all visual train benchmark export clean
+
+all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN)
+
+$(TRAIN_BIN): train.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(OPENMP_FLAG) $(XLSX_INC) train.cpp -o $(TRAIN_BIN) $(LDFLAGS)
+
+$(BENCH_BIN): benchmark.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) benchmark.cpp -o $(BENCH_BIN) $(LDFLAGS)
+
+$(EXPORT_BIN): export_weights.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) export_weights.cpp -o $(EXPORT_BIN)
+
+$(VISUAL_BIN): visualizer.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
+
+train: $(TRAIN_BIN)
+	./$(TRAIN_BIN)
+
+benchmark: $(BENCH_BIN)
+	./$(BENCH_BIN)
+
+export: $(EXPORT_BIN)
+	./$(EXPORT_BIN) best_robot_model.txt weights.h
+
+visual: $(VISUAL_BIN)
+	./$(VISUAL_BIN)
+
+clean:
+	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
+=== END FILE ===
+
+=== FILE: BUILD_INSTRUCTIONS.txt ===
+================================================================================
+BUILD AND INSTALLATION INSTRUCTIONS: libxlsxwriter on Windows / MinGW
+================================================================================
+
+1. PREREQUISITES:
+libxlsxwriter requires zlib. In standard MinGW-w64 environments:
+- If using MSYS2 / MinGW64 terminal:
+    pacman -S mingw-w64-x86_64-libxlsxwriter mingw-w64-x86_64-zlib
+- If installing manually from source on Windows:
+    git clone https://github.com/jmcnamara/libxlsxwriter.git
+    cd libxlsxwriter
+    cmake -B build -G "MinGW Makefiles" -DCMAKE_INSTALL_PREFIX=C:/libxlsxwriter -DBUILD_STATIC=ON
+    cmake --build build --config Release
+    cmake --install build
+
+Assuming libxlsxwriter is installed at C:/libxlsxwriter (or MSYS2 standard paths),
+headers will be at:
+    C:/libxlsxwriter/include
+and static library at:
+    C:/libxlsxwriter/lib/libxlsxwriter.a
+
+2. UPDATED G++ COMPILATION COMMANDS:
+
+If libxlsxwriter is installed in C:/libxlsxwriter (or via MSYS2 where include/lib are in compiler paths):
+
+A. train.exe:
+g++ -std=c++17 -O3 -fopenmp train.cpp -o train.exe -I C:/libxlsxwriter/include -L C:/libxlsxwriter/lib -lxlsxwriter -lz -lws2_32 -lpthread
+
+B. visualizer.exe:
+g++ -std=c++17 -O3 visualizer.cpp -o visualizer.exe -I C:/raylib/raylib/src -I C:/libxlsxwriter/include -L C:/raylib/raylib/src -L C:/libxlsxwriter/lib -lraylib -lxlsxwriter -lz -lopengl32 -lgdi32 -lwinmm -lpthread
+
+C. benchmark.exe:
+g++ -std=c++17 -O3 benchmark.cpp -o benchmark.exe -I C:/libxlsxwriter/include -L C:/libxlsxwriter/lib -lxlsxwriter -lz -lpthread
+
+D. export_weights.exe (No xlsxwriter dependency needed):
+g++ -std=c++17 -O3 export_weights.cpp -o export_weights.exe
+
+3. MAKEFILE OVERRIDES:
+When using `mingw32-make all`, pass the include and lib directory overrides:
+mingw32-make all XLSX_INC="-I C:/libxlsxwriter/include" XLSX_LIB="-L C:/libxlsxwriter/lib -lxlsxwriter -lz"
+================================================================================
+=== END FILE ===

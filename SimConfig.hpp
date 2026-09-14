@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <string>
 #include <fstream>
 #include <iostream>
@@ -14,19 +14,23 @@ struct SimConfig {
     float track_width_m = 0.120f;
     float wheel_radius_m = 0.032f;
     float max_linear_speed_mps = 0.45f;
-    float side_angle_min_deg = 35.0f;
-    float side_angle_max_deg = 75.0f;
+    float side_angle_min_deg = 20.0f;
+    float side_angle_max_deg = 90.0f;
     float side_angle_start_deg = 45.0f;
     std::string track_name = "benchmark";
 
-    // Geometry
+    // Detailed Physical Geometry & Mounts
     float chassis_length_m = 0.10f;
     float chassis_width_m = 0.08f;
     float wheel_offset_from_center_m = 0.03f;
     float wheel_length_m = 0.04f;
     float wheel_width_m = 0.015f;
     float chassis_collision_radius_m = 0.065f;
-    SensorMount sensors[3] = {{0.0f, 0.0f, -45.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 45.0f}};
+    SensorMount sensors[3] = {
+        {0.0f, 0.0f, -45.0f}, // Sensor 0: Left
+        {0.0f, 0.0f,   0.0f}, // Sensor 1: Center
+        {0.0f, 0.0f,  45.0f}  // Sensor 2: Right
+    };
 
     // Noise & Physics
     float tof_max_range_m = 4.0f;

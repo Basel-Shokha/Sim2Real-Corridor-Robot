@@ -1,4 +1,4 @@
-#include "Types.hpp"
+﻿#include "Types.hpp"
 #include "Raycast.hpp"
 #include "Brain.hpp"
 #include "Track.hpp"
@@ -12,15 +12,6 @@
 #include <iomanip>
 #include <algorithm>
 #include "xlsxwriter.h"
-
-// State of design decision for Task 3:
-// Crash Rate (%) and Average Completion Time (s) have fundamentally different units and dynamic ranges
-// (Crash rate spans 0-100%, while lap time spans ~5-40s).
-// Overlaying both onto a single Y-axis distorts visual interpretation.
-// Therefore, we embed 2 separate, dedicated Excel charts stacked vertically on the worksheet:
-// Chart 1: Noise Multiplier vs. Crash Rate (%)
-// Chart 2: Noise Multiplier vs. Average Lap Completion Time (s)
-// This preserves clean axis scaling while fulfilling all metric requirements.
 
 struct BenchmarkRow {
     double multiplier;
@@ -58,26 +49,23 @@ void ExportBenchmarkXlsx(const std::string& track_name, const std::vector<Benchm
 
     std::string num_rows_str = std::to_string(rows.size() + 1);
 
-    // Chart 1: Noise Multiplier vs Crash Rate (%)
     lxw_chart* chart1 = workbook_add_chart(wb, LXW_CHART_LINE);
     std::string cat_range1 = "=NoiseBenchmark!$A$2:$A$" + num_rows_str;
     std::string val1_range = "=NoiseBenchmark!$B$2:$B$" + num_rows_str;
     lxw_chart_series* s1 = chart_add_series(chart1, cat_range1.c_str(), val1_range.c_str());
     chart_series_set_name(s1, "=NoiseBenchmark!$B$1");
     chart_title_set_name(chart1, "Sim-to-Real Crash Rate vs Noise Multiplier");
-    chart_axis_get_x(chart1)->name = "Noise Multiplier (x)";
-    chart_axis_get_y(chart1)->name = "Crash Rate (%)";
+    chart_axis_set_name(chart1->x_axis, "Noise Multiplier (x)");
+    chart_axis_set_name(chart1->y_axis, "Crash Rate (%)");
     worksheet_insert_chart(ws, 1, 4, chart1);
 
-    // Chart 2: Noise Multiplier vs Avg Completion Time (s)
     lxw_chart* chart2 = workbook_add_chart(wb, LXW_CHART_LINE);
-    std::string cat_range2 = "=NoiseBenchmark!$A$2:$A$" + num_rows_str;
     std::string val2_range = "=NoiseBenchmark!$C$2:$C$" + num_rows_str;
-    lxw_chart_series* s2 = chart_add_series(chart2, cat_range2.c_str(), val2_range.c_str());
+    lxw_chart_series* s2 = chart_add_series(chart2, cat_range1.c_str(), val2_range.c_str());
     chart_series_set_name(s2, "=NoiseBenchmark!$C$1");
     chart_title_set_name(chart2, "Average Lap Completion Time vs Noise Multiplier");
-    chart_axis_get_x(chart2)->name = "Noise Multiplier (x)";
-    chart_axis_get_y(chart2)->name = "Completion Time (s)";
+    chart_axis_set_name(chart2->x_axis, "Noise Multiplier (x)");
+    chart_axis_set_name(chart2->y_axis, "Completion Time (s)");
     worksheet_insert_chart(ws, 17, 4, chart2);
 
     workbook_close(wb);

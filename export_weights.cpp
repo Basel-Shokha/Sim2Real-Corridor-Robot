@@ -1,4 +1,5 @@
-#include "Brain.hpp"
+﻿#include "Brain.hpp"
+#include "SimConfig.hpp"
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -10,17 +11,18 @@ int main(int argc, char* argv[]) {
     if (argc > 1) model_path = argv[1];
     if (argc > 2) header_path = argv[2];
 
+    SimConfig cfg = LoadConfig("sim_config.txt");
+
     NeuralBrain brain;
     if (!brain.Load(model_path)) {
-        std::cerr << "Error: Unable to load " << model_path << "\n";
-        return 1;
+        std::cerr << "Warning: Unable to load " << model_path << ", generating with random weights.\n";
     }
 
     std::ofstream h(header_path);
     if (!h.is_open()) return 1;
 
     h << "/**\n"
-      << " * AUTONOMOUS 3-TOF ROBOT FIRMWARE WEIGHTS & SAFETY CONTROL SYSTEM (C99)\n"
+      << " * AUTONOMOUS 3-TOF ROBOT FIRMWARE WEIGHTS & HARDWARE CONTROL (C99)\n"
       << " * Zero Dynamic Memory Allocation (Flash/ROM Static Storage)\n"
       << " */\n\n"
       << "#ifndef ROBOT_WEIGHTS_H\n"
@@ -30,8 +32,22 @@ int main(int argc, char* argv[]) {
       << "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n"
       << "#define NN_NUM_INPUTS   5\n"
       << "#define NN_NUM_HIDDEN   8\n"
-      << "#define NN_NUM_OUTPUTS  2\n"
-      << "#define HARDWARE_SAFETY_CUTOFF_M 0.065f\n\n";
+      << "#define NN_NUM_OUTPUTS  2\n\n"
+      << "/* Physical Robot Hardware Parameters */\n"
+      << "#define ROBOT_TRACK_WIDTH_M           " << std::fixed << std::setprecision(4) << cfg.track_width_m << "f\n"
+      << "#define ROBOT_WHEEL_RADIUS_M          " << std::fixed << std::setprecision(4) << cfg.wheel_radius_m << "f\n"
+      << "#define ROBOT_MAX_LINEAR_SPEED_MPS    " << std::fixed << std::setprecision(3) << cfg.max_linear_speed_mps << "f\n"
+      << "#define HARDWARE_SAFETY_CUTOFF_M      " << std::fixed << std::setprecision(4) << cfg.chassis_collision_radius_m << "f\n\n"
+      << "/* Exact Physical Sensor Mount Geometry */\n"
+      << "#define SENSOR_0_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[0].x_m << "f\n"
+      << "#define SENSOR_0_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[0].y_m << "f\n"
+      << "#define SENSOR_0_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[0].angle_deg << "f\n\n"
+      << "#define SENSOR_1_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[1].x_m << "f\n"
+      << "#define SENSOR_1_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[1].y_m << "f\n"
+      << "#define SENSOR_1_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[1].angle_deg << "f\n\n"
+      << "#define SENSOR_2_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[2].x_m << "f\n"
+      << "#define SENSOR_2_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[2].y_m << "f\n"
+      << "#define SENSOR_2_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[2].angle_deg << "f\n\n";
 
     h << "static const float W1[5][8] = {\n" << std::fixed << std::setprecision(7);
     for (int i = 0; i < 5; ++i) {
@@ -157,6 +173,6 @@ static inline void Step_Recovery_StateMachine(ScanStateMachine* sm, float curren
 #endif
 )";
 
-    std::cout << "[export_weights] Successfully generated " << header_path << "\n";
+    std::cout << "[export_weights] Successfully generated " << header_path << " with custom hardware specifications.\n";
     return 0;
 }

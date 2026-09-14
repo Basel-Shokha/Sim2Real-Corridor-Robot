@@ -1,4 +1,4 @@
-#include "Types.hpp"
+﻿#include "Types.hpp"
 #include "Raycast.hpp"
 #include "Brain.hpp"
 #include "Track.hpp"
@@ -14,17 +14,6 @@
 #include <csignal>
 #include <atomic>
 #include "xlsxwriter.h"
-
-// State of design decision for Task 1:
-// libxlsxwriter writes the full ZIP container during workbook_close().
-// Re-closing and re-opening a workbook every generation incurs heavy filesystem overhead
-// and risks corrupted partial ZIP records if interrupted mid-archive.
-// Therefore, we keep in-memory history logs (std::vector) across the entire run of train.exe.
-// Every checkpoint interval (GEN_CHECKPOINT = 25, synchronized with the console logging cadence)
-// AND cleanly upon SIGINT (Ctrl+C), we atomically snapshot and export the full training run to:
-// Graphs/training_graphs/generation_to_fitness/<track_name>_<n>.xlsx
-// This guarantees zero corrupted files, minimum I/O latency on high-frequency OpenMP loops,
-// and single-run file scoping.
 
 struct Candidate {
     NeuralBrain brain;
@@ -175,21 +164,21 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
     }
 
     lxw_chart* chart = workbook_add_chart(workbook, LXW_CHART_LINE);
-    lxw_row_t last_row = (lxw_row_t)metrics.size();
+    std::string last_row_str = std::to_string(metrics.size() + 1);
 
-    std::string cat_range1 = "=Convergence!$A$2:$A$" + std::to_string(last_row + 1);
-    std::string val1_range = "=Convergence!$B$2:$B$" + std::to_string(last_row + 1);
-    lxw_chart_series* series1 = chart_add_series(chart, cat_range1.c_str(), val1_range.c_str());
+    std::string cat_range = "=Convergence!$A$2:$A$" + last_row_str;
+    std::string val_range_best = "=Convergence!$B$2:$B$" + last_row_str;
+    std::string val_range_avg = "=Convergence!$C$2:$C$" + last_row_str;
+
+    lxw_chart_series* series1 = chart_add_series(chart, cat_range.c_str(), val_range_best.c_str());
     chart_series_set_name(series1, "=Convergence!$B$1");
 
-    std::string cat_range2 = "=Convergence!$A$2:$A$" + std::to_string(last_row + 1);
-    std::string val2_range = "=Convergence!$C$2:$C$" + std::to_string(last_row + 1);
-    lxw_chart_series* series2 = chart_add_series(chart, cat_range2.c_str(), val2_range.c_str());
+    lxw_chart_series* series2 = chart_add_series(chart, cat_range.c_str(), val_range_avg.c_str());
     chart_series_set_name(series2, "=Convergence!$C$1");
 
     chart_title_set_name(chart, "Training Fitness Convergence");
-    chart_axis_get_x(chart)->name = "Generation";
-    chart_axis_get_y(chart)->name = "Fitness Score";
+    chart_axis_set_name(chart->x_axis, "Generation");
+    chart_axis_set_name(chart->y_axis, "Fitness Score");
 
     worksheet_insert_chart(worksheet, 1, 5, chart);
 

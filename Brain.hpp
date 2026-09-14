@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include <vector>
@@ -7,15 +7,14 @@
 #include <fstream>
 #include <iostream>
 
-constexpr float SENSOR_SIDE_ANGLE_DEG = 45.0f; 
-
 struct HardwareParams {
     float track_width = 0.120f;
     float wheel_radius = 0.032f;
     float max_linear_speed = 0.45f;
-    float side_angle_deg = SENSOR_SIDE_ANGLE_DEG;
-    float side_angle_min_deg = SENSOR_SIDE_ANGLE_DEG;
-    float side_angle_max_deg = SENSOR_SIDE_ANGLE_DEG;
+    float left_angle_deg = -45.0f;
+    float center_angle_deg = 0.0f;
+    float right_angle_deg = 45.0f;
+    float collision_radius = 0.065f;
 };
 
 struct NeuralBrain {
@@ -27,7 +26,6 @@ struct NeuralBrain {
     float b2[2];
 
     NeuralBrain() {
-        hw.side_angle_deg = SENSOR_SIDE_ANGLE_DEG;
         InitDefaultWeights(1337);
     }
 
@@ -35,9 +33,10 @@ struct NeuralBrain {
         hw.track_width = cfg.track_width_m;
         hw.wheel_radius = cfg.wheel_radius_m;
         hw.max_linear_speed = cfg.max_linear_speed_mps;
-        hw.side_angle_deg = SENSOR_SIDE_ANGLE_DEG;
-        hw.side_angle_min_deg = SENSOR_SIDE_ANGLE_DEG;
-        hw.side_angle_max_deg = SENSOR_SIDE_ANGLE_DEG;
+        hw.left_angle_deg = cfg.sensors[0].angle_deg;
+        hw.center_angle_deg = cfg.sensors[1].angle_deg;
+        hw.right_angle_deg = cfg.sensors[2].angle_deg;
+        hw.collision_radius = cfg.chassis_collision_radius_m;
         InitDefaultWeights(seed);
     }
 
@@ -97,14 +96,12 @@ struct NeuralBrain {
         for (int j = 0; j < 2; ++j) {
             if (chance(rng) < 0.20f) b2[j] += weight_noise(rng);
         }
-
-        hw.side_angle_deg = SENSOR_SIDE_ANGLE_DEG;
     }
 
     bool Save(const std::string& filename) const {
         std::ofstream f(filename);
         if (!f.is_open()) return false;
-        f << hw.side_angle_deg << " " << hw.track_width << "\n";
+        f << hw.right_angle_deg << " " << hw.track_width << "\n";
         for (int i = 0; i < 5; ++i) {
             for (int j = 0; j < 8; ++j) f << w1[i][j] << " ";
             f << "\n";
@@ -123,9 +120,8 @@ struct NeuralBrain {
     bool Load(const std::string& filename) {
         std::ifstream f(filename);
         if (!f.is_open()) return false;
-        float ignored_file_angle = 0.0f;
-        f >> ignored_file_angle >> hw.track_width;
-        hw.side_angle_deg = SENSOR_SIDE_ANGLE_DEG; 
+        float ignored_angle = 0.0f;
+        f >> ignored_angle >> hw.track_width;
         for (int i = 0; i < 5; ++i)
             for (int j = 0; j < 8; ++j)
                 f >> w1[i][j];

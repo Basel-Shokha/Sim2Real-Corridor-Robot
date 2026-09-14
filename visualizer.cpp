@@ -1,4 +1,4 @@
-#include "raylib.h"
+﻿#include "raylib.h"
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "Brain.hpp"
@@ -53,29 +53,27 @@ void ExportRunMotorVelocity(const std::string& track_name, const std::vector<Tel
     lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
     std::string num_rows_str = std::to_string(records.size() + 1);
 
-    std::string cat_range_s1 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
-    std::string val_range_s1 = "=MotorVelocity!$B$2:$B$" + num_rows_str;
-    lxw_chart_series* s1 = chart_add_series(chart, cat_range_s1.c_str(), val_range_s1.c_str());
+    std::string cat_range = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_vl_cmd = "=MotorVelocity!$B$2:$B$" + num_rows_str;
+    std::string val_range_vl_eff = "=MotorVelocity!$C$2:$C$" + num_rows_str;
+    std::string val_range_vr_cmd = "=MotorVelocity!$D$2:$D$" + num_rows_str;
+    std::string val_range_vr_eff = "=MotorVelocity!$E$2:$E$" + num_rows_str;
+
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range.c_str(), val_range_vl_cmd.c_str());
     chart_series_set_name(s1, "=MotorVelocity!$B$1");
 
-    std::string cat_range_s2 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
-    std::string val_range_s2 = "=MotorVelocity!$C$2:$C$" + num_rows_str;
-    lxw_chart_series* s2 = chart_add_series(chart, cat_range_s2.c_str(), val_range_s2.c_str());
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range.c_str(), val_range_vl_eff.c_str());
     chart_series_set_name(s2, "=MotorVelocity!$C$1");
 
-    std::string cat_range_s3 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
-    std::string val_range_s3 = "=MotorVelocity!$D$2:$D$" + num_rows_str;
-    lxw_chart_series* s3 = chart_add_series(chart, cat_range_s3.c_str(), val_range_s3.c_str());
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range.c_str(), val_range_vr_cmd.c_str());
     chart_series_set_name(s3, "=MotorVelocity!$D$1");
 
-    std::string cat_range_s4 = "=MotorVelocity!$A$2:$A$" + num_rows_str;
-    std::string val_range_s4 = "=MotorVelocity!$E$2:$E$" + num_rows_str;
-    lxw_chart_series* s4 = chart_add_series(chart, cat_range_s4.c_str(), val_range_s4.c_str());
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range.c_str(), val_range_vr_eff.c_str());
     chart_series_set_name(s4, "=MotorVelocity!$E$1");
 
     chart_title_set_name(chart, "Commanded vs Effective Wheel Velocity");
-    chart_axis_get_x(chart)->name = "Time (s)";
-    chart_axis_get_y(chart)->name = "Velocity (m/s)";
+    chart_axis_set_name(chart->x_axis, "Time (s)");
+    chart_axis_set_name(chart->y_axis, "Velocity (m/s)");
 
     worksheet_insert_chart(ws, 1, 6, chart);
     workbook_close(wb);
@@ -113,29 +111,27 @@ void ExportRunSensorReadings(const std::string& track_name, const std::vector<Te
     lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
     std::string num_rows_str = std::to_string(records.size() + 1);
 
-    std::string cat_range_sr1 = "=SensorReadings!$A$2:$A$" + num_rows_str;
-    std::string val_range_sr1 = "=SensorReadings!$B$2:$B$" + num_rows_str;
-    lxw_chart_series* s1 = chart_add_series(chart, cat_range_sr1.c_str(), val_range_sr1.c_str());
+    std::string cat_range = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_left = "=SensorReadings!$B$2:$B$" + num_rows_str;
+    std::string val_range_right = "=SensorReadings!$C$2:$C$" + num_rows_str;
+    std::string val_range_center_filt = "=SensorReadings!$D$2:$D$" + num_rows_str;
+    std::string val_range_center_raw = "=SensorReadings!$E$2:$E$" + num_rows_str;
+
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range.c_str(), val_range_left.c_str());
     chart_series_set_name(s1, "=SensorReadings!$B$1");
 
-    std::string cat_range_sr2 = "=SensorReadings!$A$2:$A$" + num_rows_str;
-    std::string val_range_sr2 = "=SensorReadings!$C$2:$C$" + num_rows_str;
-    lxw_chart_series* s2 = chart_add_series(chart, cat_range_sr2.c_str(), val_range_sr2.c_str());
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range.c_str(), val_range_right.c_str());
     chart_series_set_name(s2, "=SensorReadings!$C$1");
 
-    std::string cat_range_sr3 = "=SensorReadings!$A$2:$A$" + num_rows_str;
-    std::string val_range_sr3 = "=SensorReadings!$D$2:$D$" + num_rows_str;
-    lxw_chart_series* s3 = chart_add_series(chart, cat_range_sr3.c_str(), val_range_sr3.c_str());
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range.c_str(), val_range_center_filt.c_str());
     chart_series_set_name(s3, "=SensorReadings!$D$1");
 
-    std::string cat_range_sr4 = "=SensorReadings!$A$2:$A$" + num_rows_str;
-    std::string val_range_sr4 = "=SensorReadings!$E$2:$E$" + num_rows_str;
-    lxw_chart_series* s4 = chart_add_series(chart, cat_range_sr4.c_str(), val_range_sr4.c_str());
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range.c_str(), val_range_center_raw.c_str());
     chart_series_set_name(s4, "=SensorReadings!$E$1");
 
     chart_title_set_name(chart, "ToF Sensor Readings and Glitch Filtering");
-    chart_axis_get_x(chart)->name = "Time (s)";
-    chart_axis_get_y(chart)->name = "Distance (m)";
+    chart_axis_set_name(chart->x_axis, "Time (s)");
+    chart_axis_set_name(chart->y_axis, "Distance (m)");
 
     worksheet_insert_chart(ws, 1, 6, chart);
     workbook_close(wb);
@@ -162,6 +158,7 @@ int main() {
     camera.rotation = 0.0f;
 
     Robot bot;
+    bot.brain = NeuralBrain(config);
     bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
 
     if (bot.brain.Load("best_robot_model.txt")) {
@@ -203,16 +200,16 @@ int main() {
 
     while (!WindowShouldClose()) {
         if (IsKeyDown(KEY_RIGHT_BRACKET)) {
-            bot.brain.hw.side_angle_deg = std::min(90.0f, bot.brain.hw.side_angle_deg + 0.5f);
+            bot.brain.hw.right_angle_deg = std::min(90.0f, bot.brain.hw.right_angle_deg + 0.5f);
         }
         if (IsKeyDown(KEY_LEFT_BRACKET)) {
-            bot.brain.hw.side_angle_deg = std::max(25.0f, bot.brain.hw.side_angle_deg - 0.5f);
+            bot.brain.hw.right_angle_deg = std::max(20.0f, bot.brain.hw.right_angle_deg - 0.5f);
         }
         if (IsKeyDown(KEY_EQUAL)) {
-            bot.brain.hw.track_width = std::min(0.160f, bot.brain.hw.track_width + 0.0005f);
+            bot.brain.hw.track_width = std::min(0.180f, bot.brain.hw.track_width + 0.0005f);
         }
         if (IsKeyDown(KEY_MINUS)) {
-            bot.brain.hw.track_width = std::max(0.090f, bot.brain.hw.track_width - 0.0005f);
+            bot.brain.hw.track_width = std::max(0.080f, bot.brain.hw.track_width - 0.0005f);
         }
         if (IsKeyPressed(KEY_SPACE)) {
             paused = !paused;
@@ -329,12 +326,12 @@ int main() {
         float wheel_offset = config.wheel_offset_from_center_m * render_scale;
         
         Vector2 wheelPos1 = {
-            botScreenPos.x - std::cos(bot.theta) * 0.02f * render_scale - std::sin(bot.theta) * wheel_offset,
-            botScreenPos.y - std::sin(bot.theta) * 0.02f * render_scale + std::cos(bot.theta) * wheel_offset
+            botScreenPos.x - std::cos(bot.theta) * wheel_offset - std::sin(bot.theta) * (config.track_width_m * 0.5f * render_scale),
+            botScreenPos.y - std::sin(bot.theta) * wheel_offset + std::cos(bot.theta) * (config.track_width_m * 0.5f * render_scale)
         };
         Vector2 wheelPos2 = {
-            botScreenPos.x - std::cos(bot.theta) * 0.02f * render_scale + std::sin(bot.theta) * wheel_offset,
-            botScreenPos.y - std::sin(bot.theta) * 0.02f * render_scale - std::cos(bot.theta) * wheel_offset
+            botScreenPos.x - std::cos(bot.theta) * wheel_offset + std::sin(bot.theta) * (config.track_width_m * 0.5f * render_scale),
+            botScreenPos.y - std::sin(bot.theta) * wheel_offset - std::cos(bot.theta) * (config.track_width_m * 0.5f * render_scale)
         };
         
         DrawRectanglePro({wheelPos1.x, wheelPos1.y, wheel_len, wheel_w}, {wheel_len / 2.0f, wheel_w / 2.0f}, bot.theta * 180.0f / PI_F, DARKGRAY);
@@ -353,7 +350,7 @@ int main() {
         DrawRectangleLines(20, 20, 340, 235, DARKGRAY);
 
         DrawText("HARDWARE & SENSOR TELEMETRY", 35, 30, 14, YELLOW);
-        DrawText(TextFormat("Side ToF Angle : %.1f deg ([ / ])", bot.brain.hw.side_angle_deg), 35, 50, 14, RAYWHITE);
+        DrawText(TextFormat("Side ToF Angles: L:%.1f R:%.1f deg", config.sensors[0].angle_deg, config.sensors[2].angle_deg), 35, 50, 14, RAYWHITE);
         DrawText(TextFormat("Axle Width     : %.1f mm (- / =)", bot.brain.hw.track_width * 1000.0f), 35, 70, 14, RAYWHITE);
         DrawText(TextFormat("Left ToF (m)   : %.2f", bot.dists[0]), 35, 95, 14, RED);
         DrawText(TextFormat("Center ToF (m) : %.2f (Raw: %.2f)", bot.dists[1], bot.last_raw_center_dist), 35, 115, 14, ORANGE);

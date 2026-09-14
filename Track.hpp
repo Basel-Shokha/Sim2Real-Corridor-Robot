@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include <vector>
@@ -8,7 +8,6 @@
 #include <sstream>
 #include <cmath>
 #include <algorithm>
-
 
 inline std::vector<Wall> PerturbTrack(const std::vector<Wall>& track, float noise_std, std::mt19937& rng) {
     if (noise_std <= 0.0f) return track;
@@ -65,7 +64,6 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
         lines.push_back(l);
     }
 
-    // --- Mode A: New Freeform Format ---
     if (is_freeform) {
         out_spawn_point = {0.0f, 0.0f};
         out_spawn_heading_rad = 0.0f;
@@ -89,7 +87,6 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
         return walls;
     }
 
-    // --- Mode B: Legacy Centerline Format (gentle_curve) ---
     float corridor_width = 0.30f;
     float segment_length = 0.25f;
     float heading_deg = 0.0f;

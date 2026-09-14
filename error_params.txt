@@ -1,5 +1,4 @@
-# error_params.txt — Sim-to-Real Noise & Error Parameters (SI units)
-tof_noise_std_m 0.008
+﻿tof_noise_std_m 0.008
 tof_dropout_rate 0.02
 tof_glitch_threshold_m 0.3
 tof_max_range_m 4.0

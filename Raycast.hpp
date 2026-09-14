@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include <vector>
