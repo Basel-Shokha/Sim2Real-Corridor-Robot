@@ -2,6 +2,7 @@
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include <vector>
+#include <algorithm>
 #include <random>
 #include <cmath>
 #include <fstream>
@@ -82,19 +83,19 @@ struct NeuralBrain {
 
         for (int i = 0; i < 5; ++i) {
             for (int j = 0; j < 8; ++j) {
-                if (chance(rng) < 0.20f) w1[i][j] += weight_noise(rng);
+                if (chance(rng) < 0.20f) w1[i][j] = std::clamp(w1[i][j] + weight_noise(rng), -8.0f, 8.0f);
             }
         }
         for (int j = 0; j < 8; ++j) {
-            if (chance(rng) < 0.20f) b1[j] += weight_noise(rng);
+            if (chance(rng) < 0.20f) b1[j] = std::clamp(b1[j] + weight_noise(rng), -8.0f, 8.0f);
         }
         for (int i = 0; i < 8; ++i) {
             for (int j = 0; j < 2; ++j) {
-                if (chance(rng) < 0.20f) w2[i][j] += weight_noise(rng);
+                if (chance(rng) < 0.20f) w2[i][j] = std::clamp(w2[i][j] + weight_noise(rng), -8.0f, 8.0f);
             }
         }
         for (int j = 0; j < 2; ++j) {
-            if (chance(rng) < 0.20f) b2[j] += weight_noise(rng);
+            if (chance(rng) < 0.20f) b2[j] = std::clamp(b2[j] + weight_noise(rng), -8.0f, 8.0f);
         }
     }
 
