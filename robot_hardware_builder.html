@@ -278,6 +278,34 @@
             stroke-width: 1;
         }
 
+        .tag {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .tag-physics { background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid var(--green); }
+        .tag-visual { background: rgba(148, 163, 184, 0.12); color: var(--text-dim); border: 1px dashed var(--text-dim); }
+        .tag-legacy { background: rgba(249, 115, 22, 0.12); color: var(--orange); border: 1px dashed var(--orange); }
+        .control-group.visual-only { opacity: 0.8; border-style: dashed; }
+        .legend { font-size: 11px; color: var(--text-dim); line-height: 1.7; margin-bottom: 12px; }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            background: #12151d;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-family: monospace;
+            font-size: 12px;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
         .sensor-0 { fill: var(--danger); stroke: var(--danger); }
         .sensor-1 { fill: var(--orange); stroke: var(--orange); }
         .sensor-2 { fill: var(--pink); stroke: var(--pink); }
@@ -359,6 +387,19 @@
     <div id="sidebar">
         <div class="sidebar-scroll">
             
+            <div class="section-title">Simulation Target</div>
+            <div class="legend">
+                <span class="tag tag-physics">PHYSICS</span> read by the simulator (train / benchmark / visualizer)<br>
+                <span class="tag tag-visual">VISUAL ONLY</span> visualizer rendering only &mdash; does not change simulation results<br>
+                <span class="tag tag-legacy">LEGACY</span> parsed by LoadConfig but currently unused
+            </div>
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">track_name <span class="tag tag-physics">PHYSICS</span></span>
+                </div>
+                <input type="text" id="input-track-name" value="oh" spellcheck="false" placeholder="benchmark or tracks/&lt;name&gt;.track">
+            </div>
+
             <div class="section-title">Hardware Geometry Architecture</div>
             
             <div class="preset-buttons">
@@ -370,31 +411,40 @@
 
             <div class="control-group">
                 <div class="ctrl-row">
-                    <span class="label">Axle Track Width (b)</span>
+                    <span class="label">Axle Track Width (b) <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-track-width">120 mm</span>
                 </div>
                 <input type="range" id="input-track-width" min="80" max="180" step="1" value="120">
             </div>
 
-            <div class="control-group">
+            <div class="control-group visual-only">
                 <div class="ctrl-row">
-                    <span class="label">Wheel Diameter (2r)</span>
+                    <span class="label">Wheel Diameter (2r) <span class="tag tag-visual">VISUAL ONLY</span></span>
                     <span class="badge" id="val-wheel-radius">64 mm (r=32)</span>
                 </div>
                 <input type="range" id="input-wheel-radius" min="20" max="50" step="1" value="32">
             </div>
 
-            <div class="control-group">
+            <div class="control-group visual-only">
                 <div class="ctrl-row">
-                    <span class="label">Wheel Offset From Center</span>
+                    <span class="label">Wheel Offset From Center <span class="tag tag-visual">VISUAL ONLY</span></span>
                     <span class="badge" id="val-wheel-offset">30 mm</span>
                 </div>
                 <input type="range" id="input-wheel-offset" min="0" max="60" step="1" value="30">
             </div>
 
-            <div class="control-group">
+            <div class="control-group visual-only">
                 <div class="ctrl-row">
-                    <span class="label">Chassis Dimensions (L &times; W)</span>
+                    <span class="label">Wheel Length &times; Width <span class="tag tag-visual">VISUAL ONLY</span></span>
+                    <span class="badge" id="val-wheel-dims">40 &times; 15 mm</span>
+                </div>
+                <input type="range" id="input-wheel-length" min="10" max="100" step="1" value="40" style="margin-bottom: 8px;">
+                <input type="range" id="input-wheel-width" min="5" max="40" step="1" value="15">
+            </div>
+
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">Chassis Dimensions (L &times; W) <span class="tag tag-visual">VISUAL ONLY</span></span>
                     <span class="badge" id="val-chassis-dims">100 &times; 80 mm</span>
                 </div>
                 <input type="range" id="input-chassis-length" min="70" max="160" step="2" value="100" style="margin-bottom: 8px;">
@@ -406,7 +456,7 @@
             <!-- Sensor Mount 0 (Left) -->
             <div class="control-group" style="border-left: 3px solid var(--danger);">
                 <div class="ctrl-row">
-                    <span class="label" style="color: var(--danger);">Sensor 0 (Left ToF) Pose</span>
+                    <span class="label" style="color: var(--danger);">Sensor 0 (Left ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-sensor-0">X: 0, Y: 0, &theta;: -45&deg;</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
@@ -419,7 +469,7 @@
             <!-- Sensor Mount 1 (Center Front) -->
             <div class="control-group" style="border-left: 3px solid var(--orange);">
                 <div class="ctrl-row">
-                    <span class="label" style="color: var(--orange);">Sensor 1 (Center ToF) Pose</span>
+                    <span class="label" style="color: var(--orange);">Sensor 1 (Center ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-sensor-1">X: 0, Y: 0, &theta;: 0&deg;</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
@@ -432,7 +482,7 @@
             <!-- Sensor Mount 2 (Right) -->
             <div class="control-group" style="border-left: 3px solid var(--pink);">
                 <div class="ctrl-row">
-                    <span class="label" style="color: var(--pink);">Sensor 2 (Right ToF) Pose</span>
+                    <span class="label" style="color: var(--pink);">Sensor 2 (Right ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-sensor-2">X: 0, Y: 0, &theta;: 45&deg;</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
@@ -446,7 +496,7 @@
 
             <div class="control-group">
                 <div class="ctrl-row">
-                    <span class="label">Linear Motor Speed Ceiling</span>
+                    <span class="label">Linear Motor Speed Ceiling <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-max-speed">0.45 m/s</span>
                 </div>
                 <input type="range" id="input-max-speed" min="0.20" max="1.00" step="0.01" value="0.45">
@@ -454,10 +504,22 @@
 
             <div class="control-group">
                 <div class="ctrl-row">
-                    <span class="label">Collision Radius ($R_{safe}$)</span>
+                    <span class="label">Collision Radius (R<sub>safe</sub>) <span class="tag tag-physics">PHYSICS</span></span>
                     <span class="badge" id="val-collision-radius">65 mm</span>
                 </div>
                 <input type="range" id="input-collision-radius" min="40" max="95" step="1" value="65">
+            </div>
+
+            <div class="section-title">Legacy Side-Angle Keys</div>
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">side_angle min / max / start (deg) <span class="tag tag-legacy">LEGACY</span></span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                    <input type="number" id="input-side-min" step="0.5" value="20">
+                    <input type="number" id="input-side-max" step="0.5" value="90">
+                    <input type="number" id="input-side-start" step="0.5" value="45">
+                </div>
             </div>
 
         </div>
@@ -486,6 +548,9 @@
             chassis_width_m: 0.080,
             chassis_collision_radius_m: 0.065,
             max_linear_speed_mps: 0.45,
+            side_angle_min_deg: 20.0,
+            side_angle_max_deg: 90.0,
+            side_angle_start_deg: 45.0,
             track_name: "oh",
             sensors: [
                 { x_m: 0.0, y_m: 0.0, angle_deg: -45.0 },
@@ -497,7 +562,14 @@
         function updateFromInputs() {
             state.track_width_m = parseFloat(document.getElementById('input-track-width').value) / 1000.0;
             state.wheel_radius_m = parseFloat(document.getElementById('input-wheel-radius').value) / 1000.0;
-            state.wheel_length_m = state.wheel_radius_m * 2.0;
+            state.wheel_length_m = parseFloat(document.getElementById('input-wheel-length').value) / 1000.0;
+            state.wheel_width_m = parseFloat(document.getElementById('input-wheel-width').value) / 1000.0;
+            // LoadConfig reads track_name with operator>>, so it must be a single whitespace-free token.
+            state.track_name = document.getElementById('input-track-name').value.trim().replace(/\s+/g, '_') || 'benchmark';
+            const num = (id, fallback) => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? v : fallback; };
+            state.side_angle_min_deg = num('input-side-min', 20.0);
+            state.side_angle_max_deg = num('input-side-max', 90.0);
+            state.side_angle_start_deg = num('input-side-start', 45.0);
             state.wheel_offset_from_center_m = parseFloat(document.getElementById('input-wheel-offset').value) / 1000.0;
             state.chassis_length_m = parseFloat(document.getElementById('input-chassis-length').value) / 1000.0;
             state.chassis_width_m = parseFloat(document.getElementById('input-chassis-width').value) / 1000.0;
@@ -536,6 +608,7 @@
             document.getElementById('val-track-width').innerText = `${Math.round(state.track_width_m * 1000)} mm`;
             document.getElementById('val-wheel-radius').innerText = `${Math.round(state.wheel_radius_m * 2000)} mm (r=${Math.round(state.wheel_radius_m * 1000)})`;
             document.getElementById('val-wheel-offset').innerText = `${Math.round(state.wheel_offset_from_center_m * 1000)} mm`;
+            document.getElementById('val-wheel-dims').innerText = `${Math.round(state.wheel_length_m * 1000)} × ${Math.round(state.wheel_width_m * 1000)} mm`;
             document.getElementById('val-chassis-dims').innerText = `${Math.round(state.chassis_length_m * 1000)} × ${Math.round(state.chassis_width_m * 1000)} mm`;
             document.getElementById('val-max-speed').innerText = `${state.max_linear_speed_mps.toFixed(2)} m/s`;
             document.getElementById('val-collision-radius').innerText = `${Math.round(state.chassis_collision_radius_m * 1000)} mm`;
@@ -560,7 +633,7 @@
             document.getElementById('svg-collision-circle').setAttribute('r', collR);
 
             const twPx = (state.track_width_m * 1000 * SCALE) / 2.0;
-            const whLenPx = state.wheel_radius_m * 2 * 1000 * SCALE;
+            const whLenPx = state.wheel_length_m * 1000 * SCALE;
             const whWidPx = state.wheel_width_m * 1000 * SCALE;
             const whOffsetPx = state.wheel_offset_from_center_m * 1000 * SCALE;
 
@@ -643,30 +716,52 @@
             updateFromInputs();
         }
 
-        function exportSimConfig() {
-            const lines = [
-                `track_name ${state.track_name}`,
-                `track_width_m ${state.track_width_m.toFixed(4)}`,
-                `wheel_radius_m ${state.wheel_radius_m.toFixed(4)}`,
-                `max_linear_speed_mps ${state.max_linear_speed_mps.toFixed(2)}`,
-                `chassis_length_m ${state.chassis_length_m.toFixed(3)}`,
-                `chassis_width_m ${state.chassis_width_m.toFixed(3)}`,
-                `chassis_collision_radius_m ${state.chassis_collision_radius_m.toFixed(3)}`,
-                `wheel_offset_from_center_m ${state.wheel_offset_from_center_m.toFixed(3)}`,
-                `wheel_length_m ${(state.wheel_radius_m * 2).toFixed(3)}`,
-                `wheel_width_m ${state.wheel_width_m.toFixed(3)}`,
-                `sensor_0_pose ${state.sensors[0].x_m.toFixed(3)} ${state.sensors[0].y_m.toFixed(3)} ${state.sensors[0].angle_deg.toFixed(1)}`,
-                `sensor_1_pose ${state.sensors[1].x_m.toFixed(3)} ${state.sensors[1].y_m.toFixed(3)} ${state.sensors[1].angle_deg.toFixed(1)}`,
-                `sensor_2_pose ${state.sensors[2].x_m.toFixed(3)} ${state.sensors[2].y_m.toFixed(3)} ${state.sensors[2].angle_deg.toFixed(1)}`
-            ];
-
-            const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain' });
+        function downloadText(filename, text) {
+            // TextEncoder always emits UTF-8 without a byte-order mark. Guard anyway: a BOM on
+            // sim_config.txt previously made LoadConfig silently ignore the first key.
+            let bytes = new TextEncoder().encode(text);
+            if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+                bytes = bytes.slice(3);
+            }
+            const blob = new Blob([bytes], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'sim_config.txt';
+            a.download = filename;
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function buildSimConfigText() {
+            const pose = (s) => `${s.x_m.toFixed(3)} ${s.y_m.toFixed(3)} ${s.angle_deg.toFixed(1)}`;
+            const lines = [
+                `track_name ${state.track_name}`,
+                `# --- physics: affects simulation ---`,
+                `track_width_m ${state.track_width_m.toFixed(4)}`,
+                `max_linear_speed_mps ${state.max_linear_speed_mps.toFixed(2)}`,
+                `chassis_collision_radius_m ${state.chassis_collision_radius_m.toFixed(3)}`,
+                `sensor_0_pose ${pose(state.sensors[0])}`,
+                `sensor_1_pose ${pose(state.sensors[1])}`,
+                `sensor_2_pose ${pose(state.sensors[2])}`,
+                `# --- visual only: visualizer rendering ---`,
+                `wheel_radius_m ${state.wheel_radius_m.toFixed(4)}`,
+                `chassis_length_m ${state.chassis_length_m.toFixed(3)}`,
+                `chassis_width_m ${state.chassis_width_m.toFixed(3)}`,
+                `wheel_offset_from_center_m ${state.wheel_offset_from_center_m.toFixed(3)}`,
+                `wheel_length_m ${state.wheel_length_m.toFixed(3)}`,
+                `wheel_width_m ${state.wheel_width_m.toFixed(3)}`,
+                `# --- legacy: parsed by LoadConfig but unused ---`,
+                `side_angle_min_deg ${state.side_angle_min_deg.toFixed(1)}`,
+                `side_angle_max_deg ${state.side_angle_max_deg.toFixed(1)}`,
+                `side_angle_start_deg ${state.side_angle_start_deg.toFixed(1)}`
+            ];
+            return lines.join('\n') + '\n';
+        }
+
+        function exportSimConfig() {
+            downloadText('sim_config.txt', buildSimConfigText());
         }
 
         function exportWeightsHeader() {
@@ -687,16 +782,10 @@
 
 #endif
 `;
-            const blob = new Blob([content], { type: 'text/plain' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'hardware_specs.h';
-            a.click();
-            URL.revokeObjectURL(url);
+            downloadText('hardware_specs.h', content);
         }
 
-        const inputs = document.querySelectorAll('input[type="range"]');
+        const inputs = document.querySelectorAll('input');
         inputs.forEach(input => input.addEventListener('input', updateFromInputs));
         updateFromInputs();
     </script>
