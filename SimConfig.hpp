@@ -35,6 +35,7 @@ struct SimConfig {
     // Noise & Physics
     float tof_max_range_m = 4.0f;
     float tof_noise_std_m = 0.008f;
+    float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
     float tof_dropout_rate = 0.02f;
     float wheel_slip_coefficient = 0.02f;
     float encoder_noise_base = 0.005f;
@@ -92,6 +93,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             ss >> key;
             if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
             else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
+            else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;
             else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
             else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
             else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;

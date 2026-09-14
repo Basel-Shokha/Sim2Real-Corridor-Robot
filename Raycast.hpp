@@ -33,7 +33,7 @@ inline float CastSingleRay(Vec2 origin, float angle, const std::vector<Wall>& wa
     return min_dist;
 }
 
-inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount, const std::vector<Wall>& walls, float noise_std, float dropout_rate, float tof_max_range, std::mt19937& rng) {
+inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount, const std::vector<Wall>& walls, float noise_std, float noise_pct_of_range, float dropout_rate, float tof_max_range, std::mt19937& rng) {
     std::uniform_real_distribution<float> dist(0.0f, 1.0f);
     if (dist(rng) < dropout_rate) return tof_max_range;
 
@@ -47,8 +47,9 @@ inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const Sen
 
     float closest_surface = std::min({r1, r2, r3});
     float noisy_reading = closest_surface;
-    if (noise_std > 0.0f) {
-        std::normal_distribution<float> noise(0.0f, noise_std);
+    float sigma = std::max(noise_std, closest_surface * noise_pct_of_range);
+    if (sigma > 0.0f) {
+        std::normal_distribution<float> noise(0.0f, sigma);
         noisy_reading += noise(rng);
     }
 
