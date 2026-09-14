@@ -3,7 +3,7 @@
 #include <cmath>
 
 /**
- * @ALLFILES.txt Types.hpp
+ * @file Types.hpp
  * @brief Core mathematical and configuration structures.
  * 
  * PROJECT OBJECTIVE:
@@ -1994,5 +1994,5 @@ g++ -std=c++17 -O3 export_weights.cpp -o export_weights.exe
 When using `mingw32-make all`, pass the include and lib directory overrides:
 mingw32-make all XLSX_INC="-I C:/libxlsxwriter/include" XLSX_LIB="-L C:/libxlsxwriter/lib -lxlsxwriter -lz"
 ================================================================================
-=== END FILE ===
+
 
