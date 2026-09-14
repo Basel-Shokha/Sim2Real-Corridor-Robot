@@ -102,6 +102,7 @@ int main() {
     for (float M : multipliers) {
         SimConfig cfg = base_cfg;
         cfg.tof_noise_std_m *= M;
+        cfg.tof_noise_pct_of_range *= M;
         cfg.tof_dropout_rate *= M;
         cfg.wheel_slip_coefficient *= M;
         cfg.encoder_noise_base *= M;
