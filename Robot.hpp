@@ -62,6 +62,41 @@ struct Robot {
         for (float& d : last_valid_dists) d = tof_max_range;
     }
 
+    // Segment-segment intersection using the same parametric cross-product form as CastSingleRay.
+    static bool SegmentsIntersect(Vec2 a1, Vec2 a2, Vec2 b1, Vec2 b2) {
+        float rx = a2.x - a1.x, ry = a2.y - a1.y;
+        float sx = b2.x - b1.x, sy = b2.y - b1.y;
+        float cross = rx * sy - ry * sx;
+        if (std::abs(cross) < 1e-9f) return false;
+        float qx = b1.x - a1.x, qy = b1.y - a1.y;
+        float t = (qx * sy - qy * sx) / cross;
+        float u = (qx * ry - qy * rx) / cross;
+        return t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f;
+    }
+
+    // Rectangular chassis footprint, aligned with the visualizer's DrawRectanglePro origin
+    // {0.4 * length, 0.5 * width}: local x spans [-0.4L (rear), +0.6L (front)], y spans [-W/2, W/2].
+    bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
+        float rear = -0.4f * cfg.chassis_length_m;
+        float front = 0.6f * cfg.chassis_length_m;
+        float half_w = 0.5f * cfg.chassis_width_m;
+        const float local[4][2] = {{front, -half_w}, {front, half_w}, {rear, half_w}, {rear, -half_w}};
+
+        float c = std::cos(theta), s = std::sin(theta);
+        Vec2 corners[4];
+        for (int i = 0; i < 4; ++i) {
+            float dx = local[i][0], dy = local[i][1];
+            corners[i] = {pos.x + c * dx - s * dy, pos.y + s * dx + c * dy};
+        }
+
+        for (const auto& w : track) {
+            for (int i = 0; i < 4; ++i) {
+                if (SegmentsIntersect(corners[i], corners[(i + 1) % 4], w.p1, w.p2)) return true;
+            }
+        }
+        return false;
+    }
+
     void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng) {
         if (!alive) return;
 
@@ -82,7 +117,7 @@ struct Robot {
             }
         }
 
-        if (std::min({dists[0], dists[1], dists[2]}) < cfg.chassis_collision_radius_m) {
+        if (ChassisHitsWall(track, cfg)) {
             alive = false;
             return;
         }
