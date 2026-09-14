@@ -50,7 +50,10 @@ inline SimConfig LoadConfig(const std::string& path) {
         std::cout << "Warning: " << path << " not found, using defaults.\n";
     } else {
         std::string line;
+        bool first_line = true;
         while (std::getline(file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
             if (line.empty() || line[0] == '#') continue;
             std::stringstream ss(line);
             std::string key;
@@ -79,7 +82,10 @@ inline SimConfig LoadConfig(const std::string& path) {
         std::cout << "Warning: error_params.txt not found, using defaults.\n";
     } else {
         std::string line;
+        bool first_line = true;
         while (std::getline(err_file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
             if (line.empty() || line[0] == '#') continue;
             std::stringstream ss(line);
             std::string key;
