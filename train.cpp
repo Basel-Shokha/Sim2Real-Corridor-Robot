@@ -19,6 +19,13 @@ struct Candidate {
     float fitness = 0.0f;
 };
 
+enum class EpisodeOutcome { Crashed, Finished, OutOfSteps };
+
+struct EpisodeResult {
+    EpisodeOutcome outcome = EpisodeOutcome::OutOfSteps;
+    int steps_used = 0;
+};
+
 struct GenMetric {
     int gen;
     float best_fitness;
@@ -35,7 +42,8 @@ void SignalHandler(int signum) {
     g_stop_requested = true;
 }
 
-float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation) {
+float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation,
+                    const FinishLine& finish, EpisodeResult* result = nullptr) {
     std::mt19937 rng(42);
     std::mt19937 track_rng(generation);
     std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
@@ -50,6 +58,9 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     float approach_penalty = 0.0f;       // sum of squared closing speed beyond the noise deadband
     float centering_score = 0.0f;        // +squared reward when centered, -squared penalty when hugging a wall
     bool died = false;
+    bool finished = false;
+    int steps_used = 0;
+    const Wall* finish_seg = finish.has_finish ? &finish.segment : nullptr;
     float prev_a_l = 0.0f;
     float prev_a_r = 0.0f;
     float prev_min_dist = 0.0f;
@@ -57,7 +68,8 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     const int MAX_STEPS = 800;
 
     for (int step = 0; step < MAX_STEPS; ++step) {
-        bot.Step(active_track, cfg, rng);
+        bot.Step(active_track, cfg, rng, finish_seg);
+        steps_used = step + 1;
 
         if (!bot.alive) {
             died = true;
@@ -104,6 +116,11 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             }
             // asym between lo and hi: neutral
         }
+
+        if (bot.finished) {
+            finished = true;
+            break;
+        }
     }
 
     // TERM 4: crash. Coefficients 100 / 5 / 2 / 20 are the only tuning knobs.
@@ -112,6 +129,13 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
                 - approach_penalty * 2.0f
                 - (died ? 20.0f : 0.0f);
     score += centering_score * cfg.centering_weight;
+    // Time-scaled so faster completion scores higher.
+    if (finished) score += cfg.finish_bonus * (1.0f - (float)steps_used / (float)MAX_STEPS);
+
+    if (result) {
+        result->outcome = died ? EpisodeOutcome::Crashed : finished ? EpisodeOutcome::Finished : EpisodeOutcome::OutOfSteps;
+        result->steps_used = steps_used;
+    }
     return score;
 }
 
@@ -170,7 +194,9 @@ int main() {
     SimConfig config = LoadConfig("sim_config.txt");
     Vec2 spawn_pos;
     float spawn_heading = 0.0f;
-    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+    FinishLine finish;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading, &finish);
+    if (!finish.has_finish) std::cout << "Track has no finish line: episodes end only on crash or MAX_STEPS.\n";
 
     std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
     g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, config.track_name);
@@ -213,7 +239,7 @@ int main() {
 
         #pragma omp parallel for
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen);
+            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen, finish);
         }
 
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {

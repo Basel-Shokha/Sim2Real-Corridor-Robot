@@ -9,6 +9,12 @@
 #include <cmath>
 #include <algorithm>
 
+// Optional finish segment; the robot completes the track when its chassis crosses it.
+struct FinishLine {
+    bool has_finish = false;
+    Wall segment{};
+};
+
 inline std::vector<Wall> PerturbTrack(const std::vector<Wall>& track, float noise_std, std::mt19937& rng) {
     if (noise_std <= 0.0f) return track;
     std::vector<Wall> perturbed = track;
@@ -45,7 +51,9 @@ inline std::vector<Wall> GenerateBenchmarkTrack(Vec2& out_spawn_point, float& ou
     };
 }
 
-inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& out_spawn_point, float& out_spawn_heading_rad,
+                                           FinishLine* out_finish = nullptr) {
+    if (out_finish) *out_finish = FinishLine{};
     std::ifstream file(filepath);
     if (!file.is_open()) {
         std::cout << "Error: Could not open track file " << filepath << "\n";
@@ -58,7 +66,7 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
 
     while (std::getline(file, l)) {
         if (!l.empty() && l.back() == '\r') l.pop_back();
-        if (l.find("wall ") == 0 || l.find("spawn ") == 0) {
+        if (l.find("wall ") == 0 || l.find("spawn ") == 0 || l.find("finish ") == 0) {
             is_freeform = true;
         }
         lines.push_back(l);
@@ -82,6 +90,12 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
                 Wall w;
                 ss >> w.p1.x >> w.p1.y >> w.p2.x >> w.p2.y;
                 walls.push_back(w);
+            } else if (tag == "finish" && out_finish) {
+                Wall f;
+                if (ss >> f.p1.x >> f.p1.y >> f.p2.x >> f.p2.y) {
+                    out_finish->has_finish = true;
+                    out_finish->segment = f;
+                }
             }
         }
         return walls;
@@ -149,12 +163,14 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
     return walls;
 }
 
-inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_spawn_point, float& out_spawn_heading_rad,
+                                       FinishLine* out_finish = nullptr) {
+    if (out_finish) *out_finish = FinishLine{};
     if (track_name == "benchmark") return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
 
     std::string filepath = "tracks/" + track_name + ".track";
     std::ifstream f(filepath);
-    if (f.good()) return LoadTrackFromFile(filepath, out_spawn_point, out_spawn_heading_rad);
+    if (f.good()) return LoadTrackFromFile(filepath, out_spawn_point, out_spawn_heading_rad, out_finish);
 
     std::cout << "Warning: Unknown track '" << track_name << "', defaulting to benchmark.\n";
     return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);

@@ -29,6 +29,7 @@ struct Robot {
     float emergency_stop_threshold{0.12f};
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
+    bool finished{false};
 
     RobotState state{RobotState::NAVIGATING};
     float target_angle{0.0f};
@@ -55,6 +56,7 @@ struct Robot {
         state = RobotState::NAVIGATING;
         performed_scan = false;
         scan_trigger_dist = 0.0f;
+        finished = false;
         last_raw_center_dist = tof_max_range;
         last_eff_v_l = 0.0f;
         last_eff_v_r = 0.0f;
@@ -76,28 +78,38 @@ struct Robot {
 
     // Rectangular chassis footprint, aligned with the visualizer's DrawRectanglePro origin
     // {0.4 * length, 0.5 * width}: local x spans [-0.4L (rear), +0.6L (front)], y spans [-W/2, W/2].
-    bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
+    void ChassisCorners(const SimConfig& cfg, Vec2 corners[4]) const {
         float rear = -0.4f * cfg.chassis_length_m;
         float front = 0.6f * cfg.chassis_length_m;
         float half_w = 0.5f * cfg.chassis_width_m;
         const float local[4][2] = {{front, -half_w}, {front, half_w}, {rear, half_w}, {rear, -half_w}};
 
         float c = std::cos(theta), s = std::sin(theta);
-        Vec2 corners[4];
         for (int i = 0; i < 4; ++i) {
             float dx = local[i][0], dy = local[i][1];
             corners[i] = {pos.x + c * dx - s * dy, pos.y + s * dx + c * dy};
         }
+    }
 
-        for (const auto& w : track) {
-            for (int i = 0; i < 4; ++i) {
-                if (SegmentsIntersect(corners[i], corners[(i + 1) % 4], w.p1, w.p2)) return true;
-            }
+    // True if any chassis edge intersects the segment (shared by wall collision and finish detection).
+    static bool ChassisTouchesSegment(const Vec2 corners[4], const Wall& seg) {
+        for (int i = 0; i < 4; ++i) {
+            if (SegmentsIntersect(corners[i], corners[(i + 1) % 4], seg.p1, seg.p2)) return true;
         }
         return false;
     }
 
-    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng) {
+    bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
+        Vec2 corners[4];
+        ChassisCorners(cfg, corners);
+        for (const auto& w : track) {
+            if (ChassisTouchesSegment(corners, w)) return true;
+        }
+        return false;
+    }
+
+    // finish: optional finish segment; when the chassis crosses it, finished is set (alive stays true).
+    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng, const Wall* finish = nullptr) {
         if (!alive) return;
 
         for (int i = 0; i < 3; ++i) {
@@ -218,5 +230,11 @@ struct Robot {
         pos.x += v * std::cos(theta) * SIMULATION_DT;
         pos.y += v * std::sin(theta) * SIMULATION_DT;
         theta += omega * SIMULATION_DT;
+
+        if (finish && !finished) {
+            Vec2 corners[4];
+            ChassisCorners(cfg, corners);
+            if (ChassisTouchesSegment(corners, *finish)) finished = true;
+        }
     }
 };

@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 #include <deque>
+#include <algorithm>
+#include <cmath>
 #include "xlsxwriter.h"
 
 struct TelemetryRecord {
@@ -148,7 +150,9 @@ int main() {
 
     Vec2 spawn_pos;
     float spawn_heading = 0.0f;
-    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+    FinishLine finish;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading, &finish);
+    const Wall* finish_seg = finish.has_finish ? &finish.segment : nullptr;
 
     const float render_scale = 90.0f;
     Camera2D camera = {0};
@@ -156,6 +160,7 @@ int main() {
     camera.target = {spawn_pos.x * render_scale, spawn_pos.y * render_scale};
     camera.zoom = 1.1f;
     camera.rotation = 0.0f;
+    bool follow_robot = true;
 
     Robot bot;
     bot.brain = NeuralBrain(config);
@@ -234,7 +239,7 @@ int main() {
             }
             
             while (time_accum >= SIMULATION_DT) {
-                bot.Step(track, config, rng);
+                bot.Step(track, config, rng, finish_seg);
                 elapsed_time += SIMULATION_DT;
                 time_accum -= SIMULATION_DT;
 
@@ -266,12 +271,42 @@ int main() {
                     HandleRunEndAndReset(true);
                     break;
                 }
+                if (bot.finished) {
+                    std::cout << "[Finish] Reached finish line at t = " << elapsed_time << " s\n";
+                    HandleRunEndAndReset(false);
+                    break;
+                }
             }
         }
 
         Vector2 botScreenPos = {bot.pos.x * render_scale, bot.pos.y * render_scale};
-        camera.target.x += (botScreenPos.x - camera.target.x) * 0.1f;
-        camera.target.y += (botScreenPos.y - camera.target.y) * 0.1f;
+
+        // Free camera: wheel zooms around the cursor, left-drag pans; right click re-follows the robot.
+        float wheel = GetMouseWheelMove();
+        if (wheel != 0.0f) {
+            Vector2 mouse = GetMousePosition();
+            Vector2 before = GetScreenToWorld2D(mouse, camera);
+            camera.zoom = std::clamp(camera.zoom * std::pow(1.15f, wheel), 0.02f, 20.0f);
+            Vector2 after = GetScreenToWorld2D(mouse, camera);
+            if (!follow_robot) {  // while following, zoom stays centred on the robot
+                camera.target.x += before.x - after.x;
+                camera.target.y += before.y - after.y;
+            }
+        }
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            Vector2 d = GetMouseDelta();
+            if (d.x != 0.0f || d.y != 0.0f) {
+                follow_robot = false;
+                camera.target.x -= d.x / camera.zoom;
+                camera.target.y -= d.y / camera.zoom;
+            }
+        }
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) follow_robot = true;
+
+        if (follow_robot) {
+            camera.target.x += (botScreenPos.x - camera.target.x) * 0.1f;
+            camera.target.y += (botScreenPos.y - camera.target.y) * 0.1f;
+        }
 
         BeginDrawing();
         ClearBackground(GetColor(0x181a20ff));
@@ -287,11 +322,17 @@ int main() {
             );
         }
 
+        if (finish.has_finish) {
+            DrawLineEx({finish.segment.p1.x * render_scale, finish.segment.p1.y * render_scale},
+                       {finish.segment.p2.x * render_scale, finish.segment.p2.y * render_scale},
+                       std::max(5.0f, 2.5f / camera.zoom), GetColor(0x00e676ff));
+        }
+
         for (const auto& w : track) {
             DrawLineEx(
                 {w.p1.x * render_scale, w.p1.y * render_scale},
                 {w.p2.x * render_scale, w.p2.y * render_scale},
-                3.5f,
+                std::max(3.5f, 1.5f / camera.zoom),  // stay visible when zoomed far out
                 GetColor(0xdce0e8ff)
             );
         }
@@ -346,8 +387,8 @@ int main() {
 
         EndMode2D();
 
-        DrawRectangle(20, 20, 340, 235, Fade(BLACK, 0.82f));
-        DrawRectangleLines(20, 20, 340, 235, DARKGRAY);
+        DrawRectangle(20, 20, 340, 250, Fade(BLACK, 0.82f));
+        DrawRectangleLines(20, 20, 340, 250, DARKGRAY);
 
         DrawText("HARDWARE & SENSOR TELEMETRY", 35, 30, 14, YELLOW);
         DrawText(TextFormat("Side ToF Angles: L:%.1f R:%.1f deg", config.sensors[0].angle_deg, config.sensors[2].angle_deg), 35, 50, 14, RAYWHITE);
@@ -358,6 +399,8 @@ int main() {
         DrawText(TextFormat("Motors (m/s)   : L:%.2f  R:%.2f", bot.v_l, bot.v_r), 35, 160, 14, SKYBLUE);
         DrawText(TextFormat("Sim Speed      : %.2f x (1:0.25, 2:1.0, 3:3.0)", sim_speed), 35, 185, 12, GREEN);
         DrawText("[SPACE] Pause   [.] Step   [R] Reset", 35, 208, 12, GRAY);
+        DrawText(TextFormat("Wheel: zoom (%.2fx)  L-drag: pan  R-click: %s", camera.zoom,
+                            follow_robot ? "following" : "follow robot"), 35, 226, 12, GRAY);
 
         DrawRectangle(730, 530, 340, 290, Fade(BLACK, 0.82f));
         DrawRectangleLines(730, 530, 340, 290, DARKGRAY);
