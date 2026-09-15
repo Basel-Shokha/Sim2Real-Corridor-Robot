@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <vector>
 
 struct SensorMount {
     float x_m{0.0f};
@@ -17,7 +18,10 @@ struct SimConfig {
     float side_angle_min_deg = 20.0f;
     float side_angle_max_deg = 90.0f;
     float side_angle_start_deg = 45.0f;
-    std::string track_name = "benchmark";
+    // Tracks: train_tracks (train/benchmark, comma-separated) and view_track (visualizer).
+    // Resolved in LoadConfig; never empty afterwards.
+    std::vector<std::string> train_tracks;
+    std::string view_track;
 
     // Detailed Physical Geometry & Mounts
     float chassis_length_m = 0.10f;
@@ -49,8 +53,28 @@ struct SimConfig {
     float finish_bonus = 500.0f;          // reward for reaching the finish line (scaled by time remaining)
 };
 
+// Splits "a, b,c" into {"a","b","c"} (whitespace trimmed, empty entries dropped).
+inline std::vector<std::string> SplitTrackList(const std::string& text) {
+    std::vector<std::string> out;
+    std::stringstream ss(text);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        size_t b = item.find_first_not_of(" \t\r");
+        size_t e = item.find_last_not_of(" \t\r");
+        if (b != std::string::npos) out.push_back(item.substr(b, e - b + 1));
+    }
+    return out;
+}
+
+// Display/file label for a set of tracks: the name for one track, "multi_<N>" otherwise.
+inline std::string TrackSetLabel(const std::vector<std::string>& tracks) {
+    return tracks.size() == 1 ? tracks[0] : "multi_" + std::to_string(tracks.size());
+}
+
 inline SimConfig LoadConfig(const std::string& path) {
     SimConfig config;
+    std::string legacy_track_name;  // old single "track_name" key: sets both lists unless they are given explicitly
+    bool has_train_key = false, has_view_key = false;
     std::ifstream file(path);
     if (!file.is_open()) {
         std::cout << "Warning: " << path << " not found, using defaults.\n";
@@ -70,7 +94,14 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "side_angle_min_deg") ss >> config.side_angle_min_deg;
             else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
             else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
-            else if (key == "track_name") ss >> config.track_name;
+            else if (key == "track_name") ss >> legacy_track_name;
+            else if (key == "train_tracks") {
+                std::string rest;
+                std::getline(ss, rest);
+                config.train_tracks = SplitTrackList(rest);
+                has_train_key = true;
+            }
+            else if (key == "view_track") { ss >> config.view_track; has_view_key = true; }
             else if (key == "chassis_length_m") ss >> config.chassis_length_m;
             else if (key == "chassis_width_m") ss >> config.chassis_width_m;
             else if (key == "wheel_offset_from_center_m") ss >> config.wheel_offset_from_center_m;
@@ -82,6 +113,11 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
         }
     }
+
+    if (!has_train_key && !legacy_track_name.empty()) config.train_tracks = {legacy_track_name};
+    if (!has_view_key && !legacy_track_name.empty()) config.view_track = legacy_track_name;
+    if (config.train_tracks.empty()) config.train_tracks = {config.view_track.empty() ? "benchmark" : config.view_track};
+    if (config.view_track.empty()) config.view_track = config.train_tracks[0];
 
     std::ifstream err_file("error_params.txt");
     if (!err_file.is_open()) {

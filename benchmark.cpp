@@ -76,109 +76,136 @@ void ExportBenchmarkXlsx(const std::string& track_name, const std::vector<Benchm
     std::cout << "[GraphExport] Saved benchmark workbook: " << filepath << "\n";
 }
 
+struct TierCounts {
+    int crashes = 0;
+    int finishes = 0;
+    int trials = 0;
+    double total_finish_time = 0.0;
+};
+
+static BenchmarkRow MakeRow(double multiplier, const TierCounts& c) {
+    BenchmarkRow row;
+    row.multiplier = multiplier;
+    row.crashes = c.crashes;
+    row.crash_rate_pct = c.trials ? 100.0 * c.crashes / c.trials : 0.0;
+    row.finishes = c.finishes;
+    row.completion_rate_pct = c.trials ? 100.0 * c.finishes / c.trials : 0.0;
+    row.has_finisher = c.finishes > 0;
+    row.avg_completion_time_s = c.finishes ? c.total_finish_time / c.finishes : 0.0;
+    return row;
+}
+
+static void PrintRow(std::ostream& out, const std::string& label, const BenchmarkRow& row) {
+    out << "  " << std::left << std::setw(20) << label << std::right
+        << std::setw(5) << std::fixed << std::setprecision(1) << row.multiplier << "x | "
+        << std::setw(7) << row.crashes << " | "
+        << std::setw(9) << std::setprecision(1) << row.crash_rate_pct << "% | "
+        << std::setw(8) << row.finishes << " | "
+        << std::setw(9) << std::setprecision(1) << row.completion_rate_pct << "% | ";
+    if (row.has_finisher) out << std::setw(10) << std::setprecision(2) << row.avg_completion_time_s << " s\n";
+    else out << std::setw(10) << "N/A (no finishers)\n";
+}
+
 int main() {
     SimConfig base_cfg = LoadConfig("sim_config.txt");
-    Vec2 spawn_pos;
-    float spawn_heading = 0.0f;
-    FinishLine finish;
-    auto base_track = GenerateTrack(base_cfg.track_name, spawn_pos, spawn_heading, &finish);
-    const Wall* finish_seg = finish.has_finish ? &finish.segment : nullptr;
+    const std::vector<LoadedTrack> tracks = LoadTrackSet(base_cfg.train_tracks);
 
     NeuralBrain brain(base_cfg);
     if (!brain.Load("best_robot_model.txt")) {
         std::cerr << "Warning: Could not load best_robot_model.txt, evaluating default network.\n";
     }
 
-    float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
+    const float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
+    const int NUM_MULT = 4;
     const int NUM_TRIALS = 50;
     const int MAX_STEPS = 800;
 
-    std::cout << "=======================================================================\n";
-    std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)\n";
-    std::cout << " Track: " << base_cfg.track_name << "\n";
-    if (!finish.has_finish) {
-        std::cout << " (track has no finish line: completion rate is 0% and time is N/A by definition)\n";
+    std::cout << "=======================================================================================\n";
+    std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (" << NUM_TRIALS << " Trials per Tier, per Track)\n";
+    std::cout << " Tracks: ";
+    for (size_t i = 0; i < tracks.size(); ++i) std::cout << (i ? ", " : "") << tracks[i].name;
+    std::cout << "\n";
+    for (const auto& t : tracks) {
+        if (!t.finish.has_finish) std::cout << " (" << t.name << " has no finish line: completion is 0% by definition)\n";
     }
-    std::cout << "=======================================================================\n";
-    std::cout << " Multiplier | Crashes | Crash Rate | Finished | Completion | Mean Time (Finishers)\n";
-    std::cout << "-----------------------------------------------------------------------\n";
+    std::cout << "=======================================================================================\n";
+    std::cout << "  Track                Mult | Crashes | Crash Rate | Finished | Completion | Mean Time (Finishers)\n";
+    std::cout << "---------------------------------------------------------------------------------------\n";
 
     std::ofstream csv("benchmark_results.csv");
-    csv << "multiplier,crash_rate_pct,completion_rate_pct,avg_finish_time_s\n";
+    csv << "track,multiplier,crash_rate_pct,completion_rate_pct,avg_finish_time_s\n";
+    auto csv_row = [&](const std::string& name, const BenchmarkRow& r) {
+        csv << name << "," << r.multiplier << "," << r.crash_rate_pct << "," << r.completion_rate_pct << ",";
+        if (r.has_finisher) csv << r.avg_completion_time_s << "\n"; else csv << "N/A\n";
+    };
 
-    std::vector<BenchmarkRow> benchmark_rows;
+    TierCounts overall[NUM_MULT];
 
-    for (float M : multipliers) {
-        SimConfig cfg = base_cfg;
-        cfg.tof_noise_std_m *= M;
-        cfg.tof_noise_pct_of_range *= M;
-        cfg.tof_dropout_rate *= M;
-        cfg.wheel_slip_coefficient *= M;
-        cfg.encoder_noise_base *= M;
-        cfg.encoder_noise_speed_coeff *= M;
-        cfg.wall_noise_std_m *= M;
+    for (const auto& t : tracks) {
+        const Wall* finish_seg = t.finish.has_finish ? &t.finish.segment : nullptr;
+        std::vector<BenchmarkRow> rows;
 
-        int crashes = 0;
-        int finishes = 0;
-        double total_finish_time = 0.0;
+        for (int m = 0; m < NUM_MULT; ++m) {
+            float M = multipliers[m];
+            SimConfig cfg = base_cfg;
+            cfg.tof_noise_std_m *= M;
+            cfg.tof_noise_pct_of_range *= M;
+            cfg.tof_dropout_rate *= M;
+            cfg.wheel_slip_coefficient *= M;
+            cfg.encoder_noise_base *= M;
+            cfg.encoder_noise_speed_coeff *= M;
+            cfg.wall_noise_std_m *= M;
 
-        for (int trial = 0; trial < NUM_TRIALS; ++trial) {
-            std::mt19937 trial_rng(2000 + trial);
-            auto active_track = PerturbTrack(base_track, cfg.wall_noise_std_m, trial_rng);
+            TierCounts c;
+            for (int trial = 0; trial < NUM_TRIALS; ++trial) {
+                std::mt19937 trial_rng(2000 + trial);
+                auto active_track = PerturbTrack(t.walls, cfg.wall_noise_std_m, trial_rng);
 
-            Robot bot;
-            bot.brain = brain;
-            bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+                Robot bot;
+                bot.brain = brain;
+                bot.Reset(t.spawn, t.spawn_heading, cfg.tof_max_range_m);
 
-            int steps_run = 0;
-            for (int step = 0; step < MAX_STEPS; ++step) {
-                bot.Step(active_track, cfg, trial_rng, finish_seg);
-                steps_run++;
-                if (!bot.alive || bot.finished) break;
+                int steps_run = 0;
+                for (int step = 0; step < MAX_STEPS; ++step) {
+                    bot.Step(active_track, cfg, trial_rng, finish_seg);
+                    steps_run++;
+                    if (!bot.alive || bot.finished) break;
+                }
+
+                // Three outcomes: crashed, finished, or ran out of steps (counted in neither).
+                c.trials++;
+                if (!bot.alive) {
+                    c.crashes++;
+                } else if (bot.finished) {
+                    c.finishes++;
+                    c.total_finish_time += steps_run * SIMULATION_DT;
+                }
             }
 
-            // Three outcomes: crashed, finished, or ran out of steps (counted in neither).
-            if (!bot.alive) {
-                crashes++;
-            } else if (bot.finished) {
-                finishes++;
-                total_finish_time += (steps_run * SIMULATION_DT);
-            }
+            BenchmarkRow row = MakeRow((double)M, c);
+            PrintRow(std::cout, t.name, row);
+            csv_row(t.name, row);
+            rows.push_back(row);
+
+            overall[m].crashes += c.crashes;
+            overall[m].finishes += c.finishes;
+            overall[m].trials += c.trials;
+            overall[m].total_finish_time += c.total_finish_time;
         }
-
-        float crash_rate = (float)crashes / NUM_TRIALS * 100.0f;
-        float completion_rate = (float)finishes / NUM_TRIALS * 100.0f;
-        BenchmarkRow row;
-        row.multiplier = (double)M;
-        row.crashes = crashes;
-        row.crash_rate_pct = (double)crash_rate;
-        row.finishes = finishes;
-        row.completion_rate_pct = (double)completion_rate;
-
-        std::cout << "  " << std::setw(8) << std::fixed << std::setprecision(1) << M << "x | "
-                  << std::setw(7) << crashes << " | "
-                  << std::setw(9) << std::setprecision(1) << crash_rate << "% | "
-                  << std::setw(8) << finishes << " | "
-                  << std::setw(9) << std::setprecision(1) << completion_rate << "% | ";
-        if (finishes > 0) {
-            double avg_time = total_finish_time / finishes;
-            row.avg_completion_time_s = avg_time;
-            row.has_finisher = true;
-            std::cout << std::setw(10) << std::setprecision(2) << avg_time << " s\n";
-            csv << M << "," << crash_rate << "," << completion_rate << "," << avg_time << "\n";
-        } else {
-            row.avg_completion_time_s = 0.0;
-            row.has_finisher = false;
-            std::cout << std::setw(10) << "N/A (no finishers)\n";
-            csv << M << "," << crash_rate << "," << completion_rate << ",N/A\n";
-        }
-
-        benchmark_rows.push_back(row);
+        std::cout << "---------------------------------------------------------------------------------------\n";
+        ExportBenchmarkXlsx(t.name, rows);
     }
-    std::cout << "=======================================================================\n";
-    std::cout << "Benchmark results exported to benchmark_results.csv\n";
 
-    ExportBenchmarkXlsx(base_cfg.track_name, benchmark_rows);
+    std::vector<BenchmarkRow> overall_rows;
+    for (int m = 0; m < NUM_MULT; ++m) {
+        BenchmarkRow row = MakeRow((double)multipliers[m], overall[m]);
+        PrintRow(std::cout, "OVERALL", row);
+        csv_row("OVERALL", row);
+        overall_rows.push_back(row);
+    }
+    std::cout << "=======================================================================================\n";
+    std::cout << "Benchmark results exported to benchmark_results.csv\n";
+    if (tracks.size() > 1) ExportBenchmarkXlsx("overall_" + TrackSetLabel(base_cfg.train_tracks), overall_rows);
 
     return 0;
 }

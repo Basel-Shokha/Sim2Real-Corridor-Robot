@@ -66,6 +66,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     float prev_min_dist = 0.0f;
 
     const int MAX_STEPS = 800;
+    const float PROGRESS_WEIGHT = 100.0f;
 
     for (int step = 0; step < MAX_STEPS; ++step) {
         bot.Step(active_track, cfg, rng, finish_seg);
@@ -124,19 +125,43 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     }
 
     // TERM 4: crash. Coefficients 100 / 5 / 2 / 20 are the only tuning knobs.
-    float score = progress * 100.0f
+    float score = progress * PROGRESS_WEIGHT
                 - action_change_penalty * 5.0f
                 - approach_penalty * 2.0f
                 - (died ? 20.0f : 0.0f);
     score += centering_score * cfg.centering_weight;
-    // Time-scaled so faster completion scores higher.
-    if (finished) score += cfg.finish_bonus * (1.0f - (float)steps_used / (float)MAX_STEPS);
+    if (finished) {
+        // Credit the progress forfeited by ending early, at the episode's average forward speed,
+        // so finishing always beats running out the clock at the same pace...
+        float avg_forward_v = progress / (steps_used * SIMULATION_DT);
+        float forfeited_m = avg_forward_v * (float)(MAX_STEPS - steps_used) * SIMULATION_DT;
+        score += forfeited_m * PROGRESS_WEIGHT;
+        // ...plus a bonus scaled by time saved, so finishing fast beats finishing slow.
+        score += cfg.finish_bonus * (1.0f - (float)steps_used / (float)MAX_STEPS);
+    }
 
     if (result) {
         result->outcome = died ? EpisodeOutcome::Crashed : finished ? EpisodeOutcome::Finished : EpisodeOutcome::OutOfSteps;
         result->steps_used = steps_used;
     }
     return score;
+}
+
+// Mean score across all training tracks (minimum would be the stricter alternative).
+float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& tracks, const SimConfig& cfg, int generation) {
+    float sum = 0.0f;
+    for (const auto& t : tracks) {
+        sum += EvaluateRobot(brain, t.walls, t.spawn, t.spawn_heading, cfg, generation, t.finish);
+    }
+    return sum / (float)tracks.size();
+}
+
+static const char* OutcomeName(EpisodeOutcome o) {
+    switch (o) {
+        case EpisodeOutcome::Crashed: return "crashed";
+        case EpisodeOutcome::Finished: return "finished";
+        default: return "out-of-steps";
+    }
 }
 
 void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>& metrics) {
@@ -192,14 +217,15 @@ int main() {
     std::signal(SIGINT, SignalHandler);
 
     SimConfig config = LoadConfig("sim_config.txt");
-    Vec2 spawn_pos;
-    float spawn_heading = 0.0f;
-    FinishLine finish;
-    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading, &finish);
-    if (!finish.has_finish) std::cout << "Track has no finish line: episodes end only on crash or MAX_STEPS.\n";
+    const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
+    std::cout << "Training on " << tracks.size() << " track(s), score = mean across tracks:\n";
+    for (const auto& t : tracks) {
+        std::cout << "  " << t.name << ": " << t.walls.size() << " walls, "
+                  << (t.finish.has_finish ? "finish line" : "NO finish line (ends on crash or MAX_STEPS)") << "\n";
+    }
 
     std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
-    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, config.track_name);
+    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, TrackSetLabel(config.train_tracks));
     std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
 
     std::cout << "=================================================================\n";
@@ -239,7 +265,7 @@ int main() {
 
         #pragma omp parallel for
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen, finish);
+            pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, config, gen);
         }
 
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
@@ -279,6 +305,14 @@ int main() {
         if (gen % 25 == 0) {
             std::cout << "[Gen " << gen << " | " << elapsed << "s] All-Time Best: " 
                       << global_best_fitness << " | Gen Best: " << pop[0].fitness << "\n";
+            // Per-track breakdown of the all-time best on this generation's wall perturbation
+            for (const auto& t : tracks) {
+                EpisodeResult r;
+                NeuralBrain b = global_best.brain;
+                float s = EvaluateRobot(b, t.walls, t.spawn, t.spawn_heading, config, gen, t.finish, &r);
+                std::cout << "    " << t.name << ": " << s << " (" << OutcomeName(r.outcome)
+                          << ", " << r.steps_used << " steps)\n";
+            }
             WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 

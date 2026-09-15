@@ -151,7 +151,7 @@ int main() {
     Vec2 spawn_pos;
     float spawn_heading = 0.0f;
     FinishLine finish;
-    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading, &finish);
+    auto track = GenerateTrack(config.view_track, spawn_pos, spawn_heading, &finish);
     const Wall* finish_seg = finish.has_finish ? &finish.segment : nullptr;
 
     const float render_scale = 90.0f;
@@ -191,8 +191,8 @@ int main() {
         if (!full_run_records.empty()) {
             std::cout << (was_collision ? "[Reset] Collision triggered run termination.\n" 
                                         : "[Reset] User initiated manual run termination.\n");
-            ExportRunMotorVelocity(config.track_name, full_run_records);
-            ExportRunSensorReadings(config.track_name, full_run_records);
+            ExportRunMotorVelocity(config.view_track, full_run_records);
+            ExportRunSensorReadings(config.view_track, full_run_records);
         }
         bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
         trail.clear();

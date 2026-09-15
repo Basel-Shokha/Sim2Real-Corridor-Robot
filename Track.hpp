@@ -175,3 +175,25 @@ inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_
     std::cout << "Warning: Unknown track '" << track_name << "', defaulting to benchmark.\n";
     return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
 }
+
+// A fully loaded track, so multi-track training can load everything once at startup.
+struct LoadedTrack {
+    std::string name;
+    std::vector<Wall> walls;
+    Vec2 spawn{0.0f, 0.0f};
+    float spawn_heading = 0.0f;
+    FinishLine finish;
+};
+
+inline LoadedTrack LoadNamedTrack(const std::string& name) {
+    LoadedTrack t;
+    t.name = name;
+    t.walls = GenerateTrack(name, t.spawn, t.spawn_heading, &t.finish);
+    return t;
+}
+
+inline std::vector<LoadedTrack> LoadTrackSet(const std::vector<std::string>& names) {
+    std::vector<LoadedTrack> out;
+    for (const auto& n : names) out.push_back(LoadNamedTrack(n));
+    return out;
+}
