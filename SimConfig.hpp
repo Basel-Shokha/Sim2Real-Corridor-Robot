@@ -42,6 +42,7 @@ struct SimConfig {
     float encoder_noise_speed_coeff = 0.02f;
     float tof_glitch_threshold_m = 0.3f;
     float wall_noise_std_m = 0.010f;
+    float approach_deadband_mps = 0.25f;  // m/s; derivative noise floor, ignore below this
 };
 
 inline SimConfig LoadConfig(const std::string& path) {
@@ -100,6 +101,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
+            else if (key == "approach_deadband_mps") ss >> config.approach_deadband_mps;
         }
     }
     return config;

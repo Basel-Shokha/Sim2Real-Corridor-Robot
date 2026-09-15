@@ -9,7 +9,6 @@
 #include <vector>
 #include <random>
 #include <algorithm>
-#include <unordered_set>
 #include <chrono>
 #include <csignal>
 #include <atomic>
@@ -36,13 +35,6 @@ void SignalHandler(int signum) {
     g_stop_requested = true;
 }
 
-inline uint64_t PosToGridKey(float x, float y) {
-    const float CELL_SIZE = 0.15f;
-    int32_t gx = static_cast<int32_t>(std::floor(x / CELL_SIZE));
-    int32_t gy = static_cast<int32_t>(std::floor(y / CELL_SIZE));
-    return (static_cast<uint64_t>(gx) << 32) | static_cast<uint32_t>(gy);
-}
-
 float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation) {
     std::mt19937 rng(42);
     std::mt19937 track_rng(generation);
@@ -52,87 +44,40 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     bot.brain = brain;
     bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
 
-    float score = 0.0f;
-    std::unordered_set<uint64_t> visited_cells;
-    visited_cells.reserve(500);
+    // Three-term fitness: progress, wall-approach rate, crash.
+    float progress = 0.0f;          // metres travelled forward (effective, slip-reduced velocity)
+    float approach_penalty = 0.0f;  // sum of squared closing speed beyond the noise deadband
+    bool died = false;
+    float prev_min_dist = 0.0f;
 
     const int MAX_STEPS = 800;
-    int ticks_on_old_ground = 0;
 
     for (int step = 0; step < MAX_STEPS; ++step) {
         bot.Step(active_track, cfg, rng);
 
         if (!bot.alive) {
-            score -= 150.0f;
+            died = true;
             break;
         }
 
-        if (bot.performed_scan) {
-            float distance_cushion = bot.scan_trigger_dist - 0.065f;
-            if (distance_cushion > 0.055f) { 
-                float premature_error = distance_cushion - 0.055f;
-                score -= premature_error * 80.0f;
-            } else {
-                score += 5.0f;
-            }
-            bot.performed_scan = false;
-        }
+        // TERM 1: forward progress; reverse motion earns nothing.
+        float forward_v = (bot.last_eff_v_l + bot.last_eff_v_r) * 0.5f;
+        if (forward_v > 0.0f) progress += forward_v * SIMULATION_DT;
 
-        uint64_t cell_key = PosToGridKey(bot.pos.x, bot.pos.y);
-        auto insert_res = visited_cells.insert(cell_key);
-
-        if (insert_res.second) {
-            score += 50.0f;
-            ticks_on_old_ground = 0;
-        } else {
-            ticks_on_old_ground++;
-        }
-
-        if (ticks_on_old_ground > 35) {
-            score -= 100.0f;
-            break;
-        }
-
-        float d_l = bot.dists[0];
-        float d_c = bot.dists[1];
-        float d_r = bot.dists[2];
-        float forward_v = (bot.v_l + bot.v_r) * 0.5f;
-
-        float corridor_span = d_l + d_r;
-        float target_v = 0.45f;
-
-        if (corridor_span < 0.50f || d_c < 0.45f) {
-            float clearance_factor = std::min(corridor_span / 0.50f, d_c / 0.45f);
-            target_v = 0.15f + 0.30f * std::max(0.0f, clearance_factor);
-        }
-
-        if (forward_v > 0.0f) {
-            float speed_error = std::abs(forward_v - target_v);
-            score += (1.0f - (speed_error / 0.45f)) * 0.8f;
-        } else {
-            score -= 3.0f;
-        }
-
-        if (d_c < 0.40f) {
-            float room_diff = d_l - d_r;
-            float omega = (bot.v_r - bot.v_l) / bot.brain.hw.track_width;
-            if ((room_diff > 0.05f && omega > 0.0f) || (room_diff < -0.05f && omega < 0.0f)) {
-                score += std::abs(omega) * 0.8f;
-            }
-        } else {
-            if (d_l < 0.70f && d_r < 0.70f) {
-                float total_span = d_l + d_r + 1e-4f;
-                float balance = 1.0f - (std::abs(d_l - d_r) / total_span);
-                score += balance * 0.5f;
+        // TERM 2: penalize closing on the nearest wall faster than ToF noise can explain.
+        float min_dist = std::min({bot.dists[0], bot.dists[1], bot.dists[2]});
+        if (step > 0) {
+            float d_min = (min_dist - prev_min_dist) / SIMULATION_DT;  // m/s
+            if (d_min < -cfg.approach_deadband_mps) {
+                float closing = std::min(-d_min - cfg.approach_deadband_mps, 1.0f);
+                approach_penalty += closing * closing;
             }
         }
-
-        float wheel_activity = std::abs(bot.v_l) + std::abs(bot.v_r);
-        if (wheel_activity < 0.03f) {
-            score -= 5.0f;
-        }
+        prev_min_dist = min_dist;
     }
 
+    // TERM 3: crash. Coefficients 100 / 2 / 20 are the only tuning knobs.
+    float score = progress * 100.0f - approach_penalty * 2.0f - (died ? 20.0f : 0.0f);
     return score;
 }
 
