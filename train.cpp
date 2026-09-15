@@ -9,7 +9,8 @@
 #include <vector>
 #include <random>
 #include <algorithm>
-#include <unordered_set>
+#include <unordered_map>
+#include <deque>
 #include <chrono>
 #include <csignal>
 #include <atomic>
@@ -53,8 +54,9 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
 
     float score = 0.0f;
-    std::unordered_set<uint64_t> visited_cells;
+    std::unordered_map<uint64_t, int> visited_cells;  // cell key -> step of last visit
     visited_cells.reserve(500);
+    std::deque<Vec2> recent_positions;  // last 40 ticks (2 s) for spin-in-place detection
 
     const int MAX_STEPS = 800;
     int ticks_on_old_ground = 0;
@@ -79,13 +81,20 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
         }
 
         uint64_t cell_key = PosToGridKey(bot.pos.x, bot.pos.y);
-        auto insert_res = visited_cells.insert(cell_key);
+        auto cell_it = visited_cells.find(cell_key);
 
-        if (insert_res.second) {
+        if (cell_it == visited_cells.end()) {
             score += 50.0f;
             ticks_on_old_ground = 0;
+            visited_cells.emplace(cell_key, step);
         } else {
             ticks_on_old_ground++;
+            // Recent revisits (backtracking) cost up to 25; revisits after 5 s (laps) are free.
+            int ticks_since_last_visit = step - cell_it->second;
+            if (ticks_since_last_visit < 100) {
+                score -= 25.0f * (1.0f - ticks_since_last_visit / 100.0f);
+            }
+            cell_it->second = step;
         }
 
         if (ticks_on_old_ground > 35) {
@@ -119,17 +128,28 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             if ((room_diff > 0.05f && omega > 0.0f) || (room_diff < -0.05f && omega < 0.0f)) {
                 score += std::abs(omega) * 0.8f;
             }
-        } else {
-            if (d_l < 0.70f && d_r < 0.70f) {
-                float total_span = d_l + d_r + 1e-4f;
-                float balance = 1.0f - (std::abs(d_l - d_r) / total_span);
-                score += balance * 0.5f;
-            }
+        }
+
+        if (d_l < 0.70f && d_r < 0.70f) {
+            float total_span = d_l + d_r + 1e-4f;
+            float balance = 1.0f - (std::abs(d_l - d_r) / total_span);
+            score += balance * 1.5f;
         }
 
         float wheel_activity = std::abs(bot.v_l) + std::abs(bot.v_r);
         if (wheel_activity < 0.03f) {
             score -= 5.0f;
+        }
+
+        recent_positions.push_back(bot.pos);
+        if (recent_positions.size() > 40) recent_positions.pop_front();
+        // Spinning in place: motors busy but no net progress over 2 s. Scan recovery pivots legitimately.
+        if (recent_positions.size() == 40 && bot.state == RobotState::NAVIGATING) {
+            const Vec2& past = recent_positions.front();
+            float net_disp = std::hypot(bot.pos.x - past.x, bot.pos.y - past.y);
+            if (net_disp < 0.10f && wheel_activity > 0.03f) {
+                score -= 15.0f;
+            }
         }
     }
 
