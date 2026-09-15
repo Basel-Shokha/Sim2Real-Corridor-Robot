@@ -48,6 +48,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     float progress = 0.0f;               // metres travelled forward (effective, slip-reduced velocity)
     float action_change_penalty = 0.0f;  // sum of squared tick-to-tick change in normalized wheel commands
     float approach_penalty = 0.0f;       // sum of squared closing speed beyond the noise deadband
+    float centering_score = 0.0f;        // +squared reward when centered, -squared penalty when hugging a wall
     bool died = false;
     float prev_a_l = 0.0f;
     float prev_a_r = 0.0f;
@@ -88,6 +89,21 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             }
         }
         prev_min_dist = min_dist;
+
+        // Centering: only inside a corridor (both side sensors see a wall). Reward peaks at asym = 0.
+        float d_l = bot.dists[0];
+        float d_r = bot.dists[2];
+        if (d_l < 0.70f && d_r < 0.70f) {
+            float asym = std::abs(d_l - d_r);
+            if (asym > cfg.centering_deadband_hi) {
+                float err = asym - cfg.centering_deadband_hi;
+                centering_score -= err * err;
+            } else if (asym < cfg.centering_deadband_lo) {
+                float good = cfg.centering_deadband_lo - asym;
+                centering_score += good * good;
+            }
+            // asym between lo and hi: neutral
+        }
     }
 
     // TERM 4: crash. Coefficients 100 / 5 / 2 / 20 are the only tuning knobs.
@@ -95,6 +111,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
                 - action_change_penalty * 5.0f
                 - approach_penalty * 2.0f
                 - (died ? 20.0f : 0.0f);
+    score += centering_score * cfg.centering_weight;
     return score;
 }
 

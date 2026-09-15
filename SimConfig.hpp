@@ -43,6 +43,9 @@ struct SimConfig {
     float tof_glitch_threshold_m = 0.3f;
     float wall_noise_std_m = 0.010f;
     float approach_deadband_mps = 0.25f;  // m/s; noise floor, roughly tof_noise_std_m*1.41/SIMULATION_DT
+    float centering_deadband_lo = 0.06f;  // meters; below this, reward squared
+    float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
+    float centering_weight = 3.0f;        // weight applied to centering_score
 };
 
 inline SimConfig LoadConfig(const std::string& path) {
@@ -102,6 +105,9 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "approach_deadband_mps") ss >> config.approach_deadband_mps;
+            else if (key == "centering_deadband_lo") ss >> config.centering_deadband_lo;
+            else if (key == "centering_deadband_hi") ss >> config.centering_deadband_hi;
+            else if (key == "centering_weight") ss >> config.centering_weight;
         }
     }
     return config;
