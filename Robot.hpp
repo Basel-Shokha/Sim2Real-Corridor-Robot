@@ -29,7 +29,6 @@ struct Robot {
     float emergency_stop_threshold{0.12f};
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
-    int scan_count{0};
 
     RobotState state{RobotState::NAVIGATING};
     float target_angle{0.0f};
@@ -56,7 +55,6 @@ struct Robot {
         state = RobotState::NAVIGATING;
         performed_scan = false;
         scan_trigger_dist = 0.0f;
-        scan_count = 0;
         last_raw_center_dist = tof_max_range;
         last_eff_v_l = 0.0f;
         last_eff_v_r = 0.0f;
@@ -132,12 +130,6 @@ struct Robot {
         switch (state) {
             case RobotState::NAVIGATING: {
                 if (dists[1] < emergency_stop_threshold) {
-                    // Only one scan recovery per episode: a second trigger means the robot is stuck.
-                    if (scan_count >= 1) {
-                        alive = false;
-                        break;
-                    }
-                    ++scan_count;
                     state = RobotState::SCAN_TURN_LEFT;
                     start_heading = theta;
                     target_angle = start_heading + (PI_F * 0.5f);
