@@ -44,10 +44,13 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     bot.brain = brain;
     bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
 
-    // Three-term fitness: progress, wall-approach rate, crash.
-    float progress = 0.0f;          // metres travelled forward (effective, slip-reduced velocity)
-    float approach_penalty = 0.0f;  // sum of squared closing speed beyond the noise deadband
+    // Four-term fitness: progress, action change, wall-approach rate, crash.
+    float progress = 0.0f;               // metres travelled forward (effective, slip-reduced velocity)
+    float action_change_penalty = 0.0f;  // sum of squared tick-to-tick change in normalized wheel commands
+    float approach_penalty = 0.0f;       // sum of squared closing speed beyond the noise deadband
     bool died = false;
+    float prev_a_l = 0.0f;
+    float prev_a_r = 0.0f;
     float prev_min_dist = 0.0f;
 
     const int MAX_STEPS = 800;
@@ -64,7 +67,18 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
         float forward_v = (bot.last_eff_v_l + bot.last_eff_v_r) * 0.5f;
         if (forward_v > 0.0f) progress += forward_v * SIMULATION_DT;
 
-        // TERM 2: penalize closing on the nearest wall faster than ToF noise can explain.
+        // TERM 2: quadratic action-change penalty (squared, not abs, to avoid bang-off-bang).
+        float a_l = bot.v_l / bot.brain.hw.max_linear_speed;
+        float a_r = bot.v_r / bot.brain.hw.max_linear_speed;
+        if (step > 0) {
+            float d_l = a_l - prev_a_l;
+            float d_r = a_r - prev_a_r;
+            action_change_penalty += d_l * d_l + d_r * d_r;
+        }
+        prev_a_l = a_l;
+        prev_a_r = a_r;
+
+        // TERM 3: penalize closing on the nearest wall faster than ToF noise can explain.
         float min_dist = std::min({bot.dists[0], bot.dists[1], bot.dists[2]});
         if (step > 0) {
             float d_min = (min_dist - prev_min_dist) / SIMULATION_DT;  // m/s
@@ -76,8 +90,11 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
         prev_min_dist = min_dist;
     }
 
-    // TERM 3: crash. Coefficients 100 / 2 / 20 are the only tuning knobs.
-    float score = progress * 100.0f - approach_penalty * 2.0f - (died ? 20.0f : 0.0f);
+    // TERM 4: crash. Coefficients 100 / 5 / 2 / 20 are the only tuning knobs.
+    float score = progress * 100.0f
+                - action_change_penalty * 5.0f
+                - approach_penalty * 2.0f
+                - (died ? 20.0f : 0.0f);
     return score;
 }
 

@@ -42,7 +42,7 @@ struct SimConfig {
     float encoder_noise_speed_coeff = 0.02f;
     float tof_glitch_threshold_m = 0.3f;
     float wall_noise_std_m = 0.010f;
-    float approach_deadband_mps = 0.25f;  // m/s; derivative noise floor, ignore below this
+    float approach_deadband_mps = 0.25f;  // m/s; noise floor, roughly tof_noise_std_m*1.41/SIMULATION_DT
 };
 
 inline SimConfig LoadConfig(const std::string& path) {
