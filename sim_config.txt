@@ -1,4 +1,4 @@
-﻿train_tracks corridor_long, corridor_widening, tight_uniform, mixed_turns, maze_deadends
+﻿train_tracks corridor_long, corridor_widening, tight_progressive, mixed_turns, maze_deadends
 view_track corridor_long
 track_width_m 0.1200
 wheel_radius_m 0.0320
