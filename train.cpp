@@ -19,11 +19,25 @@ struct Candidate {
     float fitness = 0.0f;
 };
 
+// Episodes run per track per generation. Crash-freeness measured over a single episode is a coin
+// flip, not a property of the brain, so the curriculum and the checkpoint rule both need several.
+// Cost is linear: EPISODES_PER_TRACK x the simulation time per generation.
+static const int EPISODES_PER_TRACK = 4;
+
 enum class EpisodeOutcome { Crashed, Finished, OutOfSteps };
 
 struct EpisodeResult {
     EpisodeOutcome outcome = EpisodeOutcome::OutOfSteps;
     int steps_used = 0;
+};
+
+// One track's EPISODES_PER_TRACK runs, collapsed: mean score plus how the episodes ended.
+struct TrackResult {
+    float score = 0.0f;
+    int crashes = 0;
+    int finishes = 0;
+    int mean_steps = 0;
+    EpisodeOutcome outcome = EpisodeOutcome::OutOfSteps;
 };
 
 struct GenMetric {
@@ -42,10 +56,14 @@ void SignalHandler(int signum) {
     g_stop_requested = true;
 }
 
+// episode: which of the EPISODES_PER_TRACK runs this is. It varies both random streams, so the
+// same brain meets a different wall perturbation AND a different sensor/encoder noise sequence in
+// each run. One episode only ever samples one draw of a stochastic outcome; several sample the
+// distribution, which is what makes "does this brain crash here" answerable at all.
 float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation,
-                    const FinishLine& finish, EpisodeResult* result = nullptr) {
-    std::mt19937 rng(42);
-    std::mt19937 track_rng(generation);
+                    const FinishLine& finish, int episode = 0, EpisodeResult* result = nullptr) {
+    std::mt19937 rng(42 + episode * 7919);
+    std::mt19937 track_rng(generation * EPISODES_PER_TRACK + episode);
     std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
 
     Robot bot;
@@ -151,18 +169,32 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
 // a track the champion crashes on is worth more, so selection pressure moves to where it fails.
 // With all weights at 1 this is the plain mean. Optionally reports the per-track episodes.
 float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& tracks, const std::vector<float>& weights,
-                       const SimConfig& cfg, int generation,
-                       std::vector<float>* out_scores = nullptr, std::vector<EpisodeResult>* out_results = nullptr) {
+                       const SimConfig& cfg, int generation, std::vector<TrackResult>* out_results = nullptr) {
     float sum = 0.0f;
     float weight_sum = 0.0f;
     for (size_t i = 0; i < tracks.size(); ++i) {
-        EpisodeResult r;
-        float s = EvaluateRobot(brain, tracks[i].walls, tracks[i].spawn, tracks[i].spawn_heading, cfg, generation,
-                                tracks[i].finish, &r);
-        sum += s * weights[i];
+        TrackResult tr;
+        float track_sum = 0.0f;
+        int steps_sum = 0;
+        for (int e = 0; e < EPISODES_PER_TRACK; ++e) {
+            EpisodeResult r;
+            track_sum += EvaluateRobot(brain, tracks[i].walls, tracks[i].spawn, tracks[i].spawn_heading, cfg,
+                                       generation, tracks[i].finish, e, &r);
+            steps_sum += r.steps_used;
+            if (r.outcome == EpisodeOutcome::Crashed) ++tr.crashes;
+            else if (r.outcome == EpisodeOutcome::Finished) ++tr.finishes;
+        }
+        // A track counts as crashed if it crashed even once: the goal is a brain that never
+        // crashes, so one crash in four is a failure, not a 75% success.
+        tr.score = track_sum / (float)EPISODES_PER_TRACK;
+        tr.mean_steps = steps_sum / EPISODES_PER_TRACK;
+        tr.outcome = tr.crashes > 0 ? EpisodeOutcome::Crashed
+                   : tr.finishes == EPISODES_PER_TRACK ? EpisodeOutcome::Finished
+                   : EpisodeOutcome::OutOfSteps;
+
+        sum += tr.score * weights[i];
         weight_sum += weights[i];
-        if (out_scores) (*out_scores)[i] = s;
-        if (out_results) (*out_results)[i] = r;
+        if (out_results) (*out_results)[i] = tr;
     }
     return sum / weight_sum;
 }
@@ -179,7 +211,7 @@ struct Curriculum {
 
     explicit Curriculum(size_t n) : weights(n, 1.0f) {}
 
-    void Update(const std::vector<EpisodeResult>& results) {
+    void Update(const std::vector<TrackResult>& results) {
         for (size_t i = 0; i < results.size(); ++i) {
             switch (results[i].outcome) {
                 case EpisodeOutcome::Crashed:
@@ -202,13 +234,6 @@ struct Curriculum {
     }
 };
 
-static const char* OutcomeName(EpisodeOutcome o) {
-    switch (o) {
-        case EpisodeOutcome::Crashed: return "crashed";
-        case EpisodeOutcome::Finished: return "finished";
-        default: return "out-of-steps";
-    }
-}
 
 void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>& metrics) {
     if (metrics.empty()) return;
@@ -264,7 +289,8 @@ int main() {
 
     SimConfig config = LoadConfig("sim_config.txt");
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
-    std::cout << "Training on " << tracks.size() << " track(s), score = mean across tracks:\n";
+    std::cout << "Training on " << tracks.size() << " track(s), " << EPISODES_PER_TRACK
+              << " episodes each, score = weighted mean across tracks:\n";
     for (const auto& t : tracks) {
         std::cout << "  " << t.name << ": " << t.walls.size() << " walls, "
                   << (t.finish.has_finish ? "finish line" : "NO finish line (ends on crash or MAX_STEPS)") << "\n";
@@ -309,11 +335,10 @@ int main() {
     // Checkpointing is judged on the UNIFORM mean, never the curriculum-weighted score, so that
     // shifting weights cannot make a worse network look like an improvement. Fewer crashes wins
     // first; the uniform mean only breaks ties.
-    int saved_crashes = (int)tracks.size() + 1;
+    int saved_crashes = (int)tracks.size() * EPISODES_PER_TRACK + 1;
     float saved_uniform = -1e9f;
 
-    std::vector<float> track_scores(tracks.size());
-    std::vector<EpisodeResult> track_results(tracks.size());
+    std::vector<TrackResult> track_results(tracks.size());
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
     while (!g_stop_requested) {
@@ -336,10 +361,10 @@ int main() {
         // Per-track breakdown of this generation's champion: drives both the curriculum and the
         // checkpoint decision.
         float uniform_fitness = EvaluateOnTracks(champion.brain, tracks, uniform_weights, config, gen,
-                                                 &track_scores, &track_results);
+                                                 &track_results);
         int crashes = 0;
         for (const auto& r : track_results) {
-            if (r.outcome == EpisodeOutcome::Crashed) ++crashes;
+            crashes += r.crashes;  // total crashed episodes, so 1-in-4 beats 4-in-4
         }
 
         if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
@@ -377,13 +402,13 @@ int main() {
         if (gen % 25 == 0) {
             std::cout << "[Gen " << gen << " | " << elapsed << "s] Champion (uniform): " << uniform_fitness
                       << " | Weighted: " << champion.fitness
-                      << " | Saved: " << saved_uniform << " (" << saved_crashes << " crashes)"
+                      << " | Saved: " << saved_uniform << " (" << saved_crashes << " crashed episodes)"
                       << " | Phase: " << (curriculum.IsUniform() ? "UNIFORM" : "FOCUS") << "\n";
             for (size_t i = 0; i < tracks.size(); ++i) {
-                std::cout << "    " << tracks[i].name << ": " << track_scores[i]
-                          << " (" << OutcomeName(track_results[i].outcome)
-                          << ", " << track_results[i].steps_used << " steps, weight x"
-                          << curriculum.weights[i] << ")\n";
+                std::cout << "    " << tracks[i].name << ": " << track_results[i].score
+                          << " (" << track_results[i].finishes << "/" << EPISODES_PER_TRACK << " finished, "
+                          << track_results[i].crashes << " crashed, " << track_results[i].mean_steps
+                          << " steps avg, weight x" << curriculum.weights[i] << ")\n";
             }
             WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
