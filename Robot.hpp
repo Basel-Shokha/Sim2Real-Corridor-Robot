@@ -42,6 +42,12 @@ struct Robot {
     float last_eff_v_l{0.0f};
     float last_eff_v_r{0.0f};
 
+    // Per-run systematic error: fixed for a whole episode, so the robot must cope with a machine
+    // that is consistently wrong rather than noisily wrong. All neutral until SampleHardwareBias.
+    float sensor_angle_bias_deg[3]{0.0f, 0.0f, 0.0f};
+    float wheel_scale_l{1.0f};
+    float wheel_scale_r{1.0f};
+
     NeuralBrain brain;
 
     void Reset(Vec2 start_pos, float start_heading_rad = 0.0f, float tof_max_range = 4.0f) {
@@ -62,6 +68,30 @@ struct Robot {
         last_eff_v_r = 0.0f;
         for (float& d : dists) d = tof_max_range;
         for (float& d : last_valid_dists) d = tof_max_range;
+        for (float& b : sensor_angle_bias_deg) b = 0.0f;
+        wheel_scale_l = 1.0f;
+        wheel_scale_r = 1.0f;
+    }
+
+    // Draw this run's systematic error. Call after Reset, with the episode's rng, so each episode
+    // gets a different "build" of the robot. With all three std values at 0 this is a no-op.
+    void SampleHardwareBias(const SimConfig& cfg, std::mt19937& rng) {
+        if (cfg.sensor_angle_bias_std_deg > 0.0f) {
+            std::normal_distribution<float> d(0.0f, cfg.sensor_angle_bias_std_deg);
+            for (int i = 0; i < 3; ++i) sensor_angle_bias_deg[i] = d(rng);
+        }
+        if (cfg.wheel_scale_bias_std > 0.0f) {
+            std::normal_distribution<float> d(0.0f, cfg.wheel_scale_bias_std);
+            wheel_scale_l = std::clamp(1.0f + d(rng), 0.5f, 1.5f);
+            wheel_scale_r = std::clamp(1.0f + d(rng), 0.5f, 1.5f);
+        }
+        if (cfg.max_speed_bias_std > 0.0f) {
+            // A weaker pack scales both wheels together, so it folds into the same factors.
+            std::normal_distribution<float> d(0.0f, cfg.max_speed_bias_std);
+            float pack = std::clamp(1.0f + d(rng), 0.5f, 1.2f);
+            wheel_scale_l *= pack;
+            wheel_scale_r *= pack;
+        }
     }
 
     // Segment-segment intersection using the same parametric cross-product form as CastSingleRay.
@@ -113,7 +143,9 @@ struct Robot {
         if (!alive) return;
 
         for (int i = 0; i < 3; ++i) {
-            float raw_dist = SampleToFSensorAtMount(pos, theta, cfg.sensors[i], track, 
+            SensorMount mount = cfg.sensors[i];
+            mount.angle_deg += sensor_angle_bias_deg[i];  // this build's mounting error
+            float raw_dist = SampleToFSensorAtMount(pos, theta, mount, track, 
                                                     cfg.tof_noise_std_m, cfg.tof_noise_pct_of_range, cfg.tof_dropout_rate,
                                                     cfg.tof_max_range_m, rng);
             if (i == 1) {
@@ -219,8 +251,11 @@ struct Robot {
         float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
         float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
 
-        float v_eff_l = v_l * slip_factor_l;
-        float v_eff_r = v_r * slip_factor_r;
+        // The wheels do not deliver what was commanded: mismatched wheels/motors and a sagging
+        // pack scale each side. The encoder inputs above still report the commanded value, which is
+        // the point -- the robot cannot see this error, it can only be robust to it.
+        float v_eff_l = v_l * slip_factor_l * wheel_scale_l;
+        float v_eff_r = v_r * slip_factor_r * wheel_scale_r;
         last_eff_v_l = v_eff_l;
         last_eff_v_r = v_eff_r;
 

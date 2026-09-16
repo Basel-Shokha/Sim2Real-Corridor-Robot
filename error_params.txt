@@ -7,3 +7,11 @@ encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
 wall_noise_std_m 0.010
 max_episode_steps 800
+
+# Per-run systematic hardware error: drawn once per run and constant for that whole run,
+# unlike the per-tick noise above. Models the errors real hardware actually has -- a ToF glued
+# on a few degrees off, wheels/motors that differ left to right, a battery pack that sags.
+# 0 disables. Suggested starting values: 2.0 / 0.02 / 0.05
+sensor_angle_bias_std_deg 0.0
+wheel_scale_bias_std 0.0
+max_speed_bias_std 0.0

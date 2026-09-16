@@ -162,17 +162,18 @@ int main() {
     camera.rotation = 0.0f;
     bool follow_robot = true;
 
+    std::mt19937 rng(1234);
+
     Robot bot;
     bot.brain = NeuralBrain(config);
     bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+    bot.SampleHardwareBias(config, rng);
 
     if (bot.brain.Load("best_robot_model.txt")) {
         std::cout << "Loaded checkpoint model from best_robot_model.txt\n";
     } else {
         std::cout << "No trained model found. Running default network.\n";
     }
-
-    std::mt19937 rng(1234);
 
     bool paused = false;
     bool step_once = false;
@@ -195,6 +196,7 @@ int main() {
             ExportRunSensorReadings(config.view_track, full_run_records);
         }
         bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+        bot.SampleHardwareBias(config, rng);  // each run is a freshly built robot
         trail.clear();
         elapsed_time = 0.0f;
         current_window_tier = 0;

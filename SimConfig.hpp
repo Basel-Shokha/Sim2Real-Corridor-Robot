@@ -51,6 +51,13 @@ struct SimConfig {
     float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
     float centering_weight = 3.0f;        // weight applied to centering_score
     float finish_bonus = 500.0f;          // reward for reaching the finish line (scaled by time remaining)
+    // Per-run systematic hardware error, drawn once per episode and constant for the whole run.
+    // This is the sim-to-real gap the per-tick noise above does not model: real hardware fails with
+    // biases, not with zero-mean jitter. 0 disables, which is the default so existing runs are
+    // unchanged. Suggested starting values: 2.0 / 0.02 / 0.05.
+    float sensor_angle_bias_std_deg = 0.0f;  // ToF glued on a few degrees off, per sensor
+    float wheel_scale_bias_std = 0.0f;       // left/right wheel+motor mismatch, as a fraction
+    float max_speed_bias_std = 0.0f;         // pack-to-pack battery variation, as a fraction
     int max_episode_steps = 800;          // episode length cap for training and benchmarking.
                                           // Seconds = max_episode_steps * SIMULATION_DT (800 = 40 s).
                                           // A track the robot cannot finish inside this always reads
@@ -151,6 +158,9 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "centering_weight") ss >> config.centering_weight;
             else if (key == "finish_bonus") ss >> config.finish_bonus;
             else if (key == "max_episode_steps") ss >> config.max_episode_steps;
+            else if (key == "sensor_angle_bias_std_deg") ss >> config.sensor_angle_bias_std_deg;
+            else if (key == "wheel_scale_bias_std") ss >> config.wheel_scale_bias_std;
+            else if (key == "max_speed_bias_std") ss >> config.max_speed_bias_std;
         }
     }
     return config;

@@ -155,6 +155,9 @@ int main() {
             cfg.encoder_noise_base *= M;
             cfg.encoder_noise_speed_coeff *= M;
             cfg.wall_noise_std_m *= M;
+            cfg.sensor_angle_bias_std_deg *= M;
+            cfg.wheel_scale_bias_std *= M;
+            cfg.max_speed_bias_std *= M;
 
             TierCounts c;
             for (int trial = 0; trial < NUM_TRIALS; ++trial) {
@@ -164,6 +167,7 @@ int main() {
                 Robot bot;
                 bot.brain = brain;
                 bot.Reset(t.spawn, t.spawn_heading, cfg.tof_max_range_m);
+                bot.SampleHardwareBias(cfg, trial_rng);
 
                 int steps_run = 0;
                 for (int step = 0; step < MAX_STEPS; ++step) {
