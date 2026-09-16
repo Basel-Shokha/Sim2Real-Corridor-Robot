@@ -24,7 +24,10 @@ VISUAL_BIN = visualizer$(BIN_EXT)
 
 HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
 
-.PHONY: all visual train benchmark export clean
+# The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
+# itself is named train / benchmark. A phony target of the same name would override the
+# build rule and make would try to run a binary it never built.
+.PHONY: all visual run-train run-benchmark export clean
 
 all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN)
 
@@ -40,10 +43,10 @@ $(EXPORT_BIN): export_weights.cpp $(HEADERS)
 $(VISUAL_BIN): visualizer.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
 
-train: $(TRAIN_BIN)
+run-train: $(TRAIN_BIN)
 	./$(TRAIN_BIN)
 
-benchmark: $(BENCH_BIN)
+run-benchmark: $(BENCH_BIN)
 	./$(BENCH_BIN)
 
 export: $(EXPORT_BIN)
