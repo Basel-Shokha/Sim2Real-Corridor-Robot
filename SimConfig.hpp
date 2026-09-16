@@ -51,6 +51,10 @@ struct SimConfig {
     float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
     float centering_weight = 3.0f;        // weight applied to centering_score
     float finish_bonus = 500.0f;          // reward for reaching the finish line (scaled by time remaining)
+    int max_episode_steps = 800;          // episode length cap for training and benchmarking.
+                                          // Seconds = max_episode_steps * SIMULATION_DT (800 = 40 s).
+                                          // A track the robot cannot finish inside this always reads
+                                          // out-of-steps: grand_tour needs ~3400.
 };
 
 // Splits "a, b,c" into {"a","b","c"} (whitespace trimmed, empty entries dropped).
@@ -146,6 +150,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "centering_deadband_hi") ss >> config.centering_deadband_hi;
             else if (key == "centering_weight") ss >> config.centering_weight;
             else if (key == "finish_bonus") ss >> config.finish_bonus;
+            else if (key == "max_episode_steps") ss >> config.max_episode_steps;
         }
     }
     return config;

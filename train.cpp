@@ -83,7 +83,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     float prev_a_r = 0.0f;
     float prev_min_dist = 0.0f;
 
-    const int MAX_STEPS = 800;
+    const int MAX_STEPS = cfg.max_episode_steps;
     const float PROGRESS_WEIGHT = 100.0f;
 
     for (int step = 0; step < MAX_STEPS; ++step) {

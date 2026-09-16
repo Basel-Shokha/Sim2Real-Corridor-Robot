@@ -118,7 +118,7 @@ int main() {
     const float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
     const int NUM_MULT = 4;
     const int NUM_TRIALS = 50;
-    const int MAX_STEPS = 800;
+    const int MAX_STEPS = base_cfg.max_episode_steps;
 
     std::cout << "=======================================================================================\n";
     std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (" << NUM_TRIALS << " Trials per Tier, per Track)\n";

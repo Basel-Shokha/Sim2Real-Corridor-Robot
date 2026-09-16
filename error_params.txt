@@ -6,3 +6,4 @@ encoder_noise_base 0.005
 encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
 wall_noise_std_m 0.010
+max_episode_steps 800
