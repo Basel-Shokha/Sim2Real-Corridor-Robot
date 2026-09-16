@@ -147,14 +147,60 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     return score;
 }
 
-// Mean score across all training tracks (minimum would be the stricter alternative).
-float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& tracks, const SimConfig& cfg, int generation) {
+// Weighted mean score across the training tracks. Weights come from the curriculum below:
+// a track the champion crashes on is worth more, so selection pressure moves to where it fails.
+// With all weights at 1 this is the plain mean. Optionally reports the per-track episodes.
+float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& tracks, const std::vector<float>& weights,
+                       const SimConfig& cfg, int generation,
+                       std::vector<float>* out_scores = nullptr, std::vector<EpisodeResult>* out_results = nullptr) {
     float sum = 0.0f;
-    for (const auto& t : tracks) {
-        sum += EvaluateRobot(brain, t.walls, t.spawn, t.spawn_heading, cfg, generation, t.finish);
+    float weight_sum = 0.0f;
+    for (size_t i = 0; i < tracks.size(); ++i) {
+        EpisodeResult r;
+        float s = EvaluateRobot(brain, tracks[i].walls, tracks[i].spawn, tracks[i].spawn_heading, cfg, generation,
+                                tracks[i].finish, &r);
+        sum += s * weights[i];
+        weight_sum += weights[i];
+        if (out_scores) (*out_scores)[i] = s;
+        if (out_results) (*out_results)[i] = r;
     }
-    return sum / (float)tracks.size();
+    return sum / weight_sum;
 }
+
+// Curriculum: crashing on a track raises its weight, finishing decays it back toward 1, and
+// running out of steps holds it. Once nothing crashes, every weight relaxes to 1 and training
+// is uniform again -- "fix the failures first, then maximize everything together".
+struct Curriculum {
+    static constexpr float MAX_WEIGHT = 8.0f;
+    static constexpr float CRASH_GROWTH = 1.6f;
+    static constexpr float FINISH_DECAY = 0.90f;
+
+    std::vector<float> weights;
+
+    explicit Curriculum(size_t n) : weights(n, 1.0f) {}
+
+    void Update(const std::vector<EpisodeResult>& results) {
+        for (size_t i = 0; i < results.size(); ++i) {
+            switch (results[i].outcome) {
+                case EpisodeOutcome::Crashed:
+                    weights[i] = std::min(weights[i] * CRASH_GROWTH, MAX_WEIGHT);
+                    break;
+                case EpisodeOutcome::Finished:
+                    weights[i] = std::max(weights[i] * FINISH_DECAY, 1.0f);
+                    break;
+                case EpisodeOutcome::OutOfSteps:
+                    break;  // partial credit: neither punish nor forgive
+            }
+        }
+    }
+
+    bool IsUniform() const {
+        for (float w : weights) {
+            if (w > 1.0001f) return false;
+        }
+        return true;
+    }
+};
 
 static const char* OutcomeName(EpisodeOutcome o) {
     switch (o) {
@@ -257,26 +303,52 @@ int main() {
     auto start_time = std::chrono::steady_clock::now();
     int gen = 0;
 
-    Candidate global_best = pop[0];
-    float global_best_fitness = -1e9f;
+    Candidate champion = pop[0];
+    Curriculum curriculum(tracks.size());
+
+    // Checkpointing is judged on the UNIFORM mean, never the curriculum-weighted score, so that
+    // shifting weights cannot make a worse network look like an improvement. Fewer crashes wins
+    // first; the uniform mean only breaks ties.
+    int saved_crashes = (int)tracks.size() + 1;
+    float saved_uniform = -1e9f;
+
+    std::vector<float> track_scores(tracks.size());
+    std::vector<EpisodeResult> track_results(tracks.size());
+    const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
     while (!g_stop_requested) {
         gen++;
 
+        // pop[0] is last generation's champion and is re-evaluated here alongside its own mutants,
+        // on this generation's wall perturbation. Comparing a stale score from an older, easier
+        // perturbation against fresh ones is what froze the old champion in place.
         #pragma omp parallel for
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, config, gen);
+            pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, curriculum.weights, config, gen);
         }
 
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
             return a.fitness > b.fitness;
         });
 
-        if (pop[0].fitness > global_best_fitness) {
-            global_best_fitness = pop[0].fitness;
-            global_best = pop[0];
-            global_best.brain.Save("best_robot_model.txt");
+        champion = pop[0];
+
+        // Per-track breakdown of this generation's champion: drives both the curriculum and the
+        // checkpoint decision.
+        float uniform_fitness = EvaluateOnTracks(champion.brain, tracks, uniform_weights, config, gen,
+                                                 &track_scores, &track_results);
+        int crashes = 0;
+        for (const auto& r : track_results) {
+            if (r.outcome == EpisodeOutcome::Crashed) ++crashes;
         }
+
+        if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
+            saved_crashes = crashes;
+            saved_uniform = uniform_fitness;
+            champion.brain.Save("best_robot_model.txt");
+        }
+
+        curriculum.Update(track_results);
 
         float avg_fitness = 0.0f;
         for (const auto& cand : pop) {
@@ -297,30 +369,31 @@ int main() {
             if (!exists) {
                 log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
             }
-            log_file << gen << "," << global_best_fitness << "," << avg_fitness << "," << elapsed << "\n";
+            log_file << gen << "," << uniform_fitness << "," << avg_fitness << "," << elapsed << "\n";
         }
 
-        g_training_metrics.push_back({gen, global_best_fitness, avg_fitness, elapsed});
+        g_training_metrics.push_back({gen, uniform_fitness, avg_fitness, elapsed});
 
         if (gen % 25 == 0) {
-            std::cout << "[Gen " << gen << " | " << elapsed << "s] All-Time Best: " 
-                      << global_best_fitness << " | Gen Best: " << pop[0].fitness << "\n";
-            // Per-track breakdown of the all-time best on this generation's wall perturbation
-            for (const auto& t : tracks) {
-                EpisodeResult r;
-                NeuralBrain b = global_best.brain;
-                float s = EvaluateRobot(b, t.walls, t.spawn, t.spawn_heading, config, gen, t.finish, &r);
-                std::cout << "    " << t.name << ": " << s << " (" << OutcomeName(r.outcome)
-                          << ", " << r.steps_used << " steps)\n";
+            std::cout << "[Gen " << gen << " | " << elapsed << "s] Champion (uniform): " << uniform_fitness
+                      << " | Weighted: " << champion.fitness
+                      << " | Saved: " << saved_uniform << " (" << saved_crashes << " crashes)"
+                      << " | Phase: " << (curriculum.IsUniform() ? "UNIFORM" : "FOCUS") << "\n";
+            for (size_t i = 0; i < tracks.size(); ++i) {
+                std::cout << "    " << tracks[i].name << ": " << track_scores[i]
+                          << " (" << OutcomeName(track_results[i].outcome)
+                          << ", " << track_results[i].steps_used << " steps, weight x"
+                          << curriculum.weights[i] << ")\n";
             }
             WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 
-        // Strict Elitism: Hall of Fame champion produces variants
-        pop[0] = global_best;
+        // Elitism within the generation: the winner seeds the next population unmutated at index 0,
+        // so it is always re-tested rather than assumed still best.
+        pop[0] = champion;
         for (int i = 1; i < POP_SIZE; ++i) {
             std::mt19937 mutate_rng(gen * 100 + i);
-            pop[i].brain = global_best.brain;
+            pop[i].brain = champion.brain;
             pop[i].brain.Mutate(mutate_rng);
         }
     }
