@@ -12,6 +12,8 @@
 #include <chrono>
 #include <csignal>
 #include <atomic>
+#include <cstdlib>
+#include <string>
 #include "xlsxwriter.h"
 
 struct Candidate {
@@ -285,10 +287,32 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
     workbook_close(workbook);
 }
 
-int main() {
+// Usage: train [model_path] [max_generations] [log_csv_path] [seed_offset]
+//
+// seed_offset shifts every RNG stream the search itself uses (population init and per-generation
+// mutation), leaving the EVALUATION streams untouched. That gives genuinely independent
+// evolutionary runs while every run is still scored on exactly the same episodes, which is what
+// makes repeated runs of one variant comparable to repeated runs of another.
+// max_generations 0 (the default) keeps the original behaviour: run until SIGINT. A positive cap
+// makes runs reproducible and comparable, which is what a controlled experiment needs -- timing a
+// run and hitting Ctrl-C gives every variant a different amount of search.
+int main(int argc, char* argv[]) {
     std::signal(SIGINT, SignalHandler);
 
+    std::string model_path = "best_robot_model.txt";
+    int max_generations = 0;
+    std::string log_path = "training_log.csv";
+    if (argc > 1) model_path = argv[1];
+    if (argc > 2) max_generations = std::atoi(argv[2]);
+    if (argc > 3) log_path = argv[3];
+    int seed_offset = 0;
+    if (argc > 4) seed_offset = std::atoi(argv[4]);
+
     SimConfig config = LoadConfig("sim_config.txt");
+    std::cout << "Variant: " << NN_VARIANT_NAME << " (" << NN_NUM_INPUTS << "-" << NN_NUM_HIDDEN
+              << "-" << NN_NUM_OUTPUTS << ") | model: " << model_path
+              << " | generations: " << (max_generations > 0 ? std::to_string(max_generations) : "until SIGINT")
+              << " | seed offset: " << seed_offset << "\n";
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
     std::cout << "Training on " << tracks.size() << " track(s), " << EPISODES_PER_TRACK
               << " episodes each, score = weighted mean across tracks:\n";
@@ -298,7 +322,8 @@ int main() {
     }
 
     std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
-    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, TrackSetLabel(config.train_tracks));
+    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder,
+                             std::string(NN_VARIANT_NAME) + "_" + TrackSetLabel(config.train_tracks));
     std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
 
     std::cout << "=================================================================\n";
@@ -309,21 +334,21 @@ int main() {
     std::vector<Candidate> pop(POP_SIZE);
 
     NeuralBrain base_brain(config);
-    bool resumed = base_brain.Load("best_robot_model.txt");
+    bool resumed = base_brain.Load(model_path);
 
     if (resumed) {
-        std::cout << "Resumed from checkpoint: best_robot_model.txt\n";
+        std::cout << "Resumed from checkpoint: " << model_path << "\n";
         pop[0].brain = base_brain;
         #pragma omp parallel for
         for (int i = 1; i < POP_SIZE; ++i) {
-            std::mt19937 init_rng(1000 + i);
+            std::mt19937 init_rng(1000 + seed_offset + i);
             pop[i].brain = base_brain;
             pop[i].brain.Mutate(init_rng);
         }
     } else {
         std::cout << "No checkpoint found. Initializing random population.\n";
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].brain = NeuralBrain(config, 1000 + i);
+            pop[i].brain = NeuralBrain(config, 1000 + seed_offset + i);
         }
     }
 
@@ -342,7 +367,7 @@ int main() {
     std::vector<TrackResult> track_results(tracks.size());
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
-    while (!g_stop_requested) {
+    while (!g_stop_requested && (max_generations <= 0 || gen < max_generations)) {
         gen++;
 
         // pop[0] is last generation's champion and is re-evaluated here alongside its own mutants,
@@ -371,7 +396,7 @@ int main() {
         if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
             saved_crashes = crashes;
             saved_uniform = uniform_fitness;
-            champion.brain.Save("best_robot_model.txt");
+            champion.brain.Save(model_path);
         }
 
         curriculum.Update(track_results);
@@ -388,10 +413,10 @@ int main() {
         {
             bool exists = false;
             {
-                std::ifstream check("training_log.csv");
+                std::ifstream check(log_path);
                 if (check.good()) exists = true;
             }
-            std::ofstream log_file("training_log.csv", std::ios::app);
+            std::ofstream log_file(log_path, std::ios::app);
             if (!exists) {
                 log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
             }
@@ -418,13 +443,15 @@ int main() {
         // so it is always re-tested rather than assumed still best.
         pop[0] = champion;
         for (int i = 1; i < POP_SIZE; ++i) {
-            std::mt19937 mutate_rng(gen * 100 + i);
+            std::mt19937 mutate_rng(seed_offset * 1000003 + gen * 100 + i);
             pop[i].brain = champion.brain;
             pop[i].brain.Mutate(mutate_rng);
         }
     }
 
-    std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
+    std::cout << "\n[train] Stopped after " << gen << " generations. Best saved: uniform fitness "
+              << saved_uniform << " with " << saved_crashes << " crashed episodes.\n";
+    std::cout << "[GraphExport] Finalizing Excel output on shutdown...\n";
     WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
     std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
 

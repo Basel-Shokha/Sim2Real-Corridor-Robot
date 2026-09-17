@@ -9,6 +9,37 @@
 #include <iostream>
 #include <string>
 
+// ---------------------------------------------------------------------------------------------
+// Input layout, selected at compile time. One binary = one variant; models of different variants
+// are mutually unloadable because the topology line in the model file carries NN_NUM_INPUTS.
+//
+//   0  BASELINE : 3 ToF + 2 wheel commands                                  (5 inputs)
+//   1  V1       : BASELINE + 3 EMA-smoothed closing speeds, one per ToF     (8 inputs)
+//   2  V2       : BASELINE + the previous tick's 3 ToF distances            (8 inputs)
+//
+// Robot.hpp fills the vector and export_weights.cpp emits it; all three read these constants, so
+// the input count exists in exactly one place.
+// ---------------------------------------------------------------------------------------------
+#ifndef NN_VARIANT
+#define NN_VARIANT 0
+#endif
+
+#if NN_VARIANT == 0
+constexpr int NN_NUM_INPUTS = 5;
+constexpr const char* NN_VARIANT_NAME = "BASELINE";
+#elif NN_VARIANT == 1
+constexpr int NN_NUM_INPUTS = 8;
+constexpr const char* NN_VARIANT_NAME = "V1_CLOSING_SPEED";
+#elif NN_VARIANT == 2
+constexpr int NN_NUM_INPUTS = 8;
+constexpr const char* NN_VARIANT_NAME = "V2_RAW_HISTORY";
+#else
+#error "NN_VARIANT must be 0 (baseline), 1 (closing speed) or 2 (raw history)"
+#endif
+
+constexpr int NN_NUM_HIDDEN  = 8;
+constexpr int NN_NUM_OUTPUTS = 2;
+
 struct HardwareParams {
     float track_width = 0.120f;
     float wheel_radius = 0.032f;
@@ -22,10 +53,10 @@ struct HardwareParams {
 struct NeuralBrain {
     HardwareParams hw;
 
-    float w1[5][8];
-    float b1[8];
-    float w2[8][2];
-    float b2[2];
+    float w1[NN_NUM_INPUTS][NN_NUM_HIDDEN];
+    float b1[NN_NUM_HIDDEN];
+    float w2[NN_NUM_HIDDEN][NN_NUM_OUTPUTS];
+    float b2[NN_NUM_OUTPUTS];
 
     NeuralBrain() {
         InitDefaultWeights(1337);
@@ -46,32 +77,32 @@ struct NeuralBrain {
         std::mt19937 rng(seed);
         std::normal_distribution<float> dist(0.0f, 0.5f);
 
-        for (int i = 0; i < 5; ++i)
-            for (int j = 0; j < 8; ++j)
+        for (int i = 0; i < NN_NUM_INPUTS; ++i)
+            for (int j = 0; j < NN_NUM_HIDDEN; ++j)
                 w1[i][j] = dist(rng);
 
-        for (int j = 0; j < 8; ++j) b1[j] = 0.0f;
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) b1[j] = 0.0f;
 
-        for (int i = 0; i < 8; ++i)
-            for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < NN_NUM_HIDDEN; ++i)
+            for (int j = 0; j < NN_NUM_OUTPUTS; ++j)
                 w2[i][j] = dist(rng);
 
-        for (int j = 0; j < 2; ++j) b2[j] = 0.0f;
+        for (int j = 0; j < NN_NUM_OUTPUTS; ++j) b2[j] = 0.0f;
     }
 
-    void Forward(const float in[5], float out[2]) const {
-        float h[8];
-        for (int j = 0; j < 8; ++j) {
+    void Forward(const float in[NN_NUM_INPUTS], float out[NN_NUM_OUTPUTS]) const {
+        float h[NN_NUM_HIDDEN];
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
             float sum = b1[j];
-            for (int i = 0; i < 5; ++i) {
+            for (int i = 0; i < NN_NUM_INPUTS; ++i) {
                 sum += in[i] * w1[i][j];
             }
             h[j] = std::tanh(sum);
         }
 
-        for (int k = 0; k < 2; ++k) {
+        for (int k = 0; k < NN_NUM_OUTPUTS; ++k) {
             float sum = b2[k];
-            for (int j = 0; j < 8; ++j) {
+            for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
                 sum += h[j] * w2[j][k];
             }
             out[k] = std::tanh(sum);
@@ -82,20 +113,20 @@ struct NeuralBrain {
         std::normal_distribution<float> weight_noise(0.0f, 0.08f);
         std::uniform_real_distribution<float> chance(0.0f, 1.0f);
 
-        for (int i = 0; i < 5; ++i) {
-            for (int j = 0; j < 8; ++j) {
+        for (int i = 0; i < NN_NUM_INPUTS; ++i) {
+            for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
                 if (chance(rng) < 0.20f) w1[i][j] = std::clamp(w1[i][j] + weight_noise(rng), -8.0f, 8.0f);
             }
         }
-        for (int j = 0; j < 8; ++j) {
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
             if (chance(rng) < 0.20f) b1[j] = std::clamp(b1[j] + weight_noise(rng), -8.0f, 8.0f);
         }
-        for (int i = 0; i < 8; ++i) {
-            for (int j = 0; j < 2; ++j) {
+        for (int i = 0; i < NN_NUM_HIDDEN; ++i) {
+            for (int j = 0; j < NN_NUM_OUTPUTS; ++j) {
                 if (chance(rng) < 0.20f) w2[i][j] = std::clamp(w2[i][j] + weight_noise(rng), -8.0f, 8.0f);
             }
         }
-        for (int j = 0; j < 2; ++j) {
+        for (int j = 0; j < NN_NUM_OUTPUTS; ++j) {
             if (chance(rng) < 0.20f) b2[j] = std::clamp(b2[j] + weight_noise(rng), -8.0f, 8.0f);
         }
     }
@@ -105,19 +136,20 @@ struct NeuralBrain {
         if (!f.is_open()) return false;
         // Topology line first, so a file for a differently shaped net is rejected rather than
         // read as garbage. Older files without it are still accepted (see Load).
-        f << "topology 5 8 2\n";
+        f << "topology " << NN_NUM_INPUTS << " " << NN_NUM_HIDDEN << " " << NN_NUM_OUTPUTS
+          << "  # variant " << NN_VARIANT_NAME << "\n";
         f << hw.right_angle_deg << " " << hw.track_width << "\n";
-        for (int i = 0; i < 5; ++i) {
-            for (int j = 0; j < 8; ++j) f << w1[i][j] << " ";
+        for (int i = 0; i < NN_NUM_INPUTS; ++i) {
+            for (int j = 0; j < NN_NUM_HIDDEN; ++j) f << w1[i][j] << " ";
             f << "\n";
         }
-        for (int j = 0; j < 8; ++j) f << b1[j] << " ";
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) f << b1[j] << " ";
         f << "\n";
-        for (int i = 0; i < 8; ++i) {
-            for (int j = 0; j < 2; ++j) f << w2[i][j] << " ";
+        for (int i = 0; i < NN_NUM_HIDDEN; ++i) {
+            for (int j = 0; j < NN_NUM_OUTPUTS; ++j) f << w2[i][j] << " ";
             f << "\n";
         }
-        for (int j = 0; j < 2; ++j) f << b2[j] << " ";
+        for (int j = 0; j < NN_NUM_OUTPUTS; ++j) f << b2[j] << " ";
         f << "\n";
         return true;
     }
@@ -138,11 +170,14 @@ struct NeuralBrain {
                 std::cerr << "Load: " << filename << " has a malformed topology line.\n";
                 return false;
             }
-            if (n_in != 5 || n_hid != 8 || n_out != 2) {
+            if (n_in != NN_NUM_INPUTS || n_hid != NN_NUM_HIDDEN || n_out != NN_NUM_OUTPUTS) {
                 std::cerr << "Load: " << filename << " is a " << n_in << "-" << n_hid << "-" << n_out
-                          << " network; this build expects 5-8-2.\n";
+                          << " network; this build (" << NN_VARIANT_NAME << ") expects "
+                          << NN_NUM_INPUTS << "-" << NN_NUM_HIDDEN << "-" << NN_NUM_OUTPUTS << ".\n";
                 return false;
             }
+            std::string rest;  // the trailing "# variant NAME" comment, if present
+            std::getline(f, rest);
             float ignored_angle = 0.0f;
             f >> ignored_angle;  // hardware line follows the topology line
         }
@@ -150,26 +185,27 @@ struct NeuralBrain {
         // ignored mount angle when there was no topology line).
         f >> hw.track_width;
 
-        for (int i = 0; i < 5; ++i)
-            for (int j = 0; j < 8; ++j)
+        for (int i = 0; i < NN_NUM_INPUTS; ++i)
+            for (int j = 0; j < NN_NUM_HIDDEN; ++j)
                 f >> w1[i][j];
-        for (int j = 0; j < 8; ++j) f >> b1[j];
-        for (int i = 0; i < 8; ++i)
-            for (int j = 0; j < 2; ++j)
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) f >> b1[j];
+        for (int i = 0; i < NN_NUM_HIDDEN; ++i)
+            for (int j = 0; j < NN_NUM_OUTPUTS; ++j)
                 f >> w2[i][j];
-        for (int j = 0; j < 2; ++j) f >> b2[j];
+        for (int j = 0; j < NN_NUM_OUTPUTS; ++j) f >> b2[j];
 
         if (f.fail()) {
             std::cerr << "Load: " << filename << " ran out of values or contained non-numeric data; "
-                      << "it is probably not a 5-8-2 model.\n";
+                      << "it does not match this build's " << NN_NUM_INPUTS << "-" << NN_NUM_HIDDEN
+                      << "-" << NN_NUM_OUTPUTS << " topology.\n";
             return false;
         }
 
-        // A 5-8-2 file ends here. Trailing numbers mean a differently shaped network whose leading
-        // values merely happened to fit, which would otherwise load as silent garbage.
+        // A matching file ends here. Trailing numbers mean a differently shaped network whose
+        // leading values merely happened to fit, which would otherwise load as silent garbage.
         float extra = 0.0f;
         if (f >> extra) {
-            std::cerr << "Load: " << filename << " has more values than a 5-8-2 model; refusing it.\n";
+            std::cerr << "Load: " << filename << " has more values than this build's topology; refusing it.\n";
             return false;
         }
         return true;

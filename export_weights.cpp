@@ -33,9 +33,20 @@ int main(int argc, char* argv[]) {
       << "#include <math.h>\n"
       << "#include <stdbool.h>\n\n"
       << "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n"
-      << "#define NN_NUM_INPUTS   5\n"
-      << "#define NN_NUM_HIDDEN   8\n"
-      << "#define NN_NUM_OUTPUTS  2\n\n"
+      << "/* Input layout variant: " << NN_VARIANT_NAME << " */\n"
+      << "#define NN_VARIANT_" << NN_VARIANT_NAME << "  1\n"
+      << "#define NN_NUM_INPUTS   " << NN_NUM_INPUTS << "\n"
+      << "#define NN_NUM_HIDDEN   " << NN_NUM_HIDDEN << "\n"
+      << "#define NN_NUM_OUTPUTS  " << NN_NUM_OUTPUTS << "\n\n"
+      << "/* in[0..2] = ToF 0/1/2 divided by max range\n"
+         " * in[3..4] = (wheel command / max speed + 1) * 0.5\n"
+#if NN_VARIANT == 1
+         " * in[5..7] = per-sensor closing speed: EMA s=0.7*s+0.3*d, then (s - s_prev)/dt,\n"
+         " *            divided by max speed and clamped to [-1, 1]. Negative = approaching.\n"
+#elif NN_VARIANT == 2
+         " * in[5..7] = the PREVIOUS tick's ToF 0/1/2, scaled exactly like in[0..2].\n"
+#endif
+         " */\n\n"
       << "/* Physical Robot Hardware Parameters */\n"
       << "#define ROBOT_TRACK_WIDTH_M           " << std::fixed << std::setprecision(4) << cfg.track_width_m << "f\n"
       << "#define ROBOT_WHEEL_RADIUS_M          " << std::fixed << std::setprecision(4) << cfg.wheel_radius_m << "f\n"
@@ -52,29 +63,29 @@ int main(int argc, char* argv[]) {
       << "#define SENSOR_2_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[2].y_m << "f\n"
       << "#define SENSOR_2_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[2].angle_deg << "f\n\n";
 
-    h << "static const float W1[5][8] = {\n" << std::fixed << std::setprecision(7);
-    for (int i = 0; i < 5; ++i) {
+    h << "static const float W1[NN_NUM_INPUTS][NN_NUM_HIDDEN] = {\n" << std::fixed << std::setprecision(7);
+    for (int i = 0; i < NN_NUM_INPUTS; ++i) {
         h << "    { ";
-        for (int j = 0; j < 8; ++j) {
-            h << brain.w1[i][j] << "f" << (j + 1 < 8 ? ", " : "");
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
+            h << brain.w1[i][j] << "f" << (j + 1 < NN_NUM_HIDDEN ? ", " : "");
         }
-        h << " }" << (i + 1 < 5 ? ",\n" : "\n");
+        h << " }" << (i + 1 < NN_NUM_INPUTS ? ",\n" : "\n");
     }
-    h << "};\n\nstatic const float B1[8] = {\n    ";
-    for (int j = 0; j < 8; ++j) {
-        h << brain.b1[j] << "f" << (j + 1 < 8 ? ", " : "");
+    h << "};\n\nstatic const float B1[NN_NUM_HIDDEN] = {\n    ";
+    for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
+        h << brain.b1[j] << "f" << (j + 1 < NN_NUM_HIDDEN ? ", " : "");
     }
-    h << "\n};\n\nstatic const float W2[8][2] = {\n";
-    for (int i = 0; i < 8; ++i) {
+    h << "\n};\n\nstatic const float W2[NN_NUM_HIDDEN][NN_NUM_OUTPUTS] = {\n";
+    for (int i = 0; i < NN_NUM_HIDDEN; ++i) {
         h << "    { ";
-        for (int j = 0; j < 2; ++j) {
-            h << brain.w2[i][j] << "f" << (j + 1 < 2 ? ", " : "");
+        for (int j = 0; j < NN_NUM_OUTPUTS; ++j) {
+            h << brain.w2[i][j] << "f" << (j + 1 < NN_NUM_OUTPUTS ? ", " : "");
         }
-        h << " }" << (i + 1 < 8 ? ",\n" : "\n");
+        h << " }" << (i + 1 < NN_NUM_HIDDEN ? ",\n" : "\n");
     }
-    h << "};\n\nstatic const float B2[2] = {\n    ";
-    for (int j = 0; j < 2; ++j) {
-        h << brain.b2[j] << "f" << (j + 1 < 2 ? ", " : "");
+    h << "};\n\nstatic const float B2[NN_NUM_OUTPUTS] = {\n    ";
+    for (int j = 0; j < NN_NUM_OUTPUTS; ++j) {
+        h << brain.b2[j] << "f" << (j + 1 < NN_NUM_OUTPUTS ? ", " : "");
     }
     h << "\n};\n\n";
 
@@ -85,16 +96,16 @@ static inline float nn_tanh_approx(float x) {
     return tanhf(x);
 }
 
-static inline void NN_Forward(const float in[5], float out[2]) {
-    float h[8];
-    for (int j = 0; j < 8; ++j) {
+static inline void NN_Forward(const float in[NN_NUM_INPUTS], float out[NN_NUM_OUTPUTS]) {
+    float h[NN_NUM_HIDDEN];
+    for (int j = 0; j < NN_NUM_HIDDEN; ++j) {
         float sum = B1[j];
-        for (int i = 0; i < 5; ++i) sum += in[i] * W1[i][j];
+        for (int i = 0; i < NN_NUM_INPUTS; ++i) sum += in[i] * W1[i][j];
         h[j] = nn_tanh_approx(sum);
     }
-    for (int k = 0; k < 2; ++k) {
+    for (int k = 0; k < NN_NUM_OUTPUTS; ++k) {
         float sum = B2[k];
-        for (int j = 0; j < 8; ++j) sum += h[j] * W2[j][k];
+        for (int j = 0; j < NN_NUM_HIDDEN; ++j) sum += h[j] * W2[j][k];
         out[k] = nn_tanh_approx(sum);
     }
 }

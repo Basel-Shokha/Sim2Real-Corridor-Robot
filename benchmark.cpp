@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iomanip>
 #include <algorithm>
+#include <string>
 #include "xlsxwriter.h"
 
 struct BenchmarkRow {
@@ -106,13 +107,21 @@ static void PrintRow(std::ostream& out, const std::string& label, const Benchmar
     else out << std::setw(10) << "N/A (no finishers)\n";
 }
 
-int main() {
+// Usage: benchmark [model_path] [results_csv_path]
+int main(int argc, char* argv[]) {
+    std::string model_path = "best_robot_model.txt";
+    std::string csv_path = "benchmark_results.csv";
+    if (argc > 1) model_path = argv[1];
+    if (argc > 2) csv_path = argv[2];
+
     SimConfig base_cfg = LoadConfig("sim_config.txt");
     const std::vector<LoadedTrack> tracks = LoadTrackSet(base_cfg.train_tracks);
 
     NeuralBrain brain(base_cfg);
-    if (!brain.Load("best_robot_model.txt")) {
-        std::cerr << "Warning: Could not load best_robot_model.txt, evaluating default network.\n";
+    if (!brain.Load(model_path)) {
+        std::cerr << "ERROR: Could not load " << model_path
+                  << ". Benchmarking an untrained network would be meaningless.\n";
+        return 1;
     }
 
     const float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
@@ -122,6 +131,7 @@ int main() {
 
     std::cout << "=======================================================================================\n";
     std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (" << NUM_TRIALS << " Trials per Tier, per Track)\n";
+    std::cout << " Variant: " << NN_VARIANT_NAME << " | Model: " << model_path << "\n";
     std::cout << " Tracks: ";
     for (size_t i = 0; i < tracks.size(); ++i) std::cout << (i ? ", " : "") << tracks[i].name;
     std::cout << "\n";
@@ -132,7 +142,7 @@ int main() {
     std::cout << "  Track                Mult | Crashes | Crash Rate | Finished | Completion | Mean Time (Finishers)\n";
     std::cout << "---------------------------------------------------------------------------------------\n";
 
-    std::ofstream csv("benchmark_results.csv");
+    std::ofstream csv(csv_path);
     csv << "track,multiplier,crash_rate_pct,completion_rate_pct,avg_finish_time_s\n";
     auto csv_row = [&](const std::string& name, const BenchmarkRow& r) {
         csv << name << "," << r.multiplier << "," << r.crash_rate_pct << "," << r.completion_rate_pct << ",";
@@ -197,7 +207,7 @@ int main() {
             overall[m].total_finish_time += c.total_finish_time;
         }
         std::cout << "---------------------------------------------------------------------------------------\n";
-        ExportBenchmarkXlsx(t.name, rows);
+        ExportBenchmarkXlsx(std::string(NN_VARIANT_NAME) + "_" + t.name, rows);
     }
 
     std::vector<BenchmarkRow> overall_rows;
@@ -208,8 +218,8 @@ int main() {
         overall_rows.push_back(row);
     }
     std::cout << "=======================================================================================\n";
-    std::cout << "Benchmark results exported to benchmark_results.csv\n";
-    if (tracks.size() > 1) ExportBenchmarkXlsx("overall_" + TrackSetLabel(base_cfg.train_tracks), overall_rows);
+    std::cout << "Benchmark results exported to " << csv_path << "\n";
+    if (tracks.size() > 1) ExportBenchmarkXlsx(std::string(NN_VARIANT_NAME) + "_overall_" + TrackSetLabel(base_cfg.train_tracks), overall_rows);
 
     return 0;
 }

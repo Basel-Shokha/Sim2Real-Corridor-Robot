@@ -40,6 +40,15 @@ struct Robot {
     float left_recorded_dist{0.0f};
     float right_recorded_dist{0.0f};
 
+    // Temporal state for the NN_VARIANT != 0 input layouts. Unused (and still reset) at BASELINE.
+    // ema_dists is an exponential moving average of the filtered distances; a raw one-tick
+    // difference is swamped by ToF noise (~+/-0.16 m/s at the configured 0.008 m std over a 0.05 s
+    // tick, against an approach_deadband_mps of 0.25), so V1 differences the smoothed signal.
+    float ema_dists[3]{4.0f, 4.0f, 4.0f};
+    float prev_ema_dists[3]{4.0f, 4.0f, 4.0f};
+    float prev_dists[3]{4.0f, 4.0f, 4.0f};
+    bool temporal_primed{false};  // false on the first tick, when no previous sample exists yet
+
     float last_valid_dists[3]{4.0f, 4.0f, 4.0f};
     int glitch_hold_count[3]{0, 0, 0};
     float last_raw_center_dist{4.0f};
@@ -72,6 +81,10 @@ struct Robot {
         last_eff_v_r = 0.0f;
         for (float& d : dists) d = tof_max_range;
         for (float& d : last_valid_dists) d = tof_max_range;
+        for (float& d : ema_dists) d = tof_max_range;
+        for (float& d : prev_ema_dists) d = tof_max_range;
+        for (float& d : prev_dists) d = tof_max_range;
+        temporal_primed = false;
         for (int& c : glitch_hold_count) c = 0;
         scan_rotation_accum = 0.0f;
         for (float& b : sensor_angle_bias_deg) b = 0.0f;
@@ -173,6 +186,14 @@ struct Robot {
             }
         }
 
+        // Advance the EMA with THIS tick's reading before the network runs, keeping the previous
+        // tick's EMA alongside it so V1 can difference the two. prev_dists is deliberately NOT
+        // touched here -- V2 must see the previous tick, so it is rolled at the end of Step.
+        for (int i = 0; i < 3; ++i) {
+            prev_ema_dists[i] = ema_dists[i];
+            ema_dists[i] = temporal_primed ? (0.7f * ema_dists[i] + 0.3f * dists[i]) : dists[i];
+        }
+
         if (ChassisHitsWall(track, cfg)) {
             alive = false;
             return;
@@ -204,15 +225,31 @@ struct Robot {
                 if (sigma_l > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_l); noise_val_l = n(rng); }
                 if (sigma_r > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_r); noise_val_r = n(rng); }
                 
-                float in[5] = {
-                    dists[0] / cfg.tof_max_range_m,
-                    dists[1] / cfg.tof_max_range_m,
-                    dists[2] / cfg.tof_max_range_m,
-                    ((v_l + noise_val_l) / brain.hw.max_linear_speed + 1.0f) * 0.5f,
-                    ((v_r + noise_val_r) / brain.hw.max_linear_speed + 1.0f) * 0.5f
-                };
+                float in[NN_NUM_INPUTS] = {};
+                in[0] = dists[0] / cfg.tof_max_range_m;
+                in[1] = dists[1] / cfg.tof_max_range_m;
+                in[2] = dists[2] / cfg.tof_max_range_m;
+                in[3] = ((v_l + noise_val_l) / brain.hw.max_linear_speed + 1.0f) * 0.5f;
+                in[4] = ((v_r + noise_val_r) / brain.hw.max_linear_speed + 1.0f) * 0.5f;
+#if NN_VARIANT == 1
+                // Closing speed per sensor, from the smoothed signal. Negative = approaching.
+                // Normalized by max_linear_speed, so -1 is "closing head-on at full speed", and
+                // clamped because a corner or a dropout can step the EMA faster than that.
+                for (int k = 0; k < 3; ++k) {
+                    float rate = temporal_primed
+                               ? (ema_dists[k] - prev_ema_dists[k]) / SIMULATION_DT
+                               : 0.0f;
+                    in[5 + k] = std::clamp(rate / brain.hw.max_linear_speed, -1.0f, 1.0f);
+                }
+#elif NN_VARIANT == 2
+                // The previous tick's distances, scaled exactly like the current ones, leaving the
+                // differencing (and any smoothing) for evolution to discover on its own.
+                for (int k = 0; k < 3; ++k) {
+                    in[5 + k] = prev_dists[k] / cfg.tof_max_range_m;
+                }
+#endif
 
-                float out[2];
+                float out[NN_NUM_OUTPUTS];
                 brain.Forward(in, out);
                 v_l = out[0] * brain.hw.max_linear_speed;
                 v_r = out[1] * brain.hw.max_linear_speed;
@@ -282,6 +319,11 @@ struct Robot {
         // Keep theta in (-pi, pi] like a real IMU, so sim and firmware agree on what a heading is.
         while (theta > PI_F) theta -= 2.0f * PI_F;
         while (theta <= -PI_F) theta += 2.0f * PI_F;
+
+        // Roll the one-tick history forward. Last thing in the tick, so everything above saw the
+        // previous tick's values. Runs in every state, so a scan does not leave a stale history.
+        for (int i = 0; i < 3; ++i) prev_dists[i] = dists[i];
+        temporal_primed = true;
 
         if (finish && !finished) {
             Vec2 corners[4];
