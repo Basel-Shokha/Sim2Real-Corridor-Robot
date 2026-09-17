@@ -45,6 +45,10 @@ struct SimConfig {
     float encoder_noise_base = 0.005f;
     float encoder_noise_speed_coeff = 0.02f;
     float tof_glitch_threshold_m = 0.3f;
+    // How many consecutive rejected-high readings before the filter gives up and accepts reality.
+    // Without this the filter latches forever at a real opening (corridor end, side branch) and
+    // reports the old short distance until something comes closer again.
+    int tof_glitch_max_hold_steps = 3;
     float wall_noise_std_m = 0.010f;
     float approach_deadband_mps = 0.25f;  // m/s; noise floor, roughly tof_noise_std_m*1.41/SIMULATION_DT
     float centering_deadband_lo = 0.06f;  // meters; below this, reward squared
@@ -151,6 +155,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
             else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
+            else if (key == "tof_glitch_max_hold_steps") ss >> config.tof_glitch_max_hold_steps;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "approach_deadband_mps") ss >> config.approach_deadband_mps;
             else if (key == "centering_deadband_lo") ss >> config.centering_deadband_lo;

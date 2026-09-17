@@ -6,3 +6,7 @@ benchmark_results.txt
 benchmark_results.csv
 .vscode/
 __pycache__/
+export_weights
+train
+benchmark
+visualizer
