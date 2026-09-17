@@ -10,3 +10,12 @@ export_weights
 train
 benchmark
 visualizer
+
+# Generated per-variant workbooks from the NN_VARIANT experiment. Derived artifacts: every one of
+# them is regenerable from the CSVs in the experiment results directory, so they are not committed.
+Graphs/benchmark_graphs/noise_to_crash_rate/BASELINE_*.xlsx
+Graphs/benchmark_graphs/noise_to_crash_rate/V1_*.xlsx
+Graphs/benchmark_graphs/noise_to_crash_rate/V2_*.xlsx
+Graphs/training_graphs/generation_to_fitness/BASELINE_*.xlsx
+Graphs/training_graphs/generation_to_fitness/V1_*.xlsx
+Graphs/training_graphs/generation_to_fitness/V2_*.xlsx
