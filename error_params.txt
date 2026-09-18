@@ -9,6 +9,25 @@ wall_noise_std_m 0.010
 max_episode_steps 800
 
 # Per-run systematic hardware error. 0 disables. Suggested: 2.0 / 0.02 / 0.05
-sensor_angle_bias_std_deg 0.0
-wheel_scale_bias_std 0.0
-max_speed_bias_std 0.0
+sensor_angle_bias_std_deg 2.0
+wheel_scale_bias_std 0.02
+max_speed_bias_std 0.05
+
+# --- ToF sensor model ---------------------------------------------------------
+# tof_signal_model: 0 = cheap nearest-surface min() over the cone (default, historical)
+#                   1 = VL53L1X returned-signal histogram model (see Raycast.hpp)
+# tof_rays: rays spanning the cone, either model. 3 is the historical value.
+tof_signal_model 0
+tof_rays 3
+
+# Signal model coefficients; ignored when tof_signal_model is 0.
+# Provenance: DATASHEET = published in DocID031281 Rev 2 / ULD defaults,
+#             DERIVED   = computed from published values,
+#             ASSUMED   = not published, chosen here.
+tof_signal_gain_kcps_m2   15080.0   # DERIVED  1024 * 3.60^2 / 0.88 (Table 6 max-range anchor)
+tof_signal_threshold_kcps 1024.0    # DATASHEET ULD VL53L1X_SetSignalThreshold default
+tof_wall_reflectance      0.54      # DATASHEET grade grey 54% (N8.25 Munsell)
+tof_cos_power             2.0       # ASSUMED   Lambertian textbook value is 1.0
+tof_offaxis_sigma_frac    0.60      # ASSUMED   Gaussian sigma / cone half-angle
+tof_peak_merge_m          0.05      # ASSUMED   histogram bin width for merging returns
+tof_weak_signal_sigma_cap 4.0       # ASSUMED   cap on 1/sqrt(signal) noise growth

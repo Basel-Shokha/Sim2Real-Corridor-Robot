@@ -145,9 +145,7 @@ struct Robot {
         for (int i = 0; i < 3; ++i) {
             SensorMount mount = cfg.sensors[i];
             mount.angle_deg += sensor_angle_bias_deg[i];  // this build's mounting error
-            float raw_dist = SampleToFSensorAtMount(pos, theta, mount, track, 
-                                                    cfg.tof_noise_std_m, cfg.tof_noise_pct_of_range, cfg.tof_dropout_rate,
-                                                    cfg.tof_max_range_m, rng);
+            float raw_dist = SampleToFSensorAtMount(pos, theta, mount, track, cfg, rng);
             if (i == 1) {
                 last_raw_center_dist = raw_dist;
             }

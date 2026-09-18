@@ -46,6 +46,27 @@ struct SimConfig {
     float encoder_noise_speed_coeff = 0.02f;
     float tof_glitch_threshold_m = 0.3f;
     float wall_noise_std_m = 0.010f;
+
+    // --- ToF sensor model selection -----------------------------------------------------------
+    // tof_signal_model = 0 uses the cheap nearest-surface-in-cone min(); 1 uses the returned-signal
+    // histogram model in Raycast.hpp. Default is the cheap path, so nothing changes unless asked.
+    // tof_rays is how many rays span the cone in either model; 3 is the historical value.
+    bool tof_signal_model = false;
+    int tof_rays = 3;
+
+    // --- Signal model coefficients (ignored when tof_signal_model is 0) ------------------------
+    // Provenance of each value is marked DATASHEET (published, see Raycast.hpp), DERIVED
+    // (calculated from published values) or ASSUMED (not published; chosen and named so it can be
+    // argued with). All are runtime-configurable from error_params.txt.
+    float tof_signal_gain_kcps_m2 = 15080.0f;  // DERIVED: 1024 * 3.60^2 / 0.88, from Table 6
+    float tof_signal_threshold_kcps = 1024.0f; // DATASHEET/ULD: VL53L1X_SetSignalThreshold default
+    float tof_wall_reflectance = 0.54f;        // DATASHEET grade: grey 54% (N8.25), a painted wall
+    float tof_cos_power = 2.0f;                // ASSUMED: textbook Lambertian is 1.0; 2.0 allows for
+                                               //   the sharper grazing dropout ToF modules show
+    float tof_offaxis_sigma_frac = 0.60f;      // ASSUMED: Gaussian sigma as a fraction of the cone
+                                               //   half-angle; edge ray carries ~25% of centre weight
+    float tof_peak_merge_m = 0.05f;            // ASSUMED: histogram bin width for merging returns
+    float tof_weak_signal_sigma_cap = 4.0f;    // ASSUMED: cap on the 1/sqrt(signal) noise growth
     float approach_deadband_mps = 0.25f;  // m/s; noise floor, roughly tof_noise_std_m*1.41/SIMULATION_DT
     float centering_deadband_lo = 0.06f;  // meters; below this, reward squared
     float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
@@ -152,6 +173,15 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
+            else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
+            else if (key == "tof_rays") ss >> config.tof_rays;
+            else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
+            else if (key == "tof_signal_threshold_kcps") ss >> config.tof_signal_threshold_kcps;
+            else if (key == "tof_wall_reflectance") ss >> config.tof_wall_reflectance;
+            else if (key == "tof_cos_power") ss >> config.tof_cos_power;
+            else if (key == "tof_offaxis_sigma_frac") ss >> config.tof_offaxis_sigma_frac;
+            else if (key == "tof_peak_merge_m") ss >> config.tof_peak_merge_m;
+            else if (key == "tof_weak_signal_sigma_cap") ss >> config.tof_weak_signal_sigma_cap;
             else if (key == "approach_deadband_mps") ss >> config.approach_deadband_mps;
             else if (key == "centering_deadband_lo") ss >> config.centering_deadband_lo;
             else if (key == "centering_deadband_hi") ss >> config.centering_deadband_hi;

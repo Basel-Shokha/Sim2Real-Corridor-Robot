@@ -51,6 +51,20 @@ static std::vector<GenMetric> g_training_metrics;
 static std::string g_export_xlsx_path;
 static std::atomic<bool> g_stop_requested(false);
 
+// Run seed. Mixed into every random stream in the run (population init, mutation, per-episode
+// sensor/encoder noise and wall perturbation), so that two runs with different seeds are genuinely
+// independent samples of the same training procedure, and two runs with the SAME seed under
+// different sensor models differ only by the sensor model. Without this the trainer is fully
+// deterministic and every "repeat" returns the identical brain.
+static unsigned int g_run_seed = 0;
+
+// Cheap integer mix, so nearby seeds do not produce correlated streams.
+static inline unsigned int SeedMix(unsigned int a, unsigned int b) {
+    unsigned int h = a * 0x9E3779B9u ^ (b + 0x85EBCA6Bu + (a << 6) + (a >> 2));
+    h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+    return h;
+}
+
 void SignalHandler(int signum) {
     (void)signum;
     g_stop_requested = true;
@@ -62,8 +76,9 @@ void SignalHandler(int signum) {
 // distribution, which is what makes "does this brain crash here" answerable at all.
 float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation,
                     const FinishLine& finish, int episode = 0, EpisodeResult* result = nullptr) {
-    std::mt19937 rng(42 + episode * 7919);
-    std::mt19937 track_rng(generation * EPISODES_PER_TRACK + episode);
+    std::mt19937 rng(SeedMix(g_run_seed, 42u + (unsigned)episode * 7919u));
+    std::mt19937 track_rng(SeedMix(g_run_seed ^ 0xABCDu,
+                                   (unsigned)(generation * EPISODES_PER_TRACK + episode)));
     std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
 
     Robot bot;
@@ -285,10 +300,59 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
     workbook_close(workbook);
 }
 
-int main() {
+// Command line, all optional. With no arguments this behaves exactly as it always has: seed 0,
+// resume from and checkpoint to best_robot_model.txt, run until Ctrl+C.
+//
+//   --seed N            run seed; mixed into every random stream (default 0)
+//   --gens N            stop after N generations instead of running until Ctrl+C
+//   --out PATH          checkpoint file to write (default best_robot_model.txt)
+//   --resume PATH|none  checkpoint to resume from; "none" starts from a random population
+//   --signal-model 0|1  override error_params.txt tof_signal_model
+//   --rays N            override error_params.txt tof_rays
+//   --quiet             suppress training_log.csv and the xlsx chart (for batch experiments,
+//                       which would otherwise have every run append to the same log)
+struct TrainArgs {
+    unsigned int seed = 0;
+    int gens = 0;                            // 0 = unbounded
+    std::string out = "best_robot_model.txt";
+    std::string resume = "best_robot_model.txt";
+    int signal_model = -1;                   // -1 = take it from error_params.txt
+    int rays = -1;
+    bool quiet = false;
+};
+
+static TrainArgs ParseArgs(int argc, char** argv) {
+    TrainArgs a;
+    for (int i = 1; i < argc; ++i) {
+        std::string k = argv[i];
+        auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : std::string(); };
+        if (k == "--seed") a.seed = (unsigned int)std::stoul(next());
+        else if (k == "--gens") a.gens = std::stoi(next());
+        else if (k == "--out") a.out = next();
+        else if (k == "--resume") a.resume = next();
+        else if (k == "--signal-model") a.signal_model = std::stoi(next());
+        else if (k == "--rays") a.rays = std::stoi(next());
+        else if (k == "--quiet") a.quiet = true;
+        else std::cerr << "Warning: unknown argument '" << k << "' ignored.\n";
+    }
+    return a;
+}
+
+int main(int argc, char** argv) {
     std::signal(SIGINT, SignalHandler);
 
+    TrainArgs args = ParseArgs(argc, argv);
+    g_run_seed = args.seed;
+
     SimConfig config = LoadConfig("sim_config.txt");
+    if (args.signal_model >= 0) config.tof_signal_model = (args.signal_model != 0);
+    if (args.rays > 0) config.tof_rays = args.rays;
+    std::cout << "Run seed " << args.seed
+              << " | sensor model: " << (config.tof_signal_model ? "SIGNAL" : "min()")
+              << " | rays: " << config.tof_rays
+              << " | checkpoint: " << args.out;
+    if (args.gens > 0) std::cout << " | stopping after " << args.gens << " generations";
+    std::cout << "\n";
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
     std::cout << "Training on " << tracks.size() << " track(s), " << EPISODES_PER_TRACK
               << " episodes each, score = weighted mean across tracks:\n";
@@ -298,8 +362,10 @@ int main() {
     }
 
     std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
-    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, TrackSetLabel(config.train_tracks));
-    std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
+    if (!args.quiet) {
+        g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, TrackSetLabel(config.train_tracks));
+        std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
+    }
 
     std::cout << "=================================================================\n";
     std::cout << "AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER\n";
@@ -309,21 +375,21 @@ int main() {
     std::vector<Candidate> pop(POP_SIZE);
 
     NeuralBrain base_brain(config);
-    bool resumed = base_brain.Load("best_robot_model.txt");
+    bool resumed = (args.resume != "none") && base_brain.Load(args.resume);
 
     if (resumed) {
-        std::cout << "Resumed from checkpoint: best_robot_model.txt\n";
+        std::cout << "Resumed from checkpoint: " << args.resume << "\n";
         pop[0].brain = base_brain;
         #pragma omp parallel for
         for (int i = 1; i < POP_SIZE; ++i) {
-            std::mt19937 init_rng(1000 + i);
+            std::mt19937 init_rng(SeedMix(g_run_seed, 1000u + (unsigned)i));
             pop[i].brain = base_brain;
             pop[i].brain.Mutate(init_rng);
         }
     } else {
         std::cout << "No checkpoint found. Initializing random population.\n";
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].brain = NeuralBrain(config, 1000 + i);
+            pop[i].brain = NeuralBrain(config, SeedMix(g_run_seed, 1000u + (unsigned)i));
         }
     }
 
@@ -342,7 +408,7 @@ int main() {
     std::vector<TrackResult> track_results(tracks.size());
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
-    while (!g_stop_requested) {
+    while (!g_stop_requested && (args.gens <= 0 || gen < args.gens)) {
         gen++;
 
         // pop[0] is last generation's champion and is re-evaluated here alongside its own mutants,
@@ -371,7 +437,7 @@ int main() {
         if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
             saved_crashes = crashes;
             saved_uniform = uniform_fitness;
-            champion.brain.Save("best_robot_model.txt");
+            champion.brain.Save(args.out);
         }
 
         curriculum.Update(track_results);
@@ -385,7 +451,7 @@ int main() {
         auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::steady_clock::now() - start_time).count();
 
-        {
+        if (!args.quiet) {
             bool exists = false;
             {
                 std::ifstream check("training_log.csv");
@@ -411,22 +477,26 @@ int main() {
                           << track_results[i].crashes << " crashed, " << track_results[i].mean_steps
                           << " steps avg, weight x" << curriculum.weights[i] << ")\n";
             }
-            WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+            if (!args.quiet) WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 
         // Elitism within the generation: the winner seeds the next population unmutated at index 0,
         // so it is always re-tested rather than assumed still best.
         pop[0] = champion;
         for (int i = 1; i < POP_SIZE; ++i) {
-            std::mt19937 mutate_rng(gen * 100 + i);
+            std::mt19937 mutate_rng(SeedMix(g_run_seed, (unsigned)(gen * 100 + i)));
             pop[i].brain = champion.brain;
             pop[i].brain.Mutate(mutate_rng);
         }
     }
 
-    std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
-    WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
-    std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
+    if (!args.quiet) {
+        std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
+        WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+        std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
+    }
+    std::cout << "[Done] seed " << args.seed << ", " << gen << " generations, best -> " << args.out
+              << " (" << saved_crashes << " crashed episodes, uniform fitness " << saved_uniform << ")\n";
 
     return 0;
 }
