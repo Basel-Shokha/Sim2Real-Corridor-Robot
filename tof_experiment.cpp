@@ -183,6 +183,12 @@ static int CmdConservatism(const Args& a, SimConfig cfg, const std::vector<Loade
     long long n = 0, min_shorter = 0, min_longer = 0, equal = 0, signal_dropout = 0;
     double sum_diff = 0.0, sum_abs = 0.0, max_min_longer = 0.0;
 
+    // A signal-model dropout reports max range, so it swamps the mean difference. Track the
+    // subset where BOTH models actually see a wall separately: that isolates how much the two
+    // disagree about a surface they both detect, from how often the signal model detects nothing.
+    long long n_both = 0, both_min_longer = 0;
+    double sum_diff_both = 0.0, max_min_longer_both = 0.0;
+
     for (const auto& t : tracks) {
         for (int i = 0; i < a.trials; ++i) {
             std::mt19937 rng(500000u + (unsigned)i * 7919u);
@@ -216,6 +222,15 @@ static int CmdConservatism(const Args& a, SimConfig cfg, const std::vector<Loade
                     bool min_maxed = d_min >= probe.tof_max_range_m - 1e-4f;
                     if (sig_maxed && !min_maxed) ++signal_dropout;
 
+                    if (!sig_maxed && !min_maxed) {
+                        ++n_both;
+                        sum_diff_both += diff;
+                        if (diff < -1e-4) {
+                            ++both_min_longer;
+                            max_min_longer_both = std::max(max_min_longer_both, -diff);
+                        }
+                    }
+
                     if (diff > 1e-4) ++min_shorter;
                     else if (diff < -1e-4) {
                         ++min_longer;
@@ -240,7 +255,12 @@ static int CmdConservatism(const Args& a, SimConfig cfg, const std::vector<Loade
               << (100.0 * min_longer / N) << ","
               << (100.0 * equal / N) << ","
               << (100.0 * signal_dropout / N) << ","
-              << std::setprecision(4) << max_min_longer << "\n";
+              << std::setprecision(4) << max_min_longer << ","
+              // ... and the same, restricted to samples where both models see a wall.
+              << n_both << ","
+              << std::setprecision(5) << (n_both ? sum_diff_both / (double)n_both : 0.0) << ","
+              << std::setprecision(2) << (n_both ? 100.0 * both_min_longer / (double)n_both : 0.0) << ","
+              << std::setprecision(4) << max_min_longer_both << "\n";
     return 0;
 }
 
