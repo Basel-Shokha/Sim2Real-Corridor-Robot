@@ -7,7 +7,25 @@
 #include <algorithm>
 
 constexpr float PI_F = 3.14159265359f;
-constexpr float TOF_CONE_HALF_ANGLE = 0.218f;
+// ToF cone half-angle, horizontal, in radians.
+//
+// The VL53L1X datasheet (DocID031281 Rev 2 / DS11054) Table 1 and Table 9 publish the FoV as a
+// DIAGONAL figure tied to the SPAD ROI: 16x16 -> 27 deg, 8x8 -> 20 deg, 4x4 -> 15 deg. The ULD
+// driver leaves the ROI at the full 16x16 array unless VL53L1X_SetROI() is called, and no ROI
+// programming exists anywhere in this repo or in weights.h, so 16x16 / 27 deg diagonal is the
+// operating point assumed here. Re-derive TOF_CONE_HALF_ANGLE from the table if the firmware
+// ever narrows the ROI -- a 4x4 ROI is barely half this cone.
+//
+// This simulation scans in a plane, so what matters is the HORIZONTAL FoV, not the diagonal.
+// For a square ROI under a near-rectilinear lens mapping:
+//     tan(fov_h / 2) = tan(fov_d / 2) / sqrt(2)
+//     fov_h = 2 * atan(tan(13.5 deg) / sqrt(2)) = 19.27 deg  ->  half-angle 0.16816 rad
+// (The cruder small-angle form fov_h = fov_d / sqrt(2) = 19.09 deg gives 0.16661 rad. The two
+// differ by 1%, far inside the sensor's own tolerance; the exact form is used.)
+//
+// The previous value, 0.218 rad, corresponds to a 24.98 deg FULL horizontal cone -- it treated the
+// published diagonal figure as if it were the horizontal one. The cone was ~30% too wide.
+constexpr float TOF_CONE_HALF_ANGLE = 0.16816f;
 
 inline float CastSingleRay(Vec2 origin, float angle, const std::vector<Wall>& walls, float tof_max_range) {
     float rdx = std::cos(angle);
