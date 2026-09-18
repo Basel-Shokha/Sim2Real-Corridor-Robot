@@ -21,15 +21,16 @@ TRAIN_BIN = train$(BIN_EXT)
 BENCH_BIN = benchmark$(BIN_EXT)
 EXPORT_BIN = export_weights$(BIN_EXT)
 VISUAL_BIN = visualizer$(BIN_EXT)
+TOFEXP_BIN = tof_experiment$(BIN_EXT)
 
 HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
 
 # The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
 # itself is named train / benchmark. A phony target of the same name would override the
 # build rule and make would try to run a binary it never built.
-.PHONY: all visual run-train run-benchmark export clean
+.PHONY: all visual run-train run-benchmark export clean tof-experiment
 
-all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN)
+all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) $(TOFEXP_BIN)
 
 $(TRAIN_BIN): train.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(OPENMP_FLAG) $(XLSX_INC) train.cpp -o $(TRAIN_BIN) $(LDFLAGS)
@@ -42,6 +43,13 @@ $(EXPORT_BIN): export_weights.cpp $(HEADERS)
 
 $(VISUAL_BIN): visualizer.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
+
+# Measurement harness for the ToF sensor model comparison. No xlsxwriter dependency:
+# it writes CSV to stdout.
+$(TOFEXP_BIN): tof_experiment.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) tof_experiment.cpp -o $(TOFEXP_BIN)
+
+tof-experiment: $(TOFEXP_BIN)
 
 run-train: $(TRAIN_BIN)
 	./$(TRAIN_BIN)
@@ -56,4 +64,4 @@ visual: $(VISUAL_BIN)
 	./$(VISUAL_BIN)
 
 clean:
-	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
+	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) $(TOFEXP_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
