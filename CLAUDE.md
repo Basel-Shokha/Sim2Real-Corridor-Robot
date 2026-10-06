@@ -36,15 +36,17 @@ by running `train`/`benchmark` and inspecting fitness curves / crash rates.
 1. **`train.cpp`** — genetic-algorithm trainer. Population of `NeuralBrain` candidates evaluated in parallel
    (OpenMP) each generation via `EvaluateRobot()`, which runs a full episode and returns a scalar fitness
    (exploration coverage, speed tracking, corridor-centering, scan-and-turn correctness, crash/stall
-   penalties). Strict elitism: each generation, the single best-ever brain (`global_best`) reseeds the whole
-   population with mutated copies (`NeuralBrain::Mutate`). Checkpoints to `best_robot_model.txt` whenever a
-   new all-time best is found, so re-running `train` resumes from there. Runs until Ctrl+C (`SIGINT` sets
+   penalties). Elitism: each generation's best brain reseeds the whole population with mutated copies
+   (`NeuralBrain::Mutate`). Checkpoints to `best_robot_model.txt` only when a brain beats the saved one on
+   fixed validation episodes (`--val-episodes`, default 16 per track; the resumed brain is scored first), so
+   re-running `train` resumes from there and never replaces it with a worse one. Runs until Ctrl+C (`SIGINT` sets
    `g_stop_requested`), writing `training_log.csv` and an xlsx convergence chart
    (`Graphs/training_graphs/generation_to_fitness/<track>_<N>.xlsx`) every 25 generations and on exit.
-   Optional CLI (all defaults preserve the historical behaviour): `--seed N` (mixed into every random
-   stream; without it the trainer is fully deterministic and repeat runs return an identical brain),
-   `--gens N`, `--out PATH`, `--resume PATH|none`, `--signal-model 0|1`, `--rays N`, `--quiet`
-   (suppress `training_log.csv` and the xlsx, for batch experiments).
+   Optional CLI: `--seed N` (mixed into every random stream; without it the trainer is fully
+   deterministic and repeat runs return an identical brain), `--gens N`, `--seconds N`, `--out PATH`,
+   `--resume PATH|none`, `--signal-model 0|1`, `--rays N`, `--quiet` (suppress `training_log.csv` and the
+   xlsx, for batch experiments), `--val-episodes N` (0 = the old save-on-training-score rule). Search
+   options, off by default: `--recombine MU`, `--adapt-sigma`, `--stall-steps N`, `--solved-episodes K`.
 2. **`benchmark.cpp`** — loads a saved brain and sweeps a sensor/actuator noise multiplier against the
    trained track, measuring crash rate and completion time, exporting to
    `Graphs/benchmark_graphs/noise_to_crash_rate/`. This is the "sim-to-real robustness" check: how far can
@@ -80,6 +82,9 @@ by running `train`/`benchmark` and inspecting fitness curves / crash rates.
   `TOF_CONE_HALF_ANGLE` is the **horizontal** half-angle, derived from the datasheet's **diagonal**
   FoV (27° for the default 16x16 SPAD ROI). Re-derive it if the firmware ever programs a narrower
   ROI. Changing anything here invalidates every saved model file.
+- `WallGrid.hpp` — uniform-grid wall index used by `Raycast.hpp`/`Robot.hpp` (`Robot::Step` takes either
+  a `WallGrid` or a plain wall vector). Pure acceleration: same per-wall arithmetic and lowest-index
+  tie-break as the brute-force loop, so results are bit-identical. Build one per perturbed wall set.
 - `Track.hpp` — track generation. `"benchmark"` is a hardcoded double-loop track
   (`GenerateBenchmarkTrack`); otherwise loads `tracks/<name>.track`, which is either a "freeform" file
   (explicit `spawn`/`wall` line-segment commands) or a turn-sequence corridor format (`corridor_width`,

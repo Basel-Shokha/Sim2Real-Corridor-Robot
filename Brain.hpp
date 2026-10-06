@@ -78,8 +78,14 @@ struct NeuralBrain {
         }
     }
 
-    void Mutate(std::mt19937& rng) {
-        std::normal_distribution<float> weight_noise(0.0f, 0.08f);
+    static constexpr float DEFAULT_MUTATION_SIGMA = 0.08f;
+
+    void Mutate(std::mt19937& rng) { Mutate(rng, DEFAULT_MUTATION_SIGMA); }
+
+    // sigma: std of the per-weight Gaussian step. The trainer's --adapt-sigma evolves it; every
+    // other caller uses the historical 0.08.
+    void Mutate(std::mt19937& rng, float sigma) {
+        std::normal_distribution<float> weight_noise(0.0f, sigma);
         std::uniform_real_distribution<float> chance(0.0f, 1.0f);
 
         for (int i = 0; i < 5; ++i) {
@@ -98,6 +104,30 @@ struct NeuralBrain {
         for (int j = 0; j < 2; ++j) {
             if (chance(rng) < 0.20f) b2[j] = std::clamp(b2[j] + weight_noise(rng), -8.0f, 8.0f);
         }
+    }
+
+    // Weighted mean of several brains' weights (weights need not be normalised). Hardware params
+    // come from the first brain. Used by the trainer's --recombine.
+    static NeuralBrain WeightedMean(const std::vector<const NeuralBrain*>& brains, const std::vector<float>& weights) {
+        NeuralBrain out = *brains[0];
+        float total = 0.0f;
+        for (float w : weights) total += w;
+        auto mix = [&](auto member) {
+            float acc = 0.0f;
+            for (size_t k = 0; k < brains.size(); ++k) acc += weights[k] * member(*brains[k]);
+            return acc / total;
+        };
+        for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) out.w1[i][j] = mix([&](const NeuralBrain& b) { return b.w1[i][j]; });
+        for (int j = 0; j < 8; ++j) out.b1[j] = mix([&](const NeuralBrain& b) { return b.b1[j]; });
+        for (int i = 0; i < 8; ++i) for (int j = 0; j < 2; ++j) out.w2[i][j] = mix([&](const NeuralBrain& b) { return b.w2[i][j]; });
+        for (int j = 0; j < 2; ++j) out.b2[j] = mix([&](const NeuralBrain& b) { return b.b2[j]; });
+        return out;
+    }
+
+    // True when the two networks have exactly the same weights.
+    bool SameWeights(const NeuralBrain& o) const {
+        return std::equal(&w1[0][0], &w1[0][0] + 40, &o.w1[0][0]) && std::equal(b1, b1 + 8, o.b1)
+            && std::equal(&w2[0][0], &w2[0][0] + 16, &o.w2[0][0]) && std::equal(b2, b2 + 2, o.b2);
     }
 
     bool Save(const std::string& filename) const {

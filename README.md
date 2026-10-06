@@ -104,21 +104,33 @@ Runs the genetic algorithm (section 8) on every track listed in `train_tracks`, 
 stopped. It saves the best brain to `best_robot_model.txt` whenever it improves, so stopping and
 re-running continues where it left off.
 
+"Improves" is judged on **fixed validation episodes** (16 per track by default), not on the
+generation's own training episodes. The resumed brain is scored on them first, and a challenger
+is saved only if it crashes less on those same episodes, or crashes the same and scores higher.
+Judged on fresh training episodes instead, the saved score is the luckiest draw seen so far, and a
+run can replace a good brain with a lucky worse one.
+
 ```
-.\train.exe [--seed N] [--gens N] [--out PATH] [--resume PATH|none]
-            [--signal-model 0|1] [--rays N] [--quiet]
+.\train.exe [--seed N] [--gens N] [--seconds N] [--out PATH] [--resume PATH|none]
+            [--signal-model 0|1] [--rays N] [--quiet] [--val-episodes N]
+            [--recombine MU] [--adapt-sigma] [--stall-steps N] [--solved-episodes K]
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--seed N` | Mixed into every random stream. With the default seed (0) the trainer is fully deterministic, so a repeat run returns the identical brain. |
 | `--gens N` | Stop after N generations instead of waiting for Ctrl+C. |
-| `--seconds N` | *(Straight_Wall_Project only)* stop after N seconds of training. |
+| `--seconds N` | Stop after N seconds of training (checked between generations). |
 | `--patience N` | Convergence stop: end the run once N generations pass without a new best checkpoint. |
 | `--out PATH` | Checkpoint file to write (default `best_robot_model.txt`). |
 | `--resume PATH\|none` | Brain to start from; `none` starts from a random population. |
 | `--signal-model 0\|1`, `--rays N` | Override the ToF model settings from `error_params.txt`. |
 | `--quiet` | Don't write `training_log.csv` or the xlsx chart (for batch experiments). |
+| `--val-episodes N` | Validation episodes per track that gate every checkpoint (default 16). `0` restores the old rule: save on the generation's training episodes. |
+| `--recombine MU` | *(off by default)* Next parent = rank-weighted mean of the generation's MU best brains instead of the single best. |
+| `--adapt-sigma` | *(off by default)* Self-adaptive mutation step size: each mutant carries its own sigma, and selection picks it. |
+| `--stall-steps N` | *(off by default)* End an episode early once the robot moves less than 5 cm over N steps. |
+| `--solved-episodes K` | *(off by default)* Population runs only K episodes on tracks the champion has finished cleanly for 10 generations running. |
 
 Every 25 generations it prints a per-track breakdown (score, finished/crashed out of 4, average
 steps, curriculum weight) and refreshes the convergence chart.
@@ -226,6 +238,7 @@ flowchart LR
 | `Types.hpp` | `Vec2` (2-D vector maths), `Wall` (a line segment obstacle), `HardwareConfig`. |
 | `SimConfig.hpp` | The `SimConfig` struct with every tunable, and `LoadConfig()`, which reads `sim_config.txt` and `error_params.txt`. Unknown or missing keys fall back to defaults. |
 | `Raycast.hpp` | VL53L1X ToF sensor model: cone raycasting against walls, noise, dropouts, and the optional returned-signal model. |
+| `WallGrid.hpp` | Uniform-grid index over an episode's walls, so rays and the chassis test only nearby walls. Results are bit-identical to testing every wall; it only makes training faster (2-3×). |
 | `Track.hpp` | Loads `.track` files (two formats), the hard-coded `benchmark` track, the finish line, `PerturbTrack()` (per-episode wall jitter), and `LoadedTrack`/`LoadTrackSet()`. |
 | `Brain.hpp` | `NeuralBrain`: the 5-8-2 tanh network, `Forward()`, `Mutate()`, `Save()`/`Load()`. |
 | `Robot.hpp` | One physics + behaviour step: sensing, glitch filter, collision, the hybrid state machine, network control, wheel slip, hardware bias, kinematics, finish detection. |
@@ -505,7 +518,8 @@ segments, small gaps narrower than the chassis, and endpoint jitter. The free co
 narrower than 22 cm.
 
 > A long track needs `max_episode_steps × 0.05 s` of simulated time to finish. At the 0.45 m/s
-> top speed, 800 steps (40 s) covers at most 18 m. Straight_Wall_Project uses 2400 steps.
+> top speed, 800 steps (40 s) covers at most 18 m, which left the 25 m straights unfinishable;
+> both projects now use 2400 steps (120 s).
 
 ---
 
