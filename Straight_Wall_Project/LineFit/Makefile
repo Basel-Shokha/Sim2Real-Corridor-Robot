@@ -1,0 +1,52 @@
+CXX ?= g++
+CXXFLAGS = -std=c++17 -O3 -Wall -Wextra -pedantic
+OPENMP_FLAG = -fopenmp
+
+XLSX_INC ?= -I C:/libxlsxwriter-install/include
+XLSX_LIB ?= -L C:/libxlsxwriter-install/lib -lxlsxwriter
+
+ifeq ($(OS),Windows_NT)
+    BIN_EXT = .exe
+    LDFLAGS = -lws2_32 -lpthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -I C:/raylib/raylib/src -L C:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm $(XLSX_LIB)
+    RM = del /Q /F
+else
+    BIN_EXT =
+    LDFLAGS = -pthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 $(XLSX_LIB)
+    RM = rm -f
+endif
+
+TRAIN_BIN = train$(BIN_EXT)
+BENCH_BIN = benchmark$(BIN_EXT)
+VISUAL_BIN = visualizer$(BIN_EXT)
+
+HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp StraightGuide.hpp LineFitController.hpp Robot.hpp GraphExportHelper.hpp
+
+# The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
+# itself is named train / benchmark. A phony target of the same name would override the
+# build rule and make would try to run a binary it never built.
+.PHONY: all visual run-train run-benchmark clean
+
+all: $(TRAIN_BIN) $(BENCH_BIN) $(VISUAL_BIN)
+
+$(TRAIN_BIN): train.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(OPENMP_FLAG) $(XLSX_INC) train.cpp -o $(TRAIN_BIN) $(LDFLAGS)
+
+$(BENCH_BIN): benchmark.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) benchmark.cpp -o $(BENCH_BIN) $(LDFLAGS)
+
+$(VISUAL_BIN): visualizer.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
+
+run-train: $(TRAIN_BIN)
+	./$(TRAIN_BIN)
+
+run-benchmark: $(BENCH_BIN)
+	./$(BENCH_BIN)
+
+visual: $(VISUAL_BIN)
+	./$(VISUAL_BIN)
+
+clean:
+	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(VISUAL_BIN) benchmark_results.csv training_log.csv *.o *.exe

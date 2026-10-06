@@ -1,0 +1,13 @@
+*.exe
+*.o
+training_log.csv
+benchmark_results.txt
+benchmark_results.csv
+.vscode/
+__pycache__/
+
+
+# Linux binaries
+train
+benchmark
+visualizer

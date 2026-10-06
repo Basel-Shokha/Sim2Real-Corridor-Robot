@@ -394,11 +394,12 @@ The centering score only applies when both side sensors see a wall (< 0.70 m). I
 
 ## 10. Straight_Wall_Project
 
-`Straight_Wall_Project/` holds two **self-contained copies** of the whole suite (same build, same
+`Straight_Wall_Project/` holds three **self-contained copies** of the whole suite (same build, same
 programs), specialised for one job and differing only in the controller:
-`Straight_Wall_Project/NN/` (the neural network) and `Straight_Wall_Project/PID/` (a PID controller
-whose Kp, Ki, Kd are chosen by the same genetic algorithm). See `Straight_Wall_Project/README.md`
-for the NN-vs-PID comparison. The job:
+`Straight_Wall_Project/NN/` (the neural network), `Straight_Wall_Project/PID/` (a PID controller whose
+Kp, Ki, Kd are chosen by the same genetic algorithm) and `Straight_Wall_Project/LineFit/` (fits lines to the
+walls and steers on heading and centre separately). See `Straight_Wall_Project/README.md` for the
+comparison. The job:
 
 > Start badly placed (rotated up to ±80°, off-centre), then drive the entire straight track
 > **parallel to the walls** and **centred between them**, without being fooled by wall errors.
@@ -441,7 +442,7 @@ a heading within ±`spawn_heading_random_deg` (80°) of the track axis, and a la
 `tools/gen_straight_tracks.py`, which regenerates the seven long `straight_*` tracks.
 
 ```powershell
-cd Straight_Wall_Project\NN     # or Straight_Wall_Project\PID
+cd Straight_Wall_Project\NN     # or ...\PID, ...\LineFit
 mingw32-make all
 .\train.exe --seconds 120     # 2-minute training run
 viz all

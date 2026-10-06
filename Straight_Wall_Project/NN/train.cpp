@@ -102,7 +102,7 @@ float EvaluateRobot(NeuralBrain& brain, const LoadedTrack& t, const SimConfig& c
         }
         StraightGuide::Query q0 = guide.At(t.spawn, spawn_heading);
         if (cfg.spawn_lateral_random_frac > 0.0f && q0.ok) {
-            const float TURN_RADIUS = 0.075f;  // farthest chassis corner from the wheel-axle centre
+            const float TURN_RADIUS = Robot::TurnInPlaceRadius(cfg);  // farthest chassis/wheel point from the origin
             float room = std::max(0.0f, q0.half_width - TURN_RADIUS);
             // Move to the corridor centre, then offset randomly within the room to turn in place.
             float shift = -q0.center_err + unit(track_rng) * cfg.spawn_lateral_random_frac * room;

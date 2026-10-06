@@ -1,0 +1,459 @@
+#pragma once
+#include "Types.hpp"
+#include "SimConfig.hpp"
+#include <algorithm>
+#include <deque>
+#include <random>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+// LineFit: estimate the two walls as straight lines, then steer on the estimate.
+//
+// 1. ODOMETRY. The wheel encoders tell how far each wheel moved, so the robot keeps its own pose
+//    estimate (x, y, heading) in an "odometry frame" that starts at (0, 0, 0) where it was placed.
+//    It drifts over time (slip, mismatched wheels), but the recent past is accurate enough.
+// 2. POINTS. Every ToF reading is a point on some wall: robot pose + reading * (sensor direction).
+//    The last `window` readings are kept as a point cloud in that same frame.
+// 3. LINES. The cloud is split into the points left and right of the robot's estimated track axis,
+//    and a straight line is fitted to each side (least squares, like an Excel trendline, but in the
+//    "direction + point" form, because y = mx + b breaks for a wall that runs straight up: m = infinity).
+// 4. STEERING. Two separate errors come out of the lines:
+//      heading error = robot heading - wall direction          ("am I parallel?")
+//      centre error  = (distance to left line - distance to right line) / 2   ("am I centred?")
+//    The robot aims at heading = wall direction + k_center * centre error, and turns toward that aim
+//    with strength k_heading.
+//
+// ONE WALL. If the robot starts facing a wall, every sensor sees that same wall, so there is only one
+// line. That is still enough: corridor walls are parallel, so that wall's direction IS the track
+// direction. Of its two directions, the one closer to the current heading is "forward" (spawns are
+// within +-80 deg of forward, so the closer one is always right). The robot turns to it; once it is
+// roughly parallel, the side sensors see both walls and centring starts.
+//
+// At the very start there are no points yet, so the robot first turns in place toward the more open
+// side, sweeping the sensors across the walls, until a line can be fitted.
+//
+// Training chooses k_heading, k_center and window (how many recent readings the fit uses: more =
+// smoother but slower to notice a change), with the same genetic algorithm and reward as the NN and PID.
+
+struct HardwareParams {
+    float track_width = 0.120f;
+    float wheel_radius = 0.032f;
+    float max_linear_speed = 0.45f;
+    float left_angle_deg = -45.0f;
+    float center_angle_deg = 0.0f;
+    float right_angle_deg = 45.0f;
+    float collision_radius = 0.065f;
+};
+
+struct Line2 {
+    bool ok = false;
+    float cx = 0.0f, cy = 0.0f;  // a point on the line (the centroid of its points)
+    float dx = 1.0f, dy = 0.0f;  // unit direction
+    float spread = 0.0f;         // length covered by the points (std along the line * ~3.5)
+    float rms = 0.0f;            // rms distance of the points from the line
+    int n = 0;
+
+    // Signed distance of p from the line, positive on the left of (dx, dy).
+    float SignedDist(float px, float py) const { return dx * (py - cy) - dy * (px - cx); }
+};
+
+struct LineFitBrain {
+    HardwareParams hw;
+
+    // --- Trained parameters (saved in the model file) ------------------------------------------------
+    float k_heading = 0.30f;  // turn (m/s of wheel-speed difference) per radian of heading error
+    float k_center = 3.0f;    // aim offset (radians) per metre of centre error, before clipping
+    float window = 40.0f;     // readings kept for the fit (rounded), all three sensors together
+
+    // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
+    float base_speed_frac = 1.0f;
+    float max_point_range_m = 1.0f;     // readings farther than this are not used as wall points
+    float max_aim_offset_rad = 0.35f;   // centring never asks for more than this angle off the axis
+    float min_fit_spread_m = 0.12f;     // a line needs points covering at least this length
+    float outlier_m = 0.03f;            // points this far from a first fit are dropped before the refit
+    float acquire_turn_speed = 0.12f;   // wheel speed (m/s) while turning in place to find the walls
+    float max_parallel_deg = 20.0f;     // two fitted lines further apart than this are not both walls
+    float max_fit_rms_m = 0.02f;        // a line whose points scatter more than this is rejected
+    float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
+    float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
+    int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
+
+    SensorMount mounts[3];
+
+    // --- Runtime state (odometry frame) --------------------------------------------------------------
+    float ox = 0.0f, oy = 0.0f, oth = 0.0f;  // odometry pose
+    float last_v_l = 0.0f, last_v_r = 0.0f;  // encoder reading of the last tick (what was driven)
+    struct Pt { float x, y; int seq; };
+    int next_seq = 0;
+    std::deque<Pt> cloud;
+    bool axis_known = false;
+    float axis = 0.0f;                       // track direction in the odometry frame
+    float corridor_half = 0.0f;              // last two-wall estimate of the half width
+    Line2 left_line, right_line;             // last fits (for the visualizer)
+    int walls_seen = 0;
+    float acquire_dir = 1.0f;
+    bool acquire_dir_set = false;
+    // Where the odometry frame sits in the world (set by Robot::Reset), used only for drawing.
+    float world_x0 = 0.0f, world_y0 = 0.0f, world_th0 = 0.0f;
+
+    static constexpr float K_MIN = 1e-3f;
+
+    LineFitBrain() { InitRandom(1337); }
+
+    LineFitBrain(const SimConfig& cfg, unsigned int seed = 1337) {
+        hw.track_width = cfg.track_width_m;
+        hw.wheel_radius = cfg.wheel_radius_m;
+        hw.max_linear_speed = cfg.max_linear_speed_mps;
+        hw.left_angle_deg = cfg.sensors[0].angle_deg;
+        hw.center_angle_deg = cfg.sensors[1].angle_deg;
+        hw.right_angle_deg = cfg.sensors[2].angle_deg;
+        hw.collision_radius = cfg.chassis_collision_radius_m;
+        for (int i = 0; i < 3; ++i) mounts[i] = cfg.sensors[i];
+        for (int i = 0; i < 3; ++i) {
+            if (std::abs(cfg.sensors[i].angle_deg) < std::abs(cfg.sensors[center_idx].angle_deg)) center_idx = i;
+        }
+        max_fit_rms_m = cfg.lf_max_fit_rms_m;
+        base_speed_frac = cfg.lf_base_speed_frac;
+        max_point_range_m = cfg.lf_max_point_range_m;
+        max_aim_offset_rad = cfg.lf_max_aim_offset_deg * (PI_F / 180.0f);
+        min_fit_spread_m = cfg.lf_min_fit_spread_m;
+        outlier_m = cfg.lf_outlier_m;
+        acquire_turn_speed = cfg.lf_acquire_turn_speed_mps;
+        max_parallel_deg = cfg.lf_max_parallel_deg;
+        InitRandom(seed);
+    }
+
+    void InitRandom(unsigned int seed) {
+        std::mt19937 rng(seed);
+        auto log_uniform = [&](float lo, float hi) {
+            std::uniform_real_distribution<float> u(std::log(lo), std::log(hi));
+            return std::exp(u(rng));
+        };
+        k_heading = log_uniform(0.05f, 2.0f);
+        k_center = log_uniform(0.3f, 20.0f);
+        std::uniform_real_distribution<float> w(15.0f, 90.0f);
+        window = w(rng);
+    }
+
+    void ResetState() {
+        ox = oy = oth = 0.0f;
+        last_v_l = last_v_r = 0.0f;
+        cloud.clear();
+        next_seq = 0;
+        axis_known = false;
+        axis = 0.0f;
+        corridor_half = 0.0f;
+        left_line = right_line = Line2{};
+        walls_seen = 0;
+        acquire_dir_set = false;
+    }
+
+    static float Wrap(float a) {
+        while (a > PI_F) a -= 2.0f * PI_F;
+        while (a <= -PI_F) a += 2.0f * PI_F;
+        return a;
+    }
+
+    // Total least squares: the line through the centroid along the direction of greatest spread.
+    static Line2 Fit(const std::vector<Pt>& pts) {
+        Line2 L;
+        L.n = (int)pts.size();
+        if (L.n < 4) return L;
+        float mx = 0.0f, my = 0.0f;
+        for (const auto& p : pts) { mx += p.x; my += p.y; }
+        mx /= L.n; my /= L.n;
+        float sxx = 0.0f, syy = 0.0f, sxy = 0.0f;
+        for (const auto& p : pts) {
+            float x = p.x - mx, y = p.y - my;
+            sxx += x * x; syy += y * y; sxy += x * y;
+        }
+        sxx /= L.n; syy /= L.n; sxy /= L.n;
+        float a = 0.5f * std::atan2(2.0f * sxy, sxx - syy);
+        float tr = 0.5f * (sxx + syy), det = std::sqrt(0.25f * (sxx - syy) * (sxx - syy) + sxy * sxy);
+        L.cx = mx; L.cy = my;
+        L.dx = std::cos(a); L.dy = std::sin(a);
+        L.spread = 3.5f * std::sqrt(std::max(0.0f, tr + det));
+        L.rms = std::sqrt(std::max(0.0f, tr - det));
+        L.ok = true;
+        return L;
+    }
+
+    // Fit, drop the points far from the first fit (a bump, a gap, a slanted piece), fit again.
+    Line2 RobustFit(const std::vector<Pt>& pts) const {
+        Line2 L = Fit(pts);
+        if (!L.ok) return L;
+        std::vector<Pt> kept;
+        for (const auto& p : pts) {
+            if (std::abs(L.SignedDist(p.x, p.y)) <= outlier_m + 2.0f * L.rms) kept.push_back(p);
+        }
+        if ((int)kept.size() >= 4 && kept.size() < pts.size()) L = Fit(kept);
+        // A wall is straight: points scattered more than max_fit_rms_m around the line are not one wall.
+        L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
+        return L;
+    }
+
+    // The corridor can step sideways or change width. Then the newest points of that side sit off the
+    // fitted line, all on the same side of it, while the fit still averages the old wall. When the
+    // CHANGE_POINTS newest points of a side agree on that, the wall has moved: forget that side's
+    // older points so the fit follows the new wall instead of lagging behind it.
+    static constexpr int CHANGE_POINTS = 3;
+    void DropMovedWall(const Line2& fit, bool left_side) {
+        if (fit.n < 4) return;
+        float nx = -std::sin(axis), ny = std::cos(axis);
+        std::vector<const Pt*> side;
+        for (const auto& p : cloud) {
+            bool is_left = (p.x - ox) * nx + (p.y - oy) * ny > 0.0f;
+            if (is_left == left_side) side.push_back(&p);
+        }
+        if ((int)side.size() < CHANGE_POINTS + 4) return;
+        std::sort(side.begin(), side.end(), [](const Pt* a, const Pt* b) { return a->seq > b->seq; });
+        int sign = 0;
+        for (int k = 0; k < CHANGE_POINTS; ++k) {
+            float r = fit.SignedDist(side[k]->x, side[k]->y);
+            if (std::abs(r) < 1.5f * outlier_m) return;
+            int sg = r > 0.0f ? 1 : -1;
+            if (sign != 0 && sg != sign) return;
+            sign = sg;
+        }
+        int keep_from = side[CHANGE_POINTS - 1]->seq;
+        cloud.erase(std::remove_if(cloud.begin(), cloud.end(), [&](const Pt& p) {
+            bool is_left = (p.x - ox) * nx + (p.y - oy) * ny > 0.0f;
+            return is_left == left_side && p.seq < keep_from;
+        }), cloud.end());
+    }
+
+    // Choose between direction a and a + pi: whichever is closer to `toward`.
+    static float AlignTo(float a, float toward) {
+        return std::abs(Wrap(a - toward)) <= 0.5f * PI_F ? Wrap(a) : Wrap(a + PI_F);
+    }
+
+    // Every tick, in every robot state: integrate the encoders and add this tick's wall points.
+    // enc_l/enc_r: what the wheel encoders report for the motion just finished (m/s).
+    void Observe(const float dists[3], float enc_l, float enc_r, float dt) {
+        float v = 0.5f * (enc_l + enc_r);
+        float w = (enc_r - enc_l) / hw.track_width;
+        ox += v * std::cos(oth) * dt;
+        oy += v * std::sin(oth) * dt;
+        oth = Wrap(oth + w * dt);
+
+        for (int i = 0; i < 3; ++i) {
+            // Side sensors only. The centre sensor looks down the corridor, so its points land on
+            // whatever is ahead and would be mixed into the side-wall fits. It keeps its job as the
+            // emergency-stop sensor in Robot.hpp.
+            if (i == center_idx) continue;
+            if (dists[i] > max_point_range_m) continue;  // too far: an opening, a dropout, or noise
+            const SensorMount& m = mounts[i];
+            float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
+            float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
+            float a = oth + m.angle_deg * (PI_F / 180.0f);
+            cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++});
+        }
+        size_t cap = (size_t)std::clamp((int)std::lround(window), 8, 400);
+        while (cloud.size() > cap) cloud.pop_front();
+
+        UpdateLines();
+    }
+
+    void UpdateLines() {
+        std::vector<Pt> pts(cloud.begin(), cloud.end());
+        if (pts.size() < 8) return;
+
+        // Start from the last axis, or from the robot's own heading before any axis is known.
+        float guess = axis_known ? axis : oth;
+        Line2 Lf, Rf;
+        for (int iter = 0; iter < 2; ++iter) {
+            float nx = -std::sin(guess), ny = std::cos(guess);  // left normal of the axis
+            std::vector<Pt> lp, rp;
+            for (const auto& p : pts) {
+                ((p.x - ox) * nx + (p.y - oy) * ny > 0.0f ? lp : rp).push_back(p);
+            }
+            Lf = RobustFit(lp);
+            Rf = RobustFit(rp);
+
+            float new_axis;
+            if (Lf.ok && Rf.ok && std::abs(Lf.SignedDist(Rf.cx, Rf.cy)) < 0.05f
+                && std::abs(Lf.dx * Rf.dx + Lf.dy * Rf.dy) > 0.94f) {
+                // Both sides landed on the SAME wall (the robot faces it, and the split was wrong):
+                // one wall, fitted from all its points.
+                std::vector<Pt> all = lp;
+                all.insert(all.end(), rp.begin(), rp.end());
+                Lf = RobustFit(all);
+                Rf = Line2{};
+            }
+            if (Lf.ok && Rf.ok) {
+                float al = AlignTo(std::atan2(Lf.dy, Lf.dx), guess);
+                float ar = AlignTo(std::atan2(Rf.dy, Rf.dx), guess);
+                if (std::abs(Wrap(al - ar)) * (180.0f / PI_F) <= max_parallel_deg) {
+                    // Two parallel walls: average the directions, weighted by how much wall each saw.
+                    float wl = Lf.spread, wr = Rf.spread;
+                    new_axis = std::atan2(wl * std::sin(al) + wr * std::sin(ar), wl * std::cos(al) + wr * std::cos(ar));
+                } else {
+                    // Not parallel: one of them is not a side wall (often both pieces of the same wall
+                    // in front of the robot, split by a wrong guess). Trust the longer one.
+                    new_axis = Lf.spread >= Rf.spread ? al : ar;
+                    (Lf.spread >= Rf.spread ? Rf : Lf).ok = false;
+                }
+            } else if (Lf.ok || Rf.ok) {
+                const Line2& one = Lf.ok ? Lf : Rf;
+                new_axis = AlignTo(std::atan2(one.dy, one.dx), guess);
+            } else {
+                return;  // nothing usable yet
+            }
+            // Forward is the direction closer to where we were going (the robot's heading at first).
+            guess = AlignTo(new_axis, axis_known ? axis : oth);
+        }
+
+        axis = guess;
+        axis_known = true;
+        DropMovedWall(Lf, true);
+        DropMovedWall(Rf, false);
+        left_line = Lf;
+        right_line = Rf;
+        walls_seen = (Lf.ok ? 1 : 0) + (Rf.ok ? 1 : 0);
+    }
+
+    // NAVIGATING only: choose the wheel speeds.
+    void Control(const float dists[3], float& v_l, float& v_r) {
+        const float max_v = hw.max_linear_speed;
+
+        if (!axis_known) {
+            // Nothing fitted yet: turn in place toward the more open side to sweep the walls.
+            if (!acquire_dir_set) {
+                float left_d = dists[hw.left_angle_deg > hw.right_angle_deg ? 0 : 2];
+                float right_d = dists[hw.left_angle_deg > hw.right_angle_deg ? 2 : 0];
+                acquire_dir = left_d >= right_d ? 1.0f : -1.0f;
+                acquire_dir_set = true;
+            }
+            v_l = -acquire_dir * acquire_turn_speed;
+            v_r = acquire_dir * acquire_turn_speed;
+            return;
+        }
+
+        // Centre error: + means more room on the left, so aim a little to the left.
+        // The lines give the corridor DIRECTION (slow, smooth); the centring uses the CURRENT side
+        // readings, each turned into "how far is that wall sideways" using that direction:
+        //   sideways distance = reading * sin(sensor angle relative to the corridor)
+        // so it reacts at once when the corridor steps or narrows, but a rotated robot no longer
+        // looks off-centre (the mixing of heading and position the plain PID suffers from).
+        float centre_err = 0.0f;
+        float rel = Wrap(oth - axis);  // heading relative to the corridor
+        if (std::abs(rel) < 0.6f) {
+            float lat[3];
+            bool valid[3];
+            for (int i = 0; i < 3; ++i) {
+                float a = rel + mounts[i].angle_deg * (PI_F / 180.0f);
+                lat[i] = dists[i] * std::sin(a);  // + = wall on the left
+                valid[i] = i != center_idx && dists[i] < max_point_range_m && std::abs(std::sin(a)) > 0.3f;
+            }
+            float left = -1.0f, right = -1.0f;
+            for (int i = 0; i < 3; ++i) {
+                if (!valid[i]) continue;
+                if (lat[i] > 0.0f) left = left < 0.0f ? lat[i] : std::min(left, lat[i]);
+                else right = right < 0.0f ? -lat[i] : std::min(right, -lat[i]);
+            }
+            if (left > 0.0f && right > 0.0f) {
+                centre_err = 0.5f * (left - right);
+                corridor_half = corridor_half <= 0.0f ? 0.5f * (left + right)
+                                                      : 0.8f * corridor_half + 0.1f * (left + right);
+            } else if (left > 0.0f && corridor_half > 0.0f) {
+                centre_err = left - corridor_half;    // only the left wall in range: hold the half width
+            } else if (right > 0.0f && corridor_half > 0.0f) {
+                centre_err = corridor_half - right;
+            }
+        }
+
+        float aim = axis + std::clamp(k_center * centre_err, -max_aim_offset_rad, max_aim_offset_rad);
+        float heading_err = Wrap(aim - oth);
+        float turn = std::clamp(k_heading * heading_err, -max_v, max_v);
+
+        // Drive forward only as much as we are pointing along the track: at 80 deg off, nearly turn in place.
+        float along = std::max(0.0f, std::cos(Wrap(oth - axis)));
+        float base = base_speed_frac * max_v * along * along;
+
+        // Brake reflex: a side sensor reading clearly shorter than its fitted wall predicts means the
+        // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
+        // to follow the new wall and the robot has time to move over.
+        if (SurpriseAhead(dists)) base *= brake_frac;
+        v_l = std::clamp(base - turn, -max_v, max_v);
+        v_r = std::clamp(base + turn, -max_v, max_v);
+    }
+
+    // Distance along a sensor's ray to a fitted line, or -1 if the ray does not hit it.
+    float PredictedReading(int i, const Line2& L) const {
+        const SensorMount& m = mounts[i];
+        float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
+        float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
+        float a = oth + m.angle_deg * (PI_F / 180.0f);
+        float rx = std::cos(a), ry = std::sin(a);
+        // Solve s + t*r on the line: SignedDist(s + t r) = 0.
+        float denom = L.dx * ry - L.dy * rx;
+        if (std::abs(denom) < 1e-4f) return -1.0f;
+        float t = -L.SignedDist(sx, sy) / denom;
+        return t > 0.0f ? t : -1.0f;
+    }
+
+    bool SurpriseAhead(const float dists[3]) const {
+        for (int i = 0; i < 3; ++i) {
+            if (i == center_idx) continue;
+            for (const Line2* L : {&left_line, &right_line}) {
+                if (!L->ok) continue;
+                float pred = PredictedReading(i, *L);
+                if (pred > 0.0f && pred < max_point_range_m && dists[i] < pred - brake_margin_m) return true;
+            }
+        }
+        return false;
+    }
+
+    void Mutate(std::mt19937& rng) {
+        std::normal_distribution<float> step(0.0f, 0.25f);
+        std::uniform_real_distribution<float> chance(0.0f, 1.0f);
+        std::uniform_int_distribution<int> pick(0, 2);
+        int forced = pick(rng);
+        if (forced == 0 || chance(rng) < 0.5f) k_heading = std::clamp(k_heading * std::exp(step(rng)), K_MIN, 20.0f);
+        if (forced == 1 || chance(rng) < 0.5f) k_center = std::clamp(k_center * std::exp(step(rng)), K_MIN, 100.0f);
+        if (forced == 2 || chance(rng) < 0.5f) window = std::clamp(window * std::exp(step(rng)), 8.0f, 400.0f);
+    }
+
+    bool Save(const std::string& filename) const {
+        std::ofstream f(filename);
+        if (!f.is_open()) return false;
+        f << "controller linefit\n";
+        f << "k_heading " << k_heading << "\n";
+        f << "k_center " << k_center << "\n";
+        f << "window " << window << "\n";
+        f << "track_width " << hw.track_width << "\n";
+        return true;
+    }
+
+    bool Load(const std::string& filename) {
+        std::ifstream f(filename);
+        if (!f.is_open()) return false;
+        std::string key, kind;
+        if (!(f >> key) || key != "controller" || !(f >> kind) || kind != "linefit") {
+            std::cerr << "Load: " << filename << " is not a LineFit model.\n";
+            return false;
+        }
+        bool a = false, b = false, c = false;
+        float v = 0.0f;
+        while (f >> key >> v) {
+            if (key == "k_heading") { k_heading = v; a = true; }
+            else if (key == "k_center") { k_center = v; b = true; }
+            else if (key == "window") { window = v; c = true; }
+            else if (key == "track_width") hw.track_width = v;
+        }
+        if (!a || !b || !c) {
+            std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";
+            return false;
+        }
+        return true;
+    }
+
+    // Odometry-frame point -> world point (for drawing only).
+    Vec2 ToWorld(float x, float y) const {
+        float c = std::cos(world_th0), s = std::sin(world_th0);
+        return {world_x0 + c * x - s * y, world_y0 + s * x + c * y};
+    }
+};

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "Brain.hpp"
@@ -135,11 +135,42 @@ struct Robot {
         return false;
     }
 
+    // The two drive wheels, aligned with the visualizer: centred wheel_offset_from_center_m behind the
+    // robot origin and +-track_width_m/2 to the sides, wheel_length_m long and wheel_width_m wide.
+    // On the real robot the wheels stick out past the chassis (12 cm between wheel centres vs an 8 cm
+    // chassis), so they are usually the first thing to touch a wall.
+    void WheelCorners(const SimConfig& cfg, int side, Vec2 corners[4]) const {
+        float cx = -cfg.wheel_offset_from_center_m;
+        float cy = (side == 0 ? 0.5f : -0.5f) * cfg.track_width_m;
+        float hl = 0.5f * cfg.wheel_length_m, hw = 0.5f * cfg.wheel_width_m;
+        const float local[4][2] = {{cx + hl, cy - hw}, {cx + hl, cy + hw}, {cx - hl, cy + hw}, {cx - hl, cy - hw}};
+        float c = std::cos(theta), s = std::sin(theta);
+        for (int i = 0; i < 4; ++i) {
+            float dx = local[i][0], dy = local[i][1];
+            corners[i] = {pos.x + c * dx - s * dy, pos.y + s * dx + c * dy};
+        }
+    }
+
+    // Distance from the robot origin to the farthest point of the footprint (chassis or wheels):
+    // the radius it sweeps when turning in place.
+    static float TurnInPlaceRadius(const SimConfig& cfg) {
+        float r = std::max(std::hypot(0.6f * cfg.chassis_length_m, 0.5f * cfg.chassis_width_m),
+                           std::hypot(0.4f * cfg.chassis_length_m, 0.5f * cfg.chassis_width_m));
+        float wx = cfg.wheel_offset_from_center_m + 0.5f * cfg.wheel_length_m;
+        float wy = 0.5f * cfg.track_width_m + 0.5f * cfg.wheel_width_m;
+        return std::max(r, std::hypot(wx, wy));
+    }
+
+    // Collision: the chassis OR either wheel touching any wall.
     bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
-        Vec2 corners[4];
-        ChassisCorners(cfg, corners);
+        Vec2 parts[3][4];
+        ChassisCorners(cfg, parts[0]);
+        WheelCorners(cfg, 0, parts[1]);
+        WheelCorners(cfg, 1, parts[2]);
         for (const auto& w : track) {
-            if (ChassisTouchesSegment(corners, w)) return true;
+            for (const auto& corners : parts) {
+                if (ChassisTouchesSegment(corners, w)) return true;
+            }
         }
         return false;
     }

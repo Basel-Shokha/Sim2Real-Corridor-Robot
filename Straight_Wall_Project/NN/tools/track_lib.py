@@ -11,8 +11,8 @@ import math, random
 from collections import deque
 import numpy as np
 
-CHASSIS_HALF_W = 0.04          # 8 cm chassis
-ROTATE_RADIUS = math.hypot(0.06, 0.04)  # farthest chassis corner from centre (front 0.6L, half width)
+CHASSIS_HALF_W = 0.0675        # half the outer width: wheels 12 cm apart (centres) + 1.5 cm wheel width
+ROTATE_RADIUS = math.hypot(0.062, 0.0675)  # farthest wheel corner from the origin (wheels stick out past the chassis)
 EMERGENCY_STOP = 0.12
 
 
