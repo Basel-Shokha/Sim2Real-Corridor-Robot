@@ -6,7 +6,8 @@ encoder_noise_base 0.005
 encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
 wall_noise_std_m 0.010
-max_episode_steps 800
+# 25 m straights at ~0.3 m/s need ~1700 steps; 800 (40 s) made the long tracks unfinishable
+max_episode_steps 2400
 
 # Per-run systematic hardware error. 0 disables. Suggested: 2.0 / 0.02 / 0.05
 sensor_angle_bias_std_deg 2.0
