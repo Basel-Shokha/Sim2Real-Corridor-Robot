@@ -1,4 +1,4 @@
-﻿*.exe
+*.exe
 *.o
 weights.h
 training_log.csv
@@ -10,3 +10,6 @@ __pycache__/
 # Sensor-model experiment artifacts (generated, like the other saved model files)
 experiments/models/
 experiments/logs/
+
+# Replay recorder binary (the replays themselves, videos/*.html, are yours to keep or commit)
+record

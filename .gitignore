@@ -17,3 +17,6 @@ tof_experiment
 # Sensor-model experiment artifacts (generated, like the other saved model files)
 experiments/models/
 experiments/logs/
+
+# Replay recorder binary (the replays themselves, videos/*.html, are yours to keep or commit)
+record

@@ -80,3 +80,20 @@ own odometry, so drift is visible.
 robot width + min(0.5 × robot width, 10 cm) = 20.25 cm for the 13.5 cm robot, walls built from 15 cm
 straight pieces (1.5 × robot length). Regenerate with `python tools/gen_smooth_loop.py` from a project folder.
 It needs `max_episode_steps` of at least ~1000; the root project's default of 800 is shorter than one lap.
+
+## Interactive replays (`viz rep`)
+
+`viz rep` (Windows) or `make replay` (Linux) runs one episode on `view_track` (or `viz rep TRACK`) and saves it
+as a single HTML file in `videos/`, then opens it. It works in every folder (root, NN, PID, LineFit) and needs
+no xlsxwriter or raylib. Anyone can open the file in a browser, offline.
+
+- Play, pause, scrub, step (arrow keys), 0.25×–4× speed; zoom with the wheel, drag to pan, double-click to fit.
+- Every ToF reading is a dot where it hit, one colour per sensor; the dots build up the map the robot saw.
+  The current readings are labelled in cm, and hovering a dot shows its reading and time.
+- Layers on and off: walls (**W**), dots (**D**), last 3 s only (**3**), labels (**L**), rays (**R**), trail (**T**),
+  LineFit's fitted wall lines.
+- **Position from:** what really happened, or the robot's own estimate (**E**, wheel-encoder dead reckoning).
+  With the walls hidden, the second view is the world exactly as the robot's sensors and wheels describe it.
+
+The same replay can later be built from a log of the real robot (ESP32: ToF readings + encoder counts per tick)
+and compared side by side with the simulated run.

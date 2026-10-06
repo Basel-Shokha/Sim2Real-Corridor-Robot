@@ -11,3 +11,6 @@ __pycache__/
 train
 benchmark
 visualizer
+
+# Replay recorder binary (the replays themselves, videos/*.html, are yours to keep or commit)
+record

@@ -1,4 +1,4 @@
-﻿CXX ?= g++
+CXX ?= g++
 CXXFLAGS = -std=c++17 -O3 -Wall -Wextra -pedantic
 OPENMP_FLAG = -fopenmp
 
@@ -21,6 +21,7 @@ TRAIN_BIN = train$(BIN_EXT)
 BENCH_BIN = benchmark$(BIN_EXT)
 EXPORT_BIN = export_weights$(BIN_EXT)
 VISUAL_BIN = visualizer$(BIN_EXT)
+RECORD_BIN = record$(BIN_EXT)
 TOFEXP_BIN = tof_experiment$(BIN_EXT)
 
 HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
@@ -28,7 +29,7 @@ HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp Grap
 # The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
 # itself is named train / benchmark. A phony target of the same name would override the
 # build rule and make would try to run a binary it never built.
-.PHONY: all visual run-train run-benchmark export clean tof-experiment
+.PHONY: all visual run-train run-benchmark export clean tof-experiment replay
 
 all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) $(TOFEXP_BIN)
 
@@ -40,6 +41,13 @@ $(BENCH_BIN): benchmark.cpp $(HEADERS)
 
 $(EXPORT_BIN): export_weights.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) export_weights.cpp -o $(EXPORT_BIN)
+
+# Headless run saved as an interactive HTML replay in videos/ (no xlsxwriter or raylib needed).
+$(RECORD_BIN): record.cpp replay_player.inc $(HEADERS)
+	$(CXX) $(CXXFLAGS) record.cpp -o $(RECORD_BIN)
+
+replay: $(RECORD_BIN)
+	./$(RECORD_BIN) --open
 
 $(VISUAL_BIN): visualizer.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
@@ -64,4 +72,4 @@ visual: $(VISUAL_BIN)
 	./$(VISUAL_BIN)
 
 clean:
-	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) $(TOFEXP_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
+	$(RM) $(RECORD_BIN) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) $(TOFEXP_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
