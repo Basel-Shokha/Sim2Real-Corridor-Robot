@@ -7,6 +7,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <string>
 
 struct HardwareParams {
     float track_width = 0.120f;
@@ -102,6 +103,9 @@ struct NeuralBrain {
     bool Save(const std::string& filename) const {
         std::ofstream f(filename);
         if (!f.is_open()) return false;
+        // Topology line first, so a file for a differently shaped net is rejected rather than
+        // read as garbage. Older files without it are still accepted (see Load).
+        f << "topology 5 8 2\n";
         f << hw.right_angle_deg << " " << hw.track_width << "\n";
         for (int i = 0; i < 5; ++i) {
             for (int j = 0; j < 8; ++j) f << w1[i][j] << " ";
@@ -121,8 +125,31 @@ struct NeuralBrain {
     bool Load(const std::string& filename) {
         std::ifstream f(filename);
         if (!f.is_open()) return false;
-        float ignored_angle = 0.0f;
-        f >> ignored_angle >> hw.track_width;
+        // Optional "topology <in> <hidden> <out>" header. Files written before it existed start
+        // straight at the hardware line, so read the first token as text and decide.
+        std::string first;
+        if (!(f >> first)) {
+            std::cerr << "Load: " << filename << " is empty.\n";
+            return false;
+        }
+        if (first == "topology") {
+            int n_in = 0, n_hid = 0, n_out = 0;
+            if (!(f >> n_in >> n_hid >> n_out)) {
+                std::cerr << "Load: " << filename << " has a malformed topology line.\n";
+                return false;
+            }
+            if (n_in != 5 || n_hid != 8 || n_out != 2) {
+                std::cerr << "Load: " << filename << " is a " << n_in << "-" << n_hid << "-" << n_out
+                          << " network; this build expects 5-8-2.\n";
+                return false;
+            }
+            float ignored_angle = 0.0f;
+            f >> ignored_angle;  // hardware line follows the topology line
+        }
+        // Either way the next value is the track width (the token already consumed was the
+        // ignored mount angle when there was no topology line).
+        f >> hw.track_width;
+
         for (int i = 0; i < 5; ++i)
             for (int j = 0; j < 8; ++j)
                 f >> w1[i][j];
@@ -131,6 +158,20 @@ struct NeuralBrain {
             for (int j = 0; j < 2; ++j)
                 f >> w2[i][j];
         for (int j = 0; j < 2; ++j) f >> b2[j];
+
+        if (f.fail()) {
+            std::cerr << "Load: " << filename << " ran out of values or contained non-numeric data; "
+                      << "it is probably not a 5-8-2 model.\n";
+            return false;
+        }
+
+        // A 5-8-2 file ends here. Trailing numbers mean a differently shaped network whose leading
+        // values merely happened to fit, which would otherwise load as silent garbage.
+        float extra = 0.0f;
+        if (f >> extra) {
+            std::cerr << "Load: " << filename << " has more values than a 5-8-2 model; refusing it.\n";
+            return false;
+        }
         return true;
     }
 };

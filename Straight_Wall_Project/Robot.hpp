@@ -34,10 +34,14 @@ struct Robot {
     RobotState state{RobotState::NAVIGATING};
     float target_angle{0.0f};
     float start_heading{0.0f};
+    // Rotation accumulated since the scan started, signed, unbounded. Absolute heading cannot be
+    // compared against a target on hardware, where the IMU wraps at +/-pi; this cannot wrap.
+    float scan_rotation_accum{0.0f};
     float left_recorded_dist{0.0f};
     float right_recorded_dist{0.0f};
 
     float last_valid_dists[3]{4.0f, 4.0f, 4.0f};
+    int glitch_hold_count[3]{0, 0, 0};
     float last_raw_center_dist{4.0f};
     float last_eff_v_l{0.0f};
     float last_eff_v_r{0.0f};
@@ -68,6 +72,8 @@ struct Robot {
         last_eff_v_r = 0.0f;
         for (float& d : dists) d = tof_max_range;
         for (float& d : last_valid_dists) d = tof_max_range;
+        for (int& c : glitch_hold_count) c = 0;
+        scan_rotation_accum = 0.0f;
         for (float& b : sensor_angle_bias_deg) b = 0.0f;
         wheel_scale_l = 1.0f;
         wheel_scale_r = 1.0f;
@@ -150,12 +156,18 @@ struct Robot {
                 last_raw_center_dist = raw_dist;
             }
 
-            // Asymmetric glitch rejection
-            if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m) {
+            // Asymmetric glitch rejection, with a bounded hold. A single dropout reading reads far,
+            // so we reject it -- but a real opening (corridor end, side branch) also reads far, and
+            // holding it forever would hide exactly the openings the scan logic needs. After
+            // tof_glitch_max_hold_steps consecutive high readings we accept that the world changed.
+            if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m
+                && glitch_hold_count[i] < cfg.tof_glitch_max_hold_steps) {
                 dists[i] = last_valid_dists[i];
+                ++glitch_hold_count[i];
             } else {
                 dists[i] = raw_dist;
                 last_valid_dists[i] = raw_dist;
+                glitch_hold_count[i] = 0;
             }
         }
 
@@ -174,7 +186,8 @@ struct Robot {
                 if (dists[1] < emergency_stop_threshold) {
                     state = RobotState::SCAN_TURN_LEFT;
                     start_heading = theta;
-                    target_angle = start_heading + (PI_F * 0.5f);
+                    scan_rotation_accum = 0.0f;
+                    target_angle = PI_F * 0.5f;
                     performed_scan = true;
                     scan_trigger_dist = dists[1];
                     v_l = -SCAN_ROTATION_SPEED;
@@ -207,10 +220,10 @@ struct Robot {
             case RobotState::SCAN_TURN_LEFT: {
                 v_l = -SCAN_ROTATION_SPEED;
                 v_r =  SCAN_ROTATION_SPEED;
-                if (theta >= target_angle) {
+                if (scan_rotation_accum >= target_angle) {
                     left_recorded_dist = dists[1];
                     state = RobotState::SCAN_TURN_RIGHT;
-                    target_angle = start_heading - (PI_F * 0.5f);
+                    target_angle = -(PI_F * 0.5f);
                 }
                 break;
             }
@@ -218,18 +231,18 @@ struct Robot {
             case RobotState::SCAN_TURN_RIGHT: {
                 v_l =  SCAN_ROTATION_SPEED;
                 v_r = -SCAN_ROTATION_SPEED;
-                if (theta <= target_angle) {
+                if (scan_rotation_accum <= target_angle) {
                     right_recorded_dist = dists[1];
                     state = RobotState::SCAN_ALIGN_BEST;
-                    target_angle = (left_recorded_dist > right_recorded_dist) 
-                                   ? (start_heading + PI_F * 0.5f) 
-                                   : (start_heading - PI_F * 0.5f);
+                    target_angle = (left_recorded_dist > right_recorded_dist)
+                                   ? (PI_F * 0.5f)
+                                   : -(PI_F * 0.5f);
                 }
                 break;
             }
 
             case RobotState::SCAN_ALIGN_BEST: {
-                float diff = target_angle - theta;
+                float diff = target_angle - scan_rotation_accum;
                 if (std::abs(diff) < 0.08f) {
                     state = RobotState::NAVIGATING;
                     v_l = 0.15f;
@@ -263,6 +276,10 @@ struct Robot {
         pos.x += v * std::cos(theta) * SIMULATION_DT;
         pos.y += v * std::sin(theta) * SIMULATION_DT;
         theta += omega * SIMULATION_DT;
+        if (state != RobotState::NAVIGATING) scan_rotation_accum += omega * SIMULATION_DT;
+        // Keep theta in (-pi, pi] like a real IMU, so sim and firmware agree on what a heading is.
+        while (theta > PI_F) theta -= 2.0f * PI_F;
+        while (theta <= -PI_F) theta += 2.0f * PI_F;
 
         if (finish && !finished) {
             Vec2 corners[4];

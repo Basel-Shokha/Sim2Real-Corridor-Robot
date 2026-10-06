@@ -114,6 +114,7 @@ re-running continues where it left off.
 | `--seed N` | Mixed into every random stream. With the default seed (0) the trainer is fully deterministic, so a repeat run returns the identical brain. |
 | `--gens N` | Stop after N generations instead of waiting for Ctrl+C. |
 | `--seconds N` | *(Straight_Wall_Project only)* stop after N seconds of training. |
+| `--patience N` | Convergence stop: end the run once N generations pass without a new best checkpoint. |
 | `--out PATH` | Checkpoint file to write (default `best_robot_model.txt`). |
 | `--resume PATH\|none` | Brain to start from; `none` starts from a random population. |
 | `--signal-model 0\|1`, `--rays N` | Override the ToF model settings from `error_params.txt`. |
@@ -151,6 +152,12 @@ Replays the brain in real time with sensor rays, a motor/ToF telemetry panel, an
 | `N` | next track (playlist mode) |
 | `[` `]`, `-` `=` | tweak side-sensor angle, wheel axle width live |
 | wheel, left-drag, right-click | zoom, pan, re-follow the robot |
+
+**Sensor beams** are drawn as each sensor's real cone, at its true angle (including this run's
+mounting error), out to the reported distance. The reading is the nearest wall *anywhere* in the
+cone, so the arc often stops at a side wall touched by the cone's edge while the centre line still
+has open space ahead. That is what the sensor measures, not a drawing error. A **yellow** beam means
+the glitch filter is currently holding back a sudden jump in that reading.
 
 In playlist mode each track ends on finish, crash, or `max_episode_steps`. The window closes
 3 s after the last track and the console prints a FINISHED / CRASHED / TIMED OUT summary.
@@ -266,9 +273,14 @@ flowchart TD
   `emergency_stop_threshold` (0.12 m), a hard-coded routine takes over: look left 90°, look right
   90°, turn toward whichever side read farther, then return control to the network. This is the
   dead-end recovery the network never has to learn.
-- **Asymmetric glitch filter.** A sudden *increase* in a reading larger than
-  `tof_glitch_threshold_m` is rejected as a dropout, and the last valid value is held. A
-  *decrease* is always accepted, because an obstacle getting closer must never be ignored.
+- **Asymmetric glitch filter with a bounded hold.** A sudden *increase* in a reading larger than
+  `tof_glitch_threshold_m` is rejected as a dropout, and the last valid value is held, but only
+  for up to `tof_glitch_max_hold_steps` (3) ticks in a row. After that the new distance is accepted
+  as real (a corridor opening, the end of a turn). A *decrease* is always accepted, because an
+  obstacle getting closer must never be ignored. *(Before this bound existed the filter could latch
+  a too-short reading for seconds, and the robot was blind to openings.)*
+- **Scan turns use accumulated rotation**, not absolute heading, and `theta` is wrapped into
+  (−π, π] like a real IMU, so a scan that starts near ±180° can't spin forever.
 - **Wheel slip.** Effective wheel speed drops by up to 15 % in proportion to acceleration.
 - **Per-run hardware bias** (`SampleHardwareBias`). Each episode gets its own sensor
   mounting-angle errors, left/right wheel mismatch, and battery scale. These stay constant for the
@@ -322,8 +334,10 @@ which is 66 weights and biases in total.
 - **Learning = `Mutate()`.** Each weight has a 20 % chance of a Gaussian nudge (σ = 0.08),
   clamped to ±8. There is no gradient anywhere.
 - **Model file format** (`best_robot_model.txt`, `champion_*.txt`, …) is whitespace-separated
-  text: a header line `right_angle_deg track_width`, then W1 (5×8), B1 (8), W2 (8×2), B2 (2).
-  `Load()` ignores the stored angle; sensor angles always come from `sim_config.txt`.
+  text: `topology 5 8 2`, a line `right_angle_deg track_width`, then W1 (5×8), B1 (8),
+  W2 (8×2), B2 (2). `Load()` rejects a file of a different shape (for example the 5-16-2
+  `master_brain.txt`), and still accepts older files that have no topology line. It ignores the
+  stored angle; sensor angles always come from `sim_config.txt`.
 - **Changing the 5-8-2 shape breaks every saved model and `export_weights.cpp`.**
 
 ---
@@ -521,6 +535,7 @@ train, benchmark and visualizer always agree.
 | `tof_noise_std_m`, `tof_noise_pct_of_range` | ToF Gaussian noise: fixed + proportional |
 | `tof_dropout_rate`, `tof_max_range_m` | Random dropouts, maximum range |
 | `tof_glitch_threshold_m` | Jump size the glitch filter rejects |
+| `tof_glitch_max_hold_steps` | Maximum consecutive ticks a rejected jump is held before it is accepted (default 3) |
 | `encoder_noise_base`, `encoder_noise_speed_coeff` | Wheel-speed sensor noise |
 | `wheel_slip_coefficient` | Slip under acceleration |
 | `wall_noise_std_m` | Per-episode wall jitter (domain randomization) |

@@ -417,7 +417,12 @@ int main(int argc, char** argv) {
         }
 
         for (int i = 0; i < 3; ++i) {
-            float mount_angle_rad = config.sensors[i].angle_deg * (PI_F / 180.0f);
+            // Draw what the sensor actually measures: its whole cone (not one centre line), at the
+            // angle it really points this run (mount angle + this build's mounting error), out to
+            // the reported distance. The reading is the nearest wall ANYWHERE in the cone, so the
+            // arc touches whatever produced it -- often a side wall at the cone's edge while the
+            // centre line still has open space ahead. Yellow = glitch filter holding a reading.
+            float mount_angle_rad = (config.sensors[i].angle_deg + bot.sensor_angle_bias_deg[i]) * (PI_F / 180.0f);
             float a = bot.theta + mount_angle_rad;
             
             float world_x = bot.pos.x + std::cos(bot.theta)*config.sensors[i].x_m - std::sin(bot.theta)*config.sensors[i].y_m;
@@ -428,8 +433,15 @@ int main(int argc, char** argv) {
                 (world_x + std::cos(a) * bot.dists[i]) * render_scale,
                 (world_y + std::sin(a) * bot.dists[i]) * render_scale
             };
-            DrawLineV(sensorPos, hitPoint, RED);
-            DrawCircleV(hitPoint, 4.0f, MAROON);
+            bool held = bot.glitch_hold_count[i] > 0;
+            Color beam = held ? YELLOW : RED;
+            float a_deg = a * 180.0f / PI_F;
+            float half_deg = TOF_CONE_HALF_ANGLE * 180.0f / PI_F;
+            float r = bot.dists[i] * render_scale;
+            DrawCircleSector(sensorPos, r, a_deg - half_deg, a_deg + half_deg, 16, Fade(beam, 0.12f));
+            DrawCircleSectorLines(sensorPos, r, a_deg - half_deg, a_deg + half_deg, 16, Fade(beam, 0.45f));
+            DrawLineV(sensorPos, hitPoint, Fade(beam, 0.8f));
+            DrawCircleV(hitPoint, 4.0f, held ? ORANGE : MAROON);
         }
 
         float chassis_width = config.chassis_width_m * render_scale;
@@ -477,7 +489,7 @@ int main(int argc, char** argv) {
         DrawText(TextFormat("Right ToF (m)  : %.2f", bot.dists[2]), 35, 135, 14, PINK);
         DrawText(TextFormat("Motors (m/s)   : L:%.2f  R:%.2f", bot.v_l, bot.v_r), 35, 160, 14, SKYBLUE);
         DrawText(TextFormat("Sim Speed      : %.2f x (1:0.25, 2:1.0, 3:3.0)", sim_speed), 35, 185, 12, GREEN);
-        DrawText("[SPACE] Pause   [.] Step   [R] Reset", 35, 208, 12, GRAY);
+        DrawText("[SPACE] Pause  [.] Step  [R] Reset  (yellow beam = held)", 35, 208, 12, GRAY);
         DrawText(TextFormat("Wheel: zoom (%.2fx)  L-drag: pan  R-click: %s", camera.zoom,
                             follow_robot ? "following" : "follow robot"), 35, 226, 12, GRAY);
 

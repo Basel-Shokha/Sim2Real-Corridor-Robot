@@ -354,6 +354,7 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 //
 //   --seed N            run seed; mixed into every random stream (default 0)
 //   --gens N            stop after N generations instead of running until Ctrl+C
+//   --patience N        convergence stop: end once N generations pass without a new checkpoint
 //   --seconds N         stop after N seconds of wall-clock training (checked between generations)
 //   --out PATH          checkpoint file to write (default best_robot_model.txt)
 //   --resume PATH|none  checkpoint to resume from; "none" starts from a random population
@@ -364,6 +365,7 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 struct TrainArgs {
     unsigned int seed = 0;
     int gens = 0;                            // 0 = unbounded
+    int patience = 0;                        // 0 = never stop for lack of improvement
     int seconds = 0;                         // 0 = unbounded
     std::string out = "best_robot_model.txt";
     std::string resume = "best_robot_model.txt";
@@ -379,6 +381,7 @@ static TrainArgs ParseArgs(int argc, char** argv) {
         auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : std::string(); };
         if (k == "--seed") a.seed = (unsigned int)std::stoul(next());
         else if (k == "--gens") a.gens = std::stoi(next());
+        else if (k == "--patience") a.patience = std::stoi(next());
         else if (k == "--seconds") a.seconds = std::stoi(next());
         else if (k == "--out") a.out = next();
         else if (k == "--resume") a.resume = next();
@@ -404,6 +407,7 @@ int main(int argc, char** argv) {
               << " | rays: " << config.tof_rays
               << " | checkpoint: " << args.out;
     if (args.gens > 0) std::cout << " | stopping after " << args.gens << " generations";
+    if (args.patience > 0) std::cout << " | converged after " << args.patience << " generations without a new best";
     if (args.seconds > 0) std::cout << " | stopping after " << args.seconds << " s";
     std::cout << "\n";
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
@@ -465,6 +469,7 @@ int main(int argc, char** argv) {
     // shifting weights cannot make a worse network look like an improvement. Fewer crashes wins
     // first; the uniform mean only breaks ties.
     int saved_crashes = (int)tracks.size() * EPISODES_PER_TRACK + 1;
+    int last_save_gen = 0;  // for --patience
     float saved_uniform = -1e9f;
 
     std::vector<TrackResult> track_results(tracks.size());
@@ -504,6 +509,7 @@ int main(int argc, char** argv) {
             saved_crashes = crashes;
             saved_uniform = uniform_fitness;
             champion.brain.Save(args.out);
+            last_save_gen = gen;
         }
 
         curriculum.Update(track_results);
@@ -544,6 +550,12 @@ int main(int argc, char** argv) {
                           << " steps avg, weight x" << curriculum.weights[i] << ")\n";
             }
             if (!args.quiet) WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+        }
+
+        if (args.patience > 0 && gen - last_save_gen >= args.patience) {
+            std::cout << "[Converged] no new best for " << args.patience << " generations (last at gen "
+                      << last_save_gen << ").\n";
+            break;
         }
 
         // Elitism within the generation: the winner seeds the next population unmutated at index 0,
