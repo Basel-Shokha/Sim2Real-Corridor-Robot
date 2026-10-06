@@ -1,4 +1,4 @@
-﻿train_tracks Straight_Error_Fixed, straight_long_narrow, straight_long_wide, straight_long_medium, straight_long_errors, straight_mixed_widths, straight_mixed_offset, straight_width_ladder
+﻿train_tracks corridor_long, corridor_widening, hybrid, maze_deadends, mixed_turns, new, straight, Straight_Error, Straight_Error_FIXED, straight_long_errors, straight_long_medium, straight_long_narrow, straight_long_wide, straight_mixed_offset, straight_mixed_widths, straight_width_ladder, tight, tight_progressive, tight_uniform
 view_track Straight_Error_Fixed
 track_width_m 0.1200
 wheel_radius_m 0.0320

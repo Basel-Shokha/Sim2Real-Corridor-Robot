@@ -1,0 +1,374 @@
+STATUS REPORT - Sim-to-Real session, 2026-09-14
+Commits (source files only, no artifacts):
+  9d99e6b fix(config): skip UTF-8 BOM in LoadConfig so first key parses correctly   [Task 2.5]
+  6ca850d feat(sensor): scale ToF noise with measured distance (floor + 1% of range) [Task 3]
+  fd7472e fix(benchmark): scale tof_noise_pct_of_range with noise multiplier        [Task 3.5]
+  7429c58 feat(brain): clamp mutated parameters to [-8, 8] to bound tanh saturation  [Task 4]
+Push of 9d99e6b: SUCCEEDED (9cdbf34..9d99e6b main -> main).
+Push of 6ca850d..7429c58: FAILED - NOT on origin. git push exit 128:
+  "fatal: could not read Password for 'https://<token>@github.com': No such file or directory"
+  The token embedded in the remote URL was not accepted; Git Credential Manager opened a
+  "Connect to GitHub" sign-in window that was not completed. Local main is ahead of
+  origin/main by 3 commits. Fix: re-authenticate, then run `git push origin main`.
+
+================================================================================
+TASK STATUS
+================================================================================
+Task 1   DONE. libxlsxwriter built via CMake from the C:/libxlsxwriter source, installed to
+         C:/libxlsxwriter (lib/libxlsxwriter.a). zlib 1.3.1 built from the vendored
+         third_party/zlib (win32/Makefile.gcc) and copied to C:/libxlsxwriter/lib/libz.a.
+         No source changes were needed; all four binaries built with the prescribed commands.
+Task 2   DONE. benchmark.exe and train.exe ran; xlsx files written; SIGINT shutdown path
+         verified (final workbook had 155 generations vs 150 at the last periodic checkpoint).
+Task 2.5 DONE. LoadConfig strips a UTF-8 BOM from the first line of each file (first-line
+         approach, applied in both loops). Verified: benchmark prints "Track: oh" and
+         writes oh_N.xlsx.
+Task 3   DONE. tof_noise_pct_of_range (default 0.01) added; sigma = max(floor, dist * pct).
+         The key is parsed from error_params.txt but is NOT present in that file, so the
+         0.01 default applies.
+Task 3.5 DONE. benchmark.cpp scales tof_noise_pct_of_range by the multiplier.
+         0.0x IS now genuinely noise-free: every noise field is multiplied by 0, so
+         ToF sigma = max(0, d*0) = 0 (guard skips sampling), dropout 0, wheel slip 0,
+         encoder sigma 0 (guard skips), wall noise 0 (PerturbTrack returns the track as-is).
+         Tiers 0.5x / 1.0x / 2.0x are now monotonic: 4% -> 14% -> 18% crash rate
+         (the pre-3.5 run on oh was non-monotonic: 12% / 18% / 14%).
+Task 4   DONE. std::clamp(..., -8.0f, 8.0f) applied to w1, b1, w2, b2 inside Mutate().
+         Mutation rate 0.20f and sigma 0.08f unchanged; RNG call order unchanged.
+         DEVIATION (user-approved): also added "#include <algorithm>" at the top of
+         Brain.hpp, outside Mutate(). Without it export_weights.cpp failed to compile
+         ("'clamp' is not a member of 'std'") because it includes Brain.hpp first.
+         PREVENTIVE ONLY: existing checkpoints peak at |w| ~= 6 (pre-session backup 5.927,
+         current 5.987, pre-session commit 5.900), so the clamp changes nothing for existing
+         models. They remain valid; resuming from them behaves identically until a
+         parameter would cross +/-8.
+
+Tasks not completed: none.
+
+================================================================================
+PROTECTED CODE CONFIRMATION
+================================================================================
+Compared HEAD against the pre-session commit 9cdbf34:
+  train.cpp : identical (EvaluateRobot() fitness logic and all scoring constants unchanged)
+  Types.hpp : identical
+  Brain.hpp : changed only by Task 4 (clamp inside Mutate() + #include <algorithm>); diff below
+
+================================================================================
+COMPILE OUTPUT - final build of all four binaries (after Task 4)
+================================================================================
+$ g++ -std=c++17 -O3 -fopenmp train.cpp -o train.exe -I C:/libxlsxwriter/include -L C:/libxlsxwriter/lib -lxlsxwriter -lz -lws2_32 -lpthread
+[exit 0]
+$ g++ -std=c++17 -O3 visualizer.cpp -o visualizer.exe -I C:/raylib/raylib/src -I C:/libxlsxwriter/include -L C:/raylib/raylib/src -L C:/libxlsxwriter/lib -lraylib -lxlsxwriter -lz -lopengl32 -lgdi32 -lwinmm -lpthread
+[exit 0]
+$ g++ -std=c++17 -O3 benchmark.cpp -o benchmark.exe -I C:/libxlsxwriter/include -L C:/libxlsxwriter/lib -lxlsxwriter -lz -lpthread
+[exit 0]
+$ g++ -std=c++17 -O3 export_weights.cpp -o export_weights.exe
+[exit 0]
+(No compiler output from any command: no errors, no warnings. These commands do not pass -Wall.)
+
+================================================================================
+COMPILE OUTPUT - Task 4 first attempt, before #include <algorithm> (for the record)
+================================================================================
+$ g++ -std=c++17 -O3 export_weights.cpp -o export_weights.exe
+In file included from export_weights.cpp:1:
+Brain.hpp: In member function 'void NeuralBrain::Mutate(std::mt19937&)':
+Brain.hpp:85:58: error: 'clamp' is not a member of 'std'
+   85 |                 if (chance(rng) < 0.20f) w1[i][j] = std::clamp(w1[i][j] + weight_noise(rng), -8.0f, 8.0f);
+      |                                                          ^~~~~
+Brain.hpp:89:51: error: 'clamp' is not a member of 'std'
+   89 |             if (chance(rng) < 0.20f) b1[j] = std::clamp(b1[j] + weight_noise(rng), -8.0f, 8.0f);
+      |                                                   ^~~~~
+Brain.hpp:93:58: error: 'clamp' is not a member of 'std'
+   93 |                 if (chance(rng) < 0.20f) w2[i][j] = std::clamp(w2[i][j] + weight_noise(rng), -8.0f, 8.0f);
+      |                                                          ^~~~~
+Brain.hpp:97:51: error: 'clamp' is not a member of 'std'
+   97 |             if (chance(rng) < 0.20f) b2[j] = std::clamp(b2[j] + weight_noise(rng), -8.0f, 8.0f);
+      |                                                   ^~~~~
+[exit 1]
+
+================================================================================
+RUNTIME OUTPUT - benchmark.exe, post-fix (after Tasks 2.5, 3 and 3.5)
+================================================================================
+$ ./benchmark.exe
+=======================================================================
+ SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)
+ Track: oh
+=======================================================================
+ Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)
+-----------------------------------------------------------------------
+       0.0x |      50 |     100.0% | N/A (All Crashed)
+       0.5x |       2 |       4.0% |              40.00 s
+       1.0x |       7 |      14.0% |              40.00 s
+       2.0x |       9 |      18.0% |              40.00 s
+=======================================================================
+Benchmark results exported to benchmark_results.csv
+[GraphExport] Saved benchmark workbook: Graphs/benchmark_graphs/noise_to_crash_rate\oh_2.xlsx
+[exit 0]
+
+================================================================================
+RUNTIME OUTPUT - benchmark.exe, Task 2.5 verification (before Task 3)
+================================================================================
+$ ./benchmark.exe
+=======================================================================
+ SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)
+ Track: oh
+=======================================================================
+ Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)
+-----------------------------------------------------------------------
+       0.0x |      50 |     100.0% | N/A (All Crashed)
+       0.5x |       6 |      12.0% |              40.00 s
+       1.0x |       9 |      18.0% |              40.00 s
+       2.0x |       7 |      14.0% |              40.00 s
+=======================================================================
+Benchmark results exported to benchmark_results.csv
+[GraphExport] Saved benchmark workbook: Graphs/benchmark_graphs/noise_to_crash_rate\oh_1.xlsx
+[exit 0]
+
+================================================================================
+RUNTIME OUTPUT - benchmark.exe, Task 2 (before the BOM fix; track silently fell back)
+================================================================================
+$ ./benchmark.exe
+=======================================================================
+ SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)
+ Track: benchmark
+=======================================================================
+ Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)
+-----------------------------------------------------------------------
+       0.0x |       0 |       0.0% |              40.00 s
+       0.5x |       0 |       0.0% |              40.00 s
+       1.0x |       0 |       0.0% |              40.00 s
+       2.0x |       0 |       0.0% |              40.00 s
+=======================================================================
+Benchmark results exported to benchmark_results.csv
+[GraphExport] Saved benchmark workbook: Graphs/benchmark_graphs/noise_to_crash_rate\benchmark_2.xlsx
+[exit 0]
+
+================================================================================
+RUNTIME OUTPUT - train.exe, Task 2 (stopped with a real CTRL_C_EVENT)
+================================================================================
+Ctrl+C harness output:
+started pid 15196
+watch file appeared after ~250 ms
+CTRL_C_EVENT sent=1, child exited, exit code 0
+
+train.exe stdout:
+[GraphExport] Initialized training workbook: Graphs/training_graphs/generation_to_fitness\benchmark_5.xlsx
+=================================================================
+AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER
+=================================================================
+Resumed from checkpoint: best_robot_model.txt
+[Gen 25 | 0s] All-Time Best: 8008.3 | Gen Best: 7963.04
+[Gen 50 | 0s] All-Time Best: 8008.3 | Gen Best: 7852.06
+[Gen 75 | 0s] All-Time Best: 8008.3 | Gen Best: 7963.35
+[Gen 100 | 1s] All-Time Best: 8072.82 | Gen Best: 7902.11
+[Gen 125 | 1s] All-Time Best: 8072.82 | Gen Best: 8014.78
+[Gen 150 | 1s] All-Time Best: 8072.82 | Gen Best: 7847.03
+
+[GraphExport] Finalizing Excel output on shutdown...
+[GraphExport] Saved 155 generations to Graphs/training_graphs/generation_to_fitness\benchmark_5.xlsx
+
+Note: an earlier train.exe attempt ignored Ctrl+C because it inherited a console
+"ignore Ctrl+C" flag from the test harness shell, and was force-terminated after 30 s.
+That run left benchmark_4.xlsx (last periodic checkpoint at gen 1950, not a SIGINT write).
+Both train runs happened before the BOM fix, i.e. on the benchmark track.
+
+================================================================================
+XLSX FILES GENERATED THIS SESSION
+================================================================================
+  Graphs/benchmark_graphs/noise_to_crash_rate/benchmark_2.xlsx        8606 bytes  zip OK
+  Graphs/benchmark_graphs/noise_to_crash_rate/oh_1.xlsx               8622 bytes  zip OK
+  Graphs/benchmark_graphs/noise_to_crash_rate/oh_2.xlsx               8622 bytes  zip OK
+  Graphs/training_graphs/generation_to_fitness/benchmark_4.xlsx      95696 bytes  zip OK
+  Graphs/training_graphs/generation_to_fitness/benchmark_5.xlsx      14325 bytes  zip OK
+
+  benchmark_2.xlsx : Task 2 benchmark (benchmark track, before the BOM fix)
+  oh_1.xlsx        : Task 2.5 benchmark (oh track, before distance-scaled noise)
+  oh_2.xlsx        : Task 3.5 benchmark (oh track, final noise model)
+  benchmark_4.xlsx : force-terminated train run, last periodic checkpoint (1950 gens)
+  benchmark_5.xlsx : train run stopped via Ctrl+C, SIGINT final write (155 gens)
+
+Pre-existing (not generated this session): benchmark_1.xlsx in both folders, and
+training benchmark_2.xlsx / benchmark_3.xlsx.
+Other artifacts modified by runs (not committed): best_robot_model.txt, training_log.csv,
+benchmark_results.csv. Pre-session copies exist in the session scratchpad; NOT restored
+per user decision.
+
+================================================================================
+DIFF - Task 2.5 (commit 9d99e6b)
+================================================================================
+diff --git a/SimConfig.hpp b/SimConfig.hpp
+index 03e4fbb..cf61537 100644
+--- a/SimConfig.hpp
++++ b/SimConfig.hpp
+@@ -50,7 +50,10 @@ inline SimConfig LoadConfig(const std::string& path) {
+         std::cout << "Warning: " << path << " not found, using defaults.\n";
+     } else {
+         std::string line;
++        bool first_line = true;
+         while (std::getline(file, line)) {
++            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
++            first_line = false;
+             if (line.empty() || line[0] == '#') continue;
+             std::stringstream ss(line);
+             std::string key;
+@@ -79,7 +82,10 @@ inline SimConfig LoadConfig(const std::string& path) {
+         std::cout << "Warning: error_params.txt not found, using defaults.\n";
+     } else {
+         std::string line;
++        bool first_line = true;
+         while (std::getline(err_file, line)) {
++            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
++            first_line = false;
+             if (line.empty() || line[0] == '#') continue;
+             std::stringstream ss(line);
+             std::string key;
+
+================================================================================
+DIFF - Task 3 (commit 6ca850d)
+================================================================================
+diff --git a/Raycast.hpp b/Raycast.hpp
+index 2445b3a..0c2dfb7 100644
+--- a/Raycast.hpp
++++ b/Raycast.hpp
+@@ -33,7 +33,7 @@ inline float CastSingleRay(Vec2 origin, float angle, const std::vector<Wall>& wa
+     return min_dist;
+ }
+ 
+-inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount, const std::vector<Wall>& walls, float noise_std, float dropout_rate, float tof_max_range, std::mt19937& rng) {
++inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount, const std::vector<Wall>& walls, float noise_std, float noise_pct_of_range, float dropout_rate, float tof_max_range, std::mt19937& rng) {
+     std::uniform_real_distribution<float> dist(0.0f, 1.0f);
+     if (dist(rng) < dropout_rate) return tof_max_range;
+ 
+@@ -47,8 +47,9 @@ inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const Sen
+ 
+     float closest_surface = std::min({r1, r2, r3});
+     float noisy_reading = closest_surface;
+-    if (noise_std > 0.0f) {
+-        std::normal_distribution<float> noise(0.0f, noise_std);
++    float sigma = std::max(noise_std, closest_surface * noise_pct_of_range);
++    if (sigma > 0.0f) {
++        std::normal_distribution<float> noise(0.0f, sigma);
+         noisy_reading += noise(rng);
+     }
+ 
+diff --git a/Robot.hpp b/Robot.hpp
+index 7866dcf..a79573a 100644
+--- a/Robot.hpp
++++ b/Robot.hpp
+@@ -67,7 +67,7 @@ struct Robot {
+ 
+         for (int i = 0; i < 3; ++i) {
+             float raw_dist = SampleToFSensorAtMount(pos, theta, cfg.sensors[i], track, 
+-                                                    cfg.tof_noise_std_m, cfg.tof_dropout_rate,
++                                                    cfg.tof_noise_std_m, cfg.tof_noise_pct_of_range, cfg.tof_dropout_rate,
+                                                     cfg.tof_max_range_m, rng);
+             if (i == 1) {
+                 last_raw_center_dist = raw_dist;
+diff --git a/SimConfig.hpp b/SimConfig.hpp
+index cf61537..ee46da0 100644
+--- a/SimConfig.hpp
++++ b/SimConfig.hpp
+@@ -35,6 +35,7 @@ struct SimConfig {
+     // Noise & Physics
+     float tof_max_range_m = 4.0f;
+     float tof_noise_std_m = 0.008f;
++    float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
+     float tof_dropout_rate = 0.02f;
+     float wheel_slip_coefficient = 0.02f;
+     float encoder_noise_base = 0.005f;
+@@ -92,6 +93,7 @@ inline SimConfig LoadConfig(const std::string& path) {
+             ss >> key;
+             if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
+             else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
++            else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;
+             else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
+             else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
+             else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
+
+================================================================================
+DIFF - Task 3.5 (commit fd7472e)
+================================================================================
+diff --git a/benchmark.cpp b/benchmark.cpp
+index 466de9d..a0d3d3e 100644
+--- a/benchmark.cpp
++++ b/benchmark.cpp
+@@ -102,6 +102,7 @@ int main() {
+     for (float M : multipliers) {
+         SimConfig cfg = base_cfg;
+         cfg.tof_noise_std_m *= M;
++        cfg.tof_noise_pct_of_range *= M;
+         cfg.tof_dropout_rate *= M;
+         cfg.wheel_slip_coefficient *= M;
+         cfg.encoder_noise_base *= M;
+
+================================================================================
+DIFF - Task 4 (commit 7429c58)
+================================================================================
+diff --git a/Brain.hpp b/Brain.hpp
+index 99155fb..d731449 100644
+--- a/Brain.hpp
++++ b/Brain.hpp
+@@ -2,6 +2,7 @@
+ #include "Types.hpp"
+ #include "SimConfig.hpp"
+ #include <vector>
++#include <algorithm>
+ #include <random>
+ #include <cmath>
+ #include <fstream>
+@@ -82,19 +83,19 @@ struct NeuralBrain {
+ 
+         for (int i = 0; i < 5; ++i) {
+             for (int j = 0; j < 8; ++j) {
+-                if (chance(rng) < 0.20f) w1[i][j] += weight_noise(rng);
++                if (chance(rng) < 0.20f) w1[i][j] = std::clamp(w1[i][j] + weight_noise(rng), -8.0f, 8.0f);
+             }
+         }
+         for (int j = 0; j < 8; ++j) {
+-            if (chance(rng) < 0.20f) b1[j] += weight_noise(rng);
++            if (chance(rng) < 0.20f) b1[j] = std::clamp(b1[j] + weight_noise(rng), -8.0f, 8.0f);
+         }
+         for (int i = 0; i < 8; ++i) {
+             for (int j = 0; j < 2; ++j) {
+-                if (chance(rng) < 0.20f) w2[i][j] += weight_noise(rng);
++                if (chance(rng) < 0.20f) w2[i][j] = std::clamp(w2[i][j] + weight_noise(rng), -8.0f, 8.0f);
+             }
+         }
+         for (int j = 0; j < 2; ++j) {
+-            if (chance(rng) < 0.20f) b2[j] += weight_noise(rng);
++            if (chance(rng) < 0.20f) b2[j] = std::clamp(b2[j] + weight_noise(rng), -8.0f, 8.0f);
+         }
+     }
+ 
+
+================================================================================
+KNOWN LIMITATIONS
+================================================================================
+1. The 0.0x tier is deterministic: with every noise source at zero, all 50 trials are
+   identical, so "100% crash" is one trajectory repeated 50 times, not 50 samples.
+2. Survival time is capped at MAX_STEPS x SIMULATION_DT = 800 x 0.05 = 40.00 s. There is no
+   lap-completion termination, so every survivor reports exactly 40.00 s and that column
+   cannot differentiate tiers.
+3. All existing checkpoints (pre-session backup, current best_robot_model.txt, committed
+   version) were trained on the benchmark track because of the BOM bug; none are oh-trained.
+   Crash rates on oh reflect a policy trained on a different track. The next training run
+   on the corrected track is the real baseline.
+4. Distance-scaled noise raises ToF sigma at range (at 4 m: 8 mm -> 40 mm), so fitness and
+   crash numbers are not directly comparable with runs before Task 3.
+5. The Makefile still defaults to C:/libxlsxwriter-install and does not pass -lz. It builds
+   only because that older library bundles zlib. The prescribed g++ commands use
+   C:/libxlsxwriter.
+6. From Git Bash, Git's own /mingw64/bin precedes the WinLibs bin on PATH and supplies an
+   incompatible libstdc++-6.dll, so the binaries exit with code 127 and no output. Put the
+   WinLibs bin directory first on PATH.
+7. SECURITY: the origin remote URL in .git/config embeds a GitHub personal access token in
+   plain text. Revoke it and switch to a credential manager or SSH.
+
+================================================================================
+REQUIRES HUMAN VERIFICATION (not verified in this session)
+================================================================================
+- visualizer.exe: compiled but never launched; raylib window rendering is unverified.
+- Excel chart display: the xlsx files pass zip integrity checks and contain the expected
+  sheet and chart XML and cell values, but whether the charts render correctly when opened
+  in Excel is unverified.
+- Robot behavior: whether driving, scan-turn sequences and noise effects look right
+  visually is unverified.

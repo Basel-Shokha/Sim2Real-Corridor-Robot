@@ -1,0 +1,97 @@
+Run seed 0 | sensor model: min() | rays: 3 | checkpoint: best_robot_model.txt
+Training on 8 track(s), 4 episodes each, score = weighted mean across tracks:
+  Straight_Error_Fixed: 16 walls, finish line
+  straight_long_narrow: 57 walls, finish line
+  straight_long_wide: 61 walls, finish line
+  straight_long_medium: 48 walls, finish line
+  straight_long_errors: 71 walls, finish line
+  straight_mixed_widths: 69 walls, finish line
+  straight_mixed_offset: 69 walls, finish line
+  straight_width_ladder: 73 walls, finish line
+[GraphExport] Initialized training workbook: Graphs/training_graphs/generation_to_fitness\multi_8_1.xlsx
+=================================================================
+AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER
+=================================================================
+Resumed from checkpoint: best_robot_model.txt
+[Gen 25 | 48s] Champion (uniform): 1740.55 | Weighted: 1737.72 | Saved: 1764.11 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2080.61 (4/4 finished, 0 crashed, 293 steps avg, weight x1)
+    straight_long_narrow: 1732.32 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_wide: 1593.51 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1757.46 (3/4 finished, 0 crashed, 785 steps avg, weight x1)
+    straight_long_errors: 1759.53 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1560.22 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1699.95 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_width_ladder: 1740.78 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 50 | 97s] Champion (uniform): 1752.17 | Weighted: 1744.06 | Saved: 1764.56 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2082.58 (4/4 finished, 0 crashed, 293 steps avg, weight x1)
+    straight_long_narrow: 1662.75 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1667.71 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1759.92 (3/4 finished, 0 crashed, 786 steps avg, weight x1.6)
+    straight_long_errors: 1770.84 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1599.18 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1727.62 (0/4 finished, 0 crashed, 800 steps avg, weight x2.56)
+    straight_width_ladder: 1746.77 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 75 | 146s] Champion (uniform): 1767.5 | Weighted: 1763.06 | Saved: 1777.22 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2089.05 (4/4 finished, 0 crashed, 291 steps avg, weight x1)
+    straight_long_narrow: 1761.99 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1641.88 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1761.88 (3/4 finished, 0 crashed, 785 steps avg, weight x1.6)
+    straight_long_errors: 1776.51 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1609.41 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1741.12 (0/4 finished, 0 crashed, 800 steps avg, weight x2.56)
+    straight_width_ladder: 1758.19 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 100 | 185s] Champion (uniform): 1751.13 | Weighted: 1719.07 | Saved: 1779.38 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2090.1 (4/4 finished, 0 crashed, 291 steps avg, weight x1)
+    straight_long_narrow: 1751.97 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1697.13 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1762.14 (3/4 finished, 0 crashed, 786 steps avg, weight x1.6)
+    straight_long_errors: 1766.57 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1570.77 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1621.51 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1748.88 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 125 | 218s] Champion (uniform): 1784.42 | Weighted: 1768.51 | Saved: 1789.93 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2089.08 (4/4 finished, 0 crashed, 291 steps avg, weight x1)
+    straight_long_narrow: 1770.21 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1716.1 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1755.34 (3/4 finished, 0 crashed, 785 steps avg, weight x1.6)
+    straight_long_errors: 1772.92 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1684.76 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1729.63 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1757.28 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 150 | 259s] Champion (uniform): 1779.28 | Weighted: 1763.49 | Saved: 1789.93 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2088.5 (4/4 finished, 0 crashed, 292 steps avg, weight x1)
+    straight_long_narrow: 1749.91 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1717.72 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1760.28 (3/4 finished, 0 crashed, 786 steps avg, weight x1.6)
+    straight_long_errors: 1774.05 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1666.81 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1725.93 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1751.06 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 175 | 309s] Champion (uniform): 1772.67 | Weighted: 1756.43 | Saved: 1796.52 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2090.68 (4/4 finished, 0 crashed, 291 steps avg, weight x1)
+    straight_long_narrow: 1648.88 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1677.9 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1764.25 (3/4 finished, 0 crashed, 785 steps avg, weight x1.6)
+    straight_long_errors: 1775.76 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1721.31 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1733.8 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1768.79 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 200 | 360s] Champion (uniform): 1789.01 | Weighted: 1771.67 | Saved: 1796.73 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2085.98 (4/4 finished, 0 crashed, 292 steps avg, weight x1)
+    straight_long_narrow: 1751.84 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1718.39 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1772.06 (3/4 finished, 0 crashed, 786 steps avg, weight x1.04976)
+    straight_long_errors: 1775.08 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1713.11 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1730.71 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1764.95 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 225 | 410s] Champion (uniform): 1785.02 | Weighted: 1770.08 | Saved: 1796.73 (0 crashed episodes) | Phase: FOCUS
+    Straight_Error_Fixed: 2079.11 (4/4 finished, 0 crashed, 293 steps avg, weight x1)
+    straight_long_narrow: 1759.05 (0/4 finished, 0 crashed, 800 steps avg, weight x1.6)
+    straight_long_wide: 1704.07 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_long_medium: 1766.98 (3/4 finished, 0 crashed, 785 steps avg, weight x1)
+    straight_long_errors: 1775.67 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_widths: 1713.25 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+    straight_mixed_offset: 1733.6 (0/4 finished, 0 crashed, 800 steps avg, weight x4.096)
+    straight_width_ladder: 1748.48 (0/4 finished, 0 crashed, 800 steps avg, weight x1)
+[Gen 25exit=137
