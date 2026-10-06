@@ -1,10 +1,12 @@
 #pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
+#include "WallGrid.hpp"
 #include <vector>
 #include <cmath>
 #include <random>
 #include <algorithm>
+#include <limits>
 
 constexpr float PI_F = 3.14159265359f;
 // ToF cone half-angle, horizontal, in radians.
@@ -37,47 +39,114 @@ struct RayHit {
     bool hit = false;
 };
 
-inline RayHit CastSingleRayHit(Vec2 origin, float angle, const std::vector<Wall>& walls, float tof_max_range) {
+// Per-wall ray test, shared by the brute-force and grid paths so both do identical arithmetic.
+// True when the ray meets the segment ahead of the origin; t1_out is then the distance.
+inline bool RayWallT(Vec2 origin, float rdx, float rdy, const Wall& w, float& t1_out) {
+    float v1x = origin.x - w.p1.x;
+    float v1y = origin.y - w.p1.y;
+    float v2x = w.p2.x - w.p1.x;
+    float v2y = w.p2.y - w.p1.y;
+
+    float cross = v2x * (-rdy) - v2y * (-rdx);
+    if (std::abs(cross) < 1e-6f) return false;
+
+    float t1 = (v2x * v1y - v2y * v1x) / cross;
+    float t2 = (v1x * (-rdy) - v1y * (-rdx)) / cross;
+
+    if (t1 >= 0.0f && t2 >= 0.0f && t2 <= 1.0f) {
+        t1_out = t1;
+        return true;
+    }
+    return false;
+}
+
+// |cos| of the incidence angle between the ray and the wall.
+inline float RayWallCos(float rdx, float rdy, const Wall& w) {
+    // The wall normal is the segment direction rotated 90 deg. Only |cos| is used, so
+    // which of the two normals this picks does not matter.
+    float v2x = w.p2.x - w.p1.x;
+    float v2y = w.p2.y - w.p1.y;
+    float len = std::sqrt(v2x * v2x + v2y * v2y);
+    if (len > 1e-9f) {
+        float nx = -v2y / len;
+        float ny =  v2x / len;
+        return std::abs(rdx * nx + rdy * ny);
+    }
+    return 1.0f;
+}
+
+// Nearest wall along the ray. Ties at the same distance go to the lowest wall index, which is what
+// a strict '<' over the walls in index order gives, so the grid path matches the brute-force one
+// exactly whatever order its cells hand walls over in.
+inline RayHit CastSingleRayHit(Vec2 origin, float angle, const WallGrid& grid, float tof_max_range) {
     float rdx = std::cos(angle);
     float rdy = std::sin(angle);
     RayHit best;
     best.dist = tof_max_range;
+    int best_idx = -1;
 
-    for (const auto& w : walls) {
-        float v1x = origin.x - w.p1.x;
-        float v1y = origin.y - w.p1.y;
-        float v2x = w.p2.x - w.p1.x;
-        float v2y = w.p2.y - w.p1.y;
+    const std::vector<Wall>& walls = *grid.walls;
+    auto consider = [&](int i) {
+        float t1;
+        if (!RayWallT(origin, rdx, rdy, walls[i], t1)) return;
+        if (t1 < best.dist || (best_idx >= 0 && t1 == best.dist && i < best_idx)) {
+            best.dist = t1;
+            best.hit = true;
+            best_idx = i;
+            best.cos_incidence = RayWallCos(rdx, rdy, walls[i]);
+        }
+    };
 
-        float cross = v2x * (-rdy) - v2y * (-rdx);
-        if (std::abs(cross) < 1e-6f) continue;
+    if (grid.brute || !grid.Contains(origin)) {
+        for (int i = 0; i < (int)walls.size(); ++i) consider(i);
+        return best;
+    }
 
-        float t1 = (v2x * v1y - v2y * v1x) / cross;
-        float t2 = (v1x * (-rdy) - v1y * (-rdx)) / cross;
+    // Walk the cells the ray passes through, nearest first (Amanatides & Woo). Stop once the best
+    // hit is PAD inside the region already walked -- no wall in a later cell can be nearer -- or
+    // once the walk is past the sensor's range.
+    const float INF = std::numeric_limits<float>::infinity();
+    int cx = grid.CellX(origin.x);
+    int cy = grid.CellY(origin.y);
+    int sx = rdx > 0.0f ? 1 : (rdx < 0.0f ? -1 : 0);
+    int sy = rdy > 0.0f ? 1 : (rdy < 0.0f ? -1 : 0);
+    float tmx = INF, tdx = INF, tmy = INF, tdy = INF;
+    if (sx > 0)      { tmx = (grid.min_x + (float)(cx + 1) * grid.cell - origin.x) / rdx; tdx =  grid.cell / rdx; }
+    else if (sx < 0) { tmx = (grid.min_x + (float)cx * grid.cell - origin.x) / rdx;       tdx = -grid.cell / rdx; }
+    if (sy > 0)      { tmy = (grid.min_y + (float)(cy + 1) * grid.cell - origin.y) / rdy; tdy =  grid.cell / rdy; }
+    else if (sy < 0) { tmy = (grid.min_y + (float)cy * grid.cell - origin.y) / rdy;       tdy = -grid.cell / rdy; }
 
-        if (t1 >= 0.0f && t2 >= 0.0f && t2 <= 1.0f) {
-            if (t1 < best.dist) {
-                best.dist = t1;
-                best.hit = true;
-                // The wall normal is the segment direction rotated 90 deg. Only |cos| is used, so
-                // which of the two normals this picks does not matter.
-                float len = std::sqrt(v2x * v2x + v2y * v2y);
-                if (len > 1e-9f) {
-                    float nx = -v2y / len;
-                    float ny =  v2x / len;
-                    best.cos_incidence = std::abs(rdx * nx + rdy * ny);
-                } else {
-                    best.cos_incidence = 1.0f;
-                }
-            }
+    for (;;) {
+        int c = cy * grid.nx + cx;
+        for (int k = grid.cell_start[c]; k < grid.cell_start[c + 1]; ++k) consider(grid.cell_walls[k]);
+
+        float t_exit = std::min(tmx, tmy);
+        if (best_idx >= 0 && best.dist + WallGrid::PAD < t_exit) break;
+        if (t_exit > tof_max_range + WallGrid::PAD) break;
+        if (tmx < tmy) {
+            cx += sx;
+            if (cx < 0 || cx >= grid.nx) break;
+            tmx += tdx;
+        } else {
+            cy += sy;
+            if (cy < 0 || cy >= grid.ny) break;
+            tmy += tdy;
         }
     }
     return best;
 }
 
+inline RayHit CastSingleRayHit(Vec2 origin, float angle, const std::vector<Wall>& walls, float tof_max_range) {
+    return CastSingleRayHit(origin, angle, WallGrid::Brute(walls), tof_max_range);
+}
+
 // Distance-only form, for callers that do not need the surface normal.
+inline float CastSingleRay(Vec2 origin, float angle, const WallGrid& grid, float tof_max_range) {
+    return CastSingleRayHit(origin, angle, grid, tof_max_range).dist;
+}
+
 inline float CastSingleRay(Vec2 origin, float angle, const std::vector<Wall>& walls, float tof_max_range) {
-    return CastSingleRayHit(origin, angle, walls, tof_max_range).dist;
+    return CastSingleRayHit(origin, angle, WallGrid::Brute(walls), tof_max_range).dist;
 }
 
 // Fills out_angles with `rays` offsets evenly spanning [-half_angle, +half_angle].
@@ -102,7 +171,7 @@ inline int BuildConeOffsets(int rays, float half_angle, float* out_angles, int m
 // single out the nearest surface in its FoV -- but it is one raycast per ray with no normals and
 // no sorting, so it is the cheap option. Kept as the default; see tof_signal_model.
 // ---------------------------------------------------------------------------------------------
-inline float SampleToFMinOverCone(Vec2 origin, float world_angle, const std::vector<Wall>& walls,
+inline float SampleToFMinOverCone(Vec2 origin, float world_angle, const WallGrid& walls,
                                   const SimConfig& cfg) {
     float offsets[TOF_MAX_RAYS];
     int n = BuildConeOffsets(cfg.tof_rays, TOF_CONE_HALF_ANGLE, offsets, TOF_MAX_RAYS);
@@ -142,7 +211,7 @@ inline float SampleToFMinOverCone(Vec2 origin, float world_angle, const std::vec
 // A plain inverse-square law with one fitted constant lands within 7-17% of the published range
 // for reflectances it never saw, which is about as good as this model deserves to be.
 // ---------------------------------------------------------------------------------------------
-inline float SampleToFSignalModel(Vec2 origin, float world_angle, const std::vector<Wall>& walls,
+inline float SampleToFSignalModel(Vec2 origin, float world_angle, const WallGrid& walls,
                                   const SimConfig& cfg, std::mt19937& rng) {
     float offsets[TOF_MAX_RAYS];
     int n = BuildConeOffsets(cfg.tof_rays, TOF_CONE_HALF_ANGLE, offsets, TOF_MAX_RAYS);
@@ -231,7 +300,7 @@ inline float SampleToFSignalModel(Vec2 origin, float world_angle, const std::vec
 }
 
 inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount,
-                                    const std::vector<Wall>& walls, const SimConfig& cfg,
+                                    const WallGrid& walls, const SimConfig& cfg,
                                     std::mt19937& rng) {
     std::uniform_real_distribution<float> dist(0.0f, 1.0f);
     if (dist(rng) < cfg.tof_dropout_rate) return cfg.tof_max_range_m;
@@ -257,4 +326,10 @@ inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const Sen
     // The datasheet minimum ranging distance is 4 cm; below it the sensor still detects a target
     // but does not measure it accurately. The 3 cm floor here is the pre-existing clamp, left as is.
     return std::clamp(reading, 0.03f, cfg.tof_max_range_m);
+}
+
+inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount,
+                                    const std::vector<Wall>& walls, const SimConfig& cfg,
+                                    std::mt19937& rng) {
+    return SampleToFSensorAtMount(robot_pos, robot_theta, mount, WallGrid::Brute(walls), cfg, rng);
 }

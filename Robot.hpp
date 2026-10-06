@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Types.hpp"
 #include "Raycast.hpp"
+#include "WallGrid.hpp"
 #include "Brain.hpp"
 #include <vector>
 #include <algorithm>
@@ -135,17 +136,31 @@ struct Robot {
         return false;
     }
 
-    bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
+    // Only walls near the chassis are tested; the answer is the same OR over all walls either way,
+    // because a wall that touches the chassis has a point inside the chassis bounding box.
+    bool ChassisHitsWall(const WallGrid& grid, const SimConfig& cfg) const {
         Vec2 corners[4];
         ChassisCorners(cfg, corners);
-        for (const auto& w : track) {
-            if (ChassisTouchesSegment(corners, w)) return true;
+        float x0 = corners[0].x, x1 = corners[0].x, y0 = corners[0].y, y1 = corners[0].y;
+        for (int i = 1; i < 4; ++i) {
+            x0 = std::min(x0, corners[i].x); x1 = std::max(x1, corners[i].x);
+            y0 = std::min(y0, corners[i].y); y1 = std::max(y1, corners[i].y);
         }
-        return false;
+        const std::vector<Wall>& track = *grid.walls;
+        return grid.AnyInBox(x0, y0, x1, y1, [&](int i) { return ChassisTouchesSegment(corners, track[i]); });
+    }
+
+    bool ChassisHitsWall(const std::vector<Wall>& track, const SimConfig& cfg) const {
+        return ChassisHitsWall(WallGrid::Brute(track), cfg);
+    }
+
+    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng, const Wall* finish = nullptr) {
+        Step(WallGrid::Brute(track), cfg, rng, finish);
     }
 
     // finish: optional finish segment; when the chassis crosses it, finished is set (alive stays true).
-    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng, const Wall* finish = nullptr) {
+    // track: the walls, optionally indexed (see WallGrid.hpp); either form gives identical results.
+    void Step(const WallGrid& track, const SimConfig& cfg, std::mt19937& rng, const Wall* finish = nullptr) {
         if (!alive) return;
 
         for (int i = 0; i < 3; ++i) {

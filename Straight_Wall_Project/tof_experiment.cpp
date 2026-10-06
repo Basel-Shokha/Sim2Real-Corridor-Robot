@@ -65,6 +65,7 @@ struct EpisodeOut {
 static EpisodeOut RunEpisode(const NeuralBrain& brain, const LoadedTrack& t, const SimConfig& cfg,
                              std::mt19937& rng) {
     std::vector<Wall> active = PerturbTrack(t.walls, cfg.wall_noise_std_m, rng);
+    const WallGrid grid(active);
     const Wall* finish = t.finish.has_finish ? &t.finish.segment : nullptr;
 
     Robot bot;
@@ -74,7 +75,7 @@ static EpisodeOut RunEpisode(const NeuralBrain& brain, const LoadedTrack& t, con
 
     EpisodeOut out;
     for (int s = 0; s < cfg.max_episode_steps; ++s) {
-        bot.Step(active, cfg, rng, finish);
+        bot.Step(grid, cfg, rng, finish);
         out.steps = s + 1;
         if (!bot.alive) { out.crashed = true; break; }
         if (bot.finished) { out.finished = true; break; }

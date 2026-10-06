@@ -23,7 +23,7 @@ EXPORT_BIN = export_weights$(BIN_EXT)
 VISUAL_BIN = visualizer$(BIN_EXT)
 TOFEXP_BIN = tof_experiment$(BIN_EXT)
 
-HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
+HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp WallGrid.hpp
 
 # The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
 # itself is named train / benchmark. A phony target of the same name would override the

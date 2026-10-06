@@ -17,12 +17,26 @@
 struct Candidate {
     NeuralBrain brain;
     float fitness = 0.0f;
+    float sigma = NeuralBrain::DEFAULT_MUTATION_SIGMA;  // mutation step; only changes under --adapt-sigma
 };
 
 // Episodes run per track per generation. Crash-freeness measured over a single episode is a coin
 // flip, not a property of the brain, so the curriculum and the checkpoint rule both need several.
 // Cost is linear: EPISODES_PER_TRACK x the simulation time per generation.
 static const int EPISODES_PER_TRACK = 4;
+
+// Validation episodes, used only to decide what gets checkpointed. Their random streams are fixed
+// for the whole run and disjoint from every training episode's: the generation id is one training
+// never reaches, and the episode indices start at VALIDATION_EPISODE_BASE, so the sensor/encoder
+// noise sequences differ from the four that training reuses every generation. Every candidate for
+// the checkpoint meets exactly the same episodes, so one lucky generation cannot buy a save.
+static const int VALIDATION_GENERATION = 100000000;
+static const int VALIDATION_EPISODE_BASE = 1000;
+
+// --stall-steps: end an episode early (as out-of-steps, not a crash) once the robot has moved less
+// than this far over the window. 0 = never; the historical behaviour.
+static int g_stall_steps = 0;
+static const float STALL_MIN_DISPLACEMENT_M = 0.05f;
 
 enum class EpisodeOutcome { Crashed, Finished, OutOfSteps };
 
@@ -80,6 +94,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
     std::mt19937 track_rng(SeedMix(g_run_seed ^ 0xABCDu,
                                    (unsigned)(generation * EPISODES_PER_TRACK + episode)));
     std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
+    const WallGrid active_grid(active_track);  // walls are fixed for the episode; index them once
 
     Robot bot;
     bot.brain = brain;
@@ -101,9 +116,10 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
 
     const int MAX_STEPS = cfg.max_episode_steps;
     const float PROGRESS_WEIGHT = 100.0f;
+    Vec2 stall_anchor = bot.pos;
 
     for (int step = 0; step < MAX_STEPS; ++step) {
-        bot.Step(active_track, cfg, rng, finish_seg);
+        bot.Step(active_grid, cfg, rng, finish_seg);
         steps_used = step + 1;
 
         if (!bot.alive) {
@@ -156,6 +172,15 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
             finished = true;
             break;
         }
+
+        // A robot that has not moved for the whole window (wedged, or turning on the spot) will not
+        // move for the rest of the episode either; stop simulating it.
+        if (g_stall_steps > 0 && steps_used % g_stall_steps == 0) {
+            float dx = bot.pos.x - stall_anchor.x;
+            float dy = bot.pos.y - stall_anchor.y;
+            if (dx * dx + dy * dy < STALL_MIN_DISPLACEMENT_M * STALL_MIN_DISPLACEMENT_M) break;
+            stall_anchor = bot.pos;
+        }
     }
 
     // TERM 4: crash. Coefficients 100 / 5 / 2 / 20 are the only tuning knobs.
@@ -184,28 +209,47 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
 // Weighted mean score across the training tracks. Weights come from the curriculum below:
 // a track the champion crashes on is worth more, so selection pressure moves to where it fails.
 // With all weights at 1 this is the plain mean. Optionally reports the per-track episodes.
+// episodes / episode_base pick which episodes run (validation uses its own range); per_track, when
+// given, overrides the episode count track by track (--solved-episodes).
 float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& tracks, const std::vector<float>& weights,
-                       const SimConfig& cfg, int generation, std::vector<TrackResult>* out_results = nullptr) {
+                       const SimConfig& cfg, int generation, std::vector<TrackResult>* out_results = nullptr,
+                       int episodes = EPISODES_PER_TRACK, int episode_base = 0,
+                       const std::vector<int>* per_track = nullptr, bool parallel = false) {
+    // Every (track, episode) pair is independent, so they can run in any order or in parallel
+    // (parallel = true, for a single brain evaluated outside the population loop). The reduction
+    // below always sums in track-then-episode order, so the result is the same float either way.
+    std::vector<int> first(tracks.size() + 1, 0);
+    for (size_t i = 0; i < tracks.size(); ++i) first[i + 1] = first[i] + (per_track ? (*per_track)[i] : episodes);
+    const int total = first.back();
+    std::vector<float> scores(total);
+    std::vector<EpisodeResult> results(total);
+    #pragma omp parallel for schedule(dynamic) if(parallel)
+    for (int k = 0; k < total; ++k) {
+        size_t i = (size_t)(std::upper_bound(first.begin(), first.end(), k) - first.begin()) - 1;
+        int e = k - first[i];
+        scores[k] = EvaluateRobot(brain, tracks[i].walls, tracks[i].spawn, tracks[i].spawn_heading, cfg,
+                                  generation, tracks[i].finish, episode_base + e, &results[k]);
+    }
+
     float sum = 0.0f;
     float weight_sum = 0.0f;
     for (size_t i = 0; i < tracks.size(); ++i) {
         TrackResult tr;
         float track_sum = 0.0f;
         int steps_sum = 0;
-        for (int e = 0; e < EPISODES_PER_TRACK; ++e) {
-            EpisodeResult r;
-            track_sum += EvaluateRobot(brain, tracks[i].walls, tracks[i].spawn, tracks[i].spawn_heading, cfg,
-                                       generation, tracks[i].finish, e, &r);
-            steps_sum += r.steps_used;
-            if (r.outcome == EpisodeOutcome::Crashed) ++tr.crashes;
-            else if (r.outcome == EpisodeOutcome::Finished) ++tr.finishes;
+        const int n = first[i + 1] - first[i];
+        for (int k = first[i]; k < first[i + 1]; ++k) {
+            track_sum += scores[k];
+            steps_sum += results[k].steps_used;
+            if (results[k].outcome == EpisodeOutcome::Crashed) ++tr.crashes;
+            else if (results[k].outcome == EpisodeOutcome::Finished) ++tr.finishes;
         }
         // A track counts as crashed if it crashed even once: the goal is a brain that never
         // crashes, so one crash in four is a failure, not a 75% success.
-        tr.score = track_sum / (float)EPISODES_PER_TRACK;
-        tr.mean_steps = steps_sum / EPISODES_PER_TRACK;
+        tr.score = track_sum / (float)n;
+        tr.mean_steps = steps_sum / n;
         tr.outcome = tr.crashes > 0 ? EpisodeOutcome::Crashed
-                   : tr.finishes == EPISODES_PER_TRACK ? EpisodeOutcome::Finished
+                   : tr.finishes == n ? EpisodeOutcome::Finished
                    : EpisodeOutcome::OutOfSteps;
 
         sum += tr.score * weights[i];
@@ -213,6 +257,33 @@ float EvaluateOnTracks(NeuralBrain& brain, const std::vector<LoadedTrack>& track
         if (out_results) (*out_results)[i] = tr;
     }
     return sum / weight_sum;
+}
+
+// What the checkpoint is judged on: total crashed episodes first, uniform mean score second.
+struct CheckpointScore {
+    int crashes = 0;
+    float uniform = -1e9f;
+    bool BetterThan(const CheckpointScore& o) const {
+        return crashes < o.crashes || (crashes == o.crashes && uniform > o.uniform);
+    }
+};
+
+static CheckpointScore ScoreOf(float uniform, const std::vector<TrackResult>& results) {
+    CheckpointScore c;
+    c.uniform = uniform;
+    for (const auto& r : results) c.crashes += r.crashes;  // total crashed episodes, so 1-in-4 beats 4-in-4
+    return c;
+}
+
+static void PrintTrackResults(const std::vector<LoadedTrack>& tracks, const std::vector<TrackResult>& results,
+                              int episodes, const std::vector<float>* weights) {
+    for (size_t i = 0; i < tracks.size(); ++i) {
+        std::cout << "    " << tracks[i].name << ": " << results[i].score
+                  << " (" << results[i].finishes << "/" << episodes << " finished, "
+                  << results[i].crashes << " crashed, " << results[i].mean_steps << " steps avg";
+        if (weights) std::cout << ", weight x" << (*weights)[i];
+        std::cout << ")\n";
+    }
 }
 
 // Curriculum: crashing on a track raises its weight, finishing decays it back toward 1, and
@@ -300,11 +371,12 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
     workbook_close(workbook);
 }
 
-// Command line, all optional. With no arguments this behaves exactly as it always has: seed 0,
-// resume from and checkpoint to best_robot_model.txt, run until Ctrl+C.
+// Command line, all optional. With no arguments: seed 0, resume from and checkpoint to
+// best_robot_model.txt, run until Ctrl+C, checkpoint only on a validated improvement.
 //
 //   --seed N            run seed; mixed into every random stream (default 0)
 //   --gens N            stop after N generations instead of running until Ctrl+C
+//   --seconds N         stop after N seconds of wall-clock training (checked between generations)
 //   --patience N        convergence stop: end once N generations pass without a new checkpoint
 //   --out PATH          checkpoint file to write (default best_robot_model.txt)
 //   --resume PATH|none  checkpoint to resume from; "none" starts from a random population
@@ -312,15 +384,35 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 //   --rays N            override error_params.txt tof_rays
 //   --quiet             suppress training_log.csv and the xlsx chart (for batch experiments,
 //                       which would otherwise have every run append to the same log)
+//   --val-episodes N    validation episodes per track that gate every checkpoint (default 16).
+//                       The resumed brain is scored on them first, so a run only ever replaces it
+//                       with a brain that does better on the same episodes. 0 = the old rule
+//                       (save on this generation's training episodes alone).
+//
+// Search options, all off by default (off = the historical single-parent hillclimb):
+//   --recombine MU      next parent = rank-weighted mean of the generation's MU best brains,
+//                       instead of the single best; averaging cancels much of the evaluation noise
+//   --adapt-sigma       self-adaptive mutation step: each mutant carries its own sigma
+//                       (log-normal perturbation of its parent's), and selection picks the step size
+//   --stall-steps N     end an episode early once the robot moves < 5 cm over N steps
+//   --solved-episodes K population runs only K episodes on a track the champion has finished
+//                       cleanly for 10 generations running (the champion's breakdown and the
+//                       validation still run every episode)
 struct TrainArgs {
     unsigned int seed = 0;
     int gens = 0;                            // 0 = unbounded
+    int seconds = 0;                         // 0 = unbounded
     int patience = 0;                        // 0 = never stop for lack of improvement
     std::string out = "best_robot_model.txt";
     std::string resume = "best_robot_model.txt";
     int signal_model = -1;                   // -1 = take it from error_params.txt
     int rays = -1;
     bool quiet = false;
+    int val_episodes = 16;
+    int recombine = 0;
+    bool adapt_sigma = false;
+    int stall_steps = 0;
+    int solved_episodes = 0;
 };
 
 static TrainArgs ParseArgs(int argc, char** argv) {
@@ -336,6 +428,12 @@ static TrainArgs ParseArgs(int argc, char** argv) {
         else if (k == "--signal-model") a.signal_model = std::stoi(next());
         else if (k == "--rays") a.rays = std::stoi(next());
         else if (k == "--quiet") a.quiet = true;
+        else if (k == "--seconds") a.seconds = std::stoi(next());
+        else if (k == "--val-episodes") a.val_episodes = std::max(0, std::stoi(next()));
+        else if (k == "--recombine") a.recombine = std::max(0, std::stoi(next()));
+        else if (k == "--adapt-sigma") a.adapt_sigma = true;
+        else if (k == "--stall-steps") a.stall_steps = std::max(0, std::stoi(next()));
+        else if (k == "--solved-episodes") a.solved_episodes = std::clamp(std::stoi(next()), 0, EPISODES_PER_TRACK);
         else std::cerr << "Warning: unknown argument '" << k << "' ignored.\n";
     }
     return a;
@@ -346,6 +444,7 @@ int main(int argc, char** argv) {
 
     TrainArgs args = ParseArgs(argc, argv);
     g_run_seed = args.seed;
+    g_stall_steps = args.stall_steps;
 
     SimConfig config = LoadConfig("sim_config.txt");
     if (args.signal_model >= 0) config.tof_signal_model = (args.signal_model != 0);
@@ -356,7 +455,17 @@ int main(int argc, char** argv) {
               << " | checkpoint: " << args.out;
     if (args.gens > 0) std::cout << " | stopping after " << args.gens << " generations";
     if (args.patience > 0) std::cout << " | converged after " << args.patience << " generations without a new best";
+    if (args.seconds > 0) std::cout << " | stopping after " << args.seconds << " s";
     std::cout << "\n";
+    std::cout << "Checkpoint rule: "
+              << (args.val_episodes > 0 ? std::to_string(args.val_episodes) + " fixed validation episodes per track"
+                                        : std::string("this generation's training episodes (no validation)"))
+              << " | search: " << (args.recombine > 1 ? "recombine top " + std::to_string(args.recombine)
+                                                      : std::string("single best parent"))
+              << (args.adapt_sigma ? ", self-adaptive sigma" : "")
+              << (args.stall_steps > 0 ? ", stall cutoff " + std::to_string(args.stall_steps) + " steps" : "")
+              << (args.solved_episodes > 0 ? ", " + std::to_string(args.solved_episodes) + " episodes on solved tracks" : "")
+              << "\n";
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
     std::cout << "Training on " << tracks.size() << " track(s), " << EPISODES_PER_TRACK
               << " episodes each, score = weighted mean across tracks:\n";
@@ -406,22 +515,74 @@ int main(int argc, char** argv) {
     // Checkpointing is judged on the UNIFORM mean, never the curriculum-weighted score, so that
     // shifting weights cannot make a worse network look like an improvement. Fewer crashes wins
     // first; the uniform mean only breaks ties.
-    int saved_crashes = (int)tracks.size() * EPISODES_PER_TRACK + 1;
+    //
+    // With validation on (the default), both numbers come from the fixed validation episodes, so
+    // the brain on disk and every challenger are compared on identical episodes. Judged on each
+    // generation's fresh training episodes instead, the saved score is the luckiest draw seen so far
+    // and the checkpoint drifts toward luck rather than skill.
+    const bool validate = args.val_episodes > 0;
+    const int val_episodes = args.val_episodes;
+    const int checkpoint_episodes = validate ? val_episodes : EPISODES_PER_TRACK;
+    CheckpointScore saved;
+    saved.crashes = (int)tracks.size() * checkpoint_episodes + 1;
     int last_save_gen = 0;  // for --patience
-    float saved_uniform = -1e9f;
 
     std::vector<TrackResult> track_results(tracks.size());
+    std::vector<TrackResult> val_results(tracks.size());
+    std::vector<TrackResult> saved_val_results;  // validation breakdown of the brain on disk
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
-    while (!g_stop_requested && (args.gens <= 0 || gen < args.gens)) {
+    auto run_validation = [&](NeuralBrain& brain) {
+        float u = EvaluateOnTracks(brain, tracks, uniform_weights, config, VALIDATION_GENERATION, &val_results,
+                                   val_episodes, VALIDATION_EPISODE_BASE, nullptr, true);
+        return ScoreOf(u, val_results);
+    };
+
+    // The brain resumed from disk is the bar to beat. Without this the first generation's champion
+    // would always overwrite it, however much worse it was.
+    NeuralBrain last_validated;
+    bool have_validated = false;
+    if (validate && resumed) {
+        saved = run_validation(base_brain);
+        saved_val_results = val_results;
+        last_validated = base_brain;
+        have_validated = true;
+        std::cout << "Resumed brain on validation: " << saved.uniform << " (" << saved.crashes
+                  << " crashed of " << tracks.size() * val_episodes << " episodes)\n";
+        // It is the best brain so far, so --out holds it even if nothing beats it.
+        if (args.out != args.resume) base_brain.Save(args.out);
+    }
+
+    // --solved-episodes: generations in a row each track has been finished cleanly by the champion.
+    const int SOLVED_STREAK = 10;
+    std::vector<int> solved_streak(tracks.size(), 0);
+    std::vector<int> pop_episodes(tracks.size(), EPISODES_PER_TRACK);
+
+    // --adapt-sigma: log-normal self-adaptation, tau ~ 1/sqrt(number of weights).
+    const float SIGMA_TAU = 0.12f;
+    const float SIGMA_MIN = 0.005f;
+    const float SIGMA_MAX = 0.5f;
+
+    auto time_left = [&]() {
+        if (args.seconds <= 0) return true;
+        return std::chrono::steady_clock::now() - start_time < std::chrono::seconds(args.seconds);
+    };
+    while (!g_stop_requested && (args.gens <= 0 || gen < args.gens) && time_left()) {
         gen++;
+
+        for (size_t i = 0; i < tracks.size(); ++i) {
+            pop_episodes[i] = (args.solved_episodes > 0 && solved_streak[i] >= SOLVED_STREAK)
+                            ? args.solved_episodes : EPISODES_PER_TRACK;
+        }
+        const std::vector<int>* per_track = args.solved_episodes > 0 ? &pop_episodes : nullptr;
 
         // pop[0] is last generation's champion and is re-evaluated here alongside its own mutants,
         // on this generation's wall perturbation. Comparing a stale score from an older, easier
         // perturbation against fresh ones is what froze the old champion in place.
         #pragma omp parallel for
         for (int i = 0; i < POP_SIZE; ++i) {
-            pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, curriculum.weights, config, gen);
+            pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, curriculum.weights, config, gen,
+                                              nullptr, EPISODES_PER_TRACK, 0, per_track);
         }
 
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
@@ -430,23 +591,36 @@ int main(int argc, char** argv) {
 
         champion = pop[0];
 
-        // Per-track breakdown of this generation's champion: drives both the curriculum and the
-        // checkpoint decision.
+        // Per-track breakdown of this generation's champion, over every training episode: drives
+        // the curriculum (and, without validation, the checkpoint decision).
         float uniform_fitness = EvaluateOnTracks(champion.brain, tracks, uniform_weights, config, gen,
-                                                 &track_results);
-        int crashes = 0;
-        for (const auto& r : track_results) {
-            crashes += r.crashes;  // total crashed episodes, so 1-in-4 beats 4-in-4
-        }
+                                                 &track_results, EPISODES_PER_TRACK, 0, nullptr, true);
 
-        if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
-            saved_crashes = crashes;
-            saved_uniform = uniform_fitness;
-            champion.brain.Save(args.out);
-            last_save_gen = gen;
+        if (!validate) {
+            CheckpointScore now = ScoreOf(uniform_fitness, track_results);
+            if (now.BetterThan(saved)) {
+                saved = now;
+                champion.brain.Save(args.out);
+                last_save_gen = gen;
+            }
+        } else if (!(have_validated && champion.brain.SameWeights(last_validated))) {
+            // A champion that is already the validated brain would score the same again.
+            last_validated = champion.brain;
+            have_validated = true;
+            CheckpointScore now = run_validation(champion.brain);
+            if (now.BetterThan(saved)) {
+                saved = now;
+                saved_val_results = val_results;
+                champion.brain.Save(args.out);
+                last_save_gen = gen;
+            }
         }
 
         curriculum.Update(track_results);
+        for (size_t i = 0; i < tracks.size(); ++i) {
+            bool clean = track_results[i].outcome == EpisodeOutcome::Finished;
+            solved_streak[i] = clean ? solved_streak[i] + 1 : 0;
+        }
 
         float avg_fitness = 0.0f;
         for (const auto& cand : pop) {
@@ -475,14 +649,12 @@ int main(int argc, char** argv) {
         if (gen % 25 == 0) {
             std::cout << "[Gen " << gen << " | " << elapsed << "s] Champion (uniform): " << uniform_fitness
                       << " | Weighted: " << champion.fitness
-                      << " | Saved: " << saved_uniform << " (" << saved_crashes << " crashed episodes)"
-                      << " | Phase: " << (curriculum.IsUniform() ? "UNIFORM" : "FOCUS") << "\n";
-            for (size_t i = 0; i < tracks.size(); ++i) {
-                std::cout << "    " << tracks[i].name << ": " << track_results[i].score
-                          << " (" << track_results[i].finishes << "/" << EPISODES_PER_TRACK << " finished, "
-                          << track_results[i].crashes << " crashed, " << track_results[i].mean_steps
-                          << " steps avg, weight x" << curriculum.weights[i] << ")\n";
-            }
+                      << " | Saved: " << saved.uniform << " (" << saved.crashes << " crashed "
+                      << (validate ? "validation " : "") << "episodes)"
+                      << " | Phase: " << (curriculum.IsUniform() ? "UNIFORM" : "FOCUS");
+            if (args.adapt_sigma) std::cout << " | sigma " << champion.sigma;
+            std::cout << "\n";
+            PrintTrackResults(tracks, track_results, EPISODES_PER_TRACK, &curriculum.weights);
             if (!args.quiet) WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         }
 
@@ -492,13 +664,46 @@ int main(int argc, char** argv) {
             break;
         }
 
+        // Next parent: the generation's best brain or, with --recombine, the rank-weighted mean of
+        // the MU best (log weights, as in CMA-ES). Under --adapt-sigma the step size is inherited
+        // the same way (geometric mean of the parents' sigmas).
+        NeuralBrain parent = champion.brain;
+        float parent_sigma = champion.sigma;
+        const int mu = std::min(args.recombine, POP_SIZE);
+        if (mu > 1) {
+            std::vector<const NeuralBrain*> top;
+            std::vector<float> w;
+            float log_sigma = 0.0f, w_sum = 0.0f;
+            for (int k = 0; k < mu; ++k) {
+                float wk = std::log((float)mu + 0.5f) - std::log((float)k + 1.0f);
+                top.push_back(&pop[k].brain);
+                w.push_back(wk);
+                log_sigma += wk * std::log(pop[k].sigma);
+                w_sum += wk;
+            }
+            parent = NeuralBrain::WeightedMean(top, w);
+            parent_sigma = std::exp(log_sigma / w_sum);
+        }
+
         // Elitism within the generation: the winner seeds the next population unmutated at index 0,
-        // so it is always re-tested rather than assumed still best.
+        // so it is always re-tested rather than assumed still best. With recombination the mean
+        // itself is also kept unmutated, at index 1.
         pop[0] = champion;
-        for (int i = 1; i < POP_SIZE; ++i) {
+        int first_mutant = 1;
+        if (mu > 1) {
+            pop[1].brain = parent;
+            pop[1].sigma = parent_sigma;
+            first_mutant = 2;
+        }
+        for (int i = first_mutant; i < POP_SIZE; ++i) {
             std::mt19937 mutate_rng(SeedMix(g_run_seed, (unsigned)(gen * 100 + i)));
-            pop[i].brain = champion.brain;
-            pop[i].brain.Mutate(mutate_rng);
+            pop[i].brain = parent;
+            pop[i].sigma = parent_sigma;
+            if (args.adapt_sigma) {
+                std::normal_distribution<float> n01(0.0f, 1.0f);
+                pop[i].sigma = std::clamp(parent_sigma * std::exp(SIGMA_TAU * n01(mutate_rng)), SIGMA_MIN, SIGMA_MAX);
+            }
+            pop[i].brain.Mutate(mutate_rng, pop[i].sigma);
         }
     }
 
@@ -507,8 +712,14 @@ int main(int argc, char** argv) {
         WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
         std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
     }
+    if (validate && !saved_val_results.empty()) {
+        std::cout << "Saved brain on validation (" << val_episodes << " episodes per track"
+                  << (last_save_gen == 0 ? ", unchanged from the resumed checkpoint" : "") << "):\n";
+        PrintTrackResults(tracks, saved_val_results, val_episodes, nullptr);
+    }
     std::cout << "[Done] seed " << args.seed << ", " << gen << " generations, best -> " << args.out
-              << " (" << saved_crashes << " crashed episodes, uniform fitness " << saved_uniform << ")\n";
+              << " (" << saved.crashes << " crashed " << (validate ? "validation " : "") << "episodes, uniform fitness "
+              << saved.uniform << ")\n";
 
     return 0;
 }
