@@ -1,0 +1,2621 @@
+=== FILE: Types.hpp ===
+#pragma once
+#include <cmath>
+
+/**
+ * @file Types.hpp
+ * @brief Core mathematical and configuration structures.
+ */
+
+struct Vec2 {
+    float x{0.0f};
+    float y{0.0f};
+
+    Vec2 operator+(const Vec2& o) const { return {x + o.x, y + o.y}; }
+    Vec2 operator-(const Vec2& o) const { return {x - o.x, y - o.y}; }
+    Vec2 operator*(float s) const { return {x * s, y * s}; }
+};
+
+struct Wall {
+    Vec2 p1;
+    Vec2 p2;
+};
+
+struct HardwareConfig {
+    float track_width{0.120f};
+    float side_angle_deg{45.0f};
+    float wheel_radius{0.032f};
+    float max_linear_speed{0.45f};
+};
+=== END FILE ===
+
+=== FILE: SimConfig.hpp ===
+#pragma once
+#include <string>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+struct SensorMount {
+    float x_m{0.0f};
+    float y_m{0.0f};
+    float angle_deg{0.0f};
+};
+
+struct SimConfig {
+    float track_width_m = 0.120f;
+    float wheel_radius_m = 0.032f;
+    float max_linear_speed_mps = 0.45f;
+    float side_angle_min_deg = 20.0f;
+    float side_angle_max_deg = 90.0f;
+    float side_angle_start_deg = 45.0f;
+    std::string track_name = "benchmark";
+
+    // Detailed Physical Geometry & Mounts
+    float chassis_length_m = 0.10f;
+    float chassis_width_m = 0.08f;
+    float wheel_offset_from_center_m = 0.03f;
+    float wheel_length_m = 0.04f;
+    float wheel_width_m = 0.015f;
+    float chassis_collision_radius_m = 0.065f;
+    SensorMount sensors[3] = {
+        {0.0f, 0.0f, -45.0f}, // Sensor 0: Left
+        {0.0f, 0.0f,   0.0f}, // Sensor 1: Center
+        {0.0f, 0.0f,  45.0f}  // Sensor 2: Right
+    };
+
+    // Noise & Physics
+    float tof_max_range_m = 4.0f;
+    float tof_noise_std_m = 0.008f;
+    float tof_dropout_rate = 0.02f;
+    float wheel_slip_coefficient = 0.02f;
+    float encoder_noise_base = 0.005f;
+    float encoder_noise_speed_coeff = 0.02f;
+    float tof_glitch_threshold_m = 0.3f;
+    float wall_noise_std_m = 0.010f;
+};
+
+inline SimConfig LoadConfig(const std::string& path) {
+    SimConfig config;
+    std::ifstream file(path);
+    if (!file.is_open()) {
+        std::cout << "Warning: " << path << " not found, using defaults.\n";
+    } else {
+        std::string line;
+        while (std::getline(file, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "track_width_m") ss >> config.track_width_m;
+            else if (key == "wheel_radius_m") ss >> config.wheel_radius_m;
+            else if (key == "max_linear_speed_mps") ss >> config.max_linear_speed_mps;
+            else if (key == "side_angle_min_deg") ss >> config.side_angle_min_deg;
+            else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
+            else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
+            else if (key == "track_name") ss >> config.track_name;
+            else if (key == "chassis_length_m") ss >> config.chassis_length_m;
+            else if (key == "chassis_width_m") ss >> config.chassis_width_m;
+            else if (key == "wheel_offset_from_center_m") ss >> config.wheel_offset_from_center_m;
+            else if (key == "wheel_length_m") ss >> config.wheel_length_m;
+            else if (key == "wheel_width_m") ss >> config.wheel_width_m;
+            else if (key == "chassis_collision_radius_m") ss >> config.chassis_collision_radius_m;
+            else if (key == "sensor_0_pose") ss >> config.sensors[0].x_m >> config.sensors[0].y_m >> config.sensors[0].angle_deg;
+            else if (key == "sensor_1_pose") ss >> config.sensors[1].x_m >> config.sensors[1].y_m >> config.sensors[1].angle_deg;
+            else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
+        }
+    }
+
+    std::ifstream err_file("error_params.txt");
+    if (!err_file.is_open()) {
+        std::cout << "Warning: error_params.txt not found, using defaults.\n";
+    } else {
+        std::string line;
+        while (std::getline(err_file, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
+            else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
+            else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
+            else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
+            else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
+            else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
+            else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
+            else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
+        }
+    }
+    return config;
+}
+=== END FILE ===
+
+=== FILE: Raycast.hpp ===
+#pragma once
+#include "Types.hpp"
+#include "SimConfig.hpp"
+#include <vector>
+#include <cmath>
+#include <random>
+#include <algorithm>
+
+constexpr float PI_F = 3.14159265359f;
+constexpr float TOF_CONE_HALF_ANGLE = 0.218f;
+
+inline float CastSingleRay(Vec2 origin, float angle, const std::vector<Wall>& walls, float tof_max_range) {
+    float rdx = std::cos(angle);
+    float rdy = std::sin(angle);
+    float min_dist = tof_max_range;
+
+    for (const auto& w : walls) {
+        float v1x = origin.x - w.p1.x;
+        float v1y = origin.y - w.p1.y;
+        float v2x = w.p2.x - w.p1.x;
+        float v2y = w.p2.y - w.p1.y;
+
+        float cross = v2x * (-rdy) - v2y * (-rdx);
+        if (std::abs(cross) < 1e-6f) continue;
+
+        float t1 = (v2x * v1y - v2y * v1x) / cross;
+        float t2 = (v1x * (-rdy) - v1y * (-rdx)) / cross;
+
+        if (t1 >= 0.0f && t2 >= 0.0f && t2 <= 1.0f) {
+            if (t1 < min_dist) min_dist = t1;
+        }
+    }
+    return min_dist;
+}
+
+inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const SensorMount& mount, const std::vector<Wall>& walls, float noise_std, float dropout_rate, float tof_max_range, std::mt19937& rng) {
+    std::uniform_real_distribution<float> dist(0.0f, 1.0f);
+    if (dist(rng) < dropout_rate) return tof_max_range;
+
+    float world_x = robot_pos.x + std::cos(robot_theta) * mount.x_m - std::sin(robot_theta) * mount.y_m;
+    float world_y = robot_pos.y + std::sin(robot_theta) * mount.x_m + std::cos(robot_theta) * mount.y_m;
+    float world_angle = robot_theta + (mount.angle_deg * PI_F / 180.0f);
+
+    float r1 = CastSingleRay({world_x, world_y}, world_angle - TOF_CONE_HALF_ANGLE, walls, tof_max_range);
+    float r2 = CastSingleRay({world_x, world_y}, world_angle, walls, tof_max_range);
+    float r3 = CastSingleRay({world_x, world_y}, world_angle + TOF_CONE_HALF_ANGLE, walls, tof_max_range);
+
+    float closest_surface = std::min({r1, r2, r3});
+    float noisy_reading = closest_surface;
+    if (noise_std > 0.0f) {
+        std::normal_distribution<float> noise(0.0f, noise_std);
+        noisy_reading += noise(rng);
+    }
+
+    return std::clamp(noisy_reading, 0.03f, tof_max_range);
+}
+=== END FILE ===
+
+=== FILE: Brain.hpp ===
+#pragma once
+#include "Types.hpp"
+#include "SimConfig.hpp"
+#include <vector>
+#include <random>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+
+struct HardwareParams {
+    float track_width = 0.120f;
+    float wheel_radius = 0.032f;
+    float max_linear_speed = 0.45f;
+    float left_angle_deg = -45.0f;
+    float center_angle_deg = 0.0f;
+    float right_angle_deg = 45.0f;
+    float collision_radius = 0.065f;
+};
+
+struct NeuralBrain {
+    HardwareParams hw;
+
+    float w1[5][8];
+    float b1[8];
+    float w2[8][2];
+    float b2[2];
+
+    NeuralBrain() {
+        InitDefaultWeights(1337);
+    }
+
+    NeuralBrain(const SimConfig& cfg, unsigned int seed = 1337) {
+        hw.track_width = cfg.track_width_m;
+        hw.wheel_radius = cfg.wheel_radius_m;
+        hw.max_linear_speed = cfg.max_linear_speed_mps;
+        hw.left_angle_deg = cfg.sensors[0].angle_deg;
+        hw.center_angle_deg = cfg.sensors[1].angle_deg;
+        hw.right_angle_deg = cfg.sensors[2].angle_deg;
+        hw.collision_radius = cfg.chassis_collision_radius_m;
+        InitDefaultWeights(seed);
+    }
+
+    void InitDefaultWeights(unsigned int seed) {
+        std::mt19937 rng(seed);
+        std::normal_distribution<float> dist(0.0f, 0.5f);
+
+        for (int i = 0; i < 5; ++i)
+            for (int j = 0; j < 8; ++j)
+                w1[i][j] = dist(rng);
+
+        for (int j = 0; j < 8; ++j) b1[j] = 0.0f;
+
+        for (int i = 0; i < 8; ++i)
+            for (int j = 0; j < 2; ++j)
+                w2[i][j] = dist(rng);
+
+        for (int j = 0; j < 2; ++j) b2[j] = 0.0f;
+    }
+
+    void Forward(const float in[5], float out[2]) const {
+        float h[8];
+        for (int j = 0; j < 8; ++j) {
+            float sum = b1[j];
+            for (int i = 0; i < 5; ++i) {
+                sum += in[i] * w1[i][j];
+            }
+            h[j] = std::tanh(sum);
+        }
+
+        for (int k = 0; k < 2; ++k) {
+            float sum = b2[k];
+            for (int j = 0; j < 8; ++j) {
+                sum += h[j] * w2[j][k];
+            }
+            out[k] = std::tanh(sum);
+        }
+    }
+
+    void Mutate(std::mt19937& rng) {
+        std::normal_distribution<float> weight_noise(0.0f, 0.08f);
+        std::uniform_real_distribution<float> chance(0.0f, 1.0f);
+
+        for (int i = 0; i < 5; ++i) {
+            for (int j = 0; j < 8; ++j) {
+                if (chance(rng) < 0.20f) w1[i][j] += weight_noise(rng);
+            }
+        }
+        for (int j = 0; j < 8; ++j) {
+            if (chance(rng) < 0.20f) b1[j] += weight_noise(rng);
+        }
+        for (int i = 0; i < 8; ++i) {
+            for (int j = 0; j < 2; ++j) {
+                if (chance(rng) < 0.20f) w2[i][j] += weight_noise(rng);
+            }
+        }
+        for (int j = 0; j < 2; ++j) {
+            if (chance(rng) < 0.20f) b2[j] += weight_noise(rng);
+        }
+    }
+
+    bool Save(const std::string& filename) const {
+        std::ofstream f(filename);
+        if (!f.is_open()) return false;
+        f << hw.right_angle_deg << " " << hw.track_width << "\n";
+        for (int i = 0; i < 5; ++i) {
+            for (int j = 0; j < 8; ++j) f << w1[i][j] << " ";
+            f << "\n";
+        }
+        for (int j = 0; j < 8; ++j) f << b1[j] << " ";
+        f << "\n";
+        for (int i = 0; i < 8; ++i) {
+            for (int j = 0; j < 2; ++j) f << w2[i][j] << " ";
+            f << "\n";
+        }
+        for (int j = 0; j < 2; ++j) f << b2[j] << " ";
+        f << "\n";
+        return true;
+    }
+
+    bool Load(const std::string& filename) {
+        std::ifstream f(filename);
+        if (!f.is_open()) return false;
+        float ignored_angle = 0.0f;
+        f >> ignored_angle >> hw.track_width;
+        for (int i = 0; i < 5; ++i)
+            for (int j = 0; j < 8; ++j)
+                f >> w1[i][j];
+        for (int j = 0; j < 8; ++j) f >> b1[j];
+        for (int i = 0; i < 8; ++i)
+            for (int j = 0; j < 2; ++j)
+                f >> w2[i][j];
+        for (int j = 0; j < 2; ++j) f >> b2[j];
+        return true;
+    }
+};
+=== END FILE ===
+
+=== FILE: Robot.hpp ===
+#pragma once
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include <vector>
+#include <algorithm>
+#include <cmath>
+
+constexpr float SIMULATION_DT = 0.05f;
+
+enum class RobotState {
+    NAVIGATING,
+    SCAN_TURN_LEFT,
+    SCAN_TURN_RIGHT,
+    SCAN_ALIGN_BEST
+};
+
+struct Robot {
+    Vec2 pos{0.0f, 0.0f};
+    float theta{0.0f};
+    float v_l{0.0f};
+    float v_r{0.0f};
+    float prev_v_l{0.0f};
+    float prev_v_r{0.0f};
+    float dists[3]{4.0f, 4.0f, 4.0f};
+    bool alive{true};
+    float fitness{0.0f};
+
+    float emergency_stop_threshold{0.12f};
+    bool performed_scan{false};
+    float scan_trigger_dist{0.0f};
+
+    RobotState state{RobotState::NAVIGATING};
+    float target_angle{0.0f};
+    float start_heading{0.0f};
+    float left_recorded_dist{0.0f};
+    float right_recorded_dist{0.0f};
+
+    float last_valid_dists[3]{4.0f, 4.0f, 4.0f};
+    float last_raw_center_dist{4.0f};
+    float last_eff_v_l{0.0f};
+    float last_eff_v_r{0.0f};
+
+    NeuralBrain brain;
+
+    void Reset(Vec2 start_pos, float start_heading_rad = 0.0f, float tof_max_range = 4.0f) {
+        pos = start_pos;
+        theta = start_heading_rad;
+        v_l = 0.0f;
+        v_r = 0.0f;
+        prev_v_l = 0.0f;
+        prev_v_r = 0.0f;
+        alive = true;
+        fitness = 0.0f;
+        state = RobotState::NAVIGATING;
+        performed_scan = false;
+        scan_trigger_dist = 0.0f;
+        last_raw_center_dist = tof_max_range;
+        last_eff_v_l = 0.0f;
+        last_eff_v_r = 0.0f;
+        for (float& d : dists) d = tof_max_range;
+        for (float& d : last_valid_dists) d = tof_max_range;
+    }
+
+    void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng) {
+        if (!alive) return;
+
+        for (int i = 0; i < 3; ++i) {
+            float raw_dist = SampleToFSensorAtMount(pos, theta, cfg.sensors[i], track, 
+                                                    cfg.tof_noise_std_m, cfg.tof_dropout_rate,
+                                                    cfg.tof_max_range_m, rng);
+            if (i == 1) {
+                last_raw_center_dist = raw_dist;
+            }
+
+            // Asymmetric glitch rejection
+            if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m) {
+                dists[i] = last_valid_dists[i];
+            } else {
+                dists[i] = raw_dist;
+                last_valid_dists[i] = raw_dist;
+            }
+        }
+
+        if (std::min({dists[0], dists[1], dists[2]}) < cfg.chassis_collision_radius_m) {
+            alive = false;
+            return;
+        }
+
+        prev_v_l = v_l;
+        prev_v_r = v_r;
+
+        const float SCAN_ROTATION_SPEED = 0.20f;
+
+        switch (state) {
+            case RobotState::NAVIGATING: {
+                if (dists[1] < emergency_stop_threshold) {
+                    state = RobotState::SCAN_TURN_LEFT;
+                    start_heading = theta;
+                    target_angle = start_heading + (PI_F * 0.5f);
+                    performed_scan = true;
+                    scan_trigger_dist = dists[1];
+                    v_l = -SCAN_ROTATION_SPEED;
+                    v_r =  SCAN_ROTATION_SPEED;
+                    break;
+                }
+
+                float sigma_l = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_l);
+                float sigma_r = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v_r);
+                float noise_val_l = 0.0f;
+                float noise_val_r = 0.0f;
+                if (sigma_l > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_l); noise_val_l = n(rng); }
+                if (sigma_r > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_r); noise_val_r = n(rng); }
+                
+                float in[5] = {
+                    dists[0] / cfg.tof_max_range_m,
+                    dists[1] / cfg.tof_max_range_m,
+                    dists[2] / cfg.tof_max_range_m,
+                    ((v_l + noise_val_l) / brain.hw.max_linear_speed + 1.0f) * 0.5f,
+                    ((v_r + noise_val_r) / brain.hw.max_linear_speed + 1.0f) * 0.5f
+                };
+
+                float out[2];
+                brain.Forward(in, out);
+                v_l = out[0] * brain.hw.max_linear_speed;
+                v_r = out[1] * brain.hw.max_linear_speed;
+                break;
+            }
+
+            case RobotState::SCAN_TURN_LEFT: {
+                v_l = -SCAN_ROTATION_SPEED;
+                v_r =  SCAN_ROTATION_SPEED;
+                if (theta >= target_angle) {
+                    left_recorded_dist = dists[1];
+                    state = RobotState::SCAN_TURN_RIGHT;
+                    target_angle = start_heading - (PI_F * 0.5f);
+                }
+                break;
+            }
+
+            case RobotState::SCAN_TURN_RIGHT: {
+                v_l =  SCAN_ROTATION_SPEED;
+                v_r = -SCAN_ROTATION_SPEED;
+                if (theta <= target_angle) {
+                    right_recorded_dist = dists[1];
+                    state = RobotState::SCAN_ALIGN_BEST;
+                    target_angle = (left_recorded_dist > right_recorded_dist) 
+                                   ? (start_heading + PI_F * 0.5f) 
+                                   : (start_heading - PI_F * 0.5f);
+                }
+                break;
+            }
+
+            case RobotState::SCAN_ALIGN_BEST: {
+                float diff = target_angle - theta;
+                if (std::abs(diff) < 0.08f) {
+                    state = RobotState::NAVIGATING;
+                    v_l = 0.15f;
+                    v_r = 0.15f;
+                } else {
+                    float dir = (diff > 0.0f) ? 1.0f : -1.0f;
+                    v_l = -dir * SCAN_ROTATION_SPEED;
+                    v_r =  dir * SCAN_ROTATION_SPEED;
+                }
+                break;
+            }
+        }
+
+        // Differential kinematic integration with slip
+        float accel_l = std::abs(v_l - prev_v_l) / SIMULATION_DT;
+        float accel_r = std::abs(v_r - prev_v_r) / SIMULATION_DT;
+        float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
+        float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
+
+        float v_eff_l = v_l * slip_factor_l;
+        float v_eff_r = v_r * slip_factor_r;
+        last_eff_v_l = v_eff_l;
+        last_eff_v_r = v_eff_r;
+
+        float v = (v_eff_l + v_eff_r) * 0.5f;
+        float omega = (v_eff_r - v_eff_l) / brain.hw.track_width;
+
+        pos.x += v * std::cos(theta) * SIMULATION_DT;
+        pos.y += v * std::sin(theta) * SIMULATION_DT;
+        theta += omega * SIMULATION_DT;
+    }
+};
+=== END FILE ===
+
+=== FILE: Track.hpp ===
+#pragma once
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include <vector>
+#include <string>
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <cmath>
+#include <algorithm>
+
+inline std::vector<Wall> PerturbTrack(const std::vector<Wall>& track, float noise_std, std::mt19937& rng) {
+    if (noise_std <= 0.0f) return track;
+    std::vector<Wall> perturbed = track;
+    std::normal_distribution<float> dist(0.0f, noise_std);
+    for (auto& w : perturbed) {
+        w.p1.x += dist(rng);
+        w.p1.y += dist(rng);
+        w.p2.x += dist(rng);
+        w.p2.y += dist(rng);
+    }
+    return perturbed;
+}
+
+inline std::vector<Wall> GenerateBenchmarkTrack(Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    out_spawn_point = {2.5f, 1.6f};
+    out_spawn_heading_rad = 0.0f;
+    return {
+        {{1.0f, 1.0f}, {8.0f, 1.0f}},
+        {{8.0f, 1.0f}, {9.5f, 2.5f}},
+        {{9.5f, 2.5f}, {8.5f, 4.0f}},
+        {{8.5f, 4.0f}, {9.8f, 5.5f}},
+        {{9.8f, 5.5f}, {8.5f, 8.0f}},
+        {{8.5f, 8.0f}, {4.0f, 8.5f}},
+        {{4.0f, 8.5f}, {1.0f, 6.5f}},
+        {{1.0f, 6.5f}, {1.0f, 1.0f}},
+        {{2.2f, 2.2f}, {6.8f, 2.2f}},
+        {{6.8f, 2.2f}, {7.8f, 3.0f}},
+        {{7.8f, 3.0f}, {7.0f, 4.2f}},
+        {{7.0f, 4.2f}, {8.0f, 5.4f}},
+        {{8.0f, 5.4f}, {7.0f, 6.8f}},
+        {{7.0f, 6.8f}, {3.8f, 7.2f}},
+        {{3.8f, 7.2f}, {2.2f, 5.5f}},
+        {{2.2f, 5.5f}, {2.2f, 2.2f}}
+    };
+}
+
+inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    std::ifstream file(filepath);
+    if (!file.is_open()) {
+        std::cout << "Error: Could not open track file " << filepath << "\n";
+        return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+    }
+
+    std::vector<std::string> lines;
+    std::string l;
+    bool is_freeform = false;
+
+    while (std::getline(file, l)) {
+        if (!l.empty() && l.back() == '\r') l.pop_back();
+        if (l.find("wall ") == 0 || l.find("spawn ") == 0) {
+            is_freeform = true;
+        }
+        lines.push_back(l);
+    }
+
+    if (is_freeform) {
+        out_spawn_point = {0.0f, 0.0f};
+        out_spawn_heading_rad = 0.0f;
+        std::vector<Wall> walls;
+
+        for (const auto& line : lines) {
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string tag;
+            ss >> tag;
+            if (tag == "spawn") {
+                float heading_deg = 0.0f;
+                ss >> out_spawn_point.x >> out_spawn_point.y >> heading_deg;
+                out_spawn_heading_rad = heading_deg * (PI_F / 180.0f);
+            } else if (tag == "wall") {
+                Wall w;
+                ss >> w.p1.x >> w.p1.y >> w.p2.x >> w.p2.y;
+                walls.push_back(w);
+            }
+        }
+        return walls;
+    }
+
+    float corridor_width = 0.30f;
+    float segment_length = 0.25f;
+    float heading_deg = 0.0f;
+    std::vector<Vec2> centerline;
+    centerline.push_back({0.0f, 0.0f});
+    Vec2 curr = {0.0f, 0.0f};
+    bool in_segments = false;
+
+    for (const auto& line : lines) {
+        if (line.empty() || line[0] == '#') continue;
+        std::stringstream ss(line);
+        std::string token;
+        if (!(ss >> token)) continue;
+
+        if (token == "segments:") {
+            in_segments = true;
+            continue;
+        }
+
+        if (!in_segments) {
+            if (token == "corridor_width") ss >> corridor_width;
+            else if (token == "segment_length") ss >> segment_length;
+            else if (token == "start_heading") ss >> heading_deg;
+        } else {
+            float turn_deg = std::stof(token);
+            heading_deg += turn_deg;
+            float rad = heading_deg * PI_F / 180.0f;
+            curr.x += std::cos(rad) * segment_length;
+            curr.y += std::sin(rad) * segment_length;
+            centerline.push_back(curr);
+        }
+    }
+
+    if (centerline.size() > 1) {
+        out_spawn_point = {
+            (centerline[0].x + centerline[1].x) * 0.5f,
+            (centerline[0].y + centerline[1].y) * 0.5f
+        };
+        float dx = centerline[1].x - centerline[0].x;
+        float dy = centerline[1].y - centerline[0].y;
+        out_spawn_heading_rad = std::atan2(dy, dx);
+    } else {
+        out_spawn_point = centerline[0];
+        out_spawn_heading_rad = 0.0f;
+    }
+
+    std::vector<Wall> walls;
+    float w2 = corridor_width / 2.0f;
+    for (size_t i = 0; i < centerline.size() - 1; ++i) {
+        Vec2 p1 = centerline[i];
+        Vec2 p2 = centerline[i + 1];
+        float dx = p2.x - p1.x;
+        float dy = p2.y - p1.y;
+        float len = std::sqrt(dx * dx + dy * dy);
+        if (len < 1e-5f) continue;
+        Vec2 perp = {-dy / len, dx / len};
+        walls.push_back({p1 + perp * w2, p2 + perp * w2});
+        walls.push_back({p1 - perp * w2, p2 - perp * w2});
+    }
+    return walls;
+}
+
+inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_spawn_point, float& out_spawn_heading_rad) {
+    if (track_name == "benchmark") return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+
+    std::string filepath = "tracks/" + track_name + ".track";
+    std::ifstream f(filepath);
+    if (f.good()) return LoadTrackFromFile(filepath, out_spawn_point, out_spawn_heading_rad);
+
+    std::cout << "Warning: Unknown track '" << track_name << "', defaulting to benchmark.\n";
+    return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
+}
+=== END FILE ===
+
+=== FILE: GraphExportHelper.hpp ===
+#pragma once
+
+#include <string>
+#include <vector>
+#include <regex>
+#include <filesystem>
+#include <iostream>
+#include "xlsxwriter.h"
+
+namespace GraphExport {
+
+namespace fs = std::filesystem;
+
+inline void EnsureDirectoryExists(const std::string& path_str) {
+    try {
+        fs::path p(path_str);
+        if (!fs::exists(p)) {
+            fs::create_directories(p);
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[GraphExport] Error creating directory " << path_str << ": " << e.what() << "\n";
+    }
+}
+
+inline int GetNextRunIndex(const std::string& folder_path, const std::string& track_name) {
+    EnsureDirectoryExists(folder_path);
+    int max_idx = 0;
+    std::string escaped_track;
+    for (char c : track_name) {
+        if (c == '.' || c == '\\' || c == '+' || c == '*' || c == '?' ||
+            c == '[' || c == '^' || c == ']' || c == '$' || c == '(' ||
+            c == ')' || c == '{' || c == '}' || c == '=' || c == '!' ||
+            c == '<' || c == '>' || c == '|' || c == ':' || c == '-') {
+            escaped_track += '\\';
+        }
+        escaped_track += c;
+    }
+
+    std::regex pattern("^" + escaped_track + "_([0-9]+)\\.xlsx$");
+
+    try {
+        for (const auto& entry : fs::directory_iterator(folder_path)) {
+            if (entry.is_regular_file()) {
+                std::string fname = entry.path().filename().string();
+                std::smatch match;
+                if (std::regex_match(fname, match, pattern)) {
+                    int val = std::stoi(match[1].str());
+                    if (val > max_idx) {
+                        max_idx = val;
+                    }
+                }
+            }
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[GraphExport] Error scanning directory " << folder_path << ": " << e.what() << "\n";
+    }
+
+    return max_idx + 1;
+}
+
+inline std::string FormTrackXlsxPath(const std::string& folder_path, const std::string& track_name) {
+    int next_idx = GetNextRunIndex(folder_path, track_name);
+    fs::path dir(folder_path);
+    std::string filename = track_name + "_" + std::to_string(next_idx) + ".xlsx";
+    return (dir / filename).string();
+}
+
+} // namespace GraphExport
+=== END FILE ===
+
+=== FILE: train.cpp ===
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <vector>
+#include <random>
+#include <algorithm>
+#include <unordered_set>
+#include <chrono>
+#include <csignal>
+#include <atomic>
+#include "xlsxwriter.h"
+
+struct Candidate {
+    NeuralBrain brain;
+    float fitness = 0.0f;
+};
+
+struct GenMetric {
+    int gen;
+    float best_fitness;
+    float avg_fitness;
+    long long elapsed_s;
+};
+
+static std::vector<GenMetric> g_training_metrics;
+static std::string g_export_xlsx_path;
+static std::atomic<bool> g_stop_requested(false);
+
+void SignalHandler(int signum) {
+    (void)signum;
+    g_stop_requested = true;
+}
+
+inline uint64_t PosToGridKey(float x, float y) {
+    const float CELL_SIZE = 0.15f;
+    int32_t gx = static_cast<int32_t>(std::floor(x / CELL_SIZE));
+    int32_t gy = static_cast<int32_t>(std::floor(y / CELL_SIZE));
+    return (static_cast<uint64_t>(gx) << 32) | static_cast<uint32_t>(gy);
+}
+
+float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Vec2& spawn_pos, float spawn_heading, const SimConfig& cfg, int generation) {
+    std::mt19937 rng(42);
+    std::mt19937 track_rng(generation);
+    std::vector<Wall> active_track = PerturbTrack(track, cfg.wall_noise_std_m, track_rng);
+
+    Robot bot;
+    bot.brain = brain;
+    bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+
+    float score = 0.0f;
+    std::unordered_set<uint64_t> visited_cells;
+    visited_cells.reserve(500);
+
+    const int MAX_STEPS = 800;
+    int ticks_on_old_ground = 0;
+
+    for (int step = 0; step < MAX_STEPS; ++step) {
+        bot.Step(active_track, cfg, rng);
+
+        if (!bot.alive) {
+            score -= 150.0f;
+            break;
+        }
+
+        if (bot.performed_scan) {
+            float distance_cushion = bot.scan_trigger_dist - 0.065f;
+            if (distance_cushion > 0.055f) { 
+                float premature_error = distance_cushion - 0.055f;
+                score -= premature_error * 80.0f;
+            } else {
+                score += 5.0f;
+            }
+            bot.performed_scan = false;
+        }
+
+        uint64_t cell_key = PosToGridKey(bot.pos.x, bot.pos.y);
+        auto insert_res = visited_cells.insert(cell_key);
+
+        if (insert_res.second) {
+            score += 50.0f;
+            ticks_on_old_ground = 0;
+        } else {
+            ticks_on_old_ground++;
+        }
+
+        if (ticks_on_old_ground > 35) {
+            score -= 100.0f;
+            break;
+        }
+
+        float d_l = bot.dists[0];
+        float d_c = bot.dists[1];
+        float d_r = bot.dists[2];
+        float forward_v = (bot.v_l + bot.v_r) * 0.5f;
+
+        float corridor_span = d_l + d_r;
+        float target_v = 0.45f;
+
+        if (corridor_span < 0.50f || d_c < 0.45f) {
+            float clearance_factor = std::min(corridor_span / 0.50f, d_c / 0.45f);
+            target_v = 0.15f + 0.30f * std::max(0.0f, clearance_factor);
+        }
+
+        if (forward_v > 0.0f) {
+            float speed_error = std::abs(forward_v - target_v);
+            score += (1.0f - (speed_error / 0.45f)) * 0.8f;
+        } else {
+            score -= 3.0f;
+        }
+
+        if (d_c < 0.40f) {
+            float room_diff = d_l - d_r;
+            float omega = (bot.v_r - bot.v_l) / bot.brain.hw.track_width;
+            if ((room_diff > 0.05f && omega > 0.0f) || (room_diff < -0.05f && omega < 0.0f)) {
+                score += std::abs(omega) * 0.8f;
+            }
+        } else {
+            if (d_l < 0.70f && d_r < 0.70f) {
+                float total_span = d_l + d_r + 1e-4f;
+                float balance = 1.0f - (std::abs(d_l - d_r) / total_span);
+                score += balance * 0.5f;
+            }
+        }
+
+        float wheel_activity = std::abs(bot.v_l) + std::abs(bot.v_r);
+        if (wheel_activity < 0.03f) {
+            score -= 5.0f;
+        }
+    }
+
+    return score;
+}
+
+void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>& metrics) {
+    if (metrics.empty()) return;
+
+    lxw_workbook* workbook = workbook_new(filepath.c_str());
+    if (!workbook) {
+        std::cerr << "[GraphExport] Error: Failed to create workbook at " << filepath << "\n";
+        return;
+    }
+
+    lxw_worksheet* worksheet = workbook_add_worksheet(workbook, "Convergence");
+    
+    lxw_format* header_fmt = workbook_add_format(workbook);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(worksheet, 0, 0, "Generation", header_fmt);
+    worksheet_write_string(worksheet, 0, 1, "Best Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 2, "Avg Fitness", header_fmt);
+    worksheet_write_string(worksheet, 0, 3, "Elapsed (s)", header_fmt);
+
+    for (size_t i = 0; i < metrics.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(worksheet, row, 0, (double)metrics[i].gen, NULL);
+        worksheet_write_number(worksheet, row, 1, (double)metrics[i].best_fitness, NULL);
+        worksheet_write_number(worksheet, row, 2, (double)metrics[i].avg_fitness, NULL);
+        worksheet_write_number(worksheet, row, 3, (double)metrics[i].elapsed_s, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(workbook, LXW_CHART_LINE);
+    std::string last_row_str = std::to_string(metrics.size() + 1);
+
+    std::string cat_range = "=Convergence!$A$2:$A$" + last_row_str;
+    std::string val_range_best = "=Convergence!$B$2:$B$" + last_row_str;
+    std::string val_range_avg = "=Convergence!$C$2:$C$" + last_row_str;
+
+    lxw_chart_series* series1 = chart_add_series(chart, cat_range.c_str(), val_range_best.c_str());
+    chart_series_set_name(series1, "=Convergence!$B$1");
+
+    lxw_chart_series* series2 = chart_add_series(chart, cat_range.c_str(), val_range_avg.c_str());
+    chart_series_set_name(series2, "=Convergence!$C$1");
+
+    chart_title_set_name(chart, "Training Fitness Convergence");
+    chart_axis_set_name(chart->x_axis, "Generation");
+    chart_axis_set_name(chart->y_axis, "Fitness Score");
+
+    worksheet_insert_chart(worksheet, 1, 5, chart);
+
+    workbook_close(workbook);
+}
+
+int main() {
+    std::signal(SIGINT, SignalHandler);
+
+    SimConfig config = LoadConfig("sim_config.txt");
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+
+    std::string export_folder = "Graphs/training_graphs/generation_to_fitness";
+    g_export_xlsx_path = GraphExport::FormTrackXlsxPath(export_folder, config.track_name);
+    std::cout << "[GraphExport] Initialized training workbook: " << g_export_xlsx_path << "\n";
+
+    std::cout << "=================================================================\n";
+    std::cout << "AUTONOMOUS TOF ROBOT - HYBRID SCAN & ADAPTIVE SPEED TRAINER\n";
+    std::cout << "=================================================================\n";
+
+    const int POP_SIZE = 64;
+    std::vector<Candidate> pop(POP_SIZE);
+
+    NeuralBrain base_brain(config);
+    bool resumed = base_brain.Load("best_robot_model.txt");
+
+    if (resumed) {
+        std::cout << "Resumed from checkpoint: best_robot_model.txt\n";
+        pop[0].brain = base_brain;
+        #pragma omp parallel for
+        for (int i = 1; i < POP_SIZE; ++i) {
+            std::mt19937 init_rng(1000 + i);
+            pop[i].brain = base_brain;
+            pop[i].brain.Mutate(init_rng);
+        }
+    } else {
+        std::cout << "No checkpoint found. Initializing random population.\n";
+        for (int i = 0; i < POP_SIZE; ++i) {
+            pop[i].brain = NeuralBrain(config, 1000 + i);
+        }
+    }
+
+    auto start_time = std::chrono::steady_clock::now();
+    int gen = 0;
+
+    Candidate global_best = pop[0];
+    float global_best_fitness = -1e9f;
+
+    while (!g_stop_requested) {
+        gen++;
+
+        #pragma omp parallel for
+        for (int i = 0; i < POP_SIZE; ++i) {
+            pop[i].fitness = EvaluateRobot(pop[i].brain, track, spawn_pos, spawn_heading, config, gen);
+        }
+
+        std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
+            return a.fitness > b.fitness;
+        });
+
+        if (pop[0].fitness > global_best_fitness) {
+            global_best_fitness = pop[0].fitness;
+            global_best = pop[0];
+            global_best.brain.Save("best_robot_model.txt");
+        }
+
+        float avg_fitness = 0.0f;
+        for (const auto& cand : pop) {
+            avg_fitness += cand.fitness;
+        }
+        avg_fitness /= POP_SIZE;
+
+        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - start_time).count();
+
+        {
+            bool exists = false;
+            {
+                std::ifstream check("training_log.csv");
+                if (check.good()) exists = true;
+            }
+            std::ofstream log_file("training_log.csv", std::ios::app);
+            if (!exists) {
+                log_file << "gen,best_fitness,avg_fitness,elapsed_s\n";
+            }
+            log_file << gen << "," << global_best_fitness << "," << avg_fitness << "," << elapsed << "\n";
+        }
+
+        g_training_metrics.push_back({gen, global_best_fitness, avg_fitness, elapsed});
+
+        if (gen % 25 == 0) {
+            std::cout << "[Gen " << gen << " | " << elapsed << "s] All-Time Best: " 
+                      << global_best_fitness << " | Gen Best: " << pop[0].fitness << "\n";
+            WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+        }
+
+        // Strict Elitism: Hall of Fame champion produces variants
+        pop[0] = global_best;
+        for (int i = 1; i < POP_SIZE; ++i) {
+            std::mt19937 mutate_rng(gen * 100 + i);
+            pop[i].brain = global_best.brain;
+            pop[i].brain.Mutate(mutate_rng);
+        }
+    }
+
+    std::cout << "\n[GraphExport] Finalizing Excel output on shutdown...\n";
+    WriteTrainingXlsx(g_export_xlsx_path, g_training_metrics);
+    std::cout << "[GraphExport] Saved " << g_training_metrics.size() << " generations to " << g_export_xlsx_path << "\n";
+
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: visualizer.cpp ===
+#include "raylib.h"
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <string>
+#include <vector>
+#include <deque>
+#include "xlsxwriter.h"
+
+struct TelemetryRecord {
+    float time;
+    float v_l;
+    float eff_v_l;
+    float v_r;
+    float eff_v_r;
+    float dists[3];
+    float raw_center_dist;
+};
+
+void ExportRunMotorVelocity(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_motor_velocity";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "MotorVelocity");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "v_l_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 2, "v_l_eff", header_fmt);
+    worksheet_write_string(ws, 0, 3, "v_r_cmd", header_fmt);
+    worksheet_write_string(ws, 0, 4, "v_r_eff", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].v_l, NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].eff_v_l, NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].v_r, NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].eff_v_r, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    std::string cat_range = "=MotorVelocity!$A$2:$A$" + num_rows_str;
+    std::string val_range_vl_cmd = "=MotorVelocity!$B$2:$B$" + num_rows_str;
+    std::string val_range_vl_eff = "=MotorVelocity!$C$2:$C$" + num_rows_str;
+    std::string val_range_vr_cmd = "=MotorVelocity!$D$2:$D$" + num_rows_str;
+    std::string val_range_vr_eff = "=MotorVelocity!$E$2:$E$" + num_rows_str;
+
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range.c_str(), val_range_vl_cmd.c_str());
+    chart_series_set_name(s1, "=MotorVelocity!$B$1");
+
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range.c_str(), val_range_vl_eff.c_str());
+    chart_series_set_name(s2, "=MotorVelocity!$C$1");
+
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range.c_str(), val_range_vr_cmd.c_str());
+    chart_series_set_name(s3, "=MotorVelocity!$D$1");
+
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range.c_str(), val_range_vr_eff.c_str());
+    chart_series_set_name(s4, "=MotorVelocity!$E$1");
+
+    chart_title_set_name(chart, "Commanded vs Effective Wheel Velocity");
+    chart_axis_set_name(chart->x_axis, "Time (s)");
+    chart_axis_set_name(chart->y_axis, "Velocity (m/s)");
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved motor velocity telemetry: " << filepath << "\n";
+}
+
+void ExportRunSensorReadings(const std::string& track_name, const std::vector<TelemetryRecord>& records) {
+    if (records.empty()) return;
+
+    std::string folder = "Graphs/visual_graphs/time_to_sensor_readings";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "SensorReadings");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Time", header_fmt);
+    worksheet_write_string(ws, 0, 1, "Left", header_fmt);
+    worksheet_write_string(ws, 0, 2, "Right", header_fmt);
+    worksheet_write_string(ws, 0, 3, "Center_Filtered", header_fmt);
+    worksheet_write_string(ws, 0, 4, "Center_Raw", header_fmt);
+
+    for (size_t i = 0; i < records.size(); ++i) {
+        lxw_row_t row = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, row, 0, (double)records[i].time, NULL);
+        worksheet_write_number(ws, row, 1, (double)records[i].dists[0], NULL);
+        worksheet_write_number(ws, row, 2, (double)records[i].dists[2], NULL);
+        worksheet_write_number(ws, row, 3, (double)records[i].dists[1], NULL);
+        worksheet_write_number(ws, row, 4, (double)records[i].raw_center_dist, NULL);
+    }
+
+    lxw_chart* chart = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string num_rows_str = std::to_string(records.size() + 1);
+
+    std::string cat_range = "=SensorReadings!$A$2:$A$" + num_rows_str;
+    std::string val_range_left = "=SensorReadings!$B$2:$B$" + num_rows_str;
+    std::string val_range_right = "=SensorReadings!$C$2:$C$" + num_rows_str;
+    std::string val_range_center_filt = "=SensorReadings!$D$2:$D$" + num_rows_str;
+    std::string val_range_center_raw = "=SensorReadings!$E$2:$E$" + num_rows_str;
+
+    lxw_chart_series* s1 = chart_add_series(chart, cat_range.c_str(), val_range_left.c_str());
+    chart_series_set_name(s1, "=SensorReadings!$B$1");
+
+    lxw_chart_series* s2 = chart_add_series(chart, cat_range.c_str(), val_range_right.c_str());
+    chart_series_set_name(s2, "=SensorReadings!$C$1");
+
+    lxw_chart_series* s3 = chart_add_series(chart, cat_range.c_str(), val_range_center_filt.c_str());
+    chart_series_set_name(s3, "=SensorReadings!$D$1");
+
+    lxw_chart_series* s4 = chart_add_series(chart, cat_range.c_str(), val_range_center_raw.c_str());
+    chart_series_set_name(s4, "=SensorReadings!$E$1");
+
+    chart_title_set_name(chart, "ToF Sensor Readings and Glitch Filtering");
+    chart_axis_set_name(chart->x_axis, "Time (s)");
+    chart_axis_set_name(chart->y_axis, "Distance (m)");
+
+    worksheet_insert_chart(ws, 1, 6, chart);
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved sensor telemetry: " << filepath << "\n";
+}
+
+int main() {
+    SimConfig config = LoadConfig("sim_config.txt");
+    const int screenWidth = 1100;
+    const int screenHeight = 850;
+    
+    InitWindow(screenWidth, screenHeight, "Autonomous 3-ToF Robot - Live Simulation Dashboard");
+    SetTargetFPS(60);
+
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto track = GenerateTrack(config.track_name, spawn_pos, spawn_heading);
+
+    const float render_scale = 90.0f;
+    Camera2D camera = {0};
+    camera.offset = {screenWidth / 2.0f, screenHeight / 2.0f};
+    camera.target = {spawn_pos.x * render_scale, spawn_pos.y * render_scale};
+    camera.zoom = 1.1f;
+    camera.rotation = 0.0f;
+
+    Robot bot;
+    bot.brain = NeuralBrain(config);
+    bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+
+    if (bot.brain.Load("best_robot_model.txt")) {
+        std::cout << "Loaded checkpoint model from best_robot_model.txt\n";
+    } else {
+        std::cout << "No trained model found. Running default network.\n";
+    }
+
+    std::mt19937 rng(1234);
+
+    bool paused = false;
+    bool step_once = false;
+    float sim_speed = 1.0f;
+    std::vector<Vec2> trail;
+    float time_accum = 0.0f;
+    
+    std::deque<TelemetryRecord> telemetry_history;
+    std::vector<TelemetryRecord> full_run_records;
+    
+    float elapsed_time = 0.0f;
+    const float tiers[] = {10.0f, 25.0f, 60.0f, 90.0f, 120.0f};
+    int current_window_tier = 0;
+
+    auto HandleRunEndAndReset = [&](bool was_collision) {
+        if (!full_run_records.empty()) {
+            std::cout << (was_collision ? "[Reset] Collision triggered run termination.\n" 
+                                        : "[Reset] User initiated manual run termination.\n");
+            ExportRunMotorVelocity(config.track_name, full_run_records);
+            ExportRunSensorReadings(config.track_name, full_run_records);
+        }
+        bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+        trail.clear();
+        elapsed_time = 0.0f;
+        current_window_tier = 0;
+        telemetry_history.clear();
+        full_run_records.clear();
+        time_accum = 0.0f;
+    };
+
+    while (!WindowShouldClose()) {
+        if (IsKeyDown(KEY_RIGHT_BRACKET)) {
+            bot.brain.hw.right_angle_deg = std::min(90.0f, bot.brain.hw.right_angle_deg + 0.5f);
+        }
+        if (IsKeyDown(KEY_LEFT_BRACKET)) {
+            bot.brain.hw.right_angle_deg = std::max(20.0f, bot.brain.hw.right_angle_deg - 0.5f);
+        }
+        if (IsKeyDown(KEY_EQUAL)) {
+            bot.brain.hw.track_width = std::min(0.180f, bot.brain.hw.track_width + 0.0005f);
+        }
+        if (IsKeyDown(KEY_MINUS)) {
+            bot.brain.hw.track_width = std::max(0.080f, bot.brain.hw.track_width - 0.0005f);
+        }
+        if (IsKeyPressed(KEY_SPACE)) {
+            paused = !paused;
+        }
+        if (paused && IsKeyPressed(KEY_PERIOD)) {
+            step_once = true;
+        }
+        if (IsKeyPressed(KEY_ONE)) { sim_speed = 0.25f; }
+        if (IsKeyPressed(KEY_TWO)) { sim_speed = 1.0f; }
+        if (IsKeyPressed(KEY_THREE)) { sim_speed = 3.0f; }
+
+        if (IsKeyPressed(KEY_R)) {
+            HandleRunEndAndReset(false);
+        }
+
+        if (!paused || step_once) {
+            if (step_once) {
+                time_accum = SIMULATION_DT;
+                step_once = false;
+            } else {
+                time_accum += GetFrameTime() * sim_speed;
+            }
+            
+            while (time_accum >= SIMULATION_DT) {
+                bot.Step(track, config, rng);
+                elapsed_time += SIMULATION_DT;
+                time_accum -= SIMULATION_DT;
+
+                if (current_window_tier < 4 && elapsed_time > tiers[current_window_tier]) {
+                    current_window_tier++;
+                }
+
+                float window_size = tiers[current_window_tier];
+                while (!telemetry_history.empty() && telemetry_history.front().time < elapsed_time - window_size) {
+                    telemetry_history.pop_front();
+                }
+
+                TelemetryRecord pt;
+                pt.time = elapsed_time;
+                pt.v_l = bot.v_l;
+                pt.eff_v_l = bot.last_eff_v_l;
+                pt.v_r = bot.v_r;
+                pt.eff_v_r = bot.last_eff_v_r;
+                pt.dists[0] = bot.dists[0];
+                pt.dists[1] = bot.dists[1];
+                pt.dists[2] = bot.dists[2];
+                pt.raw_center_dist = bot.last_raw_center_dist;
+
+                telemetry_history.push_back(pt);
+                full_run_records.push_back(pt);
+                trail.push_back(bot.pos);
+
+                if (!bot.alive) {
+                    HandleRunEndAndReset(true);
+                    break;
+                }
+            }
+        }
+
+        Vector2 botScreenPos = {bot.pos.x * render_scale, bot.pos.y * render_scale};
+        camera.target.x += (botScreenPos.x - camera.target.x) * 0.1f;
+        camera.target.y += (botScreenPos.y - camera.target.y) * 0.1f;
+
+        BeginDrawing();
+        ClearBackground(GetColor(0x181a20ff));
+
+        BeginMode2D(camera);
+
+        for (size_t i = 1; i < trail.size(); ++i) {
+            DrawLineEx(
+                {trail[i-1].x * render_scale, trail[i-1].y * render_scale},
+                {trail[i].x * render_scale, trail[i].y * render_scale},
+                1.5f,
+                Fade(GREEN, 0.4f)
+            );
+        }
+
+        for (const auto& w : track) {
+            DrawLineEx(
+                {w.p1.x * render_scale, w.p1.y * render_scale},
+                {w.p2.x * render_scale, w.p2.y * render_scale},
+                3.5f,
+                GetColor(0xdce0e8ff)
+            );
+        }
+
+        for (int i = 0; i < 3; ++i) {
+            float mount_angle_rad = config.sensors[i].angle_deg * (PI_F / 180.0f);
+            float a = bot.theta + mount_angle_rad;
+            
+            float world_x = bot.pos.x + std::cos(bot.theta)*config.sensors[i].x_m - std::sin(bot.theta)*config.sensors[i].y_m;
+            float world_y = bot.pos.y + std::sin(bot.theta)*config.sensors[i].x_m + std::cos(bot.theta)*config.sensors[i].y_m;
+
+            Vector2 sensorPos = { world_x * render_scale, world_y * render_scale };
+            Vector2 hitPoint = {
+                (world_x + std::cos(a) * bot.dists[i]) * render_scale,
+                (world_y + std::sin(a) * bot.dists[i]) * render_scale
+            };
+            DrawLineV(sensorPos, hitPoint, RED);
+            DrawCircleV(hitPoint, 4.0f, MAROON);
+        }
+
+        float chassis_width = config.chassis_width_m * render_scale;
+        float chassis_length = config.chassis_length_m * render_scale;
+        Rectangle chassis = {
+            botScreenPos.x, botScreenPos.y,
+            chassis_length, chassis_width
+        };
+        Vector2 origin = {chassis_length * 0.4f, chassis_width * 0.5f};
+        DrawRectanglePro(chassis, origin, bot.theta * 180.0f / PI_F, GetColor(0x32a852ff));
+
+        float wheel_len = config.wheel_length_m * render_scale;
+        float wheel_w = config.wheel_width_m * render_scale;
+        float wheel_offset = config.wheel_offset_from_center_m * render_scale;
+        
+        Vector2 wheelPos1 = {
+            botScreenPos.x - std::cos(bot.theta) * wheel_offset - std::sin(bot.theta) * (config.track_width_m * 0.5f * render_scale),
+            botScreenPos.y - std::sin(bot.theta) * wheel_offset + std::cos(bot.theta) * (config.track_width_m * 0.5f * render_scale)
+        };
+        Vector2 wheelPos2 = {
+            botScreenPos.x - std::cos(bot.theta) * wheel_offset + std::sin(bot.theta) * (config.track_width_m * 0.5f * render_scale),
+            botScreenPos.y - std::sin(bot.theta) * wheel_offset - std::cos(bot.theta) * (config.track_width_m * 0.5f * render_scale)
+        };
+        
+        DrawRectanglePro({wheelPos1.x, wheelPos1.y, wheel_len, wheel_w}, {wheel_len / 2.0f, wheel_w / 2.0f}, bot.theta * 180.0f / PI_F, DARKGRAY);
+        DrawRectanglePro({wheelPos2.x, wheelPos2.y, wheel_len, wheel_w}, {wheel_len / 2.0f, wheel_w / 2.0f}, bot.theta * 180.0f / PI_F, DARKGRAY);
+
+        DrawLine(
+            botScreenPos.x, botScreenPos.y,
+            botScreenPos.x + std::cos(bot.theta) * 20.0f,
+            botScreenPos.y + std::sin(bot.theta) * 20.0f,
+            WHITE
+        );
+
+        EndMode2D();
+
+        DrawRectangle(20, 20, 340, 235, Fade(BLACK, 0.82f));
+        DrawRectangleLines(20, 20, 340, 235, DARKGRAY);
+
+        DrawText("HARDWARE & SENSOR TELEMETRY", 35, 30, 14, YELLOW);
+        DrawText(TextFormat("Side ToF Angles: L:%.1f R:%.1f deg", config.sensors[0].angle_deg, config.sensors[2].angle_deg), 35, 50, 14, RAYWHITE);
+        DrawText(TextFormat("Axle Width     : %.1f mm (- / =)", bot.brain.hw.track_width * 1000.0f), 35, 70, 14, RAYWHITE);
+        DrawText(TextFormat("Left ToF (m)   : %.2f", bot.dists[0]), 35, 95, 14, RED);
+        DrawText(TextFormat("Center ToF (m) : %.2f (Raw: %.2f)", bot.dists[1], bot.last_raw_center_dist), 35, 115, 14, ORANGE);
+        DrawText(TextFormat("Right ToF (m)  : %.2f", bot.dists[2]), 35, 135, 14, PINK);
+        DrawText(TextFormat("Motors (m/s)   : L:%.2f  R:%.2f", bot.v_l, bot.v_r), 35, 160, 14, SKYBLUE);
+        DrawText(TextFormat("Sim Speed      : %.2f x (1:0.25, 2:1.0, 3:3.0)", sim_speed), 35, 185, 12, GREEN);
+        DrawText("[SPACE] Pause   [.] Step   [R] Reset", 35, 208, 12, GRAY);
+
+        DrawRectangle(730, 530, 340, 290, Fade(BLACK, 0.82f));
+        DrawRectangleLines(730, 530, 340, 290, DARKGRAY);
+        DrawText("GRAPHICAL TELEMETRY HISTORY", 745, 540, 14, YELLOW);
+
+        DrawRectangle(740, 560, 320, 100, GetColor(0x0e1012ff));
+        DrawRectangleLines(740, 560, 320, 100, DARKGRAY);
+        DrawText("Velocity (Solid: Command, Dim: Effective)", 745, 665, 11, GRAY);
+
+        DrawRectangle(740, 700, 320, 100, GetColor(0x0e1012ff));
+        DrawRectangleLines(740, 700, 320, 100, DARKGRAY);
+        DrawText("ToF: L(Red) R(Pink) C-Filt(Orange) C-Raw(White)", 745, 805, 11, GRAY);
+
+        float window_size = tiers[current_window_tier];
+        float min_t = (elapsed_time < window_size) ? 0.0f : (elapsed_time - window_size);
+
+        if (telemetry_history.size() > 1) {
+            for (size_t i = 1; i < telemetry_history.size(); ++i) {
+                const auto& p1 = telemetry_history[i - 1];
+                const auto& p2 = telemetry_history[i];
+                
+                float x1 = 740 + ((p1.time - min_t) / window_size) * 320.0f;
+                float x2 = 740 + ((p2.time - min_t) / window_size) * 320.0f;
+                
+                auto vel_y = [](float v) -> float {
+                    float norm = (v + 0.5f) / 1.0f;
+                    return 660.0f - norm * 100.0f;
+                };
+                DrawLineV({x1, vel_y(p1.v_l)}, {x2, vel_y(p2.v_l)}, GetColor(0x32a852ff));
+                DrawLineV({x1, vel_y(p1.eff_v_l)}, {x2, vel_y(p2.eff_v_l)}, GetColor(0x8ae6a0ff));
+                
+                DrawLineV({x1, vel_y(p1.v_r)}, {x2, vel_y(p2.v_r)}, GetColor(0x3280a8ff));
+                DrawLineV({x1, vel_y(p1.eff_v_r)}, {x2, vel_y(p2.eff_v_r)}, GetColor(0x8ac7e6ff));
+                
+                auto dist_y = [&](float d) -> float {
+                    float norm = d / config.tof_max_range_m;
+                    return 800.0f - norm * 100.0f;
+                };
+                DrawLineV({x1, dist_y(p1.dists[0])}, {x2, dist_y(p2.dists[0])}, RED);
+                DrawLineV({x1, dist_y(p1.dists[2])}, {x2, dist_y(p2.dists[2])}, PINK);
+                DrawLineV({x1, dist_y(p1.dists[1])}, {x2, dist_y(p2.dists[1])}, ORANGE);
+                DrawLineV({x1, dist_y(p1.raw_center_dist)}, {x2, dist_y(p2.raw_center_dist)}, Fade(WHITE, 0.6f));
+            }
+        }
+
+        if (paused) {
+            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.5f));
+            DrawText("PAUSED", screenWidth / 2 - 80, screenHeight / 2 - 20, 40, RED);
+            DrawText("Press SPACE to Resume or '.' to Step", screenWidth / 2 - 160, screenHeight / 2 + 30, 20, RAYWHITE);
+        }
+
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: benchmark.cpp ===
+#include "Types.hpp"
+#include "Raycast.hpp"
+#include "Brain.hpp"
+#include "Track.hpp"
+#include "Robot.hpp"
+#include "SimConfig.hpp"
+#include "GraphExportHelper.hpp"
+#include <iostream>
+#include <vector>
+#include <random>
+#include <fstream>
+#include <iomanip>
+#include <algorithm>
+#include "xlsxwriter.h"
+
+struct BenchmarkRow {
+    double multiplier;
+    int crashes;
+    double crash_rate_pct;
+    double avg_completion_time_s;
+    bool has_survivor;
+};
+
+void ExportBenchmarkXlsx(const std::string& track_name, const std::vector<BenchmarkRow>& rows) {
+    std::string folder = "Graphs/benchmark_graphs/noise_to_crash_rate";
+    std::string filepath = GraphExport::FormTrackXlsxPath(folder, track_name);
+
+    lxw_workbook* wb = workbook_new(filepath.c_str());
+    if (!wb) return;
+    lxw_worksheet* ws = workbook_add_worksheet(wb, "NoiseBenchmark");
+
+    lxw_format* header_fmt = workbook_add_format(wb);
+    format_set_bold(header_fmt);
+
+    worksheet_write_string(ws, 0, 0, "Noise_Multiplier", header_fmt);
+    worksheet_write_string(ws, 0, 1, "Crash_Rate_Pct", header_fmt);
+    worksheet_write_string(ws, 0, 2, "Avg_Completion_Time_s", header_fmt);
+
+    for (size_t i = 0; i < rows.size(); ++i) {
+        lxw_row_t r = (lxw_row_t)(i + 1);
+        worksheet_write_number(ws, r, 0, rows[i].multiplier, NULL);
+        worksheet_write_number(ws, r, 1, rows[i].crash_rate_pct, NULL);
+        if (rows[i].has_survivor) {
+            worksheet_write_number(ws, r, 2, rows[i].avg_completion_time_s, NULL);
+        } else {
+            worksheet_write_string(ws, r, 2, "N/A", NULL);
+        }
+    }
+
+    std::string num_rows_str = std::to_string(rows.size() + 1);
+
+    lxw_chart* chart1 = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string cat_range1 = "=NoiseBenchmark!$A$2:$A$" + num_rows_str;
+    std::string val1_range = "=NoiseBenchmark!$B$2:$B$" + num_rows_str;
+    lxw_chart_series* s1 = chart_add_series(chart1, cat_range1.c_str(), val1_range.c_str());
+    chart_series_set_name(s1, "=NoiseBenchmark!$B$1");
+    chart_title_set_name(chart1, "Sim-to-Real Crash Rate vs Noise Multiplier");
+    chart_axis_set_name(chart1->x_axis, "Noise Multiplier (x)");
+    chart_axis_set_name(chart1->y_axis, "Crash Rate (%)");
+    worksheet_insert_chart(ws, 1, 4, chart1);
+
+    lxw_chart* chart2 = workbook_add_chart(wb, LXW_CHART_LINE);
+    std::string val2_range = "=NoiseBenchmark!$C$2:$C$" + num_rows_str;
+    lxw_chart_series* s2 = chart_add_series(chart2, cat_range1.c_str(), val2_range.c_str());
+    chart_series_set_name(s2, "=NoiseBenchmark!$C$1");
+    chart_title_set_name(chart2, "Average Lap Completion Time vs Noise Multiplier");
+    chart_axis_set_name(chart2->x_axis, "Noise Multiplier (x)");
+    chart_axis_set_name(chart2->y_axis, "Completion Time (s)");
+    worksheet_insert_chart(ws, 17, 4, chart2);
+
+    workbook_close(wb);
+    std::cout << "[GraphExport] Saved benchmark workbook: " << filepath << "\n";
+}
+
+int main() {
+    SimConfig base_cfg = LoadConfig("sim_config.txt");
+    Vec2 spawn_pos;
+    float spawn_heading = 0.0f;
+    auto base_track = GenerateTrack(base_cfg.track_name, spawn_pos, spawn_heading);
+
+    NeuralBrain brain(base_cfg);
+    if (!brain.Load("best_robot_model.txt")) {
+        std::cerr << "Warning: Could not load best_robot_model.txt, evaluating default network.\n";
+    }
+
+    float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
+    const int NUM_TRIALS = 50;
+    const int MAX_STEPS = 800;
+
+    std::cout << "=======================================================================\n";
+    std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (50 Trials per Tier)\n";
+    std::cout << " Track: " << base_cfg.track_name << "\n";
+    std::cout << "=======================================================================\n";
+    std::cout << " Multiplier | Crashes | Crash Rate | Avg Lap Time (Surviving)\n";
+    std::cout << "-----------------------------------------------------------------------\n";
+
+    std::ofstream csv("benchmark_results.csv");
+    csv << "multiplier,crash_rate_pct,avg_time_s\n";
+
+    std::vector<BenchmarkRow> benchmark_rows;
+
+    for (float M : multipliers) {
+        SimConfig cfg = base_cfg;
+        cfg.tof_noise_std_m *= M;
+        cfg.tof_dropout_rate *= M;
+        cfg.wheel_slip_coefficient *= M;
+        cfg.encoder_noise_base *= M;
+        cfg.encoder_noise_speed_coeff *= M;
+        cfg.wall_noise_std_m *= M;
+
+        int crashes = 0;
+        double total_survived_time = 0.0;
+        int survived_count = 0;
+
+        for (int trial = 0; trial < NUM_TRIALS; ++trial) {
+            std::mt19937 trial_rng(2000 + trial);
+            auto active_track = PerturbTrack(base_track, cfg.wall_noise_std_m, trial_rng);
+
+            Robot bot;
+            bot.brain = brain;
+            bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+
+            int steps_run = 0;
+            for (int step = 0; step < MAX_STEPS; ++step) {
+                bot.Step(active_track, cfg, trial_rng);
+                steps_run++;
+                if (!bot.alive) break;
+            }
+
+            if (!bot.alive) {
+                crashes++;
+            } else {
+                survived_count++;
+                total_survived_time += (steps_run * SIMULATION_DT);
+            }
+        }
+
+        float crash_rate = (float)crashes / NUM_TRIALS * 100.0f;
+        BenchmarkRow row;
+        row.multiplier = (double)M;
+        row.crashes = crashes;
+        row.crash_rate_pct = (double)crash_rate;
+
+        std::cout << "  " << std::setw(8) << std::fixed << std::setprecision(1) << M << "x | "
+                  << std::setw(7) << crashes << " | "
+                  << std::setw(9) << std::setprecision(1) << crash_rate << "% | ";
+        if (survived_count > 0) {
+            double avg_time = total_survived_time / survived_count;
+            row.avg_completion_time_s = avg_time;
+            row.has_survivor = true;
+            std::cout << std::setw(18) << std::setprecision(2) << avg_time << " s\n";
+            csv << M << "," << crash_rate << "," << avg_time << "\n";
+        } else {
+            row.avg_completion_time_s = 0.0;
+            row.has_survivor = false;
+            std::cout << std::setw(18) << "N/A (All Crashed)\n";
+            csv << M << "," << crash_rate << ",N/A\n";
+        }
+
+        benchmark_rows.push_back(row);
+    }
+    std::cout << "=======================================================================\n";
+    std::cout << "Benchmark results exported to benchmark_results.csv\n";
+
+    ExportBenchmarkXlsx(base_cfg.track_name, benchmark_rows);
+
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: export_weights.cpp ===
+#include "Brain.hpp"
+#include "SimConfig.hpp"
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <string>
+
+int main(int argc, char* argv[]) {
+    std::string model_path = "best_robot_model.txt";
+    std::string header_path = "weights.h";
+    if (argc > 1) model_path = argv[1];
+    if (argc > 2) header_path = argv[2];
+
+    SimConfig cfg = LoadConfig("sim_config.txt");
+
+    NeuralBrain brain;
+    if (!brain.Load(model_path)) {
+        std::cerr << "Warning: Unable to load " << model_path << ", generating with random weights.\n";
+    }
+
+    std::ofstream h(header_path);
+    if (!h.is_open()) return 1;
+
+    h << "/**\n"
+      << " * AUTONOMOUS 3-TOF ROBOT FIRMWARE WEIGHTS & HARDWARE CONTROL (C99)\n"
+      << " * Zero Dynamic Memory Allocation (Flash/ROM Static Storage)\n"
+      << " */\n\n"
+      << "#ifndef ROBOT_WEIGHTS_H\n"
+      << "#define ROBOT_WEIGHTS_H\n\n"
+      << "#include <math.h>\n"
+      << "#include <stdbool.h>\n\n"
+      << "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n"
+      << "#define NN_NUM_INPUTS   5\n"
+      << "#define NN_NUM_HIDDEN   8\n"
+      << "#define NN_NUM_OUTPUTS  2\n\n"
+      << "/* Physical Robot Hardware Parameters */\n"
+      << "#define ROBOT_TRACK_WIDTH_M           " << std::fixed << std::setprecision(4) << cfg.track_width_m << "f\n"
+      << "#define ROBOT_WHEEL_RADIUS_M          " << std::fixed << std::setprecision(4) << cfg.wheel_radius_m << "f\n"
+      << "#define ROBOT_MAX_LINEAR_SPEED_MPS    " << std::fixed << std::setprecision(3) << cfg.max_linear_speed_mps << "f\n"
+      << "#define HARDWARE_SAFETY_CUTOFF_M      " << std::fixed << std::setprecision(4) << cfg.chassis_collision_radius_m << "f\n\n"
+      << "/* Exact Physical Sensor Mount Geometry */\n"
+      << "#define SENSOR_0_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[0].x_m << "f\n"
+      << "#define SENSOR_0_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[0].y_m << "f\n"
+      << "#define SENSOR_0_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[0].angle_deg << "f\n\n"
+      << "#define SENSOR_1_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[1].x_m << "f\n"
+      << "#define SENSOR_1_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[1].y_m << "f\n"
+      << "#define SENSOR_1_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[1].angle_deg << "f\n\n"
+      << "#define SENSOR_2_OFFSET_X_M           " << std::fixed << std::setprecision(4) << cfg.sensors[2].x_m << "f\n"
+      << "#define SENSOR_2_OFFSET_Y_M           " << std::fixed << std::setprecision(4) << cfg.sensors[2].y_m << "f\n"
+      << "#define SENSOR_2_MOUNT_ANGLE_DEG      " << std::fixed << std::setprecision(2) << cfg.sensors[2].angle_deg << "f\n\n";
+
+    h << "static const float W1[5][8] = {\n" << std::fixed << std::setprecision(7);
+    for (int i = 0; i < 5; ++i) {
+        h << "    { ";
+        for (int j = 0; j < 8; ++j) {
+            h << brain.w1[i][j] << "f" << (j + 1 < 8 ? ", " : "");
+        }
+        h << " }" << (i + 1 < 5 ? ",\n" : "\n");
+    }
+    h << "};\n\nstatic const float B1[8] = {\n    ";
+    for (int j = 0; j < 8; ++j) {
+        h << brain.b1[j] << "f" << (j + 1 < 8 ? ", " : "");
+    }
+    h << "\n};\n\nstatic const float W2[8][2] = {\n";
+    for (int i = 0; i < 8; ++i) {
+        h << "    { ";
+        for (int j = 0; j < 2; ++j) {
+            h << brain.w2[i][j] << "f" << (j + 1 < 2 ? ", " : "");
+        }
+        h << " }" << (i + 1 < 8 ? ",\n" : "\n");
+    }
+    h << "};\n\nstatic const float B2[2] = {\n    ";
+    for (int j = 0; j < 2; ++j) {
+        h << brain.b2[j] << "f" << (j + 1 < 2 ? ", " : "");
+    }
+    h << "\n};\n\n";
+
+    h << R"(static inline float nn_tanh_approx(float x) {
+    if (x < -3.0f) return -1.0f;
+    if (x > 3.0f) return 1.0f;
+    return tanhf(x);
+}
+
+static inline void NN_Forward(const float in[5], float out[2]) {
+    float h[8];
+    for (int j = 0; j < 8; ++j) {
+        float sum = B1[j];
+        for (int i = 0; i < 5; ++i) sum += in[i] * W1[i][j];
+        h[j] = nn_tanh_approx(sum);
+    }
+    for (int k = 0; k < 2; ++k) {
+        float sum = B2[k];
+        for (int j = 0; j < 8; ++j) sum += h[j] * W2[j][k];
+        out[k] = nn_tanh_approx(sum);
+    }
+}
+
+static inline bool Hardware_Safety_Check(const float dists_m[3]) {
+    return (dists_m[0] > HARDWARE_SAFETY_CUTOFF_M &&
+            dists_m[1] > HARDWARE_SAFETY_CUTOFF_M &&
+            dists_m[2] > HARDWARE_SAFETY_CUTOFF_M);
+}
+
+typedef enum {
+    FW_STATE_NAVIGATING,
+    FW_STATE_SCAN_LEFT,
+    FW_STATE_SCAN_RIGHT,
+    FW_STATE_SCAN_ALIGN
+} FirmwareRobotState;
+
+typedef struct {
+    FirmwareRobotState state;
+    float target_angle;
+    float start_heading;
+    float left_dist;
+    float right_dist;
+} ScanStateMachine;
+
+static inline void Step_Recovery_StateMachine(ScanStateMachine* sm, float current_heading, const float dists[3], float* out_vl, float* out_vr) {
+    const float SCAN_ROTATION_SPEED = 0.20f;
+    switch(sm->state) {
+        case FW_STATE_NAVIGATING:
+            if (dists[1] < 0.12f) {
+                sm->state = FW_STATE_SCAN_LEFT;
+                sm->start_heading = current_heading;
+                sm->target_angle = sm->start_heading + 1.5707963f;
+                *out_vl = -SCAN_ROTATION_SPEED;
+                *out_vr = SCAN_ROTATION_SPEED;
+            }
+            break;
+        case FW_STATE_SCAN_LEFT:
+            *out_vl = -SCAN_ROTATION_SPEED;
+            *out_vr = SCAN_ROTATION_SPEED;
+            if (current_heading >= sm->target_angle) {
+                sm->left_dist = dists[1];
+                sm->state = FW_STATE_SCAN_RIGHT;
+                sm->target_angle = sm->start_heading - 1.5707963f;
+            }
+            break;
+        case FW_STATE_SCAN_RIGHT:
+            *out_vl = SCAN_ROTATION_SPEED;
+            *out_vr = -SCAN_ROTATION_SPEED;
+            if (current_heading <= sm->target_angle) {
+                sm->right_dist = dists[1];
+                sm->state = FW_STATE_SCAN_ALIGN;
+                sm->target_angle = (sm->left_dist > sm->right_dist)
+                                   ? (sm->start_heading + 1.5707963f)
+                                   : (sm->start_heading - 1.5707963f);
+            }
+            break;
+        case FW_STATE_SCAN_ALIGN: {
+            float diff = sm->target_angle - current_heading;
+            while (diff < -3.14159265f) diff += 6.2831853f;
+            while (diff > 3.14159265f) diff -= 6.2831853f;
+
+            if (diff < 0.08f && diff > -0.08f) {
+                sm->state = FW_STATE_NAVIGATING;
+                *out_vl = 0.15f;
+                *out_vr = 0.15f;
+            } else {
+                float dir = (diff > 0.0f) ? 1.0f : -1.0f;
+                *out_vl = -dir * SCAN_ROTATION_SPEED;
+                *out_vr =  dir * SCAN_ROTATION_SPEED;
+            }
+            break;
+        }
+    }
+}
+
+#ifdef __cplusplus
+}
+#endif
+#endif
+)";
+
+    std::cout << "[export_weights] Successfully generated " << header_path << " with custom hardware specifications.\n";
+    return 0;
+}
+=== END FILE ===
+
+=== FILE: Makefile ===
+CXX ?= g++
+CXXFLAGS = -std=c++17 -O3 -Wall -Wextra -pedantic
+OPENMP_FLAG = -fopenmp
+
+XLSX_INC ?= -I C:/libxlsxwriter-install/include
+XLSX_LIB ?= -L C:/libxlsxwriter-install/lib -lxlsxwriter
+
+ifeq ($(OS),Windows_NT)
+    BIN_EXT = .exe
+    LDFLAGS = -lws2_32 -lpthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -I C:/raylib/raylib/src -L C:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm $(XLSX_LIB)
+    RM = del /Q /F
+else
+    BIN_EXT =
+    LDFLAGS = -pthread $(XLSX_LIB)
+    RAYLIB_FLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 $(XLSX_LIB)
+    RM = rm -f
+endif
+
+TRAIN_BIN = train$(BIN_EXT)
+BENCH_BIN = benchmark$(BIN_EXT)
+EXPORT_BIN = export_weights$(BIN_EXT)
+VISUAL_BIN = visualizer$(BIN_EXT)
+
+HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
+
+.PHONY: all visual train benchmark export clean
+
+all: $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN)
+
+$(TRAIN_BIN): train.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(OPENMP_FLAG) $(XLSX_INC) train.cpp -o $(TRAIN_BIN) $(LDFLAGS)
+
+$(BENCH_BIN): benchmark.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) benchmark.cpp -o $(BENCH_BIN) $(LDFLAGS)
+
+$(EXPORT_BIN): export_weights.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) export_weights.cpp -o $(EXPORT_BIN)
+
+$(VISUAL_BIN): visualizer.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(XLSX_INC) visualizer.cpp -o $(VISUAL_BIN) $(RAYLIB_FLAGS)
+
+train: $(TRAIN_BIN)
+	./$(TRAIN_BIN)
+
+benchmark: $(BENCH_BIN)
+	./$(BENCH_BIN)
+
+export: $(EXPORT_BIN)
+	./$(EXPORT_BIN) best_robot_model.txt weights.h
+
+visual: $(VISUAL_BIN)
+	./$(VISUAL_BIN)
+
+clean:
+	$(RM) $(TRAIN_BIN) $(BENCH_BIN) $(EXPORT_BIN) $(VISUAL_BIN) weights.h benchmark_results.csv training_log.csv *.o *.exe
+=== END FILE ===
+
+=== FILE: sim_config.txt ===
+track_name oh
+track_width_m 0.1200
+wheel_radius_m 0.0320
+max_linear_speed_mps 0.45
+chassis_length_m 0.100
+chassis_width_m 0.080
+chassis_collision_radius_m 0.065
+wheel_offset_from_center_m 0.030
+wheel_length_m 0.064
+wheel_width_m 0.015
+sensor_0_pose 0.000 0.000 -45.0
+sensor_1_pose 0.000 0.000 0.0
+sensor_2_pose 0.000 0.000 45.0
+=== END FILE ===
+
+=== FILE: error_params.txt ===
+tof_noise_std_m 0.008
+tof_dropout_rate 0.02
+tof_glitch_threshold_m 0.3
+tof_max_range_m 4.0
+encoder_noise_base 0.005
+encoder_noise_speed_coeff 0.02
+wheel_slip_coefficient 0.02
+wall_noise_std_m 0.010
+=== END FILE ===
+
+=== FILE: README.md ===
+# Simulation-To-Real-Life
+
+Sim-to-Real Autonomous 3-ToF Differential Drive Suite.
+=== END FILE ===
+
+=== FILE: robot_hardware_builder.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous 3-ToF Robot - Physical Hardware Designer</title>
+    <style>
+        :root {
+            --bg-base: #0f1117;
+            --bg-surface: #181b24;
+            --bg-card: #202431;
+            --border: #2e3446;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --green: #22c55e;
+            --orange: #f97316;
+            --pink: #ec4899;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #viewport-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: radial-gradient(circle at center, #1b202e 0%, #0d0f14 100%);
+        }
+
+        #viewport-header {
+            position: absolute;
+            top: 16px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(24, 27, 36, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            pointer-events: none;
+        }
+
+        #viewport-header h1 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+
+        #viewport-header p {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        svg#stage {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .hud-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(24, 27, 36, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 12px;
+            color: var(--text-dim);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 24px;
+            z-index: 10;
+        }
+
+        .hud-panel span.val {
+            color: var(--text);
+            font-weight: 600;
+            font-family: monospace;
+        }
+
+        #sidebar {
+            width: 440px;
+            background: var(--bg-surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            margin: 20px 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .control-group {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            transition: border-color 0.2s;
+        }
+
+        .control-group:hover {
+            border-color: #3e475e;
+        }
+
+        .ctrl-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .ctrl-row span.label {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .ctrl-row span.badge {
+            font-family: monospace;
+            font-size: 12px;
+            background: #12151d;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #12151d;
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        button.btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button.btn-secondary:hover {
+            background: #2a3042;
+            border-color: #4b5563;
+        }
+
+        #sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button.btn-primary {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        button.btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .axis-line {
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1;
+            stroke-dasharray: 4 4;
+        }
+
+        .measure-text {
+            fill: #94a3b8;
+            font-size: 10px;
+            font-family: monospace;
+            text-anchor: middle;
+        }
+
+        .beam-cone {
+            fill-opacity: 0.12;
+            stroke-width: 1;
+        }
+
+        .sensor-0 { fill: var(--danger); stroke: var(--danger); }
+        .sensor-1 { fill: var(--orange); stroke: var(--orange); }
+        .sensor-2 { fill: var(--pink); stroke: var(--pink); }
+    </style>
+</head>
+<body>
+
+    <div id="viewport-container">
+        <div id="viewport-header">
+            <h1>Autonomous 3-ToF Robot Schematic</h1>
+            <p>1 px = 0.5 mm &bull; Origin (0,0) at Chassis Center &bull; Real SI Tolerances</p>
+        </div>
+
+        <svg id="stage" viewBox="-400 -350 800 700">
+            <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255, 255, 255, 0.03)" stroke-width="1"/>
+                </pattern>
+            </defs>
+
+            <rect x="-400" y="-350" width="800" height="700" fill="url(#grid)" />
+            <line x1="-400" y1="0" x2="400" y2="0" class="axis-line" />
+            <line x1="0" y1="-350" x2="0" y2="350" class="axis-line" />
+
+            <g id="robot-assembly">
+                <circle id="svg-collision-circle" cx="0" cy="0" r="130" fill="none" stroke="rgba(239, 68, 68, 0.3)" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                <polygon id="svg-cone-0" class="beam-cone" fill="#ef4444" stroke="#ef4444" />
+                <polygon id="svg-cone-1" class="beam-cone" fill="#f97316" stroke="#f97316" />
+                <polygon id="svg-cone-2" class="beam-cone" fill="#ec4899" stroke="#ec4899" />
+
+                <rect id="svg-chassis" x="-80" y="-100" width="200" height="160" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                <circle id="svg-caster" cx="60" cy="0" r="12" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+                <line x1="0" y1="0" x2="30" y2="0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+
+                <g id="svg-wheel-l">
+                    <rect id="svg-wheel-rect-l" x="-40" y="-135" width="80" height="30" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                </g>
+
+                <g id="svg-wheel-r">
+                    <rect id="svg-wheel-rect-r" x="-40" y="105" width="80" height="30" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                </g>
+
+                <line id="svg-axle-line" x1="0" y1="-120" x2="0" y2="120" stroke="#475569" stroke-width="3" stroke-dasharray="2 2" />
+
+                <g id="svg-sensor-0">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-0" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+                <g id="svg-sensor-1">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-1" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+                <g id="svg-sensor-2">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-2" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+
+                <circle cx="0" cy="0" r="3" fill="#38bdf8" />
+            </g>
+
+            <g id="annotations">
+                <line id="dim-tw-line" x1="-100" y1="-120" x2="-100" y2="120" stroke="#60a5fa" stroke-width="1.5" />
+                <text id="dim-tw-label" x="-115" y="5" fill="#60a5fa" font-size="11" font-family="monospace" text-anchor="end">120 mm</text>
+
+                <line id="dim-cl-line" x1="-80" y1="180" x2="120" y2="180" stroke="#94a3b8" stroke-width="1" />
+                <text id="dim-cl-label" x="20" y="195" class="measure-text">100 mm</text>
+            </g>
+        </svg>
+
+        <div class="hud-panel">
+            <div>Max Speed Ceiling: <span class="val" id="hud-speed">0.45 m/s</span></div>
+            <div>Safety Cutoff: <span class="val" id="hud-cutoff">&lt; 0.065 m</span></div>
+            <div>Kinematic Turning Radius: <span class="val" id="hud-turn-rad">0.060 m</span></div>
+            <div>FoV Cone Spread: <span class="val">25.0&deg; SPAD</span></div>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div class="sidebar-scroll">
+            
+            <div class="section-title">Hardware Geometry Architecture</div>
+            
+            <div class="preset-buttons">
+                <button class="btn-secondary" onclick="applyPreset('baseline')">Baseline (120mm / 45&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('wide')">Wide (150mm / 60&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('compact')">Compact (95mm / 30&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('origin')">Zero-Offset (0,0)</button>
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Axle Track Width (b)</span>
+                    <span class="badge" id="val-track-width">120 mm</span>
+                </div>
+                <input type="range" id="input-track-width" min="80" max="180" step="1" value="120">
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Wheel Diameter (2r)</span>
+                    <span class="badge" id="val-wheel-radius">64 mm (r=32)</span>
+                </div>
+                <input type="range" id="input-wheel-radius" min="20" max="50" step="1" value="32">
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Wheel Offset From Center</span>
+                    <span class="badge" id="val-wheel-offset">30 mm</span>
+                </div>
+                <input type="range" id="input-wheel-offset" min="0" max="60" step="1" value="30">
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Chassis Dimensions (L &times; W)</span>
+                    <span class="badge" id="val-chassis-dims">100 &times; 80 mm</span>
+                </div>
+                <input type="range" id="input-chassis-length" min="70" max="160" step="2" value="100" style="margin-bottom: 8px;">
+                <input type="range" id="input-chassis-width" min="60" max="140" step="2" value="80">
+            </div>
+
+            <div class="section-title">Asymmetric 3-ToF Sensor Mounts</div>
+
+            <!-- Sensor Mount 0 (Left) -->
+            <div class="control-group" style="border-left: 3px solid var(--danger);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--danger);">Sensor 0 (Left ToF) Pose</span>
+                    <span class="badge" id="val-sensor-0">X: 0, Y: 0, &theta;: -45&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s0-x" min="-60" max="80" step="1" value="0">
+                    <input type="range" id="input-s0-y" min="-80" max="80" step="1" value="0">
+                </div>
+                <input type="range" id="input-s0-ang" min="-90" max="-15" step="0.5" value="-45">
+            </div>
+
+            <!-- Sensor Mount 1 (Center Front) -->
+            <div class="control-group" style="border-left: 3px solid var(--orange);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--orange);">Sensor 1 (Center ToF) Pose</span>
+                    <span class="badge" id="val-sensor-1">X: 0, Y: 0, &theta;: 0&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s1-x" min="-40" max="100" step="1" value="0">
+                    <input type="range" id="input-s1-y" min="-50" max="50" step="1" value="0">
+                </div>
+                <input type="range" id="input-s1-ang" min="-30" max="30" step="0.5" value="0">
+            </div>
+
+            <!-- Sensor Mount 2 (Right) -->
+            <div class="control-group" style="border-left: 3px solid var(--pink);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--pink);">Sensor 2 (Right ToF) Pose</span>
+                    <span class="badge" id="val-sensor-2">X: 0, Y: 0, &theta;: 45&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s2-x" min="-60" max="80" step="1" value="0">
+                    <input type="range" id="input-s2-y" min="-80" max="80" step="1" value="0">
+                </div>
+                <input type="range" id="input-s2-ang" min="15" max="90" step="0.5" value="45">
+            </div>
+
+            <div class="section-title">Kinematics & Tolerances</div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Linear Motor Speed Ceiling</span>
+                    <span class="badge" id="val-max-speed">0.45 m/s</span>
+                </div>
+                <input type="range" id="input-max-speed" min="0.20" max="1.00" step="0.01" value="0.45">
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Collision Radius ($R_{safe}$)</span>
+                    <span class="badge" id="val-collision-radius">65 mm</span>
+                </div>
+                <input type="range" id="input-collision-radius" min="40" max="95" step="1" value="65">
+            </div>
+
+        </div>
+
+        <div id="sidebar-footer">
+            <button class="btn-primary" onclick="exportSimConfig()">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Export sim_config.txt
+            </button>
+            <button class="btn-secondary" onclick="exportWeightsHeader()">Generate Firmware Header Spec (C99)</button>
+        </div>
+    </div>
+
+    <script>
+        const SCALE = 2.0;
+        const TOF_MAX_RENDER = 220;
+        const FOV_HALF_ANGLE = 12.5 * (Math.PI / 180.0);
+
+        let state = {
+            track_width_m: 0.120,
+            wheel_radius_m: 0.032,
+            wheel_length_m: 0.040,
+            wheel_width_m: 0.015,
+            wheel_offset_from_center_m: 0.030,
+            chassis_length_m: 0.100,
+            chassis_width_m: 0.080,
+            chassis_collision_radius_m: 0.065,
+            max_linear_speed_mps: 0.45,
+            track_name: "oh",
+            sensors: [
+                { x_m: 0.0, y_m: 0.0, angle_deg: -45.0 },
+                { x_m: 0.0, y_m: 0.0, angle_deg: 0.0 },
+                { x_m: 0.0, y_m: 0.0, angle_deg: 45.0 }
+            ]
+        };
+
+        function updateFromInputs() {
+            state.track_width_m = parseFloat(document.getElementById('input-track-width').value) / 1000.0;
+            state.wheel_radius_m = parseFloat(document.getElementById('input-wheel-radius').value) / 1000.0;
+            state.wheel_length_m = state.wheel_radius_m * 2.0;
+            state.wheel_offset_from_center_m = parseFloat(document.getElementById('input-wheel-offset').value) / 1000.0;
+            state.chassis_length_m = parseFloat(document.getElementById('input-chassis-length').value) / 1000.0;
+            state.chassis_width_m = parseFloat(document.getElementById('input-chassis-width').value) / 1000.0;
+            state.max_linear_speed_mps = parseFloat(document.getElementById('input-max-speed').value);
+            state.chassis_collision_radius_m = parseFloat(document.getElementById('input-collision-radius').value) / 1000.0;
+
+            state.sensors[0].x_m = parseFloat(document.getElementById('input-s0-x').value) / 1000.0;
+            state.sensors[0].y_m = parseFloat(document.getElementById('input-s0-y').value) / 1000.0;
+            state.sensors[0].angle_deg = parseFloat(document.getElementById('input-s0-ang').value);
+
+            state.sensors[1].x_m = parseFloat(document.getElementById('input-s1-x').value) / 1000.0;
+            state.sensors[1].y_m = parseFloat(document.getElementById('input-s1-y').value) / 1000.0;
+            state.sensors[1].angle_deg = parseFloat(document.getElementById('input-s1-ang').value);
+
+            state.sensors[2].x_m = parseFloat(document.getElementById('input-s2-x').value) / 1000.0;
+            state.sensors[2].y_m = parseFloat(document.getElementById('input-s2-y').value) / 1000.0;
+            state.sensors[2].angle_deg = parseFloat(document.getElementById('input-s2-ang').value);
+
+            render();
+        }
+
+        function buildConePolygon(originX, originY, angleDeg, reachPx) {
+            const rad = angleDeg * (Math.PI / 180.0);
+            const a1 = rad - FOV_HALF_ANGLE;
+            const a2 = rad + FOV_HALF_ANGLE;
+
+            const p1x = originX + Math.cos(a1) * reachPx;
+            const p1y = originY + Math.sin(a1) * reachPx;
+            const p2x = originX + Math.cos(a2) * reachPx;
+            const p2y = originY + Math.sin(a2) * reachPx;
+
+            return `${originX},${originY} ${p1x},${p1y} ${p2x},${p2y}`;
+        }
+
+        function render() {
+            document.getElementById('val-track-width').innerText = `${Math.round(state.track_width_m * 1000)} mm`;
+            document.getElementById('val-wheel-radius').innerText = `${Math.round(state.wheel_radius_m * 2000)} mm (r=${Math.round(state.wheel_radius_m * 1000)})`;
+            document.getElementById('val-wheel-offset').innerText = `${Math.round(state.wheel_offset_from_center_m * 1000)} mm`;
+            document.getElementById('val-chassis-dims').innerText = `${Math.round(state.chassis_length_m * 1000)} × ${Math.round(state.chassis_width_m * 1000)} mm`;
+            document.getElementById('val-max-speed').innerText = `${state.max_linear_speed_mps.toFixed(2)} m/s`;
+            document.getElementById('val-collision-radius').innerText = `${Math.round(state.chassis_collision_radius_m * 1000)} mm`;
+
+            document.getElementById('val-sensor-0').innerText = `X:${Math.round(state.sensors[0].x_m*1000)}, Y:${Math.round(state.sensors[0].y_m*1000)}, ${state.sensors[0].angle_deg.toFixed(1)}°`;
+            document.getElementById('val-sensor-1').innerText = `X:${Math.round(state.sensors[1].x_m*1000)}, Y:${Math.round(state.sensors[1].y_m*1000)}, ${state.sensors[1].angle_deg.toFixed(1)}°`;
+            document.getElementById('val-sensor-2').innerText = `X:${Math.round(state.sensors[2].x_m*1000)}, Y:${Math.round(state.sensors[2].y_m*1000)}, ${state.sensors[2].angle_deg.toFixed(1)}°`;
+
+            document.getElementById('hud-speed').innerText = `${state.max_linear_speed_mps.toFixed(2)} m/s`;
+            document.getElementById('hud-cutoff').innerText = `< ${(state.chassis_collision_radius_m).toFixed(3)} m`;
+            document.getElementById('hud-turn-rad').innerText = `${(state.track_width_m / 2.0).toFixed(3)} m`;
+
+            const chLenPx = state.chassis_length_m * 1000 * SCALE;
+            const chWidPx = state.chassis_width_m * 1000 * SCALE;
+            const chassis = document.getElementById('svg-chassis');
+            chassis.setAttribute('x', -chLenPx * 0.4);
+            chassis.setAttribute('y', -chWidPx / 2.0);
+            chassis.setAttribute('width', chLenPx);
+            chassis.setAttribute('height', chWidPx);
+
+            const collR = state.chassis_collision_radius_m * 1000 * SCALE;
+            document.getElementById('svg-collision-circle').setAttribute('r', collR);
+
+            const twPx = (state.track_width_m * 1000 * SCALE) / 2.0;
+            const whLenPx = state.wheel_radius_m * 2 * 1000 * SCALE;
+            const whWidPx = state.wheel_width_m * 1000 * SCALE;
+            const whOffsetPx = state.wheel_offset_from_center_m * 1000 * SCALE;
+
+            const rectL = document.getElementById('svg-wheel-rect-l');
+            rectL.setAttribute('x', -whLenPx / 2.0 - whOffsetPx);
+            rectL.setAttribute('y', -twPx - (whWidPx / 2.0));
+            rectL.setAttribute('width', whLenPx);
+            rectL.setAttribute('height', whWidPx);
+
+            const rectR = document.getElementById('svg-wheel-rect-r');
+            rectR.setAttribute('x', -whLenPx / 2.0 - whOffsetPx);
+            rectR.setAttribute('y', twPx - (whWidPx / 2.0));
+            rectR.setAttribute('width', whLenPx);
+            rectR.setAttribute('height', whWidPx);
+
+            const axle = document.getElementById('svg-axle-line');
+            axle.setAttribute('x1', -whOffsetPx);
+            axle.setAttribute('y1', -twPx);
+            axle.setAttribute('x2', -whOffsetPx);
+            axle.setAttribute('y2', twPx);
+
+            document.getElementById('svg-caster').setAttribute('cx', chLenPx * 0.45);
+
+            for (let i = 0; i < 3; ++i) {
+                const sx = state.sensors[i].x_m * 1000 * SCALE;
+                const sy = state.sensors[i].y_m * 1000 * SCALE;
+                const g = document.getElementById(`svg-sensor-${i}`);
+                g.setAttribute('transform', `translate(${sx}, ${sy}) rotate(${state.sensors[i].angle_deg})`);
+
+                const cone = document.getElementById(`svg-cone-${i}`);
+                cone.setAttribute('points', buildConePolygon(sx, sy, state.sensors[i].angle_deg, TOF_MAX_RENDER));
+            }
+
+            const dimLine = document.getElementById('dim-tw-line');
+            dimLine.setAttribute('x1', -whOffsetPx - 50);
+            dimLine.setAttribute('y1', -twPx);
+            dimLine.setAttribute('x2', -whOffsetPx - 50);
+            dimLine.setAttribute('y2', twPx);
+
+            const dimLabel = document.getElementById('dim-tw-label');
+            dimLabel.setAttribute('x', -whOffsetPx - 65);
+            dimLabel.setAttribute('y', 4);
+            dimLabel.textContent = `${Math.round(state.track_width_m * 1000)} mm`;
+        }
+
+        function applyPreset(name) {
+            if (name === 'baseline') {
+                document.getElementById('input-track-width').value = 120;
+                document.getElementById('input-chassis-length').value = 100;
+                document.getElementById('input-chassis-width').value = 80;
+                document.getElementById('input-s0-x').value = 0;
+                document.getElementById('input-s0-y').value = 0;
+                document.getElementById('input-s0-ang').value = -45;
+                document.getElementById('input-s1-x').value = 0;
+                document.getElementById('input-s1-y').value = 0;
+                document.getElementById('input-s1-ang').value = 0;
+                document.getElementById('input-s2-x').value = 0;
+                document.getElementById('input-s2-y').value = 0;
+                document.getElementById('input-s2-ang').value = 45;
+            } else if (name === 'wide') {
+                document.getElementById('input-track-width').value = 150;
+                document.getElementById('input-chassis-length').value = 120;
+                document.getElementById('input-chassis-width').value = 100;
+                document.getElementById('input-s0-ang').value = -60;
+                document.getElementById('input-s2-ang').value = 60;
+            } else if (name === 'compact') {
+                document.getElementById('input-track-width').value = 95;
+                document.getElementById('input-chassis-length').value = 85;
+                document.getElementById('input-chassis-width').value = 65;
+                document.getElementById('input-s0-ang').value = -30;
+                document.getElementById('input-s2-ang').value = 30;
+            } else if (name === 'origin') {
+                document.getElementById('input-s0-x').value = 0;
+                document.getElementById('input-s0-y').value = 0;
+                document.getElementById('input-s1-x').value = 0;
+                document.getElementById('input-s1-y').value = 0;
+                document.getElementById('input-s2-x').value = 0;
+                document.getElementById('input-s2-y').value = 0;
+            }
+            updateFromInputs();
+        }
+
+        function exportSimConfig() {
+            const lines = [
+                `track_name ${state.track_name}`,
+                `track_width_m ${state.track_width_m.toFixed(4)}`,
+                `wheel_radius_m ${state.wheel_radius_m.toFixed(4)}`,
+                `max_linear_speed_mps ${state.max_linear_speed_mps.toFixed(2)}`,
+                `chassis_length_m ${state.chassis_length_m.toFixed(3)}`,
+                `chassis_width_m ${state.chassis_width_m.toFixed(3)}`,
+                `chassis_collision_radius_m ${state.chassis_collision_radius_m.toFixed(3)}`,
+                `wheel_offset_from_center_m ${state.wheel_offset_from_center_m.toFixed(3)}`,
+                `wheel_length_m ${(state.wheel_radius_m * 2).toFixed(3)}`,
+                `wheel_width_m ${state.wheel_width_m.toFixed(3)}`,
+                `sensor_0_pose ${state.sensors[0].x_m.toFixed(3)} ${state.sensors[0].y_m.toFixed(3)} ${state.sensors[0].angle_deg.toFixed(1)}`,
+                `sensor_1_pose ${state.sensors[1].x_m.toFixed(3)} ${state.sensors[1].y_m.toFixed(3)} ${state.sensors[1].angle_deg.toFixed(1)}`,
+                `sensor_2_pose ${state.sensors[2].x_m.toFixed(3)} ${state.sensors[2].y_m.toFixed(3)} ${state.sensors[2].angle_deg.toFixed(1)}`
+            ];
+
+            const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sim_config.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportWeightsHeader() {
+            const content = `/**
+ * @file hardware_specs.h
+ * Generated via Robot Hardware Designer
+ */
+#ifndef HARDWARE_SPECS_H
+#define HARDWARE_SPECS_H
+
+#define ROBOT_TRACK_WIDTH_M           ${state.track_width_m.toFixed(4)}f
+#define ROBOT_WHEEL_RADIUS_M          ${state.wheel_radius_m.toFixed(4)}f
+#define ROBOT_MAX_LINEAR_SPEED_MPS    ${state.max_linear_speed_mps.toFixed(2)}f
+#define ROBOT_SAFETY_CUTOFF_M         ${state.chassis_collision_radius_m.toFixed(3)}f
+#define SENSOR_0_MOUNT_ANGLE_DEG      ${state.sensors[0].angle_deg.toFixed(1)}f
+#define SENSOR_1_MOUNT_ANGLE_DEG      ${state.sensors[1].angle_deg.toFixed(1)}f
+#define SENSOR_2_MOUNT_ANGLE_DEG      ${state.sensors[2].angle_deg.toFixed(1)}f
+
+#endif
+`;
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'hardware_specs.h';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        const inputs = document.querySelectorAll('input[type="range"]');
+        inputs.forEach(input => input.addEventListener('input', updateFromInputs));
+        updateFromInputs();
+    </script>
+</body>
+</html>
+=== END FILE ===

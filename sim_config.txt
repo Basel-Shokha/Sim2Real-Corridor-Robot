@@ -1,5 +1,5 @@
-﻿train_tracks corridor_long, corridor_widening, tight_progressive, mixed_turns, maze_deadends
-view_track corridor_long
+﻿train_tracks Straight_Error_Fixed, straight_long_narrow, straight_long_wide, straight_long_medium, straight_long_errors, straight_mixed_widths, straight_mixed_offset, straight_width_ladder
+view_track Straight_Error_Fixed
 track_width_m 0.1200
 wheel_radius_m 0.0320
 max_linear_speed_mps 0.45
