@@ -38,3 +38,19 @@ Training score on the shared reward (higher is better): NN 55,238, PID 52,553.
 
 PID model: `PID/best_pid_model.txt` (Kp 0.696, Ki 0.0033, Kd 0.00054, cruise 100% of 0.45 m/s),
 trained 120 generations from random gains with `--seed 7`.
+
+## Bonus: the smooth loop (beyond the straight-track task)
+
+`tracks/smooth_loop.track` (in this repo's root, `NN/` and `PID/`): one 20 m closed lap, corridor =
+robot width + min(0.5 × robot width, 10 cm) = 20.25 cm for the 13.5 cm robot, walls built from 15 cm
+straight pieces (1.5 × robot length). Regenerate with `python tools/gen_smooth_loop.py` from a project folder.
+Neither straight-track controller was trained on it.
+
+| Noise | General NN (root) | Straight NN | PID |
+|---|---|---|---|
+| 0× / 0.5× | 100% finished | 100% finished | 100% finished |
+| 1× | 86% finished, 14% crashed | 100% finished | 100% finished |
+| 2× | 18% finished | 30% finished | 10% finished |
+
+(50 runs per level, `max_episode_steps 2400`; the root project's default of 800 steps is shorter than one
+lap, so raise it before viewing this track there.)
