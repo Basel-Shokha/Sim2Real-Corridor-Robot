@@ -354,6 +354,7 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 //
 //   --seed N            run seed; mixed into every random stream (default 0)
 //   --gens N            stop after N generations instead of running until Ctrl+C
+//   --seconds N         stop after N seconds of wall-clock training (checked between generations)
 //   --out PATH          checkpoint file to write (default best_robot_model.txt)
 //   --resume PATH|none  checkpoint to resume from; "none" starts from a random population
 //   --signal-model 0|1  override error_params.txt tof_signal_model
@@ -363,6 +364,7 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 struct TrainArgs {
     unsigned int seed = 0;
     int gens = 0;                            // 0 = unbounded
+    int seconds = 0;                         // 0 = unbounded
     std::string out = "best_robot_model.txt";
     std::string resume = "best_robot_model.txt";
     int signal_model = -1;                   // -1 = take it from error_params.txt
@@ -377,6 +379,7 @@ static TrainArgs ParseArgs(int argc, char** argv) {
         auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : std::string(); };
         if (k == "--seed") a.seed = (unsigned int)std::stoul(next());
         else if (k == "--gens") a.gens = std::stoi(next());
+        else if (k == "--seconds") a.seconds = std::stoi(next());
         else if (k == "--out") a.out = next();
         else if (k == "--resume") a.resume = next();
         else if (k == "--signal-model") a.signal_model = std::stoi(next());
@@ -401,6 +404,7 @@ int main(int argc, char** argv) {
               << " | rays: " << config.tof_rays
               << " | checkpoint: " << args.out;
     if (args.gens > 0) std::cout << " | stopping after " << args.gens << " generations";
+    if (args.seconds > 0) std::cout << " | stopping after " << args.seconds << " s";
     std::cout << "\n";
     const std::vector<LoadedTrack> tracks = LoadTrackSet(config.train_tracks);
     std::cout << "Training on " << tracks.size() << " track(s), " << EPISODES_PER_TRACK
@@ -466,7 +470,11 @@ int main(int argc, char** argv) {
     std::vector<TrackResult> track_results(tracks.size());
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
-    while (!g_stop_requested && (args.gens <= 0 || gen < args.gens)) {
+    auto time_left = [&]() {
+        if (args.seconds <= 0) return true;
+        return std::chrono::steady_clock::now() - start_time < std::chrono::seconds(args.seconds);
+    };
+    while (!g_stop_requested && (args.gens <= 0 || gen < args.gens) && time_left()) {
         gen++;
 
         // pop[0] is last generation's champion and is re-evaluated here alongside its own mutants,
