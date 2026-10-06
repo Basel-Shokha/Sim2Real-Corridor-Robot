@@ -86,11 +86,17 @@ def build(name, comment, sections, spawn_heading, spawn_lat=0.0, errors=1.0, see
     walls.append((end_x, last_off + last_w / 2, end_x, last_off - last_w / 2))
 
     fx = end_x - FINISH_BEFORE_END
-    # finish spans the section it falls in
+    # The finish runs wall to wall (+2 cm each side) measured on the ACTUAL walls at fx, so an
+    # outward wall error there cannot leave a gap beside it. Falls back to the nominal wall
+    # position if fx happens to land in a gap error.
     for i in range(len(sections)):
         if xs[i] <= fx <= xs[i + 1]:
             w, off = sections[i][1], sections[i][2]
-    finish = (fx, off + w / 2 + 0.02, fx, off - w / 2 - 0.02)
+    ys = [b + (d - b) * (fx - a) / (c - a)
+          for (a, b, c, d) in walls if abs(c - a) > 1e-9 and min(a, c) <= fx <= max(a, c)]
+    top = min((y for y in ys if y > off), default=off + w / 2)
+    bottom = max((y for y in ys if y < off), default=off - w / 2)
+    finish = (fx, top + 0.02, fx, bottom - 0.02)
 
     sy = first_off + spawn_lat
     lines = [f"# {name}: {comment}",

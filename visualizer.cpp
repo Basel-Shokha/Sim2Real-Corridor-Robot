@@ -1,4 +1,4 @@
-﻿#include "raylib.h"
+#include "raylib.h"
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "Brain.hpp"
@@ -12,6 +12,8 @@
 #include <deque>
 #include <algorithm>
 #include <cmath>
+#include <cctype>
+#include <filesystem>
 #include "xlsxwriter.h"
 
 struct TelemetryRecord {
@@ -140,27 +142,73 @@ void ExportRunSensorReadings(const std::string& track_name, const std::vector<Te
     std::cout << "[GraphExport] Saved sensor telemetry: " << filepath << "\n";
 }
 
-int main() {
+int main(int argc, char** argv) {
     SimConfig config = LoadConfig("sim_config.txt");
+
+    // Playlist mode: --all plays every tracks/*.track in name order, --tracks a,b,c plays those.
+    // Each track runs once (finish, crash or max_episode_steps), then the next one loads; the
+    // window closes after the last. With no arguments the visualizer loops view_track forever.
+    std::vector<std::string> playlist;
+    std::string model_path = "best_robot_model.txt";
+    for (int i = 1; i < argc; ++i) {
+        std::string k = argv[i];
+        if (k == "--all") {
+            std::vector<std::string> found;
+            std::error_code ec;
+            for (const auto& e : std::filesystem::directory_iterator("tracks", ec)) {
+                if (e.path().extension() == ".track") found.push_back(e.path().stem().string());
+            }
+            std::sort(found.begin(), found.end(), [](const std::string& a, const std::string& b) {
+                return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
+                    [](char x, char y) { return std::tolower((unsigned char)x) < std::tolower((unsigned char)y); });
+            });
+            playlist.insert(playlist.end(), found.begin(), found.end());
+        } else if (k == "--tracks" && i + 1 < argc) {
+            std::vector<std::string> named = SplitTrackList(argv[++i]);
+            playlist.insert(playlist.end(), named.begin(), named.end());
+        } else if (k == "--model" && i + 1 < argc) {
+            model_path = argv[++i];
+        } else {
+            std::cerr << "Warning: unknown argument '" << k << "' ignored.\n";
+        }
+    }
+    const bool playlist_mode = !playlist.empty();
+    if (!playlist_mode) playlist = {config.view_track};
+
     const int screenWidth = 1100;
     const int screenHeight = 850;
     
     InitWindow(screenWidth, screenHeight, "Autonomous 3-ToF Robot - Live Simulation Dashboard");
     SetTargetFPS(60);
 
+    size_t track_index = 0;
+    std::string current_track;
     Vec2 spawn_pos;
     float spawn_heading = 0.0f;
     FinishLine finish;
-    auto track = GenerateTrack(config.view_track, spawn_pos, spawn_heading, &finish);
-    const Wall* finish_seg = finish.has_finish ? &finish.segment : nullptr;
+    std::vector<Wall> track;
+    const Wall* finish_seg = nullptr;
 
     const float render_scale = 90.0f;
     Camera2D camera = {0};
     camera.offset = {screenWidth / 2.0f, screenHeight / 2.0f};
-    camera.target = {spawn_pos.x * render_scale, spawn_pos.y * render_scale};
     camera.zoom = 1.1f;
     camera.rotation = 0.0f;
     bool follow_robot = true;
+
+    auto LoadTrackAt = [&](size_t i) {
+        track_index = i;
+        current_track = playlist[i];
+        track = GenerateTrack(current_track, spawn_pos, spawn_heading, &finish);
+        finish_seg = finish.has_finish ? &finish.segment : nullptr;
+        camera.target = {spawn_pos.x * render_scale, spawn_pos.y * render_scale};
+        follow_robot = true;
+        SetWindowTitle(TextFormat("3-ToF Robot - %s (%d/%d)", current_track.c_str(), (int)i + 1, (int)playlist.size()));
+        if (playlist_mode) {
+            std::cout << "[Playlist] Track " << (i + 1) << "/" << playlist.size() << ": " << current_track << "\n";
+        }
+    };
+    LoadTrackAt(0);
 
     std::mt19937 rng(1234);
 
@@ -169,8 +217,8 @@ int main() {
     bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
     bot.SampleHardwareBias(config, rng);
 
-    if (bot.brain.Load("best_robot_model.txt")) {
-        std::cout << "Loaded checkpoint model from best_robot_model.txt\n";
+    if (bot.brain.Load(model_path)) {
+        std::cout << "Loaded checkpoint model from " << model_path << "\n";
     } else {
         std::cout << "No trained model found. Running default network.\n";
     }
@@ -189,11 +237,11 @@ int main() {
     int current_window_tier = 0;
 
     auto HandleRunEndAndReset = [&](bool was_collision) {
-        if (!full_run_records.empty()) {
+        if (!full_run_records.empty() && !playlist_mode) {  // playlist runs are for watching only
             std::cout << (was_collision ? "[Reset] Collision triggered run termination.\n" 
                                         : "[Reset] User initiated manual run termination.\n");
-            ExportRunMotorVelocity(config.view_track, full_run_records);
-            ExportRunSensorReadings(config.view_track, full_run_records);
+            ExportRunMotorVelocity(current_track, full_run_records);
+            ExportRunSensorReadings(current_track, full_run_records);
         }
         bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
         bot.SampleHardwareBias(config, rng);  // each run is a freshly built robot
@@ -205,7 +253,30 @@ int main() {
         time_accum = 0.0f;
     };
 
-    while (!WindowShouldClose()) {
+    // Playlist: record how this track's run ended, then load the next track (or finish up).
+    bool playlist_done = false;
+    float done_timer = 0.0f;
+    std::string banner;
+    float banner_timer = 0.0f;
+    std::vector<std::string> results;
+    auto AdvancePlaylist = [&](const char* outcome) {
+        std::string line = current_track + ": " + outcome + " at t = " + TextFormat("%.1f", elapsed_time) + " s";
+        std::cout << "[Playlist] " << line << "\n";
+        results.push_back(line);
+        banner = line;
+        banner_timer = 2.5f;
+        if (track_index + 1 >= playlist.size()) {
+            playlist_done = true;
+            return;
+        }
+        LoadTrackAt(track_index + 1);
+        HandleRunEndAndReset(false);
+    };
+
+    while (!WindowShouldClose() && !(playlist_done && done_timer > 3.0f)) {
+        if (playlist_mode && !playlist_done && IsKeyPressed(KEY_N)) {
+            AdvancePlaylist("SKIPPED");
+        }
         if (IsKeyDown(KEY_RIGHT_BRACKET)) {
             bot.brain.hw.right_angle_deg = std::min(90.0f, bot.brain.hw.right_angle_deg + 0.5f);
         }
@@ -232,7 +303,7 @@ int main() {
             HandleRunEndAndReset(false);
         }
 
-        if (!paused || step_once) {
+        if ((!paused || step_once) && !playlist_done) {
             if (step_once) {
                 time_accum = SIMULATION_DT;
                 step_once = false;
@@ -270,12 +341,18 @@ int main() {
                 trail.push_back(bot.pos);
 
                 if (!bot.alive) {
-                    HandleRunEndAndReset(true);
+                    if (playlist_mode) AdvancePlaylist("CRASHED");
+                    else HandleRunEndAndReset(true);
                     break;
                 }
                 if (bot.finished) {
                     std::cout << "[Finish] Reached finish line at t = " << elapsed_time << " s\n";
-                    HandleRunEndAndReset(false);
+                    if (playlist_mode) AdvancePlaylist("FINISHED");
+                    else HandleRunEndAndReset(false);
+                    break;
+                }
+                if (playlist_mode && elapsed_time >= config.max_episode_steps * SIMULATION_DT) {
+                    AdvancePlaylist("TIMED OUT");
                     break;
                 }
             }
@@ -448,6 +525,20 @@ int main() {
             }
         }
 
+        if (playlist_mode) {
+            DrawText(TextFormat("Track %d/%d: %s", (int)track_index + 1, (int)playlist.size(), current_track.c_str()),
+                     380, 22, 20, YELLOW);
+            DrawText("[N] next track", 380, 46, 14, GRAY);
+        }
+        if (banner_timer > 0.0f) {
+            banner_timer -= GetFrameTime();
+            DrawText(banner.c_str(), 380, 66, 20, banner.find("FINISHED") != std::string::npos ? GREEN : ORANGE);
+        }
+        if (playlist_done) {
+            done_timer += GetFrameTime();
+            DrawText("ALL TRACKS DONE", screenWidth / 2 - 150, screenHeight / 2 - 20, 36, GREEN);
+        }
+
         if (paused) {
             DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.5f));
             DrawText("PAUSED", screenWidth / 2 - 80, screenHeight / 2 - 20, 40, RED);
@@ -458,5 +549,9 @@ int main() {
     }
 
     CloseWindow();
+    if (playlist_mode) {
+        std::cout << "\n[Playlist] Summary (" << results.size() << "/" << playlist.size() << " tracks run):\n";
+        for (const auto& r : results) std::cout << "  " << r << "\n";
+    }
     return 0;
 }
