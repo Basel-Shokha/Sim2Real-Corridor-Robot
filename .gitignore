@@ -1,4 +1,4 @@
-﻿*.exe
+*.exe
 *.o
 weights.h
 training_log.csv
@@ -6,6 +6,13 @@ benchmark_results.txt
 benchmark_results.csv
 .vscode/
 __pycache__/
+
+# Linux/WSL binaries (no .exe suffix)
+export_weights
+train
+benchmark
+visualizer
+tof_experiment
 
 # Sensor-model experiment artifacts (generated, like the other saved model files)
 experiments/models/

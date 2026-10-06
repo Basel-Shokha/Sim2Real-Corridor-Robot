@@ -45,6 +45,10 @@ struct SimConfig {
     float encoder_noise_base = 0.005f;
     float encoder_noise_speed_coeff = 0.02f;
     float tof_glitch_threshold_m = 0.3f;
+    // How many consecutive rejected-high readings before the filter gives up and accepts reality.
+    // Without this the filter latches forever at a real opening (corridor end, side branch) and
+    // reports the old short distance until something comes closer again.
+    int tof_glitch_max_hold_steps = 3;
     float wall_noise_std_m = 0.010f;
 
     // --- ToF sensor model selection -----------------------------------------------------------
@@ -172,6 +176,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
             else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
+            else if (key == "tof_glitch_max_hold_steps") ss >> config.tof_glitch_max_hold_steps;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
             else if (key == "tof_rays") ss >> config.tof_rays;

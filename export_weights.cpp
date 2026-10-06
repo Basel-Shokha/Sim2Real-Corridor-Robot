@@ -15,7 +15,10 @@ int main(int argc, char* argv[]) {
 
     NeuralBrain brain;
     if (!brain.Load(model_path)) {
-        std::cerr << "Warning: Unable to load " << model_path << ", generating with random weights.\n";
+        // Hard failure on purpose: this header gets flashed. Silently emitting untrained weights
+        // that look like a successful export is the worst possible outcome.
+        std::cerr << "ERROR: Unable to load " << model_path << ". No header written.\n";
+        return 1;
     }
 
     std::ofstream h(header_path);
@@ -75,9 +78,10 @@ int main(int argc, char* argv[]) {
     }
     h << "\n};\n\n";
 
-    h << R"(static inline float nn_tanh_approx(float x) {
-    if (x < -3.0f) return -1.0f;
-    if (x > 3.0f) return 1.0f;
+    h << R"(/* Plain tanhf, matching Brain.hpp exactly. Do not reintroduce a clamp here: the old
+ * +/-3 cutoff jumped from 0.995 to 1.0 and made the firmware disagree with the sim the
+ * weights were trained in, for no measurable speed gain. */
+static inline float nn_tanh_approx(float x) {
     return tanhf(x);
 }
 
@@ -110,20 +114,38 @@ typedef enum {
 
 typedef struct {
     FirmwareRobotState state;
-    float target_angle;
-    float start_heading;
+    /* Targets and progress are measured as rotation ACCUMULATED since the scan started, not as
+     * an absolute heading. A real gyro/IMU heading wraps at +/-pi, so "start_heading + pi/2" is
+     * simply never reached when a scan begins near +pi and the robot spins forever. */
+    float target_rotation;
+    float rotation_accum;
+    float prev_heading;
     float left_dist;
     float right_dist;
 } ScanStateMachine;
 
+/* Shortest signed difference a - b, wrapped into (-pi, pi]. */
+static inline float fw_wrap_pi(float a) {
+    while (a < -3.14159265f) a += 6.2831853f;
+    while (a >  3.14159265f) a -= 6.2831853f;
+    return a;
+}
+
 static inline void Step_Recovery_StateMachine(ScanStateMachine* sm, float current_heading, const float dists[3], float* out_vl, float* out_vr) {
     const float SCAN_ROTATION_SPEED = 0.20f;
+
+    if (sm->state != FW_STATE_NAVIGATING) {
+        sm->rotation_accum += fw_wrap_pi(current_heading - sm->prev_heading);
+    }
+    sm->prev_heading = current_heading;
+
     switch(sm->state) {
         case FW_STATE_NAVIGATING:
             if (dists[1] < 0.12f) {
                 sm->state = FW_STATE_SCAN_LEFT;
-                sm->start_heading = current_heading;
-                sm->target_angle = sm->start_heading + 1.5707963f;
+                sm->rotation_accum = 0.0f;
+                sm->prev_heading = current_heading;
+                sm->target_rotation = 1.5707963f;
                 *out_vl = -SCAN_ROTATION_SPEED;
                 *out_vr = SCAN_ROTATION_SPEED;
             }
@@ -131,28 +153,23 @@ static inline void Step_Recovery_StateMachine(ScanStateMachine* sm, float curren
         case FW_STATE_SCAN_LEFT:
             *out_vl = -SCAN_ROTATION_SPEED;
             *out_vr = SCAN_ROTATION_SPEED;
-            if (current_heading >= sm->target_angle) {
+            if (sm->rotation_accum >= sm->target_rotation) {
                 sm->left_dist = dists[1];
                 sm->state = FW_STATE_SCAN_RIGHT;
-                sm->target_angle = sm->start_heading - 1.5707963f;
+                sm->target_rotation = -1.5707963f;
             }
             break;
         case FW_STATE_SCAN_RIGHT:
             *out_vl = SCAN_ROTATION_SPEED;
             *out_vr = -SCAN_ROTATION_SPEED;
-            if (current_heading <= sm->target_angle) {
+            if (sm->rotation_accum <= sm->target_rotation) {
                 sm->right_dist = dists[1];
                 sm->state = FW_STATE_SCAN_ALIGN;
-                sm->target_angle = (sm->left_dist > sm->right_dist)
-                                   ? (sm->start_heading + 1.5707963f)
-                                   : (sm->start_heading - 1.5707963f);
+                sm->target_rotation = (sm->left_dist > sm->right_dist) ? 1.5707963f : -1.5707963f;
             }
             break;
         case FW_STATE_SCAN_ALIGN: {
-            float diff = sm->target_angle - current_heading;
-            while (diff < -3.14159265f) diff += 6.2831853f;
-            while (diff > 3.14159265f) diff -= 6.2831853f;
-
+            float diff = sm->target_rotation - sm->rotation_accum;
             if (diff < 0.08f && diff > -0.08f) {
                 sm->state = FW_STATE_NAVIGATING;
                 *out_vl = 0.15f;
