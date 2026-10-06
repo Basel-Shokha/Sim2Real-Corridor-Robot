@@ -1,0 +1,793 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous 3-ToF Robot - Physical Hardware Designer</title>
+    <style>
+        :root {
+            --bg-base: #0f1117;
+            --bg-surface: #181b24;
+            --bg-card: #202431;
+            --border: #2e3446;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --green: #22c55e;
+            --orange: #f97316;
+            --pink: #ec4899;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #viewport-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: radial-gradient(circle at center, #1b202e 0%, #0d0f14 100%);
+        }
+
+        #viewport-header {
+            position: absolute;
+            top: 16px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(24, 27, 36, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            pointer-events: none;
+        }
+
+        #viewport-header h1 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+
+        #viewport-header p {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        svg#stage {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .hud-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(24, 27, 36, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 12px;
+            color: var(--text-dim);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 24px;
+            z-index: 10;
+        }
+
+        .hud-panel span.val {
+            color: var(--text);
+            font-weight: 600;
+            font-family: monospace;
+        }
+
+        #sidebar {
+            width: 440px;
+            background: var(--bg-surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            margin: 20px 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .control-group {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            transition: border-color 0.2s;
+        }
+
+        .control-group:hover {
+            border-color: #3e475e;
+        }
+
+        .ctrl-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .ctrl-row span.label {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .ctrl-row span.badge {
+            font-family: monospace;
+            font-size: 12px;
+            background: #12151d;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #12151d;
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        button.btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button.btn-secondary:hover {
+            background: #2a3042;
+            border-color: #4b5563;
+        }
+
+        #sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button.btn-primary {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        button.btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .axis-line {
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1;
+            stroke-dasharray: 4 4;
+        }
+
+        .measure-text {
+            fill: #94a3b8;
+            font-size: 10px;
+            font-family: monospace;
+            text-anchor: middle;
+        }
+
+        .beam-cone {
+            fill-opacity: 0.12;
+            stroke-width: 1;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .tag-physics { background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid var(--green); }
+        .tag-visual { background: rgba(148, 163, 184, 0.12); color: var(--text-dim); border: 1px dashed var(--text-dim); }
+        .tag-legacy { background: rgba(249, 115, 22, 0.12); color: var(--orange); border: 1px dashed var(--orange); }
+        .control-group.visual-only { opacity: 0.8; border-style: dashed; }
+        .legend { font-size: 11px; color: var(--text-dim); line-height: 1.7; margin-bottom: 12px; }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            background: #12151d;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-family: monospace;
+            font-size: 12px;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        .sensor-0 { fill: var(--danger); stroke: var(--danger); }
+        .sensor-1 { fill: var(--orange); stroke: var(--orange); }
+        .sensor-2 { fill: var(--pink); stroke: var(--pink); }
+    </style>
+</head>
+<body>
+
+    <div id="viewport-container">
+        <div id="viewport-header">
+            <h1>Autonomous 3-ToF Robot Schematic</h1>
+            <p>1 px = 0.5 mm &bull; Origin (0,0) at Chassis Center &bull; Real SI Tolerances</p>
+        </div>
+
+        <svg id="stage" viewBox="-400 -350 800 700">
+            <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255, 255, 255, 0.03)" stroke-width="1"/>
+                </pattern>
+            </defs>
+
+            <rect x="-400" y="-350" width="800" height="700" fill="url(#grid)" />
+            <line x1="-400" y1="0" x2="400" y2="0" class="axis-line" />
+            <line x1="0" y1="-350" x2="0" y2="350" class="axis-line" />
+
+            <g id="robot-assembly">
+                <circle id="svg-collision-circle" cx="0" cy="0" r="130" fill="none" stroke="rgba(239, 68, 68, 0.3)" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                <polygon id="svg-cone-0" class="beam-cone" fill="#ef4444" stroke="#ef4444" />
+                <polygon id="svg-cone-1" class="beam-cone" fill="#f97316" stroke="#f97316" />
+                <polygon id="svg-cone-2" class="beam-cone" fill="#ec4899" stroke="#ec4899" />
+
+                <rect id="svg-chassis" x="-80" y="-100" width="200" height="160" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                <circle id="svg-caster" cx="60" cy="0" r="12" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+                <line x1="0" y1="0" x2="30" y2="0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+
+                <g id="svg-wheel-l">
+                    <rect id="svg-wheel-rect-l" x="-40" y="-135" width="80" height="30" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                </g>
+
+                <g id="svg-wheel-r">
+                    <rect id="svg-wheel-rect-r" x="-40" y="105" width="80" height="30" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                </g>
+
+                <line id="svg-axle-line" x1="0" y1="-120" x2="0" y2="120" stroke="#475569" stroke-width="3" stroke-dasharray="2 2" />
+
+                <g id="svg-sensor-0">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-0" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+                <g id="svg-sensor-1">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-1" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+                <g id="svg-sensor-2">
+                    <rect x="-10" y="-6" width="20" height="12" rx="2" class="sensor-2" />
+                    <line x1="0" y1="0" x2="24" y2="0" stroke="white" stroke-width="2" />
+                </g>
+
+                <circle cx="0" cy="0" r="3" fill="#38bdf8" />
+            </g>
+
+            <g id="annotations">
+                <line id="dim-tw-line" x1="-100" y1="-120" x2="-100" y2="120" stroke="#60a5fa" stroke-width="1.5" />
+                <text id="dim-tw-label" x="-115" y="5" fill="#60a5fa" font-size="11" font-family="monospace" text-anchor="end">120 mm</text>
+
+                <line id="dim-cl-line" x1="-80" y1="180" x2="120" y2="180" stroke="#94a3b8" stroke-width="1" />
+                <text id="dim-cl-label" x="20" y="195" class="measure-text">100 mm</text>
+            </g>
+        </svg>
+
+        <div class="hud-panel">
+            <div>Max Speed Ceiling: <span class="val" id="hud-speed">0.45 m/s</span></div>
+            <div>Safety Cutoff: <span class="val" id="hud-cutoff">&lt; 0.065 m</span></div>
+            <div>Kinematic Turning Radius: <span class="val" id="hud-turn-rad">0.060 m</span></div>
+            <div>FoV Cone Spread: <span class="val">25.0&deg; SPAD</span></div>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div class="sidebar-scroll">
+            
+            <div class="section-title">Simulation Target</div>
+            <div class="legend">
+                <span class="tag tag-physics">PHYSICS</span> read by the simulator (train / benchmark / visualizer)<br>
+                <span class="tag tag-visual">VISUAL ONLY</span> visualizer rendering only &mdash; does not change simulation results<br>
+                <span class="tag tag-legacy">LEGACY</span> parsed by LoadConfig but unused by the simulation
+            </div>
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">track_name <span class="tag tag-physics">PHYSICS</span></span>
+                </div>
+                <input type="text" id="input-track-name" value="oh" spellcheck="false" placeholder="benchmark or tracks/&lt;name&gt;.track">
+            </div>
+
+            <div class="section-title">Hardware Geometry Architecture</div>
+            
+            <div class="preset-buttons">
+                <button class="btn-secondary" onclick="applyPreset('baseline')">Baseline (120mm / 45&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('wide')">Wide (150mm / 60&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('compact')">Compact (95mm / 30&deg;)</button>
+                <button class="btn-secondary" onclick="applyPreset('origin')">Zero-Offset (0,0)</button>
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Axle Track Width (b) <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-track-width">120 mm</span>
+                </div>
+                <input type="range" id="input-track-width" min="80" max="180" step="1" value="120">
+            </div>
+
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">Wheel Diameter (2r) <span class="tag tag-visual">VISUAL ONLY</span></span>
+                    <span class="badge" id="val-wheel-radius">64 mm (r=32)</span>
+                </div>
+                <input type="range" id="input-wheel-radius" min="20" max="50" step="1" value="32">
+            </div>
+
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">Wheel Offset From Center <span class="tag tag-visual">VISUAL ONLY</span></span>
+                    <span class="badge" id="val-wheel-offset">30 mm</span>
+                </div>
+                <input type="range" id="input-wheel-offset" min="0" max="60" step="1" value="30">
+            </div>
+
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">Wheel Length &times; Width <span class="tag tag-visual">VISUAL ONLY</span></span>
+                    <span class="badge" id="val-wheel-dims">40 &times; 15 mm</span>
+                </div>
+                <input type="range" id="input-wheel-length" min="10" max="100" step="1" value="40" style="margin-bottom: 8px;">
+                <input type="range" id="input-wheel-width" min="5" max="40" step="1" value="15">
+            </div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Chassis Dimensions (L &times; W) <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-chassis-dims">100 &times; 80 mm</span>
+                </div>
+                <input type="range" id="input-chassis-length" min="70" max="160" step="2" value="100" style="margin-bottom: 8px;">
+                <input type="range" id="input-chassis-width" min="60" max="140" step="2" value="80">
+            </div>
+
+            <div class="section-title">Asymmetric 3-ToF Sensor Mounts</div>
+
+            <!-- Sensor Mount 0 (Left) -->
+            <div class="control-group" style="border-left: 3px solid var(--danger);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--danger);">Sensor 0 (Left ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-sensor-0">X: 0, Y: 0, &theta;: -45&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s0-x" min="-60" max="80" step="1" value="0">
+                    <input type="range" id="input-s0-y" min="-80" max="80" step="1" value="0">
+                </div>
+                <input type="range" id="input-s0-ang" min="-90" max="-15" step="0.5" value="-45">
+            </div>
+
+            <!-- Sensor Mount 1 (Center Front) -->
+            <div class="control-group" style="border-left: 3px solid var(--orange);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--orange);">Sensor 1 (Center ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-sensor-1">X: 0, Y: 0, &theta;: 0&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s1-x" min="-40" max="100" step="1" value="0">
+                    <input type="range" id="input-s1-y" min="-50" max="50" step="1" value="0">
+                </div>
+                <input type="range" id="input-s1-ang" min="-30" max="30" step="0.5" value="0">
+            </div>
+
+            <!-- Sensor Mount 2 (Right) -->
+            <div class="control-group" style="border-left: 3px solid var(--pink);">
+                <div class="ctrl-row">
+                    <span class="label" style="color: var(--pink);">Sensor 2 (Right ToF) Pose <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-sensor-2">X: 0, Y: 0, &theta;: 45&deg;</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                    <input type="range" id="input-s2-x" min="-60" max="80" step="1" value="0">
+                    <input type="range" id="input-s2-y" min="-80" max="80" step="1" value="0">
+                </div>
+                <input type="range" id="input-s2-ang" min="15" max="90" step="0.5" value="45">
+            </div>
+
+            <div class="section-title">Kinematics & Tolerances</div>
+
+            <div class="control-group">
+                <div class="ctrl-row">
+                    <span class="label">Linear Motor Speed Ceiling <span class="tag tag-physics">PHYSICS</span></span>
+                    <span class="badge" id="val-max-speed">0.45 m/s</span>
+                </div>
+                <input type="range" id="input-max-speed" min="0.20" max="1.00" step="0.01" value="0.45">
+            </div>
+
+            <div class="section-title">Legacy Keys</div>
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">Collision Radius (R<sub>safe</sub>) <span class="tag tag-legacy">LEGACY</span></span>
+                    <span class="badge" id="val-collision-radius">65 mm</span>
+                </div>
+                <input type="range" id="input-collision-radius" min="40" max="95" step="1" value="65">
+            </div>
+
+            <div class="control-group visual-only">
+                <div class="ctrl-row">
+                    <span class="label">side_angle min / max / start (deg) <span class="tag tag-legacy">LEGACY</span></span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                    <input type="number" id="input-side-min" step="0.5" value="20">
+                    <input type="number" id="input-side-max" step="0.5" value="90">
+                    <input type="number" id="input-side-start" step="0.5" value="45">
+                </div>
+            </div>
+
+        </div>
+
+        <div id="sidebar-footer">
+            <button class="btn-primary" onclick="exportSimConfig()">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Export sim_config.txt
+            </button>
+            <button class="btn-secondary" onclick="exportWeightsHeader()">Generate Firmware Header Spec (C99)</button>
+        </div>
+    </div>
+
+    <script>
+        const SCALE = 2.0;
+        const TOF_MAX_RENDER = 220;
+        const FOV_HALF_ANGLE = 12.5 * (Math.PI / 180.0);
+
+        let state = {
+            track_width_m: 0.120,
+            wheel_radius_m: 0.032,
+            wheel_length_m: 0.040,
+            wheel_width_m: 0.015,
+            wheel_offset_from_center_m: 0.030,
+            chassis_length_m: 0.100,
+            chassis_width_m: 0.080,
+            chassis_collision_radius_m: 0.065,
+            max_linear_speed_mps: 0.45,
+            side_angle_min_deg: 20.0,
+            side_angle_max_deg: 90.0,
+            side_angle_start_deg: 45.0,
+            track_name: "oh",
+            sensors: [
+                { x_m: 0.0, y_m: 0.0, angle_deg: -45.0 },
+                { x_m: 0.0, y_m: 0.0, angle_deg: 0.0 },
+                { x_m: 0.0, y_m: 0.0, angle_deg: 45.0 }
+            ]
+        };
+
+        function updateFromInputs() {
+            state.track_width_m = parseFloat(document.getElementById('input-track-width').value) / 1000.0;
+            state.wheel_radius_m = parseFloat(document.getElementById('input-wheel-radius').value) / 1000.0;
+            state.wheel_length_m = parseFloat(document.getElementById('input-wheel-length').value) / 1000.0;
+            state.wheel_width_m = parseFloat(document.getElementById('input-wheel-width').value) / 1000.0;
+            // LoadConfig reads track_name with operator>>, so it must be a single whitespace-free token.
+            state.track_name = document.getElementById('input-track-name').value.trim().replace(/\s+/g, '_') || 'benchmark';
+            const num = (id, fallback) => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? v : fallback; };
+            state.side_angle_min_deg = num('input-side-min', 20.0);
+            state.side_angle_max_deg = num('input-side-max', 90.0);
+            state.side_angle_start_deg = num('input-side-start', 45.0);
+            state.wheel_offset_from_center_m = parseFloat(document.getElementById('input-wheel-offset').value) / 1000.0;
+            state.chassis_length_m = parseFloat(document.getElementById('input-chassis-length').value) / 1000.0;
+            state.chassis_width_m = parseFloat(document.getElementById('input-chassis-width').value) / 1000.0;
+            state.max_linear_speed_mps = parseFloat(document.getElementById('input-max-speed').value);
+            state.chassis_collision_radius_m = parseFloat(document.getElementById('input-collision-radius').value) / 1000.0;
+
+            state.sensors[0].x_m = parseFloat(document.getElementById('input-s0-x').value) / 1000.0;
+            state.sensors[0].y_m = parseFloat(document.getElementById('input-s0-y').value) / 1000.0;
+            state.sensors[0].angle_deg = parseFloat(document.getElementById('input-s0-ang').value);
+
+            state.sensors[1].x_m = parseFloat(document.getElementById('input-s1-x').value) / 1000.0;
+            state.sensors[1].y_m = parseFloat(document.getElementById('input-s1-y').value) / 1000.0;
+            state.sensors[1].angle_deg = parseFloat(document.getElementById('input-s1-ang').value);
+
+            state.sensors[2].x_m = parseFloat(document.getElementById('input-s2-x').value) / 1000.0;
+            state.sensors[2].y_m = parseFloat(document.getElementById('input-s2-y').value) / 1000.0;
+            state.sensors[2].angle_deg = parseFloat(document.getElementById('input-s2-ang').value);
+
+            render();
+        }
+
+        function buildConePolygon(originX, originY, angleDeg, reachPx) {
+            const rad = angleDeg * (Math.PI / 180.0);
+            const a1 = rad - FOV_HALF_ANGLE;
+            const a2 = rad + FOV_HALF_ANGLE;
+
+            const p1x = originX + Math.cos(a1) * reachPx;
+            const p1y = originY + Math.sin(a1) * reachPx;
+            const p2x = originX + Math.cos(a2) * reachPx;
+            const p2y = originY + Math.sin(a2) * reachPx;
+
+            return `${originX},${originY} ${p1x},${p1y} ${p2x},${p2y}`;
+        }
+
+        function render() {
+            document.getElementById('val-track-width').innerText = `${Math.round(state.track_width_m * 1000)} mm`;
+            document.getElementById('val-wheel-radius').innerText = `${Math.round(state.wheel_radius_m * 2000)} mm (r=${Math.round(state.wheel_radius_m * 1000)})`;
+            document.getElementById('val-wheel-offset').innerText = `${Math.round(state.wheel_offset_from_center_m * 1000)} mm`;
+            document.getElementById('val-wheel-dims').innerText = `${Math.round(state.wheel_length_m * 1000)} × ${Math.round(state.wheel_width_m * 1000)} mm`;
+            document.getElementById('val-chassis-dims').innerText = `${Math.round(state.chassis_length_m * 1000)} × ${Math.round(state.chassis_width_m * 1000)} mm`;
+            document.getElementById('val-max-speed').innerText = `${state.max_linear_speed_mps.toFixed(2)} m/s`;
+            document.getElementById('val-collision-radius').innerText = `${Math.round(state.chassis_collision_radius_m * 1000)} mm`;
+
+            document.getElementById('val-sensor-0').innerText = `X:${Math.round(state.sensors[0].x_m*1000)}, Y:${Math.round(state.sensors[0].y_m*1000)}, ${state.sensors[0].angle_deg.toFixed(1)}°`;
+            document.getElementById('val-sensor-1').innerText = `X:${Math.round(state.sensors[1].x_m*1000)}, Y:${Math.round(state.sensors[1].y_m*1000)}, ${state.sensors[1].angle_deg.toFixed(1)}°`;
+            document.getElementById('val-sensor-2').innerText = `X:${Math.round(state.sensors[2].x_m*1000)}, Y:${Math.round(state.sensors[2].y_m*1000)}, ${state.sensors[2].angle_deg.toFixed(1)}°`;
+
+            document.getElementById('hud-speed').innerText = `${state.max_linear_speed_mps.toFixed(2)} m/s`;
+            document.getElementById('hud-cutoff').innerText = `< ${(state.chassis_collision_radius_m).toFixed(3)} m`;
+            document.getElementById('hud-turn-rad').innerText = `${(state.track_width_m / 2.0).toFixed(3)} m`;
+
+            const chLenPx = state.chassis_length_m * 1000 * SCALE;
+            const chWidPx = state.chassis_width_m * 1000 * SCALE;
+            const chassis = document.getElementById('svg-chassis');
+            chassis.setAttribute('x', -chLenPx * 0.4);
+            chassis.setAttribute('y', -chWidPx / 2.0);
+            chassis.setAttribute('width', chLenPx);
+            chassis.setAttribute('height', chWidPx);
+
+            const collR = state.chassis_collision_radius_m * 1000 * SCALE;
+            document.getElementById('svg-collision-circle').setAttribute('r', collR);
+
+            const twPx = (state.track_width_m * 1000 * SCALE) / 2.0;
+            const whLenPx = state.wheel_length_m * 1000 * SCALE;
+            const whWidPx = state.wheel_width_m * 1000 * SCALE;
+            const whOffsetPx = state.wheel_offset_from_center_m * 1000 * SCALE;
+
+            const rectL = document.getElementById('svg-wheel-rect-l');
+            rectL.setAttribute('x', -whLenPx / 2.0 - whOffsetPx);
+            rectL.setAttribute('y', -twPx - (whWidPx / 2.0));
+            rectL.setAttribute('width', whLenPx);
+            rectL.setAttribute('height', whWidPx);
+
+            const rectR = document.getElementById('svg-wheel-rect-r');
+            rectR.setAttribute('x', -whLenPx / 2.0 - whOffsetPx);
+            rectR.setAttribute('y', twPx - (whWidPx / 2.0));
+            rectR.setAttribute('width', whLenPx);
+            rectR.setAttribute('height', whWidPx);
+
+            const axle = document.getElementById('svg-axle-line');
+            axle.setAttribute('x1', -whOffsetPx);
+            axle.setAttribute('y1', -twPx);
+            axle.setAttribute('x2', -whOffsetPx);
+            axle.setAttribute('y2', twPx);
+
+            document.getElementById('svg-caster').setAttribute('cx', chLenPx * 0.45);
+
+            for (let i = 0; i < 3; ++i) {
+                const sx = state.sensors[i].x_m * 1000 * SCALE;
+                const sy = state.sensors[i].y_m * 1000 * SCALE;
+                const g = document.getElementById(`svg-sensor-${i}`);
+                g.setAttribute('transform', `translate(${sx}, ${sy}) rotate(${state.sensors[i].angle_deg})`);
+
+                const cone = document.getElementById(`svg-cone-${i}`);
+                cone.setAttribute('points', buildConePolygon(sx, sy, state.sensors[i].angle_deg, TOF_MAX_RENDER));
+            }
+
+            const dimLine = document.getElementById('dim-tw-line');
+            dimLine.setAttribute('x1', -whOffsetPx - 50);
+            dimLine.setAttribute('y1', -twPx);
+            dimLine.setAttribute('x2', -whOffsetPx - 50);
+            dimLine.setAttribute('y2', twPx);
+
+            const dimLabel = document.getElementById('dim-tw-label');
+            dimLabel.setAttribute('x', -whOffsetPx - 65);
+            dimLabel.setAttribute('y', 4);
+            dimLabel.textContent = `${Math.round(state.track_width_m * 1000)} mm`;
+        }
+
+        function applyPreset(name) {
+            if (name === 'baseline') {
+                document.getElementById('input-track-width').value = 120;
+                document.getElementById('input-chassis-length').value = 100;
+                document.getElementById('input-chassis-width').value = 80;
+                document.getElementById('input-s0-x').value = 0;
+                document.getElementById('input-s0-y').value = 0;
+                document.getElementById('input-s0-ang').value = -45;
+                document.getElementById('input-s1-x').value = 0;
+                document.getElementById('input-s1-y').value = 0;
+                document.getElementById('input-s1-ang').value = 0;
+                document.getElementById('input-s2-x').value = 0;
+                document.getElementById('input-s2-y').value = 0;
+                document.getElementById('input-s2-ang').value = 45;
+            } else if (name === 'wide') {
+                document.getElementById('input-track-width').value = 150;
+                document.getElementById('input-chassis-length').value = 120;
+                document.getElementById('input-chassis-width').value = 100;
+                document.getElementById('input-s0-ang').value = -60;
+                document.getElementById('input-s2-ang').value = 60;
+            } else if (name === 'compact') {
+                document.getElementById('input-track-width').value = 95;
+                document.getElementById('input-chassis-length').value = 85;
+                document.getElementById('input-chassis-width').value = 65;
+                document.getElementById('input-s0-ang').value = -30;
+                document.getElementById('input-s2-ang').value = 30;
+            } else if (name === 'origin') {
+                document.getElementById('input-s0-x').value = 0;
+                document.getElementById('input-s0-y').value = 0;
+                document.getElementById('input-s1-x').value = 0;
+                document.getElementById('input-s1-y').value = 0;
+                document.getElementById('input-s2-x').value = 0;
+                document.getElementById('input-s2-y').value = 0;
+            }
+            updateFromInputs();
+        }
+
+        function downloadText(filename, text) {
+            // TextEncoder always emits UTF-8 without a byte-order mark. Guard anyway: a BOM on
+            // sim_config.txt previously made LoadConfig silently ignore the first key.
+            let bytes = new TextEncoder().encode(text);
+            if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+                bytes = bytes.slice(3);
+            }
+            const blob = new Blob([bytes], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function buildSimConfigText() {
+            const pose = (s) => `${s.x_m.toFixed(3)} ${s.y_m.toFixed(3)} ${s.angle_deg.toFixed(1)}`;
+            const lines = [
+                `track_name ${state.track_name}`,
+                `# --- physics: affects simulation ---`,
+                `track_width_m ${state.track_width_m.toFixed(4)}`,
+                `max_linear_speed_mps ${state.max_linear_speed_mps.toFixed(2)}`,
+                `chassis_length_m ${state.chassis_length_m.toFixed(3)}`,
+                `chassis_width_m ${state.chassis_width_m.toFixed(3)}`,
+                `sensor_0_pose ${pose(state.sensors[0])}`,
+                `sensor_1_pose ${pose(state.sensors[1])}`,
+                `sensor_2_pose ${pose(state.sensors[2])}`,
+                `# --- visual only: visualizer rendering ---`,
+                `wheel_radius_m ${state.wheel_radius_m.toFixed(4)}`,
+                `wheel_offset_from_center_m ${state.wheel_offset_from_center_m.toFixed(3)}`,
+                `wheel_length_m ${state.wheel_length_m.toFixed(3)}`,
+                `wheel_width_m ${state.wheel_width_m.toFixed(3)}`,
+                `# --- legacy: parsed by LoadConfig but unused by the simulation ---`,
+                `chassis_collision_radius_m ${state.chassis_collision_radius_m.toFixed(3)}`,
+                `side_angle_min_deg ${state.side_angle_min_deg.toFixed(1)}`,
+                `side_angle_max_deg ${state.side_angle_max_deg.toFixed(1)}`,
+                `side_angle_start_deg ${state.side_angle_start_deg.toFixed(1)}`
+            ];
+            return lines.join('\n') + '\n';
+        }
+
+        function exportSimConfig() {
+            downloadText('sim_config.txt', buildSimConfigText());
+        }
+
+        function exportWeightsHeader() {
+            const content = `/**
+ * @file hardware_specs.h
+ * Generated via Robot Hardware Designer
+ */
+#ifndef HARDWARE_SPECS_H
+#define HARDWARE_SPECS_H
+
+#define ROBOT_TRACK_WIDTH_M           ${state.track_width_m.toFixed(4)}f
+#define ROBOT_WHEEL_RADIUS_M          ${state.wheel_radius_m.toFixed(4)}f
+#define ROBOT_MAX_LINEAR_SPEED_MPS    ${state.max_linear_speed_mps.toFixed(2)}f
+#define ROBOT_SAFETY_CUTOFF_M         ${state.chassis_collision_radius_m.toFixed(3)}f
+#define SENSOR_0_MOUNT_ANGLE_DEG      ${state.sensors[0].angle_deg.toFixed(1)}f
+#define SENSOR_1_MOUNT_ANGLE_DEG      ${state.sensors[1].angle_deg.toFixed(1)}f
+#define SENSOR_2_MOUNT_ANGLE_DEG      ${state.sensors[2].angle_deg.toFixed(1)}f
+
+#endif
+`;
+            downloadText('hardware_specs.h', content);
+        }
+
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => input.addEventListener('input', updateFromInputs));
+        updateFromInputs();
+    </script>
+</body>
+</html>

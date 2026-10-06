@@ -394,8 +394,11 @@ The centering score only applies when both side sensors see a wall (< 0.70 m). I
 
 ## 10. Straight_Wall_Project
 
-`Straight_Wall_Project/` is a **self-contained copy** of the whole suite (same build, same
-programs) specialised for one job:
+`Straight_Wall_Project/` holds two **self-contained copies** of the whole suite (same build, same
+programs), specialised for one job and differing only in the controller:
+`Straight_Wall_Project/NN/` (the neural network) and `Straight_Wall_Project/PID/` (a PID controller
+whose Kp, Ki, Kd are chosen by the same genetic algorithm). See `Straight_Wall_Project/README.md`
+for the NN-vs-PID comparison. The job:
 
 > Start badly placed (rotated up to ±80°, off-centre), then drive the entire straight track
 > **parallel to the walls** and **centred between them**, without being fooled by wall errors.
@@ -438,7 +441,7 @@ a heading within ±`spawn_heading_random_deg` (80°) of the track axis, and a la
 `tools/gen_straight_tracks.py`, which regenerates the seven long `straight_*` tracks.
 
 ```powershell
-cd Straight_Wall_Project
+cd Straight_Wall_Project\NN     # or Straight_Wall_Project\PID
 mingw32-make all
 .\train.exe --seconds 120     # 2-minute training run
 viz all
@@ -590,7 +593,7 @@ Keep the same 0.05 s tick, sensor angles and dead-end scan behaviour the brain w
 | `track_builder.html` | Draw freeform tracks in the browser and export a `.track` (move it into `tracks/`) |
 | `robot_hardware_builder.html` | Visual robot and sensor-geometry editor that exports `sim_config.txt` |
 | `tools/gen_tracks.py`, `tools/gen_grand_tour.py`, `tools/track_lib.py` | Generate and verify the curved and maze training tracks |
-| `Straight_Wall_Project/tools/gen_straight_tracks.py` | Regenerate the seven long straight tracks |
+| `Straight_Wall_Project/NN/tools/gen_straight_tracks.py` | Regenerate the seven long straight tracks |
 | `viz.bat` | `viz all` / `viz NAME ...` playlist launcher (both projects) |
 | `experiments/` | ToF sensor-model study: `run_training.sh`, `analyze.sh`, results CSVs |
 

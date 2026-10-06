@@ -1,0 +1,55 @@
+tof_noise_std_m 0.008
+tof_dropout_rate 0.02
+tof_glitch_threshold_m 0.3
+tof_max_range_m 4.0
+encoder_noise_base 0.005
+encoder_noise_speed_coeff 0.02
+wheel_slip_coefficient 0.02
+wall_noise_std_m 0.010
+# 25 m at ~0.3 m/s needs ~1700 steps; 2400 = 120 s
+max_episode_steps 2400
+
+# Per-run systematic hardware error. 0 disables. Suggested: 2.0 / 0.02 / 0.05
+sensor_angle_bias_std_deg 2.0
+wheel_scale_bias_std 0.02
+max_speed_bias_std 0.05
+
+# --- ToF sensor model ---------------------------------------------------------
+# tof_signal_model: 0 = cheap nearest-surface min() over the cone (default, historical)
+#                   1 = VL53L1X returned-signal histogram model (see Raycast.hpp)
+# tof_rays: rays spanning the cone, either model. 3 is the historical value.
+tof_signal_model 0
+tof_rays 3
+
+# Signal model coefficients; ignored when tof_signal_model is 0.
+# Provenance: DATASHEET = published in DocID031281 Rev 2 / ULD defaults,
+#             DERIVED   = computed from published values,
+#             ASSUMED   = not published, chosen here.
+tof_signal_gain_kcps_m2   15080.0   # DERIVED  1024 * 3.60^2 / 0.88 (Table 6 max-range anchor)
+tof_signal_threshold_kcps 1024.0    # DATASHEET ULD VL53L1X_SetSignalThreshold default
+tof_wall_reflectance      0.54      # DATASHEET grade grey 54% (N8.25 Munsell)
+tof_cos_power             2.0       # ASSUMED   Lambertian textbook value is 1.0
+tof_offaxis_sigma_frac    0.60      # ASSUMED   Gaussian sigma / cone half-angle
+tof_peak_merge_m          0.05      # ASSUMED   histogram bin width for merging returns
+tof_weak_signal_sigma_cap 4.0       # ASSUMED   cap on 1/sqrt(signal) noise growth
+
+
+# --- Straight-track reward (Straight_Wall_Project, see train.cpp EvaluateRobot) ------
+# Each metre along the track axis is worth 100 * (1 + parallel_weight*p + center_weight*c),
+# p = exp(-(heading_err/heading_sigma_deg)^2), c = exp(-(centre_err/(center_sigma_frac*free_half_width))^2).
+# Axis and centre come from the ground-truth StraightGuide, which ignores wall errors.
+parallel_weight 4.0
+center_weight 6.0
+heading_sigma_deg 12.0
+center_sigma_frac 0.30
+crash_penalty 200.0
+
+# Wobble penalty: each reversal of turn direction (both turns faster than the deadband,
+# rad/s) costs wobble_weight * min(|turn rate|, 3). Small steady corrections are free.
+wobble_weight 60.0
+wobble_omega_deadband 0.4
+
+# Episode 0 uses the track file's spawn; episodes 1..3 randomize heading around the
+# track axis (+-deg) and lateral offset (fraction of the room left to turn in place).
+spawn_heading_random_deg 80.0
+spawn_lateral_random_frac 0.5

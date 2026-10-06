@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Freeform Track Studio</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: monospace, sans-serif; background: #121418; color: #eee; display: flex; height: 100vh; overflow: hidden; }
+        #sidebar { width: 340px; background: #1a1d24; border-right: 1px solid #333; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        #canvas-wrap { flex: 1; position: relative; background: #0d0f12; }
+        canvas { display: block; width: 100%; height: 100%; }
+        h3 { margin: 0 0 2px 0; color: #64b5f6; font-size: 16px; }
+        h4 { margin: 0; color: #90caf9; font-size: 13px; }
+        .panel { background: #222631; padding: 8px; border-radius: 4px; display: flex; flex-direction: column; gap: 6px; }
+        .mode-btn { width: 100%; padding: 8px; font-weight: bold; background: #2a2e39; border: 1px solid #444; color: #fff; cursor: pointer; border-radius: 4px; text-align: left; }
+        .mode-btn.active { background: #1976d2; border-color: #64b5f6; }
+        .btn-green { background: #2e7d32; border: none; padding: 10px; color: #fff; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .btn-action { background: #394254; border: 1px solid #555; padding: 7px; color: #fff; font-weight: bold; border-radius: 4px; cursor: pointer; text-align: center; }
+        .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-red { background: #c62828; border: none; padding: 8px; color: #fff; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .row { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+        .row label { cursor: pointer; }
+        input[type=number] { width: 70px; background: #11141a; color: #fff; border: 1px solid #555; border-radius: 3px; padding: 3px; font-family: monospace; }
+        select { background: #11141a; color: #fff; border: 1px solid #555; border-radius: 3px; padding: 3px; font-family: monospace; }
+        .hint { font-size: 11px; color: #aaa; line-height: 1.35; background: #161920; padding: 6px; border-radius: 4px; border-left: 3px solid #64b5f6; }
+        #stats { font-size: 12px; background: #222631; padding: 8px; border-radius: 4px; }
+        kbd { background: #333; border-radius: 3px; padding: 1px 4px; border: 1px solid #555; }
+        .small { font-size: 11px; color: #999; }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h3>FREEFORM TRACK STUDIO</h3>
+        <div class="hint">
+            • <b>Draw:</b> Click & drag (fixed length optional).<br>
+            • <b>Select:</b> Click; <kbd>Shift</kbd>+click to add/remove; drag empty space for box select; <kbd>Ctrl+A</kbd> all.<br>
+            • <b>Move:</b> Drag any selected wall (moves the whole selection).<br>
+            • <b>Rotate / Resize:</b> Drag end handles (single selection).<br>
+            • <b>Copy / Paste:</b> <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> (pastes at mouse).<br>
+            • <b>Delete:</b> <kbd>Del</kbd> &nbsp; <b>Undo:</b> <kbd>Ctrl+Z</kbd><br>
+            • <b>Finish:</b> mode 4, click & drag one segment (replaces any existing one).<br>
+            • <b>Import:</b> button, or drop a <kbd>.track</kbd> file on the canvas.<br>
+            • <b>Zoom:</b> Mouse wheel &nbsp; <b>Pan:</b> Right/middle drag
+        </div>
+
+        <button class="mode-btn active" id="btnSelectMode">1. Select / Move / Rotate</button>
+        <button class="mode-btn" id="btnWallMode">2. Draw New Walls</button>
+        <button class="mode-btn" id="btnSpawnMode">3. Set Start & Heading</button>
+        <button class="mode-btn" id="btnFinishMode">4. Draw Finish Line</button>
+
+        <div class="row">
+            <button class="btn-action" style="flex:1" id="btnZoomOut">−</button>
+            <span id="zoomText" style="flex:2; text-align:center">100 px/m</span>
+            <button class="btn-action" style="flex:1" id="btnZoomIn">+</button>
+            <button class="btn-action" style="flex:2" id="btnFit">Fit</button>
+        </div>
+
+        <div class="row">
+            <input type="checkbox" id="snapCheck" checked>
+            <label for="snapCheck">Snap joints on release</label>
+        </div>
+
+        <div class="panel">
+            <h4>Robot footprint</h4>
+            <div class="row">
+                <button class="btn-action" style="flex:1" id="btnLoadRobot">Load sim_config.txt</button>
+                <input type="file" id="robotFile" accept=".txt" hidden>
+                <input type="checkbox" id="showRobotCheck" checked>
+                <label for="showRobotCheck">Show</label>
+            </div>
+            <div class="small" id="robotText"></div>
+        </div>
+
+        <div class="panel">
+            <h4>Fixed wall length</h4>
+            <div class="row">
+                <input type="checkbox" id="fixedLenCheck">
+                <label for="fixedLenCheck">Draw with fixed length</label>
+                <input type="number" id="fixedLen" value="1.00" step="0.05" min="0.05"> m
+            </div>
+            <div class="row">
+                <input type="checkbox" id="angleSnapCheck">
+                <label for="angleSnapCheck">Snap draw angle every</label>
+                <input type="number" id="angleSnapStep" value="15" step="5" min="1"> °
+            </div>
+        </div>
+
+        <div class="panel">
+            <h4>Selected wall (single)</h4>
+            <div class="row">
+                Length <input type="number" id="selLen" step="0.05" min="0.05" disabled> m
+                <button class="btn-action" id="btnApplyLen" disabled>Set</button>
+            </div>
+            <div class="small">Resizes from the start point (end handle moves).</div>
+        </div>
+
+        <div class="panel">
+            <h4>Add adjacent wall</h4>
+            <div class="row">
+                Angle <input type="number" id="adjAngle" value="90" step="5"> °
+                Length <input type="number" id="adjLen" value="1.00" step="0.05" min="0.05"> m
+            </div>
+            <div class="row">
+                Attach at
+                <select id="adjEnd">
+                    <option value="end">end (orange dot)</option>
+                    <option value="start">start</option>
+                </select>
+            </div>
+            <div class="small">Angle is the turn relative to the selected wall's direction: 0 = straight on, +90 = turn left (CCW on screen), -90 = turn right. The new wall becomes selected, so you can chain. <kbd>Enter</kbd> = add.</div>
+            <button class="btn-action" id="btnAddAdjacent" disabled>Add Adjacent Wall</button>
+        </div>
+
+        <div id="stats">
+            Walls: <span id="wallCount">0</span><br>
+            Selected: <span id="selText">None</span><br>
+            Clipboard: <span id="clipText">empty</span><br>
+            Finish: <span id="finishText">none</span><br>
+            Spawn: <span id="spawnText">(0.50, 1.00) @ 0°</span>
+        </div>
+
+        <div class="row">
+            <button class="btn-action" style="flex:1" id="btnCopy">Copy</button>
+            <button class="btn-action" style="flex:1" id="btnPaste">Paste</button>
+            <button class="btn-action" style="flex:1" id="btnSelAll">Select All</button>
+        </div>
+        <button class="btn-red" id="btnDeleteSelected">Delete Selected</button>
+        <button class="btn-red" id="btnRemoveFinish">Remove Finish Line</button>
+        <button class="btn-red" id="btnUndo">Undo</button>
+        <button class="btn-red" id="btnClear">Clear Everything</button>
+
+        <div style="flex: 1;"></div>
+        <button class="btn-action" id="btnImport">Import .track File</button>
+        <input type="file" id="trackFile" accept=".track,.txt" hidden>
+        <div class="row">
+            Export name <input type="text" id="exportName" value="custom_circuit" style="flex:1; background:#11141a; color:#fff; border:1px solid #555; border-radius:3px; padding:3px; font-family:monospace;">
+        </div>
+        <button class="btn-green" id="btnExport">Export .track File</button>
+    </div>
+
+    <div id="canvas-wrap">
+        <canvas id="cv"></canvas>
+    </div>
+
+    <script>
+        const cv = document.getElementById("cv");
+        const ctx = cv.getContext("2d");
+        const $ = (id) => document.getElementById(id);
+
+        let mode = "select";
+        let walls = [];
+        let finish = null;              // single finish segment {x1,y1,x2,y2} or null
+        let selected = new Set();       // indices into walls
+        let dragTarget = null;          // "p1" | "p2" | "body" | "box"
+        let clipboard = [];             // array of wall copies
+
+        let spawn = { x: 0.5, y: 1.0, headingDeg: 0 };
+        let isInteracting = false;
+        let startW = null;
+        let dragStartPositions = null;  // Map idx -> wall copy at drag start
+        let currentMouse = null;
+        let mouseOnCanvas = false;
+        let history = [];
+
+        let PPM = 100;
+        const HANDLE = () => 8 / PPM;   // pick radii are in screen pixels so they work at any zoom
+        const HIT = () => 10 / PPM;
+        let origin = { x: 120, y: 150 };
+
+        // ---------- robot footprint (same keys/defaults as SimConfig.hpp) ----------
+        const ROBOT_DEFAULTS = {
+            track_width_m: 0.120, chassis_length_m: 0.10, chassis_width_m: 0.08,
+            wheel_offset_from_center_m: 0.03, wheel_length_m: 0.04, wheel_width_m: 0.015,
+            sensors: [{x: 0, y: 0, a: -45}, {x: 0, y: 0, a: 0}, {x: 0, y: 0, a: 45}],
+            source: "defaults"
+        };
+        let robot = ROBOT_DEFAULTS;
+        try { const r = JSON.parse(localStorage.getItem("trackStudioRobot")); if (r) robot = r; } catch (e) {}
+
+        function parseSimConfig(text, name) {
+            const r = JSON.parse(JSON.stringify(ROBOT_DEFAULTS));
+            for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+                const t = raw.trim().split(/\s+/);
+                if (!t[0] || t[0].startsWith("#")) continue;
+                const m = t[0].match(/^sensor_([0-2])_pose$/);
+                if (m) r.sensors[+m[1]] = { x: +t[1] || 0, y: +t[2] || 0, a: +t[3] || 0 };
+                else if (t[0] in r && t[0] !== "sensors" && isFinite(+t[1])) r[t[0]] = +t[1];
+            }
+            r.source = name;
+            return r;
+        }
+
+        function robotSummary() {
+            $("robotText").textContent =
+                `${robot.source}: chassis ${(robot.chassis_length_m * 1000).toFixed(0)}×${(robot.chassis_width_m * 1000).toFixed(0)} mm, ` +
+                `axle ${(robot.track_width_m * 1000).toFixed(0)} mm. Drawn to scale at the spawn point.`;
+        }
+
+        // ---------- history ----------
+        function snapshot() {
+            history.push(JSON.stringify({ walls, spawn, finish }));
+            if (history.length > 200) history.shift();
+        }
+        function undo() {
+            if (history.length === 0) return;
+            const s = JSON.parse(history.pop());
+            walls = s.walls; spawn = s.spawn; finish = s.finish || null;
+            selected.clear();
+            refresh();
+        }
+
+        function resize() {
+            cv.width = cv.parentElement.clientWidth;
+            cv.height = cv.parentElement.clientHeight;
+            draw();
+        }
+        window.addEventListener("resize", resize);
+
+        function screenToWorld(sx, sy) { return { x: (sx - origin.x) / PPM, y: (sy - origin.y) / PPM }; }
+        function worldToScreen(wx, wy) { return { x: origin.x + wx * PPM, y: origin.y + wy * PPM }; }
+
+        function distToSegment(p, v, w) {
+            const l2 = (v.x - w.x)**2 + (v.y - w.y)**2;
+            if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+            let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+        }
+
+        function findSnapPoint(wPt, skip, threshDist = HANDLE()) {
+            if (!$("snapCheck").checked) return wPt;
+            for (let i = 0; i < walls.length; ++i) {
+                if (skip && skip.has(i)) continue;
+                const w = walls[i];
+                if (Math.hypot(w.x1 - wPt.x, w.y1 - wPt.y) < threshDist) return { x: w.x1, y: w.y1 };
+                if (Math.hypot(w.x2 - wPt.x, w.y2 - wPt.y) < threshDist) return { x: w.x2, y: w.y2 };
+            }
+            return wPt;
+        }
+
+        function singleSelected() {
+            if (selected.size !== 1) return -1;
+            const i = [...selected][0];
+            return i < walls.length ? i : -1;
+        }
+
+        function num(id, fallback) {
+            const v = parseFloat($(id).value);
+            return isFinite(v) ? v : fallback;
+        }
+
+        // Apply fixed-length / angle-snap constraints to a drawn segment end point.
+        function constrainDrawEnd(start, end) {
+            let dx = end.x - start.x, dy = end.y - start.y;
+            let len = Math.hypot(dx, dy);
+            if (len < 1e-9) return end;
+            let ang = Math.atan2(dy, dx);
+            if ($("angleSnapCheck").checked) {
+                const step = Math.max(1, num("angleSnapStep", 15)) * Math.PI / 180;
+                ang = Math.round(ang / step) * step;
+            }
+            if ($("fixedLenCheck").checked) len = Math.max(0.05, num("fixedLen", 1));
+            return { x: start.x + Math.cos(ang) * len, y: start.y + Math.sin(ang) * len };
+        }
+
+        // ---------- adjacent wall ----------
+        function adjacentCandidate() {
+            const idx = singleSelected();
+            if (idx < 0) return null;
+            const w = walls[idx];
+            const atEnd = $("adjEnd").value === "end";
+            // Direction of travel along the wall toward the attach point.
+            const dir = atEnd ? Math.atan2(w.y2 - w.y1, w.x2 - w.x1) : Math.atan2(w.y1 - w.y2, w.x1 - w.x2);
+            const base = atEnd ? { x: w.x2, y: w.y2 } : { x: w.x1, y: w.y1 };
+            // Screen Y points down, so a CCW (left) turn on screen subtracts from the math angle.
+            const turn = num("adjAngle", 0) * Math.PI / 180;
+            const a = dir - turn;
+            const len = Math.max(0.05, num("adjLen", 1));
+            return { x1: base.x, y1: base.y, x2: base.x + Math.cos(a) * len, y2: base.y + Math.sin(a) * len };
+        }
+
+        function addAdjacent() {
+            const c = adjacentCandidate();
+            if (!c) return;
+            snapshot();
+            walls.push(c);
+            selected = new Set([walls.length - 1]);
+            $("adjEnd").value = "end";
+            refresh();
+        }
+
+        // ---------- mouse ----------
+        // ---------- zoom / pan ----------
+        const MIN_PPM = 2, MAX_PPM = 1000;
+        let panning = null;
+
+        function zoomAt(sx, sy, factor) {
+            const before = screenToWorld(sx, sy);
+            PPM = Math.min(MAX_PPM, Math.max(MIN_PPM, PPM * factor));
+            origin.x = sx - before.x * PPM;
+            origin.y = sy - before.y * PPM;
+            $("zoomText").textContent = `${PPM < 10 ? PPM.toFixed(1) : Math.round(PPM)} px/m`;
+            draw();
+        }
+
+        function fitView() {
+            const xs = [spawn.x], ys = [spawn.y];
+            for (const w of walls) { xs.push(w.x1, w.x2); ys.push(w.y1, w.y2); }
+            if (finish) { xs.push(finish.x1, finish.x2); ys.push(finish.y1, finish.y2); }
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const pad = 60;
+            const sx = (cv.width - 2 * pad) / Math.max(maxX - minX, 0.5);
+            const sy = (cv.height - 2 * pad) / Math.max(maxY - minY, 0.5);
+            PPM = Math.min(MAX_PPM, Math.max(MIN_PPM, Math.min(sx, sy)));
+            origin.x = cv.width / 2 - (minX + maxX) / 2 * PPM;
+            origin.y = cv.height / 2 - (minY + maxY) / 2 * PPM;
+            zoomAt(0, 0, 1);
+        }
+
+        cv.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const rect = cv.getBoundingClientRect();
+            zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+        }, { passive: false });
+
+        cv.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        cv.addEventListener("mousedown", (e) => {
+            if (e.button === 1 || e.button === 2) {
+                e.preventDefault();
+                panning = { sx: e.clientX, sy: e.clientY, ox: origin.x, oy: origin.y };
+                cv.style.cursor = "move";
+                return;
+            }
+            if (e.button !== 0) return;
+            const rect = cv.getBoundingClientRect();
+            const rawW = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            startW = rawW;
+            currentMouse = rawW;
+            isInteracting = true;
+
+            if (mode === "wall" || mode === "finish") {
+                startW = findSnapPoint(rawW, null);
+                currentMouse = startW;
+            } else if (mode === "select") {
+                dragTarget = null;
+                const si = singleSelected();
+                if (si >= 0 && !e.shiftKey) {
+                    const w = walls[si];
+                    if (Math.hypot(rawW.x - w.x1, rawW.y - w.y1) < HANDLE()) dragTarget = "p1";
+                    else if (Math.hypot(rawW.x - w.x2, rawW.y - w.y2) < HANDLE()) dragTarget = "p2";
+                }
+
+                if (!dragTarget) {
+                    let hitIdx = -1, minDist = HIT();
+                    for (let i = 0; i < walls.length; ++i) {
+                        const d = distToSegment(rawW, {x: walls[i].x1, y: walls[i].y1}, {x: walls[i].x2, y: walls[i].y2});
+                        if (d < minDist) { minDist = d; hitIdx = i; }
+                    }
+
+                    if (hitIdx >= 0) {
+                        if (e.shiftKey) {
+                            if (selected.has(hitIdx)) selected.delete(hitIdx); else selected.add(hitIdx);
+                        } else if (!selected.has(hitIdx)) {
+                            selected = new Set([hitIdx]);
+                        }
+                        if (selected.has(hitIdx)) dragTarget = "body";
+                    } else {
+                        if (!e.shiftKey) selected.clear();
+                        dragTarget = "box";
+                    }
+                }
+
+                if (dragTarget === "body" || dragTarget === "p1" || dragTarget === "p2") {
+                    snapshot();
+                    dragStartPositions = new Map();
+                    for (const i of selected) dragStartPositions.set(i, { ...walls[i] });
+                }
+                refresh();
+            }
+        });
+
+        cv.addEventListener("mouseenter", () => { mouseOnCanvas = true; });
+        cv.addEventListener("mouseleave", () => { mouseOnCanvas = false; });
+
+        cv.addEventListener("mousemove", (e) => {
+            if (panning) {
+                origin.x = panning.ox + e.clientX - panning.sx;
+                origin.y = panning.oy + e.clientY - panning.sy;
+                draw();
+                return;
+            }
+            const rect = cv.getBoundingClientRect();
+            const rawW = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            currentMouse = rawW;
+            mouseOnCanvas = true;
+
+            if (!isInteracting) {
+                if (mode === "select") {
+                    let cursor = "default";
+                    const si = singleSelected();
+                    if (si >= 0) {
+                        const w = walls[si];
+                        if (Math.hypot(rawW.x - w.x1, rawW.y - w.y1) < HANDLE() || Math.hypot(rawW.x - w.x2, rawW.y - w.y2) < HANDLE()) cursor = "crosshair";
+                    }
+                    if (cursor === "default") {
+                        for (const i of selected) {
+                            const w = walls[i];
+                            if (w && distToSegment(rawW, {x: w.x1, y: w.y1}, {x: w.x2, y: w.y2}) < HIT()) { cursor = "grab"; break; }
+                        }
+                    }
+                    cv.style.cursor = cursor;
+                }
+                return;
+            }
+
+            if (mode === "select") {
+                if (dragTarget === "body") {
+                    cv.style.cursor = "grabbing";
+                    const dx = rawW.x - startW.x, dy = rawW.y - startW.y;
+                    for (const [i, w0] of dragStartPositions) {
+                        const w = walls[i];
+                        w.x1 = w0.x1 + dx; w.y1 = w0.y1 + dy;
+                        w.x2 = w0.x2 + dx; w.y2 = w0.y2 + dy;
+                    }
+                } else if (dragTarget === "p1" || dragTarget === "p2") {
+                    const w = walls[singleSelected()];
+                    if (dragTarget === "p1") { w.x1 = rawW.x; w.y1 = rawW.y; }
+                    else { w.x2 = rawW.x; w.y2 = rawW.y; }
+                }
+            } else if (mode === "wall" || mode === "finish") {
+                currentMouse = constrainDrawEnd(startW, findSnapPoint(rawW, null));
+            }
+            if (mode === "select" && dragTarget !== "box") updateUI();
+            draw();
+        });
+
+        window.addEventListener("mouseup", (e) => {
+            if (panning) {
+                panning = null;
+                cv.style.cursor = (mode === "select") ? "default" : "crosshair";
+                return;
+            }
+            if (!isInteracting) return;
+            isInteracting = false;
+
+            if (mode === "wall" && startW && currentMouse) {
+                const len = Math.hypot(currentMouse.x - startW.x, currentMouse.y - startW.y);
+                if (len > 0.05) {
+                    snapshot();
+                    walls.push({ x1: startW.x, y1: startW.y, x2: currentMouse.x, y2: currentMouse.y });
+                    selected = new Set([walls.length - 1]);
+                }
+            } else if (mode === "finish" && startW && currentMouse) {
+                // Only one finish line per track: drawing a new one replaces the old.
+                if (Math.hypot(currentMouse.x - startW.x, currentMouse.y - startW.y) > 0.05) {
+                    snapshot();
+                    finish = { x1: startW.x, y1: startW.y, x2: currentMouse.x, y2: currentMouse.y };
+                }
+            } else if (mode === "spawn" && startW && currentMouse) {
+                snapshot();
+                const deg = Math.atan2(currentMouse.y - startW.y, currentMouse.x - startW.x) * 180 / Math.PI;
+                spawn = { x: startW.x, y: startW.y, headingDeg: deg };
+            } else if (mode === "select") {
+                if (dragTarget === "box" && startW && currentMouse) {
+                    const minX = Math.min(startW.x, currentMouse.x), maxX = Math.max(startW.x, currentMouse.x);
+                    const minY = Math.min(startW.y, currentMouse.y), maxY = Math.max(startW.y, currentMouse.y);
+                    const inside = (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+                    walls.forEach((w, i) => { if (inside(w.x1, w.y1) && inside(w.x2, w.y2)) selected.add(i); });
+                } else if (dragTarget === "body" && selected.size === 1) {
+                    const i = singleSelected(), w = walls[i], skip = new Set([i]);
+                    // Snap whichever endpoint lands near a joint, shifting the whole wall.
+                    let s = findSnapPoint({x: w.x1, y: w.y1}, skip);
+                    let dx = s.x - w.x1, dy = s.y - w.y1;
+                    if (dx === 0 && dy === 0) { s = findSnapPoint({x: w.x2, y: w.y2}, skip); dx = s.x - w.x2; dy = s.y - w.y2; }
+                    w.x1 += dx; w.y1 += dy; w.x2 += dx; w.y2 += dy;
+                } else if (dragTarget === "p1" || dragTarget === "p2") {
+                    const i = singleSelected(), w = walls[i], skip = new Set([i]);
+                    if (dragTarget === "p1") { const s = findSnapPoint({x: w.x1, y: w.y1}, skip); w.x1 = s.x; w.y1 = s.y; }
+                    else { const s = findSnapPoint({x: w.x2, y: w.y2}, skip); w.x2 = s.x; w.y2 = s.y; }
+                }
+            }
+
+            dragTarget = null;
+            dragStartPositions = null;
+            startW = null;
+            refresh();
+        });
+
+        // ---------- selection ops ----------
+        function deleteSelected() {
+            if (selected.size === 0) return;
+            snapshot();
+            walls = walls.filter((_, i) => !selected.has(i));
+            selected.clear();
+            refresh();
+        }
+
+        function copySelected() {
+            if (selected.size === 0) return;
+            clipboard = [...selected].sort((a, b) => a - b).map(i => ({ ...walls[i] }));
+            updateUI();
+        }
+
+        function pasteWalls() {
+            if (clipboard.length === 0) return;
+            snapshot();
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (const w of clipboard) {
+                minX = Math.min(minX, w.x1, w.x2); maxX = Math.max(maxX, w.x1, w.x2);
+                minY = Math.min(minY, w.y1, w.y2); maxY = Math.max(maxY, w.y1, w.y2);
+            }
+            let dx = 0.2, dy = 0.2;
+            if (mouseOnCanvas && currentMouse) {
+                dx = currentMouse.x - (minX + maxX) / 2;
+                dy = currentMouse.y - (minY + maxY) / 2;
+            }
+            selected.clear();
+            for (const w of clipboard) {
+                walls.push({ x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy });
+                selected.add(walls.length - 1);
+            }
+            // Repeated off-canvas pastes cascade instead of stacking.
+            if (!mouseOnCanvas) clipboard = clipboard.map(w => ({ x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy }));
+            setMode("select");
+            refresh();
+        }
+
+        function selectAll() {
+            selected = new Set(walls.map((_, i) => i));
+            setMode("select");
+            refresh();
+        }
+
+        function applySelectedLength() {
+            const idx = singleSelected();
+            if (idx < 0) return;
+            const w = walls[idx];
+            const len = Math.max(0.05, num("selLen", 1));
+            const a = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
+            snapshot();
+            w.x2 = w.x1 + Math.cos(a) * len;
+            w.y2 = w.y1 + Math.sin(a) * len;
+            refresh();
+        }
+
+        window.addEventListener("keydown", (e) => {
+            const inInput = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
+            const ctrl = e.ctrlKey || e.metaKey;
+            if (inInput) {
+                if (e.key === "Enter") {
+                    if (document.activeElement.id === "selLen") applySelectedLength();
+                    else if (["adjAngle", "adjLen", "adjEnd"].includes(document.activeElement.id)) addAdjacent();
+                }
+                return;
+            }
+            if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); }
+            else if (e.key === "Enter") addAdjacent();
+            else if (e.key === "Escape") { selected.clear(); refresh(); }
+            else if (ctrl && e.key.toLowerCase() === "c") copySelected();
+            else if (ctrl && e.key.toLowerCase() === "v") pasteWalls();
+            else if (ctrl && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); }
+            else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+        });
+
+        // ---------- UI ----------
+        function updateUI() {
+            $("wallCount").textContent = walls.length;
+            const si = singleSelected();
+            $("selText").textContent = selected.size === 0 ? "None"
+                : si >= 0 ? `Wall #${si + 1}` : `${selected.size} walls`;
+            $("finishText").textContent = finish
+                ? `(${finish.x1.toFixed(2)}, ${finish.y1.toFixed(2)}) → (${finish.x2.toFixed(2)}, ${finish.y2.toFixed(2)})`
+                : "none";
+            $("clipText").textContent = clipboard.length ? `${clipboard.length} wall(s)` : "empty";
+            $("spawnText").textContent = `(${spawn.x.toFixed(2)}, ${spawn.y.toFixed(2)}) @ ${spawn.headingDeg.toFixed(1)}°`;
+
+            const single = si >= 0;
+            $("selLen").disabled = !single;
+            $("btnApplyLen").disabled = !single;
+            $("btnAddAdjacent").disabled = !single;
+            if (single && document.activeElement !== $("selLen")) {
+                const w = walls[si];
+                $("selLen").value = Math.hypot(w.x2 - w.x1, w.y2 - w.y1).toFixed(3);
+            } else if (!single) {
+                $("selLen").value = "";
+            }
+        }
+
+        function refresh() { updateUI(); draw(); }
+
+        function drawGrid() {
+            const w = cv.width, h = cv.height;
+            // Pick a "nice" metre spacing so grid lines stay >= ~40 px apart at any zoom.
+            const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500];
+            const step = steps.find(st => st * PPM >= 40) ?? steps[steps.length - 1];
+            const minor = step * PPM;
+            const drawLines = (spacing, color) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                for (let x = ((origin.x % spacing) + spacing) % spacing; x < w; x += spacing) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+                for (let y = ((origin.y % spacing) + spacing) % spacing; y < h; y += spacing) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+            };
+            drawLines(minor, "#1a1e27");
+            drawLines(minor * 5, "#262c38");
+            ctx.fillStyle = "#667";
+            ctx.font = "11px monospace";
+            ctx.fillText(`grid ${step} m`, 8, h - 8);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            drawGrid();
+
+            const si = singleSelected();
+
+            // 1. Walls
+            for (let i = 0; i < walls.length; ++i) {
+                const w = walls[i];
+                const s1 = worldToScreen(w.x1, w.y1);
+                const s2 = worldToScreen(w.x2, w.y2);
+                const isSel = selected.has(i);
+
+                ctx.lineWidth = isSel ? 5.0 : 3.5;
+                ctx.strokeStyle = isSel ? "#ffd54f" : "#e0e6ed";
+                ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+
+                const big = (i === si);
+                ctx.fillStyle = isSel ? "#fff59d" : "#64b5f6";
+                ctx.beginPath(); ctx.arc(s1.x, s1.y, big ? 7 : 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = isSel ? "#ff6f00" : "#64b5f6";   // end point highlighted
+                ctx.beginPath(); ctx.arc(s2.x, s2.y, big ? 7 : 3.5, 0, Math.PI * 2); ctx.fill();
+
+                if (big) {
+                    const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+                    ctx.fillStyle = "#ffd54f";
+                    ctx.font = "12px monospace";
+                    ctx.fillText(`${len.toFixed(2)} m`, (s1.x + s2.x) / 2 + 8, (s1.y + s2.y) / 2 - 8);
+                }
+            }
+
+            // Finish line: bright green with a checkered overlay so it cannot be mistaken for a wall
+            if (finish) {
+                const a = worldToScreen(finish.x1, finish.y1), b = worldToScreen(finish.x2, finish.y2);
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = "#00e676";
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.strokeStyle = "#0b3d1f";
+                ctx.lineWidth = 6;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#00e676";
+                ctx.font = "bold 12px monospace";
+                ctx.fillText("FINISH", (a.x + b.x) / 2 + 8, (a.y + b.y) / 2 - 8);
+            }
+
+            // 2. Adjacent wall preview
+            const cand = adjacentCandidate();
+            if (cand && !isInteracting) {
+                const a = worldToScreen(cand.x1, cand.y1), b = worldToScreen(cand.x2, cand.y2);
+                ctx.strokeStyle = "rgba(129, 199, 132, 0.7)";
+                ctx.lineWidth = 3;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 3. Active interaction preview
+            if (isInteracting && startW && currentMouse) {
+                const s1 = worldToScreen(startW.x, startW.y);
+                const s2 = worldToScreen(currentMouse.x, currentMouse.y);
+                if (mode === "wall" || mode === "finish") {
+                    ctx.strokeStyle = mode === "finish" ? "#00e676" : "#ff9800";
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+                    ctx.setLineDash([]);
+                    const len = Math.hypot(currentMouse.x - startW.x, currentMouse.y - startW.y);
+                    ctx.fillStyle = "#ff9800";
+                    ctx.font = "12px monospace";
+                    ctx.fillText(`${len.toFixed(2)} m`, s2.x + 10, s2.y - 10);
+                } else if (mode === "spawn") {
+                    ctx.strokeStyle = "#81c784";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+                } else if (mode === "select" && dragTarget === "box") {
+                    ctx.strokeStyle = "#64b5f6";
+                    ctx.fillStyle = "rgba(100, 181, 246, 0.12)";
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 3]);
+                    ctx.fillRect(s1.x, s1.y, s2.x - s1.x, s2.y - s1.y);
+                    ctx.strokeRect(s1.x, s1.y, s2.x - s1.x, s2.y - s1.y);
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // 4. Robot at spawn, to scale (chassis spans -0.4L..+0.6L like Robot::ChassisHitsWall)
+            const rad = spawn.headingDeg * Math.PI / 180;
+            const c = Math.cos(rad), sn = Math.sin(rad);
+            const toScreen = (lx, ly) => worldToScreen(spawn.x + c * lx - sn * ly, spawn.y + sn * lx + c * ly);
+            const poly = (pts, fill, stroke) => {
+                ctx.beginPath();
+                pts.forEach(([lx, ly], k) => { const p = toScreen(lx, ly); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+                ctx.closePath();
+                if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+                if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+            };
+            const rect = (cx, cy, hl, hw) => [[cx - hl, cy - hw], [cx + hl, cy - hw], [cx + hl, cy + hw], [cx - hl, cy + hw]];
+            const sp = worldToScreen(spawn.x, spawn.y);
+
+            if ($("showRobotCheck").checked) {
+                const L = robot.chassis_length_m, W = robot.chassis_width_m;
+                poly([[-0.4 * L, -W / 2], [0.6 * L, -W / 2], [0.6 * L, W / 2], [-0.4 * L, W / 2]], "rgba(50, 168, 82, 0.85)", "#8ae6a0");
+                for (const side of [-1, 1]) {
+                    poly(rect(-robot.wheel_offset_from_center_m, side * robot.track_width_m / 2,
+                              robot.wheel_length_m / 2, robot.wheel_width_m / 2), "#555", "#999");
+                }
+                // Sensor rays (0.3 m stubs) show mount position and angle
+                ctx.strokeStyle = "rgba(239, 83, 80, 0.8)";
+                ctx.lineWidth = 1.5;
+                for (const s0 of robot.sensors) {
+                    const a0 = s0.a * Math.PI / 180;
+                    const p = toScreen(s0.x, s0.y), q = toScreen(s0.x + Math.cos(a0) * 0.3, s0.y + Math.sin(a0) * 0.3);
+                    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+                }
+            }
+
+            // Spawn marker + heading arrow (fixed pixel size so it is findable at any zoom)
+            const ep = { x: sp.x + c * 35, y: sp.y + sn * 35 };
+            ctx.fillStyle = "#4caf50";
+            ctx.beginPath(); ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#4caf50";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(ep.x, ep.y); ctx.stroke();
+        }
+
+        function setMode(m) {
+            mode = m;
+            $("btnSelectMode").classList.toggle("active", m === "select");
+            $("btnWallMode").classList.toggle("active", m === "wall");
+            $("btnSpawnMode").classList.toggle("active", m === "spawn");
+            $("btnFinishMode").classList.toggle("active", m === "finish");
+            cv.style.cursor = (m === "select") ? "default" : "crosshair";
+        }
+
+        $("btnSelectMode").addEventListener("click", () => setMode("select"));
+        $("btnWallMode").addEventListener("click", () => setMode("wall"));
+        $("btnSpawnMode").addEventListener("click", () => setMode("spawn"));
+        $("btnFinishMode").addEventListener("click", () => setMode("finish"));
+        $("btnRemoveFinish").addEventListener("click", () => {
+            if (!finish) return;
+            snapshot();
+            finish = null;
+            refresh();
+        });
+
+        $("btnDeleteSelected").addEventListener("click", deleteSelected);
+        $("btnCopy").addEventListener("click", copySelected);
+        $("btnPaste").addEventListener("click", pasteWalls);
+        $("btnSelAll").addEventListener("click", selectAll);
+        $("btnUndo").addEventListener("click", undo);
+        $("btnApplyLen").addEventListener("click", applySelectedLength);
+        $("btnAddAdjacent").addEventListener("click", addAdjacent);
+        for (const id of ["adjAngle", "adjLen", "adjEnd"]) $(id).addEventListener("input", draw);
+
+        $("btnClear").addEventListener("click", () => {
+            if (confirm("Clear all walls?")) {
+                snapshot();
+                walls = [];
+                finish = null;
+                selected.clear();
+                refresh();
+            }
+        });
+
+        $("btnExport").addEventListener("click", () => {
+            if (walls.length === 0) { alert("Place some walls first!"); return; }
+
+            let text = `# Freeform track format\n`;
+            text += `spawn ${spawn.x.toFixed(3)} ${spawn.y.toFixed(3)} ${spawn.headingDeg.toFixed(1)}\n\n`;
+            for (const w of walls) {
+                text += `wall ${w.x1.toFixed(3)} ${w.y1.toFixed(3)} ${w.x2.toFixed(3)} ${w.y2.toFixed(3)}\n`;
+            }
+            if (finish) {
+                text += `\nfinish ${finish.x1.toFixed(3)} ${finish.y1.toFixed(3)} ${finish.x2.toFixed(3)} ${finish.y2.toFixed(3)}\n`;
+            }
+
+            const blob = new Blob([text], { type: "text/plain" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = ($("exportName").value.trim() || "custom_circuit").replace(/\.track$/i, "") + ".track";
+            a.click();
+            URL.revokeObjectURL(a.href);
+        });
+
+        $("btnZoomIn").addEventListener("click", () => zoomAt(cv.width / 2, cv.height / 2, 1.25));
+        $("btnZoomOut").addEventListener("click", () => zoomAt(cv.width / 2, cv.height / 2, 0.8));
+        $("btnFit").addEventListener("click", fitView);
+
+        $("btnLoadRobot").addEventListener("click", () => $("robotFile").click());
+        $("robotFile").addEventListener("change", async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            robot = parseSimConfig(await f.text(), f.name);
+            try { localStorage.setItem("trackStudioRobot", JSON.stringify(robot)); } catch (err) {}
+            e.target.value = "";
+            robotSummary();
+            draw();
+        });
+        $("showRobotCheck").addEventListener("change", draw);
+
+        // ---------- import (mirrors LoadTrackFromFile in Track.hpp) ----------
+        function parseTrack(text) {
+            const lines = text.replace(/^﻿/, "").split(/\r?\n/);
+            const isFreeform = lines.some(l => l.startsWith("wall ") || l.startsWith("spawn ") || l.startsWith("finish "));
+            const out = { walls: [], spawn: { x: 0, y: 0, headingDeg: 0 }, finish: null };
+
+            if (isFreeform) {
+                for (const line of lines) {
+                    if (!line || line[0] === "#") continue;
+                    const t = line.trim().split(/\s+/);
+                    if (t[0] === "spawn") out.spawn = { x: +t[1] || 0, y: +t[2] || 0, headingDeg: +t[3] || 0 };
+                    else if (t[0] === "wall") out.walls.push({ x1: +t[1] || 0, y1: +t[2] || 0, x2: +t[3] || 0, y2: +t[4] || 0 });
+                    else if (t[0] === "finish") out.finish = { x1: +t[1] || 0, y1: +t[2] || 0, x2: +t[3] || 0, y2: +t[4] || 0 };
+                }
+                return out;
+            }
+
+            // Turn-sequence corridor format: rebuild the centerline, offset into left/right walls.
+            let width = 0.30, segLen = 0.25, heading = 0, inSeg = false;
+            const cl = [{ x: 0, y: 0 }];
+            for (const line of lines) {
+                if (!line || line[0] === "#") continue;
+                const t = line.trim().split(/\s+/);
+                if (!t[0]) continue;
+                if (t[0] === "segments:") { inSeg = true; continue; }
+                if (!inSeg) {
+                    if (t[0] === "corridor_width") width = +t[1];
+                    else if (t[0] === "segment_length") segLen = +t[1];
+                    else if (t[0] === "start_heading") heading = +t[1];
+                } else {
+                    heading += parseFloat(t[0]);
+                    const r = heading * Math.PI / 180, last = cl[cl.length - 1];
+                    cl.push({ x: last.x + Math.cos(r) * segLen, y: last.y + Math.sin(r) * segLen });
+                }
+            }
+            if (cl.length > 1) {
+                out.spawn = { x: (cl[0].x + cl[1].x) / 2, y: (cl[0].y + cl[1].y) / 2,
+                              headingDeg: Math.atan2(cl[1].y - cl[0].y, cl[1].x - cl[0].x) * 180 / Math.PI };
+            }
+            const w2 = width / 2;
+            for (let i = 0; i + 1 < cl.length; ++i) {
+                const p1 = cl[i], p2 = cl[i + 1], len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                if (len < 1e-5) continue;
+                const nx = -(p2.y - p1.y) / len * w2, ny = (p2.x - p1.x) / len * w2;
+                out.walls.push({ x1: p1.x + nx, y1: p1.y + ny, x2: p2.x + nx, y2: p2.y + ny });
+                out.walls.push({ x1: p1.x - nx, y1: p1.y - ny, x2: p2.x - nx, y2: p2.y - ny });
+            }
+            return out;
+        }
+
+        async function importTrackFile(f) {
+            if (!f) return;
+            const t = parseTrack(await f.text());
+            if (t.walls.length === 0) { alert(`No walls found in ${f.name}.`); return; }
+            let replace = true;
+            if (walls.length > 0) replace = confirm(`Import ${t.walls.length} walls from ${f.name}.\n\nOK = replace current track\nCancel = add to current track`);
+            snapshot();
+            if (replace) { walls = []; spawn = t.spawn; finish = t.finish; $("exportName").value = f.name.replace(/\.[^.]*$/, ""); }
+            if (!replace && t.finish && !finish) finish = t.finish;  // keep the existing finish when merging
+            const start = walls.length;
+            walls.push(...t.walls);
+            selected = replace ? new Set() : new Set(t.walls.map((_, i) => start + i));
+            setMode("select");
+            fitView();
+            refresh();
+        }
+
+        $("btnImport").addEventListener("click", () => $("trackFile").click());
+        $("trackFile").addEventListener("change", (e) => { importTrackFile(e.target.files[0]); e.target.value = ""; });
+        cv.addEventListener("dragover", (e) => e.preventDefault());
+        cv.addEventListener("drop", (e) => { e.preventDefault(); importTrackFile(e.dataTransfer.files[0]); });
+
+        robotSummary();
+        resize();
+        updateUI();
+    </script>
+</body>
+</html>

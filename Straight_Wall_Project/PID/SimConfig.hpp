@@ -1,0 +1,263 @@
+#pragma once
+#include <string>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <vector>
+
+struct SensorMount {
+    float x_m{0.0f};
+    float y_m{0.0f};
+    float angle_deg{0.0f};
+};
+
+struct SimConfig {
+    float track_width_m = 0.120f;
+    float wheel_radius_m = 0.032f;
+    float max_linear_speed_mps = 0.45f;
+    float side_angle_min_deg = 20.0f;
+    float side_angle_max_deg = 90.0f;
+    float side_angle_start_deg = 45.0f;
+    // Tracks: train_tracks (train/benchmark, comma-separated) and view_track (visualizer).
+    // Resolved in LoadConfig; never empty afterwards.
+    std::vector<std::string> train_tracks;
+    std::string view_track;
+
+    // Detailed Physical Geometry & Mounts
+    float chassis_length_m = 0.10f;
+    float chassis_width_m = 0.08f;
+    float wheel_offset_from_center_m = 0.03f;
+    float wheel_length_m = 0.04f;
+    float wheel_width_m = 0.015f;
+    float chassis_collision_radius_m = 0.065f;
+    SensorMount sensors[3] = {
+        {0.0f, 0.0f, -45.0f}, // Sensor 0: Left
+        {0.0f, 0.0f,   0.0f}, // Sensor 1: Center
+        {0.0f, 0.0f,  45.0f}  // Sensor 2: Right
+    };
+
+    // Noise & Physics
+    float tof_max_range_m = 4.0f;
+    float tof_noise_std_m = 0.008f;
+    float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
+    float tof_dropout_rate = 0.02f;
+    float wheel_slip_coefficient = 0.02f;
+    float encoder_noise_base = 0.005f;
+    float encoder_noise_speed_coeff = 0.02f;
+    float tof_glitch_threshold_m = 0.3f;
+    // How many consecutive rejected-high readings before the filter gives up and accepts reality.
+    // Without this the filter latches forever at a real opening (corridor end, side branch) and
+    // reports the old short distance until something comes closer again.
+    int tof_glitch_max_hold_steps = 3;
+    float wall_noise_std_m = 0.010f;
+
+    // --- ToF sensor model selection -----------------------------------------------------------
+    // tof_signal_model = 0 uses the cheap nearest-surface-in-cone min(); 1 uses the returned-signal
+    // histogram model in Raycast.hpp. Default is the cheap path, so nothing changes unless asked.
+    // tof_rays is how many rays span the cone in either model; 3 is the historical value.
+    bool tof_signal_model = false;
+    int tof_rays = 3;
+
+    // --- Signal model coefficients (ignored when tof_signal_model is 0) ------------------------
+    // Provenance of each value is marked DATASHEET (published, see Raycast.hpp), DERIVED
+    // (calculated from published values) or ASSUMED (not published; chosen and named so it can be
+    // argued with). All are runtime-configurable from error_params.txt.
+    float tof_signal_gain_kcps_m2 = 15080.0f;  // DERIVED: 1024 * 3.60^2 / 0.88, from Table 6
+    float tof_signal_threshold_kcps = 1024.0f; // DATASHEET/ULD: VL53L1X_SetSignalThreshold default
+    float tof_wall_reflectance = 0.54f;        // DATASHEET grade: grey 54% (N8.25), a painted wall
+    float tof_cos_power = 2.0f;                // ASSUMED: textbook Lambertian is 1.0; 2.0 allows for
+                                               //   the sharper grazing dropout ToF modules show
+    float tof_offaxis_sigma_frac = 0.60f;      // ASSUMED: Gaussian sigma as a fraction of the cone
+                                               //   half-angle; edge ray carries ~25% of centre weight
+    float tof_peak_merge_m = 0.05f;            // ASSUMED: histogram bin width for merging returns
+    float tof_weak_signal_sigma_cap = 4.0f;    // ASSUMED: cap on the 1/sqrt(signal) noise growth
+    float approach_deadband_mps = 0.25f;  // m/s; noise floor, roughly tof_noise_std_m*1.41/SIMULATION_DT
+    float centering_deadband_lo = 0.06f;  // meters; below this, reward squared
+    float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
+    float centering_weight = 3.0f;        // weight applied to centering_score
+    float finish_bonus = 500.0f;          // reward for reaching the finish line (scaled by time remaining)
+    // Per-run systematic hardware error, drawn once per episode and constant for the whole run.
+    // This is the sim-to-real gap the per-tick noise above does not model: real hardware fails with
+    // biases, not with zero-mean jitter. 0 disables, which is the default so existing runs are
+    // unchanged. Suggested starting values: 2.0 / 0.02 / 0.05.
+    float sensor_angle_bias_std_deg = 0.0f;  // ToF glued on a few degrees off, per sensor
+    float wheel_scale_bias_std = 0.0f;       // left/right wheel+motor mismatch, as a fraction
+    float max_speed_bias_std = 0.0f;         // pack-to-pack battery variation, as a fraction
+    // --- Straight-track reward (Straight_Wall_Project) ------------------------------------------
+    // Every metre driven along the track axis earns PROGRESS_WEIGHT x (1 + parallel_weight * p +
+    // center_weight * c), where p = exp(-(heading_err / heading_sigma_deg)^2) and
+    // c = exp(-(centre_err / (center_sigma_frac * free half width))^2), both measured against
+    // StraightGuide's robust axis/centre so wall errors are ignored. Large weights make a metre
+    // driven parallel and centred worth many times a sloppy one.
+    float parallel_weight = 4.0f;
+    float center_weight = 6.0f;
+    float heading_sigma_deg = 12.0f;
+    float center_sigma_frac = 0.30f;
+    float crash_penalty = 200.0f;
+    // Wobble: every reversal of turning direction (left->right or right->left, both above
+    // wobble_omega_deadband rad/s) costs wobble_weight * min(|omega|, 3).
+    float wobble_weight = 60.0f;
+    float wobble_omega_deadband = 0.4f;
+    // Per-episode spawn randomization (episode 0 always uses the track file's spawn exactly).
+    // Heading = track axis + uniform(-spawn_heading_random_deg, +spawn_heading_random_deg);
+    // lateral offset = uniform(-1, 1) * spawn_lateral_random_frac * (half width - turning radius).
+    float spawn_heading_random_deg = 0.0f;
+    float spawn_lateral_random_frac = 0.0f;
+    int max_episode_steps = 800;          // episode length cap for training and benchmarking.
+                                          // Seconds = max_episode_steps * SIMULATION_DT (800 = 40 s).
+                                          // A track the robot cannot finish inside this always reads
+                                          // out-of-steps: grand_tour needs ~3400.
+
+    // --- PID controller (pid_params.txt) -----------------------------------------------------------
+    // These shape the controller but are NOT trained; the trained values (Kp, Ki, Kd and, optionally,
+    // the cruise speed) live in the model file (best_pid_model.txt). See PidController.hpp.
+    float pid_base_speed_frac = 0.65f;   // cruise speed as a fraction of max_linear_speed_mps
+    bool  pid_train_base_speed = false;  // 1 = let training also choose the cruise speed (4th parameter)
+    float pid_error_clip_m = 0.30f;      // |left - right| is clipped to this before the PID sees it
+    float pid_integral_limit = 0.50f;    // anti-windup: |integral of error| never exceeds this (m*s)
+    float pid_d_filter_alpha = 0.30f;    // low-pass on the D term: 1 = raw derivative, smaller = smoother
+    float pid_slowdown_frac = 0.50f;     // cruise speed drops by up to this fraction when the turn is maximal
+};
+
+// Splits "a, b,c" into {"a","b","c"} (whitespace trimmed, empty entries dropped).
+inline std::vector<std::string> SplitTrackList(const std::string& text) {
+    std::vector<std::string> out;
+    std::stringstream ss(text);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        size_t b = item.find_first_not_of(" \t\r");
+        size_t e = item.find_last_not_of(" \t\r");
+        if (b != std::string::npos) out.push_back(item.substr(b, e - b + 1));
+    }
+    return out;
+}
+
+// Display/file label for a set of tracks: the name for one track, "multi_<N>" otherwise.
+inline std::string TrackSetLabel(const std::vector<std::string>& tracks) {
+    return tracks.size() == 1 ? tracks[0] : "multi_" + std::to_string(tracks.size());
+}
+
+inline SimConfig LoadConfig(const std::string& path) {
+    SimConfig config;
+    std::string legacy_track_name;  // old single "track_name" key: sets both lists unless they are given explicitly
+    bool has_train_key = false, has_view_key = false;
+    std::ifstream file(path);
+    if (!file.is_open()) {
+        std::cout << "Warning: " << path << " not found, using defaults.\n";
+    } else {
+        std::string line;
+        bool first_line = true;
+        while (std::getline(file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "track_width_m") ss >> config.track_width_m;
+            else if (key == "wheel_radius_m") ss >> config.wheel_radius_m;
+            else if (key == "max_linear_speed_mps") ss >> config.max_linear_speed_mps;
+            else if (key == "side_angle_min_deg") ss >> config.side_angle_min_deg;
+            else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
+            else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
+            else if (key == "track_name") ss >> legacy_track_name;
+            else if (key == "train_tracks") {
+                std::string rest;
+                std::getline(ss, rest);
+                config.train_tracks = SplitTrackList(rest);
+                has_train_key = true;
+            }
+            else if (key == "view_track") { ss >> config.view_track; has_view_key = true; }
+            else if (key == "chassis_length_m") ss >> config.chassis_length_m;
+            else if (key == "chassis_width_m") ss >> config.chassis_width_m;
+            else if (key == "wheel_offset_from_center_m") ss >> config.wheel_offset_from_center_m;
+            else if (key == "wheel_length_m") ss >> config.wheel_length_m;
+            else if (key == "wheel_width_m") ss >> config.wheel_width_m;
+            else if (key == "chassis_collision_radius_m") ss >> config.chassis_collision_radius_m;
+            else if (key == "sensor_0_pose") ss >> config.sensors[0].x_m >> config.sensors[0].y_m >> config.sensors[0].angle_deg;
+            else if (key == "sensor_1_pose") ss >> config.sensors[1].x_m >> config.sensors[1].y_m >> config.sensors[1].angle_deg;
+            else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
+        }
+    }
+
+    if (!has_train_key && !legacy_track_name.empty()) config.train_tracks = {legacy_track_name};
+    if (!has_view_key && !legacy_track_name.empty()) config.view_track = legacy_track_name;
+    if (config.train_tracks.empty()) config.train_tracks = {config.view_track.empty() ? "benchmark" : config.view_track};
+    if (config.view_track.empty()) config.view_track = config.train_tracks[0];
+
+    std::ifstream err_file("error_params.txt");
+    if (!err_file.is_open()) {
+        std::cout << "Warning: error_params.txt not found, using defaults.\n";
+    } else {
+        std::string line;
+        bool first_line = true;
+        while (std::getline(err_file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
+            else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
+            else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;
+            else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
+            else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
+            else if (key == "encoder_noise_base") ss >> config.encoder_noise_base;
+            else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
+            else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
+            else if (key == "tof_glitch_max_hold_steps") ss >> config.tof_glitch_max_hold_steps;
+            else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
+            else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
+            else if (key == "tof_rays") ss >> config.tof_rays;
+            else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
+            else if (key == "tof_signal_threshold_kcps") ss >> config.tof_signal_threshold_kcps;
+            else if (key == "tof_wall_reflectance") ss >> config.tof_wall_reflectance;
+            else if (key == "tof_cos_power") ss >> config.tof_cos_power;
+            else if (key == "tof_offaxis_sigma_frac") ss >> config.tof_offaxis_sigma_frac;
+            else if (key == "tof_peak_merge_m") ss >> config.tof_peak_merge_m;
+            else if (key == "tof_weak_signal_sigma_cap") ss >> config.tof_weak_signal_sigma_cap;
+            else if (key == "approach_deadband_mps") ss >> config.approach_deadband_mps;
+            else if (key == "centering_deadband_lo") ss >> config.centering_deadband_lo;
+            else if (key == "centering_deadband_hi") ss >> config.centering_deadband_hi;
+            else if (key == "centering_weight") ss >> config.centering_weight;
+            else if (key == "finish_bonus") ss >> config.finish_bonus;
+            else if (key == "max_episode_steps") ss >> config.max_episode_steps;
+            else if (key == "parallel_weight") ss >> config.parallel_weight;
+            else if (key == "center_weight") ss >> config.center_weight;
+            else if (key == "heading_sigma_deg") ss >> config.heading_sigma_deg;
+            else if (key == "center_sigma_frac") ss >> config.center_sigma_frac;
+            else if (key == "crash_penalty") ss >> config.crash_penalty;
+            else if (key == "wobble_weight") ss >> config.wobble_weight;
+            else if (key == "wobble_omega_deadband") ss >> config.wobble_omega_deadband;
+            else if (key == "spawn_heading_random_deg") ss >> config.spawn_heading_random_deg;
+            else if (key == "spawn_lateral_random_frac") ss >> config.spawn_lateral_random_frac;
+            else if (key == "sensor_angle_bias_std_deg") ss >> config.sensor_angle_bias_std_deg;
+            else if (key == "wheel_scale_bias_std") ss >> config.wheel_scale_bias_std;
+            else if (key == "max_speed_bias_std") ss >> config.max_speed_bias_std;
+        }
+    }
+
+    std::ifstream pid_file("pid_params.txt");
+    if (!pid_file.is_open()) {
+        std::cout << "Warning: pid_params.txt not found, using PID defaults.\n";
+    } else {
+        std::string line;
+        bool first_line = true;
+        while (std::getline(pid_file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "pid_base_speed_frac") ss >> config.pid_base_speed_frac;
+            else if (key == "pid_train_base_speed") { int v = 0; ss >> v; config.pid_train_base_speed = (v != 0); }
+            else if (key == "pid_error_clip_m") ss >> config.pid_error_clip_m;
+            else if (key == "pid_integral_limit") ss >> config.pid_integral_limit;
+            else if (key == "pid_d_filter_alpha") ss >> config.pid_d_filter_alpha;
+            else if (key == "pid_slowdown_frac") ss >> config.pid_slowdown_frac;
+        }
+    }
+    return config;
+}
