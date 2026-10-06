@@ -44,6 +44,11 @@ heading_sigma_deg 12.0
 center_sigma_frac 0.30
 crash_penalty 200.0
 
+# Wobble penalty: each reversal of turn direction (both turns faster than the deadband,
+# rad/s) costs wobble_weight * min(|turn rate|, 3). Small steady corrections are free.
+wobble_weight 60.0
+wobble_omega_deadband 0.4
+
 # Episode 0 uses the track file's spawn; episodes 1..3 randomize heading around the
 # track axis (+-deg) and lateral offset (fraction of the room left to turn in place).
 spawn_heading_random_deg 80.0

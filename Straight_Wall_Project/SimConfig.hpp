@@ -90,6 +90,10 @@ struct SimConfig {
     float heading_sigma_deg = 12.0f;
     float center_sigma_frac = 0.30f;
     float crash_penalty = 200.0f;
+    // Wobble: every reversal of turning direction (left->right or right->left, both above
+    // wobble_omega_deadband rad/s) costs wobble_weight * min(|omega|, 3).
+    float wobble_weight = 60.0f;
+    float wobble_omega_deadband = 0.4f;
     // Per-episode spawn randomization (episode 0 always uses the track file's spawn exactly).
     // Heading = track axis + uniform(-spawn_heading_random_deg, +spawn_heading_random_deg);
     // lateral offset = uniform(-1, 1) * spawn_lateral_random_frac * (half width - turning radius).
@@ -209,6 +213,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "heading_sigma_deg") ss >> config.heading_sigma_deg;
             else if (key == "center_sigma_frac") ss >> config.center_sigma_frac;
             else if (key == "crash_penalty") ss >> config.crash_penalty;
+            else if (key == "wobble_weight") ss >> config.wobble_weight;
+            else if (key == "wobble_omega_deadband") ss >> config.wobble_omega_deadband;
             else if (key == "spawn_heading_random_deg") ss >> config.spawn_heading_random_deg;
             else if (key == "spawn_lateral_random_frac") ss >> config.spawn_lateral_random_frac;
             else if (key == "sensor_angle_bias_std_deg") ss >> config.sensor_angle_bias_std_deg;

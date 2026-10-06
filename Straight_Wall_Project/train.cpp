@@ -119,6 +119,8 @@ float EvaluateRobot(NeuralBrain& brain, const LoadedTrack& t, const SimConfig& c
     float backward_m = 0.0f;             // metres lost going backwards along the axis
     float action_change_penalty = 0.0f;  // sum of squared tick-to-tick change in normalized wheel commands
     float approach_penalty = 0.0f;       // sum of squared closing speed beyond the noise deadband
+    float wobble_penalty = 0.0f;         // turn-direction reversals, weighted by how hard the new turn is
+    int last_turn_sign = 0;              // direction of the last significant turn: +1 left, -1 right
     bool died = false;
     bool finished = false;
     int steps_used = 0;
@@ -182,6 +184,24 @@ float EvaluateRobot(NeuralBrain& brain, const LoadedTrack& t, const SimConfig& c
         }
         prev_min_dist = min_dist;
 
+        // TERM 5: wobble. Rotating left, then right, then left again is penalized at every
+        // reversal, scaled by the new turn rate (capped), so one big swing costs more than a tiny
+        // correction. Turns below the deadband are ignored, so the small steady corrections needed
+        // to hold the centre are free, and so is one long turn to recover the starting rotation.
+        // The scripted scan (left then right on purpose) is not the network's doing and is skipped.
+        if (bot.state == RobotState::NAVIGATING) {
+            float omega = (bot.last_eff_v_r - bot.last_eff_v_l) / bot.brain.hw.track_width;  // rad/s
+            if (std::abs(omega) > cfg.wobble_omega_deadband) {
+                int sign = omega > 0.0f ? 1 : -1;
+                if (last_turn_sign != 0 && sign != last_turn_sign) {
+                    wobble_penalty += std::min(std::abs(omega), 3.0f);
+                }
+                last_turn_sign = sign;
+            }
+        } else {
+            last_turn_sign = 0;
+        }
+
         if (bot.finished) {
             finished = true;
             break;
@@ -193,6 +213,7 @@ float EvaluateRobot(NeuralBrain& brain, const LoadedTrack& t, const SimConfig& c
                 - backward_m * PROGRESS_WEIGHT * (1.0f + cfg.parallel_weight + cfg.center_weight)
                 - action_change_penalty * 5.0f
                 - approach_penalty * 2.0f
+                - wobble_penalty * cfg.wobble_weight
                 - (died ? cfg.crash_penalty : 0.0f);
     if (finished) {
         // Credit the score forfeited by ending early, at the episode's average rate, so finishing
