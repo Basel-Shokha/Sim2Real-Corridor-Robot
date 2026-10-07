@@ -3,8 +3,6 @@
 // The replay plays back the run in any browser: zoom, pan, scrub, change speed, and switch layers on and
 // off -- including the walls, so you can watch the robot drive purely on what its sensors reported. Each
 // ToF reading is drawn as a coloured dot where it hit; the dots build up into the map the robot "saw".
-// A second view places everything at the robot's OWN pose estimate (wheel-encoder dead reckoning), so the
-// drift between what happened and what the robot believes is visible.
 //
 // The episode is the same one the visualizer shows: view_track from sim_config.txt, unperturbed walls,
 // rng seed 1234, a freshly sampled hardware bias. Works with whichever controller this folder builds
@@ -35,10 +33,7 @@ namespace fs = std::filesystem;
 using Brain = decltype(Robot::brain);
 
 // ---------------------------------------------------------------- controller-specific extras (optional)
-// A brain that keeps its own odometry (LineFit) is shown with ITS estimate; others get one computed here
-// from the same encoder model the robot uses. A brain with fitted wall lines (LineFit) gets them recorded.
-template <class B, class = void> struct HasOdometry : std::false_type {};
-template <class B> struct HasOdometry<B, std::void_t<decltype(std::declval<B>().ox), decltype(std::declval<B>().world_th0)>> : std::true_type {};
+// A brain with fitted wall lines (LineFit) gets them recorded.
 template <class B, class = void> struct HasLines : std::false_type {};
 template <class B> struct HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>> : std::true_type {};
 
@@ -54,34 +49,24 @@ static std::string ControllerName() {
     else return "controller";
 }
 
-// `if constexpr` only skips code inside a template, so the brain-specific reads live in these helpers.
-template <class B> bool OwnOdometry(const B& b, float& x, float& y, float& th) {
-    if constexpr (HasOdometry<B>::value) { x = b.ox; y = b.oy; th = b.oth; return true; }
-    else { (void)b; (void)x; (void)y; (void)th; return false; }
-}
-
 static std::string Num(float v);
 
-// LineFit's lines live in its own odometry frame, which drifts. They are written RELATIVE to the robot
-// (what matters to it), then placed on each view's pose: the true pose (13 + ...) and the estimate.
-template <class B> void WriteLines(std::ostream& o, const B& b, float tx, float ty, float tth,
-                                   float ex, float ey, float eth) {
+// LineFit's lines live in its own odometry frame, which drifts. They are written relative to the robot
+// (that is what it steers on) and placed on the robot's true pose.
+template <class B> void WriteLines(std::ostream& o, const B& b, float px, float py, float pth) {
     if constexpr (HasLines<B>::value) {
-        for (int view = 0; view < 2; ++view) {
-            float px = view ? ex : tx, py = view ? ey : ty, pth = view ? eth : tth;
-            for (const auto* L : {&b.left_line, &b.right_line}) {
-                if (!L->ok) { o << ",null,null,null,null"; continue; }
-                float h = 0.6f * L->spread + 0.3f;
-                for (int e = -1; e <= 1; e += 2) {
-                    float wx = L->cx + e * L->dx * h - b.ox, wy = L->cy + e * L->dy * h - b.oy;
-                    float c = std::cos(-b.oth), s = std::sin(-b.oth);
-                    float lx = c * wx - s * wy, ly = s * wx + c * wy;  // in the robot's own frame
-                    float C = std::cos(pth), S = std::sin(pth);
-                    o << "," << Num(px + C * lx - S * ly) << "," << Num(py + S * lx + C * ly);
-                }
+        for (const auto* L : {&b.left_line, &b.right_line}) {
+            if (!L->ok) { o << ",null,null,null,null"; continue; }
+            float h = 0.6f * L->spread + 0.3f;
+            for (int e = -1; e <= 1; e += 2) {
+                float wx = L->cx + e * L->dx * h - b.ox, wy = L->cy + e * L->dy * h - b.oy;
+                float c = std::cos(-b.oth), s = std::sin(-b.oth);
+                float lx = c * wx - s * wy, ly = s * wx + c * wy;  // in the robot's own frame
+                float C = std::cos(pth), S = std::sin(pth);
+                o << "," << Num(px + C * lx - S * ly) << "," << Num(py + S * lx + C * ly);
             }
         }
-    } else { (void)o; (void)b; (void)tx; (void)ty; (void)tth; (void)ex; (void)ey; (void)eth; }
+    } else { (void)o; (void)b; (void)px; (void)py; (void)pth; }
 }
 
 static const char* DefaultModels[] = {"best_robot_model.txt", "best_pid_model.txt", "best_linefit_model.txt"};
@@ -136,12 +121,6 @@ int main(int argc, char** argv) {
     bot.SampleHardwareBias(cfg, rng);
     const Wall* finish = t.finish.has_finish ? &t.finish.segment : nullptr;
 
-    // Our own dead reckoning, for brains that keep none. Real encoders count wheel rotation, so they see
-    // a weak motor (the per-run wheel scale) but not slip; plus the configured encoder noise, from a
-    // separate random stream so the run itself is unchanged.
-    std::mt19937 enc_rng(a.seed ^ 0x5eedu);
-    float ex = 0.0f, ey = 0.0f, eth = 0.0f, prev_l = 0.0f, prev_r = 0.0f;
-
     std::ostringstream ticks;
     std::string outcome = "TIMED OUT";
     int steps = 0;
@@ -153,44 +132,20 @@ int main(int argc, char** argv) {
         bot.Step(t.walls, cfg, rng, finish);
         steps = s + 1;
 
-        if constexpr (!HasOdometry<Brain>::value) {
-            float sl = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(prev_l);
-            float sr = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(prev_r);
-            float el = prev_l * bot.wheel_scale_l, er = prev_r * bot.wheel_scale_r;
-            if (sl > 0.0f) { std::normal_distribution<float> n(0.0f, sl); el += n(enc_rng); }
-            if (sr > 0.0f) { std::normal_distribution<float> n(0.0f, sr); er += n(enc_rng); }
-            float v = 0.5f * (el + er), w = (er - el) / cfg.track_width_m;
-            ex += v * std::cos(eth) * SIMULATION_DT;
-            ey += v * std::sin(eth) * SIMULATION_DT;
-            eth += w * SIMULATION_DT;
-            prev_l = bot.v_l;
-            prev_r = bot.v_r;
-        }
-        // Estimate pose in the WORLD frame (odometry frame anchored at the spawn pose).
-        float ox, oy, oth;
-        if (!OwnOdometry(bot.brain, ox, oy, oth)) { ox = ex; oy = ey; oth = eth; }
-        float c0 = std::cos(t.spawn_heading), s0 = std::sin(t.spawn_heading);
-        float wx = t.spawn.x + c0 * ox - s0 * oy, wy = t.spawn.y + s0 * ox + c0 * oy, wth = t.spawn_heading + oth;
-
         ticks << (s ? "," : "") << "[" << Num(s * SIMULATION_DT) << "," << Num(pos.x) << "," << Num(pos.y) << ","
-              << Num(theta) << "," << Num(wx) << "," << Num(wy) << "," << Num(wth) << "," << Num(bot.v_l) << ","
-              << Num(bot.v_r) << "," << (int)bot.state;
+              << Num(theta) << "," << Num(bot.v_l) << "," << Num(bot.v_r) << "," << (int)bot.state;
         for (int i = 0; i < 3; ++i) ticks << "," << Num(bot.dists[i]);
-        // Hit points: true pose with this robot's real (biased) sensor angles, and estimated pose with the
-        // nominal angles the robot believes in. A reading at max range is no return: no point.
-        for (int view = 0; view < 2; ++view) {
-            float px = view ? wx : pos.x, py = view ? wy : pos.y, pth = view ? wth : theta;
-            for (int i = 0; i < 3; ++i) {
-                const SensorMount& m = cfg.sensors[i];
-                float sx = px + std::cos(pth) * m.x_m - std::sin(pth) * m.y_m;
-                float sy = py + std::sin(pth) * m.x_m + std::cos(pth) * m.y_m;
-                float ang = pth + (m.angle_deg + (view ? 0.0f : bot.sensor_angle_bias_deg[i])) * (PI_F / 180.0f);
-                bool hit = bot.dists[i] < cfg.tof_max_range_m - 0.01f;
-                ticks << "," << (hit ? Num(sx + std::cos(ang) * bot.dists[i]) : "null") << ","
-                      << (hit ? Num(sy + std::sin(ang) * bot.dists[i]) : "null");
-            }
+        // Hit points, with this robot's real (biased) sensor angles. A reading at max range is no return.
+        for (int i = 0; i < 3; ++i) {
+            const SensorMount& m = cfg.sensors[i];
+            float sx = pos.x + std::cos(theta) * m.x_m - std::sin(theta) * m.y_m;
+            float sy = pos.y + std::sin(theta) * m.x_m + std::cos(theta) * m.y_m;
+            float ang = theta + (m.angle_deg + bot.sensor_angle_bias_deg[i]) * (PI_F / 180.0f);
+            bool hit = bot.dists[i] < cfg.tof_max_range_m - 0.01f;
+            ticks << "," << (hit ? Num(sx + std::cos(ang) * bot.dists[i]) : "null") << ","
+                  << (hit ? Num(sy + std::sin(ang) * bot.dists[i]) : "null");
         }
-        WriteLines(ticks, bot.brain, pos.x, pos.y, theta, wx, wy, wth);
+        WriteLines(ticks, bot.brain, pos.x, pos.y, theta);
         ticks << "]";
 
         if (!bot.alive) { outcome = "CRASHED"; break; }
@@ -210,8 +165,7 @@ int main(int argc, char** argv) {
     std::ostringstream data;
     data << "{\"meta\":{\"track\":\"" << a.track << "\",\"model\":\"" << a.model << "\",\"controller\":\""
          << controller << "\",\"seed\":" << a.seed << ",\"outcome\":\"" << outcome << "\",\"steps\":" << steps
-         << ",\"dt\":" << Num(SIMULATION_DT) << ",\"recorded\":\"" << stamp << "\",\"estimate_is_own\":"
-         << (HasOdometry<Brain>::value ? "true" : "false") << ",\"has_lines\":" << (HasLines<Brain>::value ? "true" : "false") << "},";
+         << ",\"dt\":" << Num(SIMULATION_DT) << ",\"recorded\":\"" << stamp << "\",\"has_lines\":" << (HasLines<Brain>::value ? "true" : "false") << "},";
     data << "\"robot\":{\"chassis_length\":" << Num(cfg.chassis_length_m) << ",\"chassis_width\":" << Num(cfg.chassis_width_m)
          << ",\"track_width\":" << Num(cfg.track_width_m) << ",\"wheel_length\":" << Num(cfg.wheel_length_m)
          << ",\"wheel_width\":" << Num(cfg.wheel_width_m) << ",\"wheel_offset\":" << Num(cfg.wheel_offset_from_center_m)

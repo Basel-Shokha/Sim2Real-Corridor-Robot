@@ -92,8 +92,6 @@ no xlsxwriter or raylib. Anyone can open the file in a browser, offline.
   The current readings are labelled in cm, and hovering a dot shows its reading and time.
 - Layers on and off: walls (**W**), dots (**D**), last 3 s only (**3**), labels (**L**), rays (**R**), trail (**T**),
   LineFit's fitted wall lines.
-- **Position from:** what really happened, or the robot's own estimate (**E**, wheel-encoder dead reckoning).
-  With the walls hidden, the second view is the world exactly as the robot's sensors and wheels describe it.
 
 The same replay can later be built from a log of the real robot (ESP32: ToF readings + encoder counts per tick)
 and compared side by side with the simulated run.

@@ -55,9 +55,6 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <label><input type="checkbox" id="L_trail" checked> Trail <kbd>T</kbd></label>
   <label><input type="checkbox" id="L_robot" checked> Robot</label>
   <label id="lines_row"><input type="checkbox" id="L_lines" checked> LineFit's wall lines</label>
-  <h2>Position from</h2>
-  <label><input type="radio" name="view" value="0" checked> What really happened</label>
-  <label><input type="radio" name="view" value="1"> Robot's own estimate <kbd>E</kbd></label>
   <h2>Camera</h2>
   <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
   <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
@@ -90,15 +87,14 @@ if (!M.has_lines) $('lines_row').style.display = 'none';
 $('readings').innerHTML = [0,1,2].map(i => `<div class="row"><span><span class="sw" style="background:${COL[i]}"></span>${NAMES[i]} ToF</span><span id="r${i}"></span></div>`).join('');
 $('seek').max = N - 1;
 
-let k = 0, playing = false, speed = 1, acc = 0, view = 0;
+let k = 0, playing = false, speed = 1, acc = 0;
 const cam = { x:0, y:0, z:100 };
 const on = id => $(id).checked;
 
-// Tick columns: 0 t, 1-3 true pose, 4-6 estimated pose, 7-8 wheels, 9 state, 10-12 readings,
-// 13-18 hits at the true pose, 19-24 hits at the estimated pose, LineFit lines (optional):
-// 25-32 placed on the true pose, 33-40 on the estimated pose.
-const pose = (r, v) => v ? [r[4], r[5], r[6]] : [r[1], r[2], r[3]];
-const hit = (r, v, i) => { const b = (v ? 19 : 13) + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
+// Tick columns: 0 t, 1-3 pose, 4-5 wheels, 6 state, 7-9 readings, 10-15 hit points,
+// 16-23 LineFit's two wall lines (optional).
+const pose = r => [r[1], r[2], r[3]];
+const hit = (r, i) => { const b = 10 + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
 
 function fit() {
   let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9;
@@ -144,7 +140,7 @@ function drawRobot(x, y, th, alpha) {
 
 function draw() {
   const r = T[k];
-  const [px, py, pth] = pose(r, view);
+  const [px, py, pth] = pose(r);
   if (on('L_follow')) { cam.x = px; cam.y = py; }
   ctx.fillStyle = getComputedStyle(document.body).backgroundColor; ctx.fillRect(0,0,innerWidth,innerHeight);
   drawGrid();
@@ -156,7 +152,7 @@ function draw() {
   }
   if (on('L_trail')) {
     ctx.strokeStyle = 'rgba(74,222,128,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
-    for (let i = 0; i <= k; i++) { const p = pose(T[i], view); i ? ctx.lineTo(sx(p[0]),sy(p[1])) : ctx.moveTo(sx(p[0]),sy(p[1])); }
+    for (let i = 0; i <= k; i++) { const p = pose(T[i]); i ? ctx.lineTo(sx(p[0]),sy(p[1])) : ctx.moveTo(sx(p[0]),sy(p[1])); }
     ctx.stroke();
   }
   if (on('L_dots')) {
@@ -164,15 +160,15 @@ function draw() {
     const rad = Math.max(1.6, Math.min(4, cam.z * 0.008));
     for (let s = 0; s < 3; s++) {
       ctx.fillStyle = COL[s]; ctx.globalAlpha = 0.75;
-      for (let i = from; i <= k; i++) { const h = hit(T[i], view, s); if (h) { ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), rad, 0, 7); ctx.fill(); } }
+      for (let i = from; i <= k; i++) { const h = hit(T[i], s); if (h) { ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), rad, 0, 7); ctx.fill(); } }
     }
     ctx.globalAlpha = 1;
   }
   if (M.has_lines && on('L_lines')) {
-    for (const b of (view ? [33, 37] : [25, 29])) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
+    for (const b of [16, 20]) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
   }
   for (let s = 0; s < 3; s++) {
-    const h = hit(r, view, s);
+    const h = hit(r, s);
     const a = pth + RB.sensor_angles[s] * Math.PI / 180;
     const end = h || [px + Math.cos(a) * 0.5, py + Math.sin(a) * 0.5];
     if (on('L_rays')) {
@@ -184,7 +180,7 @@ function draw() {
       ctx.fillStyle = COL[s]; ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), 5, 0, 7); ctx.fill();
       ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
       if (on('L_labels')) {
-        const txt = `${(r[10+s]*100).toFixed(1)} cm`;
+        const txt = `${(r[7+s]*100).toFixed(1)} cm`;
         ctx.font = '600 12px system-ui,sans-serif';
         const tw = ctx.measureText(txt).width, X = sx(h[0]) + 8, Y = sy(h[1]) - 8;
         ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(X-3, Y-12, tw+6, 16);
@@ -193,15 +189,14 @@ function draw() {
     }
   }
   if (on('L_robot')) {
-    if (view === 1) { const t = pose(r, 0); drawRobot(t[0], t[1], t[2], 0.18); }  // faint: where it really is
     drawRobot(px, py, pth, 1);
   }
 
   $('t').textContent = `${r[0].toFixed(2)} s`;
   $('time').textContent = `${r[0].toFixed(2)} / ${T[N-1][0].toFixed(2)} s`;
-  $('state').textContent = STATES[r[9]] || r[9];
-  $('wheels').textContent = `L ${r[7].toFixed(2)}  R ${r[8].toFixed(2)}`;
-  for (let s = 0; s < 3; s++) $('r'+s).textContent = r[10+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[10+s]*100).toFixed(1)} cm`;
+  $('state').textContent = STATES[r[6]] || r[6];
+  $('wheels').textContent = `L ${r[4].toFixed(2)}  R ${r[5].toFixed(2)}`;
+  for (let s = 0; s < 3; s++) $('r'+s).textContent = r[7+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[7+s]*100).toFixed(1)} cm`;
   $('seek').value = k;
   $('play').textContent = playing ? 'Pause' : (k >= N-1 ? 'Replay' : 'Play');
 }
@@ -224,10 +219,7 @@ $('back').onclick = () => { playing = false; setK(k-1); };
 $('fwd').onclick = () => { playing = false; setK(k+1); };
 $('seek').oninput = e => setK(+e.target.value);
 $('speed').onchange = e => { speed = +e.target.value; };
-document.querySelectorAll('#layers input').forEach(el => el.addEventListener('change', () => {
-  if (el.name === 'view') view = +document.querySelector('input[name=view]:checked').value;
-  draw();
-}));
+document.querySelectorAll('#layers input').forEach(el => el.addEventListener('change', draw));
 const toggle = id => { $(id).checked = !$(id).checked; draw(); };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
@@ -242,7 +234,6 @@ addEventListener('keydown', e => {
   else if (key === 'r') toggle('L_rays');
   else if (key === 't') toggle('L_trail');
   else if (key === 'f') toggle('L_follow');
-  else if (key === 'e') { view = 1 - view; document.querySelector(`input[name=view][value="${view}"]`).checked = true; draw(); }
 });
 
 // Zoom around the cursor, drag to pan, double-click to fit.
@@ -266,14 +257,14 @@ cv.addEventListener('pointermove', e => {
   let best = null, bd = 64;
   const from = on('L_recent') ? Math.max(0, k - Math.round(3 / M.dt)) : 0;
   for (let i = from; i <= k; i++) for (let s = 0; s < 3; s++) {
-    const h = hit(T[i], view, s); if (!h) continue;
+    const h = hit(T[i], s); if (!h) continue;
     const d = (sx(h[0]) - e.clientX) ** 2 + (sy(h[1]) - e.clientY) ** 2;
     if (d < bd) { bd = d; best = [i, s]; }
   }
   const tip = $('tip');
   if (best) {
     const [i, s] = best;
-    tip.innerHTML = `<span class="sw" style="background:${COL[s]}"></span>${NAMES[s]}: ${(T[i][10+s]*100).toFixed(1)} cm at ${T[i][0].toFixed(2)} s`;
+    tip.innerHTML = `<span class="sw" style="background:${COL[s]}"></span>${NAMES[s]}: ${(T[i][7+s]*100).toFixed(1)} cm at ${T[i][0].toFixed(2)} s`;
     tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; tip.style.display = 'block';
   } else tip.style.display = 'none';
 });
