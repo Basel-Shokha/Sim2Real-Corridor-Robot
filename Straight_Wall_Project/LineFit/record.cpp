@@ -15,6 +15,7 @@
 #include "Track.hpp"
 #include "Robot.hpp"
 #include "SimConfig.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cmath>
@@ -69,6 +70,58 @@ template <class B> void WriteLines(std::ostream& o, const B& b, float px, float 
     } else { (void)o; (void)b; (void)px; (void)py; (void)pth; }
 }
 
+// ------------------------------------------------------------------ ground-truth telemetry helpers
+static float SegDist(Vec2 a, Vec2 b, Vec2 c, Vec2 d);
+static float PointSegDist(Vec2 p, Vec2 a, Vec2 b) {
+    float vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy;
+    float t = L2 > 0.0f ? std::clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / L2, 0.0f, 1.0f) : 0.0f;
+    float dx = a.x + t * vx - p.x, dy = a.y + t * vy - p.y;
+    return std::sqrt(dx * dx + dy * dy);
+}
+static float SegDist(Vec2 a, Vec2 b, Vec2 c, Vec2 d) {
+    if (Robot::SegmentsIntersect(a, b, c, d)) return 0.0f;
+    return std::min({PointSegDist(a, c, d), PointSegDist(b, c, d), PointSegDist(c, a, b), PointSegDist(d, a, b)});
+}
+
+// Closest distance from the robot's footprint (chassis + both wheels) to any wall.
+static float Clearance(const Robot& r, const SimConfig& cfg, const std::vector<Wall>& walls) {
+    Vec2 parts[3][4];
+    r.ChassisCorners(cfg, parts[0]);
+    r.WheelCorners(cfg, 0, parts[1]);
+    r.WheelCorners(cfg, 1, parts[2]);
+    float best = 1e9f;
+    for (const auto& w : walls)
+        for (const auto& c : parts)
+            for (int i = 0; i < 4; ++i) best = std::min(best, SegDist(c[i], c[(i + 1) % 4], w.p1, w.p2));
+    return best;
+}
+
+// Heading and centring error against the LOCAL corridor: the axis is the direction of the nearest wall
+// (pointed the way the robot faces), the centre is halfway between the walls found perpendicular to it.
+// Works on straight tracks and on curves alike. Exact geometry, no sensor noise.
+static void CorridorErrors(Vec2 p, float th, const std::vector<Wall>& walls, float& heading_err_deg, float& centre_err_m) {
+    const Wall* nearest = nullptr;
+    float bd = 1e9f;
+    for (const auto& w : walls) {
+        float d = PointSegDist(p, w.p1, w.p2);
+        if (d < bd) { bd = d; nearest = &w; }
+    }
+    heading_err_deg = 0.0f;
+    centre_err_m = 0.0f;
+    if (!nearest) return;
+    float axis = std::atan2(nearest->p2.y - nearest->p1.y, nearest->p2.x - nearest->p1.x);
+    auto wrap = [](float a) { while (a > PI_F) a -= 2 * PI_F; while (a <= -PI_F) a += 2 * PI_F; return a; };
+    if (std::abs(wrap(axis - th)) > 0.5f * PI_F) axis = wrap(axis + PI_F);
+    heading_err_deg = wrap(th - axis) * 180.0f / PI_F;
+    // Screen y points down, so +90 deg from the axis is the robot's RIGHT and -90 deg its LEFT (the same
+    // convention as the replay's sensor names). + = more room on the right = robot is toward the left wall.
+    const float LOOK = 1.5f;
+    float room_right = CastSingleRay(p, axis + 0.5f * PI_F, walls, LOOK);
+    float room_left = CastSingleRay(p, axis - 0.5f * PI_F, walls, LOOK);
+    // Opposite a gap in a wall there is no centre to be off from: no value.
+    centre_err_m = (room_right >= LOOK - 1e-3f || room_left >= LOOK - 1e-3f) ? NAN : 0.5f * (room_right - room_left);
+}
+
 static const char* DefaultModels[] = {"best_robot_model.txt", "best_pid_model.txt", "best_linefit_model.txt"};
 
 struct Args {
@@ -121,6 +174,17 @@ int main(int argc, char** argv) {
     bot.SampleHardwareBias(cfg, rng);
     const Wall* finish = t.finish.has_finish ? &t.finish.segment : nullptr;
 
+    // Encoder model for the telemetry: a real encoder counts wheel rotation, so it sees the commanded
+    // speed scaled by this robot's motor mismatch, plus the configured encoder noise. It does not see
+    // slip (the wheel turns, the robot does not move); the ground speed is recorded separately.
+    std::mt19937 enc_rng(a.seed ^ 0x5eedu);
+    auto encoder = [&](float v, float scale) {
+        float sigma = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v);
+        float e = v * scale;
+        if (sigma > 0.0f) { std::normal_distribution<float> n(0.0f, sigma); e += n(enc_rng); }
+        return e;
+    };
+
     std::ostringstream ticks;
     std::string outcome = "TIMED OUT";
     int steps = 0;
@@ -129,6 +193,10 @@ int main(int argc, char** argv) {
         // belong to is the one from before the call. Every row records that pose.
         const Vec2 pos = bot.pos;
         const float theta = bot.theta;
+        Robot before = bot;  // footprint at the pose the readings belong to
+        float clearance = Clearance(before, cfg, t.walls);
+        float head_err = 0.0f, centre_err = 0.0f;
+        CorridorErrors(pos, theta, t.walls, head_err, centre_err);
         bot.Step(t.walls, cfg, rng, finish);
         steps = s + 1;
 
@@ -145,6 +213,9 @@ int main(int argc, char** argv) {
             ticks << "," << (hit ? Num(sx + std::cos(ang) * bot.dists[i]) : "null") << ","
                   << (hit ? Num(sy + std::sin(ang) * bot.dists[i]) : "null");
         }
+        ticks << "," << Num(encoder(bot.v_l, bot.wheel_scale_l)) << "," << Num(encoder(bot.v_r, bot.wheel_scale_r))
+              << "," << Num(bot.last_eff_v_l) << "," << Num(bot.last_eff_v_r) << "," << Num(head_err) << ","
+              << Num(centre_err) << "," << Num(clearance);
         WriteLines(ticks, bot.brain, pos.x, pos.y, theta);
         ticks << "]";
 
@@ -169,7 +240,7 @@ int main(int argc, char** argv) {
     data << "\"robot\":{\"chassis_length\":" << Num(cfg.chassis_length_m) << ",\"chassis_width\":" << Num(cfg.chassis_width_m)
          << ",\"track_width\":" << Num(cfg.track_width_m) << ",\"wheel_length\":" << Num(cfg.wheel_length_m)
          << ",\"wheel_width\":" << Num(cfg.wheel_width_m) << ",\"wheel_offset\":" << Num(cfg.wheel_offset_from_center_m)
-         << ",\"max_range\":" << Num(cfg.tof_max_range_m) << ",\"sensor_angles\":[" << Num(cfg.sensors[0].angle_deg) << ","
+         << ",\"max_range\":" << Num(cfg.tof_max_range_m) << ",\"max_speed\":" << Num(cfg.max_linear_speed_mps) << ",\"sensor_angles\":[" << Num(cfg.sensors[0].angle_deg) << ","
          << Num(cfg.sensors[1].angle_deg) << "," << Num(cfg.sensors[2].angle_deg) << "]},";
     data << "\"walls\":[";
     for (size_t i = 0; i < t.walls.size(); ++i) {

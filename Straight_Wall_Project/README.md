@@ -92,6 +92,10 @@ no xlsxwriter or raylib. Anyone can open the file in a browser, offline.
   The current readings are labelled in cm, and hovering a dot shows its reading and time.
 - Layers on and off: walls (**W**), dots (**D**), last 3 s only (**3**), labels (**L**), rays (**R**), trail (**T**),
   LineFit's fitted wall lines.
+- **Graphs panel** (**G**), synced to playback, click to jump: motor command (PWM, % of max speed); wheel
+  speed as the encoders report it vs the real ground speed (slip, weak motor); the three ToF readings; and
+  ground truth: heading error and off-centre relative to the local walls, and clearance (closest distance from
+  chassis or wheels to a wall).
 
 The same replay can later be built from a log of the real robot (ESP32: ToF readings + encoder counts per tick)
 and compared side by side with the simulated run.

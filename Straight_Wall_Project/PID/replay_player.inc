@@ -19,7 +19,17 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   #info .sub { color:var(--muted); margin-bottom:8px; }
   .row { display:flex; justify-content:space-between; gap:12px; }
   .sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
-  #layers { top:12px; right:12px; width:220px; }
+  #layers { left:12px; width:250px; }
+  #graphs { top:12px; right:12px; bottom:64px; width:392px; overflow-y:auto; padding:8px 10px; }
+  #graphs.off { display:none; }
+  .g { margin-bottom:8px; }
+  .g .hd { display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:2px; }
+  .g .hd b { font-weight:600; }
+  .g .hd span { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .g canvas { position:static; display:block; width:100%; height:84px; cursor:crosshair; border-radius:6px; background:#0b0d11; }
+  .g .lg { font-size:11px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
+  .g .lg i { display:inline-block; width:14px; height:0; border-top:2px solid; vertical-align:middle; margin-right:4px; }
+  .g .lg i.d { border-top-style:dashed; }
   #layers h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:8px 0 4px; }
   #layers h2:first-child { margin-top:0; }
   label { display:flex; align-items:center; gap:7px; padding:2px 0; cursor:pointer; user-select:none; }
@@ -32,7 +42,8 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   #time { font-variant-numeric:tabular-nums; min-width:110px; text-align:right; }
   .outcome-FINISHED { color:#4ade80; } .outcome-CRASHED { color:#f87171; } .outcome-TIMED { color:#fbbf24; }
   #tip { position:fixed; pointer-events:none; display:none; padding:4px 8px; font-size:12px; }
-  @media (max-width:700px) { #layers { top:auto; bottom:64px; width:auto; left:12px; right:12px; columns:2; } #info { min-width:0; right:12px; } }
+  @media (max-width:900px) { #graphs { width:auto; left:12px; top:auto; height:45%; } }
+  @media (max-width:700px) { #layers { display:none; } #info { min-width:0; right:12px; } }
 </style>
 </head>
 <body>
@@ -59,6 +70,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
   <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
 </div>
+<div id="graphs" class="panel"></div>
 <div id="bar" class="panel">
   <button id="play" title="Space">Play</button>
   <button id="back" title="Left arrow">&#9664;</button>
@@ -69,6 +81,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
     <option value="0.25">0.25&times;</option><option value="0.5">0.5&times;</option>
     <option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option>
   </select>
+  <button id="gbtn" title="G">Graphs</button>
 </div>
 <div id="tip" class="panel"></div>
 <script>
@@ -91,8 +104,9 @@ let k = 0, playing = false, speed = 1, acc = 0;
 const cam = { x:0, y:0, z:100 };
 const on = id => $(id).checked;
 
-// Tick columns: 0 t, 1-3 pose, 4-5 wheels, 6 state, 7-9 readings, 10-15 hit points,
-// 16-23 LineFit's two wall lines (optional).
+// Tick columns: 0 t, 1-3 pose, 4-5 wheel commands, 6 state, 7-9 readings, 10-15 hit points,
+// 16-17 encoder speeds, 18-19 ground speeds, 20 heading error (deg), 21 off-centre (m), 22 clearance (m),
+// 23-30 LineFit's two wall lines (optional).
 const pose = r => [r[1], r[2], r[3]];
 const hit = (r, i) => { const b = 10 + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
 
@@ -101,16 +115,23 @@ function fit() {
   const add = (x,y) => { x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
   for (const w of R.walls) { add(w[0],w[1]); add(w[2],w[3]); }
   for (const r of T) add(r[1], r[2]);
-  const W = innerWidth, H = innerHeight;
+  const W = viewW(), H = innerHeight;
   cam.x = (x0+x1)/2; cam.y = (y0+y1)/2;
   cam.z = Math.min(W/(x1-x0+0.4), H/(y1-y0+0.4)) * 0.85;
 }
-const sx = x => (x - cam.x) * cam.z + innerWidth/2;
+// The map is centred in the free space between the left panels and the graphs panel.
+const viewL = () => innerWidth > 1100 ? 274 : 0;
+const viewR = () => innerWidth - (innerWidth > 900 && !$('graphs').classList.contains('off') ? 416 : 0);
+const viewW = () => viewR() - viewL();
+const viewC = () => (viewL() + viewR()) / 2;
+const sx = x => (x - cam.x) * cam.z + viewC();
 const sy = y => (y - cam.y) * cam.z + innerHeight/2;
-const wx = px => (px - innerWidth/2) / cam.z + cam.x;
+const wx = px => (px - viewC()) / cam.z + cam.x;
 const wy = py => (py - innerHeight/2) / cam.z + cam.y;
 
 function resize() {
+  $('layers').style.top = ($('info').getBoundingClientRect().bottom + 10) + 'px';
+  if (typeof gEls !== 'undefined') gEls.forEach(G => G.base = null);
   const d = devicePixelRatio || 1;
   cv.width = innerWidth * d; cv.height = innerHeight * d;
   ctx.setTransform(d,0,0,d,0,0);
@@ -165,7 +186,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
   if (M.has_lines && on('L_lines')) {
-    for (const b of [16, 20]) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
+    for (const b of [23, 27]) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
   }
   for (let s = 0; s < 3; s++) {
     const h = hit(r, s);
@@ -198,6 +219,7 @@ function draw() {
   $('wheels').textContent = `L ${r[4].toFixed(2)}  R ${r[5].toFixed(2)}`;
   for (let s = 0; s < 3; s++) $('r'+s).textContent = r[7+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[7+s]*100).toFixed(1)} cm`;
   $('seek').value = k;
+  drawGraphs();
   $('play').textContent = playing ? 'Pause' : (k >= N-1 ? 'Replay' : 'Play');
 }
 
@@ -234,6 +256,7 @@ addEventListener('keydown', e => {
   else if (key === 'r') toggle('L_rays');
   else if (key === 't') toggle('L_trail');
   else if (key === 'f') toggle('L_follow');
+  else if (key === 'g') toggleGraphs();
 });
 
 // Zoom around the cursor, drag to pan, double-click to fit.
@@ -241,7 +264,7 @@ cv.addEventListener('wheel', e => {
   e.preventDefault();
   const x = wx(e.clientX), y = wy(e.clientY);
   cam.z = Math.max(5, Math.min(5000, cam.z * Math.pow(1.0015, -e.deltaY)));
-  if (!on('L_follow')) { cam.x = x - (e.clientX - innerWidth/2) / cam.z; cam.y = y - (e.clientY - innerHeight/2) / cam.z; }
+  if (!on('L_follow')) { cam.x = x - (e.clientX - viewC()) / cam.z; cam.y = y - (e.clientY - innerHeight/2) / cam.z; }
   draw();
 }, { passive:false });
 let drag = null;
@@ -272,7 +295,93 @@ cv.addEventListener('pointerup', () => { drag = null; cv.classList.remove('drag'
 cv.addEventListener('dblclick', () => { $('L_follow').checked = false; fit(); draw(); });
 addEventListener('resize', resize);
 
-fit(); resize(); requestAnimationFrame(loop);
+
+// ------------------------------------------------------------------------------------------- graphs
+// Each graph shows the whole run; the white line is "now". Click or drag on a graph to jump there.
+const CL = '#4cc9f0', CR = '#f72585';
+const pct = v => v / RB.max_speed * 100, cm = v => v * 100;
+const GRAPHS = [
+  { title:'Motor command (PWM, % of max speed)', unit:'%', zero:true, fmt:v => v.toFixed(0) + '%',
+    series:[{ c:4, f:pct, col:CL, name:'Left' }, { c:5, f:pct, col:CR, name:'Right' }] },
+  { title:'Wheel speed (m/s): encoders vs ground', zero:true, fmt:v => v.toFixed(2),
+    series:[{ c:16, col:CL, name:'Left encoder' }, { c:17, col:CR, name:'Right encoder' },
+            { c:18, col:CL, name:'Left ground', dash:true }, { c:19, col:CR, name:'Right ground', dash:true }] },
+  { title:'ToF readings (cm)', fmt:v => v >= RB.max_range*100 - 1 ? 'none' : v.toFixed(1), cap:true,
+    series:[0,1,2].map(i => ({ c:7+i, f:cm, col:COL[i], name:NAMES[i] })) },
+  { title:'Heading error vs walls (°)', zero:true, fmt:v => v.toFixed(1) + '°',
+    series:[{ c:20, col:'#a3e635', name:'+ = turned right' }] },
+  { title:'Off-centre (cm)', zero:true, fmt:v => v.toFixed(1),
+    series:[{ c:21, f:cm, col:'#fbbf24', name:'+ = closer to the left wall' }] },
+  { title:'Clearance: footprint to nearest wall (cm)', zero:true, fmt:v => v.toFixed(1),
+    series:[{ c:22, f:cm, col:'#f87171', name:'0 = touching' }] },
+];
+const gEls = [];
+function buildGraphs() {
+  const host = $('graphs');
+  host.innerHTML = '';
+  GRAPHS.forEach((g, gi) => {
+    const vals = g.series.map(sr => T.map(r => r[sr.c] === null || r[sr.c] === undefined ? NaN : (sr.f ? sr.f(r[sr.c]) : r[sr.c])));
+    let lo = Infinity, hi = -Infinity;
+    const all = vals.flat().filter(Number.isFinite).sort((a, b) => a - b);
+    if (all.length) { lo = all[0]; hi = all[all.length - 1]; }
+    if (g.cap && all.length) hi = Math.max(30, all[Math.floor(all.length * 0.95)] * 1.15);  // 4 m "no return" would flatten the rest
+    if (g.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.08; lo -= g.cap ? 0 : pad; hi += pad;
+    const d = document.createElement('div'); d.className = 'g';
+    d.innerHTML = `<div class="hd"><b>${g.title}</b></div><canvas></canvas><div class="lg">${g.series.map(sr =>
+      `<span><i class="${sr.dash ? 'd' : ''}" style="border-color:${sr.col}"></i>${sr.name} <b data-v></b></span>`).join('')}</div>`;
+    host.appendChild(d);
+    const c = d.querySelector('canvas');
+    const seekTo = e => { const b = c.getBoundingClientRect(); playing = false; setK(Math.round((e.clientX - b.left) / b.width * (N - 1))); };
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); seekTo(e); c.onpointermove = seekTo; });
+    c.addEventListener('pointerup', () => { c.onpointermove = null; });
+    gEls.push({ g, c, vals, lo, hi, base:null, vEls:[...d.querySelectorAll('[data-v]')] });
+  });
+}
+function renderGraphBase(G) {
+  const d = devicePixelRatio || 1, w = G.c.clientWidth, h = G.c.clientHeight;
+  if (!w) return;
+  G.c.width = w * d; G.c.height = h * d;
+  const off = document.createElement('canvas'); off.width = w * d; off.height = h * d;
+  const x = off.getContext('2d'); x.scale(d, d);
+  const X = i => i / Math.max(1, N - 1) * w, Y = v => h - 4 - (Math.min(v, G.hi) - G.lo) / (G.hi - G.lo) * (h - 8);
+  x.fillStyle = 'rgba(255,255,255,0.35)'; x.font = '10px system-ui,sans-serif';
+  x.fillText(G.hi.toFixed(G.hi - G.lo < 5 ? 2 : 0), 3, 11); x.fillText(G.lo.toFixed(G.hi - G.lo < 5 ? 2 : 0), 3, h - 3);
+  if (G.lo < 0 && G.hi > 0) { x.strokeStyle = 'rgba(255,255,255,0.18)'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(w, Y(0)); x.stroke(); x.setLineDash([]); }
+  G.vals.forEach((v, si) => {
+    const sr = G.g.series[si];
+    x.strokeStyle = sr.col; x.lineWidth = 1.3; x.setLineDash(sr.dash ? [4,3] : []); x.globalAlpha = sr.dash ? 0.75 : 0.95;
+    x.beginPath(); let pen = false;
+    for (let i = 0; i < N; i++) { if (!Number.isFinite(v[i])) { pen = false; continue; } pen ? x.lineTo(X(i), Y(v[i])) : x.moveTo(X(i), Y(v[i])); pen = true; }
+    x.stroke();
+  });
+  x.globalAlpha = 1; x.setLineDash([]);
+  if (M.outcome === 'CRASHED') { x.fillStyle = 'rgba(248,113,113,0.8)'; x.fillRect(w - 2, 0, 2, h); }
+  G.base = off;
+}
+function drawGraphs() {
+  if ($('graphs').classList.contains('off')) return;
+  for (const G of gEls) {
+    if (!G.base) renderGraphBase(G);
+    if (!G.base) continue;
+    const ctx2 = G.c.getContext('2d'), d = devicePixelRatio || 1, w = G.c.width / d, h = G.c.height / d;
+    ctx2.setTransform(1,0,0,1,0,0); ctx2.clearRect(0, 0, G.c.width, G.c.height); ctx2.drawImage(G.base, 0, 0);
+    ctx2.setTransform(d,0,0,d,0,0);
+    const cx = k / Math.max(1, N - 1) * w;
+    ctx2.strokeStyle = '#fff'; ctx2.lineWidth = 1; ctx2.beginPath(); ctx2.moveTo(cx, 0); ctx2.lineTo(cx, h); ctx2.stroke();
+    G.vals.forEach((v, si) => { G.vEls[si].textContent = Number.isFinite(v[k]) ? G.g.fmt(v[k]) : '–'; });
+  }
+}
+function toggleGraphs() {
+  $('graphs').classList.toggle('off');
+  gEls.forEach(G => G.base = null);
+  draw();
+}
+$('gbtn').onclick = toggleGraphs;
+
+if (innerWidth < 700) $('graphs').classList.add('off');
+buildGraphs(); fit(); resize(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
