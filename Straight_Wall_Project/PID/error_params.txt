@@ -21,6 +21,12 @@ max_speed_bias_std 0.05
 tof_signal_model 0
 tof_rays 3
 
+# ToF field of view. Datasheet DIAGONAL FoV of the square receiver; the horizontal cone is derived as
+# tan(h/2) = tan(diag/2)/sqrt(2) (27 -> 19.27 deg, half-angle 9.64 deg). VL53L1X full ROI = 27,
+# 8x8 ROI = 20, 4x4 ROI = 15. Set tof_fov_horizontal_deg (full angle) > 0 to override the derivation.
+tof_fov_diagonal_deg 27
+tof_fov_horizontal_deg 0
+
 # Signal model coefficients; ignored when tof_signal_model is 0.
 # Provenance: DATASHEET = published in DocID031281 Rev 2 / ULD defaults,
 #             DERIVED   = computed from published values,

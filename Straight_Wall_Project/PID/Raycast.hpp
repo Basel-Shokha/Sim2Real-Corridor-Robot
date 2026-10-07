@@ -13,7 +13,7 @@ constexpr float PI_F = 3.14159265359f;
 // DIAGONAL figure tied to the SPAD ROI: 16x16 -> 27 deg, 8x8 -> 20 deg, 4x4 -> 15 deg. The ULD
 // driver leaves the ROI at the full 16x16 array unless VL53L1X_SetROI() is called, and no ROI
 // programming exists anywhere in this repo or in weights.h, so 16x16 / 27 deg diagonal is the
-// operating point assumed here. Re-derive TOF_CONE_HALF_ANGLE from the table if the firmware
+// operating point assumed here. Re-derive cfg.tof_cone_half_angle_rad from the table if the firmware
 // ever narrows the ROI -- a 4x4 ROI is barely half this cone.
 //
 // This simulation scans in a plane, so what matters is the HORIZONTAL FoV, not the diagonal.
@@ -25,7 +25,8 @@ constexpr float PI_F = 3.14159265359f;
 //
 // The previous value, 0.218 rad, corresponds to a 24.98 deg FULL horizontal cone -- it treated the
 // published diagonal figure as if it were the horizontal one. The cone was ~30% too wide.
-constexpr float TOF_CONE_HALF_ANGLE = 0.16816f;
+// Now runtime-configurable: tof_fov_diagonal_deg / tof_fov_horizontal_deg in error_params.txt, turned
+// into cfg.tof_cone_half_angle_rad by LoadConfig (default 27 deg diagonal -> 0.16816 rad, as above).
 
 constexpr int TOF_MAX_RAYS = 33;
 
@@ -105,7 +106,7 @@ inline int BuildConeOffsets(int rays, float half_angle, float* out_angles, int m
 inline float SampleToFMinOverCone(Vec2 origin, float world_angle, const std::vector<Wall>& walls,
                                   const SimConfig& cfg) {
     float offsets[TOF_MAX_RAYS];
-    int n = BuildConeOffsets(cfg.tof_rays, TOF_CONE_HALF_ANGLE, offsets, TOF_MAX_RAYS);
+    int n = BuildConeOffsets(cfg.tof_rays, cfg.tof_cone_half_angle_rad, offsets, TOF_MAX_RAYS);
 
     float closest = cfg.tof_max_range_m;
     for (int i = 0; i < n; ++i) {
@@ -145,13 +146,13 @@ inline float SampleToFMinOverCone(Vec2 origin, float world_angle, const std::vec
 inline float SampleToFSignalModel(Vec2 origin, float world_angle, const std::vector<Wall>& walls,
                                   const SimConfig& cfg, std::mt19937& rng) {
     float offsets[TOF_MAX_RAYS];
-    int n = BuildConeOffsets(cfg.tof_rays, TOF_CONE_HALF_ANGLE, offsets, TOF_MAX_RAYS);
+    int n = BuildConeOffsets(cfg.tof_rays, cfg.tof_cone_half_angle_rad, offsets, TOF_MAX_RAYS);
 
     // Off-axis weight: a Gaussian in the ray's angle off boresight, with a standard deviation set
     // as a fraction of the cone half-angle. This stands in for the illumination and SPAD-count
     // falloff toward the edge of the ROI, which the datasheet does not quantify. Normalising the
     // weights to sum to 1 is what makes the calibration of K above independent of the ray count.
-    float sigma_off = std::max(1e-4f, cfg.tof_offaxis_sigma_frac * TOF_CONE_HALF_ANGLE);
+    float sigma_off = std::max(1e-4f, cfg.tof_offaxis_sigma_frac * cfg.tof_cone_half_angle_rad);
     float weights[TOF_MAX_RAYS];
     float weight_sum = 0.0f;
     for (int i = 0; i < n; ++i) {

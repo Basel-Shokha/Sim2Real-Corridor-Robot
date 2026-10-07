@@ -436,7 +436,7 @@ int main(int argc, char** argv) {
             bool held = bot.glitch_hold_count[i] > 0;
             Color beam = held ? YELLOW : RED;
             float a_deg = a * 180.0f / PI_F;
-            float half_deg = TOF_CONE_HALF_ANGLE * 180.0f / PI_F;
+            float half_deg = config.tof_cone_half_angle_rad * 180.0f / PI_F;
             float r = bot.dists[i] * render_scale;
             DrawCircleSector(sensorPos, r, a_deg - half_deg, a_deg + half_deg, 16, Fade(beam, 0.12f));
             DrawCircleSectorLines(sensorPos, r, a_deg - half_deg, a_deg + half_deg, 16, Fade(beam, 0.45f));

@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <string>
 #include <fstream>
 #include <iostream>
@@ -57,6 +58,15 @@ struct SimConfig {
     // tof_rays is how many rays span the cone in either model; 3 is the historical value.
     bool tof_signal_model = false;
     int tof_rays = 3;
+
+    // --- ToF field of view ----------------------------------------------------------------------
+    // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
+    // horizontal extent matters: tan(h/2) = tan(diag/2) / sqrt(2). VL53L1X, full 16x16 ROI: 27 deg
+    // diagonal -> 19.27 deg horizontal (half-angle 9.64 deg). Set tof_fov_horizontal_deg to override
+    // the derivation (non-square ROI, other sensor). LoadConfig fills tof_cone_half_angle_rad.
+    float tof_fov_diagonal_deg = 27.0f;
+    float tof_fov_horizontal_deg = 0.0f;  // 0 = derive from the diagonal
+    float tof_cone_half_angle_rad = 0.16816f;
 
     // --- Signal model coefficients (ignored when tof_signal_model is 0) ------------------------
     // Provenance of each value is marked DATASHEET (published, see Raycast.hpp), DERIVED
@@ -211,6 +221,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
             else if (key == "tof_rays") ss >> config.tof_rays;
+            else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
+            else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
             else if (key == "tof_signal_threshold_kcps") ss >> config.tof_signal_threshold_kcps;
             else if (key == "tof_wall_reflectance") ss >> config.tof_wall_reflectance;
@@ -261,6 +273,12 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "lf_max_parallel_deg") ss >> config.lf_max_parallel_deg;
             else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
         }
+    }
+    {
+        const float d2r = 3.14159265f / 180.0f;
+        config.tof_cone_half_angle_rad = config.tof_fov_horizontal_deg > 0.0f
+            ? 0.5f * config.tof_fov_horizontal_deg * d2r
+            : std::atan(std::tan(0.5f * config.tof_fov_diagonal_deg * d2r) / std::sqrt(2.0f));
     }
     return config;
 }
