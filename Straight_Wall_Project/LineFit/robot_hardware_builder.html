@@ -380,7 +380,7 @@
             <div>Max Speed Ceiling: <span class="val" id="hud-speed">0.45 m/s</span></div>
             <div>Safety Cutoff: <span class="val" id="hud-cutoff">&lt; 0.065 m</span></div>
             <div>Kinematic Turning Radius: <span class="val" id="hud-turn-rad">0.060 m</span></div>
-            <div>FoV Cone Spread: <span class="val">25.0&deg; SPAD</span></div>
+            <div>FoV Cone: <span class="val">19.3&deg; horizontal (27&deg; diagonal)</span></div>
         </div>
     </div>
 
@@ -536,7 +536,9 @@
     <script>
         const SCALE = 2.0;
         const TOF_MAX_RENDER = 220;
-        const FOV_HALF_ANGLE = 12.5 * (Math.PI / 180.0);
+        // Horizontal half-angle of the ToF cone, as in the simulator: 27 deg diagonal FoV ->
+        // tan(h/2) = tan(13.5 deg)/sqrt(2) -> 9.64 deg (tof_fov_diagonal_deg in error_params.txt).
+        const FOV_HALF_ANGLE = 9.64 * (Math.PI / 180.0);
 
         let state = {
             track_width_m: 0.120,
