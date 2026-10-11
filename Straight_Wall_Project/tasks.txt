@@ -1,0 +1,90 @@
+TASKS - Straight_Wall_Project
+Collected from Tom's feedback on the progress report (Oct 2026) and from the report's "known gaps".
+Status: [ ] open   [~] in progress   [x] done
+
+============================================================
+A. LineFit (Tom's feedback)
+============================================================
+[ ] A1. Window-size sweep.
+        Benchmark LineFit with a fixed window (e.g. 10, 20, 30, 46, 80, 150 points) instead of the
+        trained value, and plot crash rate vs window. The current 46 was picked by training
+        (other runs gave 41-66), never checked directly.
+        Note: the window counts POINTS, not metres. 46 points = ~0.5 m of wall only at 20 Hz and
+        0.45 m/s. Consider defining the window in metres of travel instead.
+
+[ ] A2. Fit-quality score + fallback to PID.
+        Give each line fit a score (rms / R^2 / spread). When the score is low (e.g. right after a
+        width change, where the window mixes two wall sections and the line "bridges" them, as in
+        report figure 5), switch the robot to the PID controller until a good line is back.
+
+[ ] A3. Handle width changes / steps explicitly.
+        Options Tom listed: ignore outliers, start a new line when the wall jumps, or switch
+        algorithm. Today: outlier refit + "drop old points when the newest ones all sit on one
+        side". Measure which works best on straight_mixed_offset and straight_mixed_widths
+        (LineFit's worst tracks: 54% and 22% crashes at 1x noise).
+
+[ ] A4. Replay: draw only the points actually used by the current fit (the last `window`),
+        not the whole history, so the fitted line and its points can be compared by eye.
+
+[ ] A5. Firmware export for LineFit (linefit_controller.h), like pid_gains.h / weights.h.
+        Needs odometry + point buffer + line fit in C, not just gains.
+
+============================================================
+B. Neural network (Tom's feedback)
+============================================================
+[ ] B1. Single steering output.
+        Network outputs one number (steering) instead of two wheel speeds; forward speed fixed
+        or a second, separate output. Tom expects this can improve results a lot.
+
+[ ] B2. Input ablation - which inputs matter?
+        Train and benchmark variants:
+          - current: 3 ToF + 2 encoder speeds
+          - 3 ToF only (no encoders)
+          - 3 ToF + previous ToF readings (lets the net "see" derivatives / trends)
+          - 3 ToF + previous command
+        Same seed, same generations, compare crash rate at 0.5x / 1x / 2x noise.
+
+[ ] B3. Find out WHY the NN is more robust than PID/LineFit (report only has hypotheses:
+        uses all 3 sensors, nonlinear, trained much longer under noise). B2 partly answers this.
+
+============================================================
+C. Simulator fidelity (report "known gaps")
+============================================================
+[ ] C1. Encoder model: encoder should report command * wheel_scale + noise (sees a weak motor,
+        not slip). Today it reports command + noise. One-line fix; retrain AFTER real measurements.
+
+[ ] C2. Motor dynamics: add first-order lag / acceleration limit so wheels don't reach the
+        commanded speed instantly.
+
+[ ] C3. ToF model: compare model 0 (nearest hit in cone) vs model 1 (strongest-return histogram)
+        against real measurements of a wall at an angle. Keep whichever matches.
+
+[ ] C4. Control / sensor rate: confirm the real loop rate on the ESP and the VL53L1X timing budget
+        (sim assumes 20 Hz; the sensor can do up to 50 Hz). Affects LineFit's window (see A1).
+
+[ ] C5. Held-out test tracks: generate 6-8 NEW straight tracks (tools/gen_straight_tracks.py) never
+        used in training, and benchmark all three controllers on them.
+
+============================================================
+D. Real robot (when the platform arrives - not before Wed 14/10 afternoon)
+============================================================
+[ ] D1. Ask Tom / measure: wheel width, chassis size, exact ToF model and ROI, ESP loop rate.
+        Update sim_config.txt (robot_hardware_builder.html) and error_params.txt.
+
+[ ] D2. Calibrate ToF: hundreds of readings at known distances (5/10/20/40/80 cm) and angles.
+        mean - true = bias, std = noise, also dropout rate. Put into error_params.txt.
+
+[ ] D3. Calibrate encoders: drive a known distance many times (straight + spin in place).
+        Get per-wheel scale, left/right mismatch, noise.
+
+[ ] D4. ESP logging: every control tick log time, 3 ToF, encoder ticks L/R, motor commands.
+        Convert to the replay format and view next to a simulated run on the same track.
+
+[ ] D5. Retrain all controllers with the measured values (slightly wider noise than measured),
+        then first real runs at reduced speed (pid_base_speed_frac < 1).
+
+============================================================
+E. People / logistics
+============================================================
+[ ] E1. Collect the robot (one trip before the semester; both of us on campus only after it starts).
+[ ] E2. Meeting with Dr. David Dovrat after the semester starts (feedback, optimisation tips).
