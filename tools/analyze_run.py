@@ -34,6 +34,10 @@ import sys
 import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+def tune_exe():
+    return ".exe" if os.name == "nt" else ""
+
+
 MODES = {1: "NN", 2: "PID", 3: "LineFit"}
 DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT"}
 STATE = {0: "navigating", 1: "emergency stop", 2: "emergency reverse"}
@@ -313,8 +317,8 @@ def main():
     for mode in sorted({MODES.get(int(f(r, "mode")), "?") for r in rows if r.get("run", "1") in runs}):
         if mode not in DEF:
             continue
-        tools[f"eq_{mode}"] = os.path.join(tmp, f"eq_{mode}")
-        tools[f"twin_{mode}"] = os.path.join(tmp, f"twin_{mode}")
+        tools[f"eq_{mode}"] = os.path.join(tmp, f"eq_{mode}" + tune_exe())
+        tools[f"twin_{mode}"] = os.path.join(tmp, f"twin_{mode}" + tune_exe())
         build(mode, os.path.join(ROOT, "tools", "equiv", "equiv_test.cpp"), tools[f"eq_{mode}"])
         build(mode, os.path.join(ROOT, "tools", "replay", "twin.cpp"), tools[f"twin_{mode}"])
     sim_cfg = kv(os.path.join(ROOT, "PID", "sim_config.txt"))

@@ -30,11 +30,12 @@ OUT = os.path.join(ROOT, "docs", "results")
 WORK = os.environ.get("TUNE_WORK") or os.path.join(tempfile.gettempdir(), "tune_work")
 DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT"}
 MODEL = {"NN": "best_robot_model.txt", "PID": "best_pid_model.txt", "LineFit": "best_linefit_model.txt"}
+EXE = ".exe" if os.name == "nt" else ""  # g++ on Windows appends .exe; the up-to-date check needs the real name
 THREADS = os.environ.get("OMP_NUM_THREADS", str(os.cpu_count() or 4))
 
 
 def build(folder):
-    exe = os.path.join(WORK, "bin", f"evalrun_{folder}")
+    exe = os.path.join(WORK, "bin", f"evalrun_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     src = os.path.join(ROOT, "tools", "tune", "evalrun.cpp")
     fw = os.path.join(ROOT, "firmware", "robot_fw")
@@ -72,7 +73,10 @@ def workdir(folder, name, overrides=None, model_text=None):
     for f in os.listdir(src):
         if f.endswith(".txt"):
             shutil.copy(os.path.join(src, f), d)
-    os.symlink(os.path.join(src, "tracks"), os.path.join(d, "tracks"))
+    try:
+        os.symlink(os.path.join(src, "tracks"), os.path.join(d, "tracks"))
+    except OSError:  # Windows without admin / developer mode: symlinks need a privilege, copy instead
+        shutil.copytree(os.path.join(src, "tracks"), os.path.join(d, "tracks"))
     for f, kv in (overrides or {}).items():
         for k, v in kv.items():
             set_key(os.path.join(d, f), k, v)
@@ -231,7 +235,7 @@ def plot_heat(name, out, X, Y, xl, yl, title, xi=0, yi=1):
 
 # ------------------------------------------------------------------------------------------------- GA
 def build_train(folder):
-    exe = os.path.join(WORK, "bin", f"train_{folder}")
+    exe = os.path.join(WORK, "bin", f"train_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     subprocess.run(["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "tools", "tune", "xlsx_stub"),
                     "train.cpp", "-o", exe], cwd=os.path.join(ROOT, folder), check=True)
