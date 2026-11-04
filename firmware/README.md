@@ -171,16 +171,38 @@ sim uses them too.
 | 0 | `CAL DIR` | wheels in the air | watch | each wheel's motor and encoder sign agree (else fix `motor_*_sign`) |
 | 1 | `CAL TICKS` ... `CAL END` | motors off | turn each wheel exactly one revolution by hand (mark the tyre) | `ticks_rev` (a) |
 | 2 | `CAL MAXSPEED` | wheels in the air | watch | `max_speed` per wheel at full PWM for 1 s (d) |
-| 3 | `CAL FF` | wheels in the air | watch | `ff_static`, `ff_gain` from a PWM sweep (replaces the deadband) |
-| 4 | `CAL STEP [m/s]`, `CAL AUTOTUNE` | wheels in the air, then on the floor | watch | rise time / overshoot / tau63; auto-tune minimises rise time without overshoot (e). **tau63 is the sim's `motor_tau_s`** |
+| 3 | `CAL FF`, then `CAL FF REV` | wheels in the air | watch | `ff_static`, `ff_gain` (forward) and `ff_static_rev`, `ff_gain_rev` (reverse) from PWM sweeps. Copy the printed `CAL FF:` lines into a file for `tools/fit_motor.py --terminal` |
+| 4 | `CAL STEP [m/s]`, `CAL AUTOTUNE` | wheels in the air, then on the floor | watch | rise time / overshoot / tau63 (e). The target is clamped to 70 % of `max_speed`; AUTOTUNE gives a **suggestion** (`CAL APPLY`), trials that saturate or never reach 90 % are rejected |
 | 5 | `CAL DRIVE 1.0` then `CAL DIST <m> [rot]` | floor, straight line | measure the real distance and the end rotation | `wscale_l`, `wscale_r`, ticks/m (b) |
-| 6 | `CAL SPIN 5` then `CAL TURNS <real>` | floor | count the real turns (mark the floor) | effective `track_w` (c) |
+| 6 | `CAL SPIN 5` then `CAL TURNS <real>` | floor | count the real turns (mark the floor) | effective `track_w` (c). The spin holds dL + dR = 0 and reports asymmetry and time at the PWM clamp; > 5 % / > 10 % = UNTRUSTED |
 | 7 | `CAL TOF 300 <mm>` at 50/100/200/400/800 mm, plus `robot_link.py --log` + `tofstats` | facing a flat wall | measure each distance from the sensor face | bias, noise, dropout -> `error_params.txt` (f, tasks.txt D2) |
+
+DRIVE, SPIN and STEP must run **below what the wheels can do** (`cal_speed`, `cal_turn`, `cal_step` default to
+50 / 40 / 50 % of `max_speed`): at the PWM clamp the wheel PID has no authority, the wheels run open loop, and
+the result says more about the motor driver than about the robot (that is what made the first CAL SPIN
+asymmetric and the first CAL AUTOTUNE meaningless, see docs/hardware_audit.md section 8).
 
 Why this order: ticks/rev is needed before anything is in metres; feedforward before PID tuning; a tuned wheel
 loop before driving tests; wheel scales before the spin (the spin's rotation comes from both wheels' distances).
 
-## 8. First real runs
+## 8. After flashing a new build
+
+The measured values (ticks_rev 8291.5, max_speed 0.156, pwm_limit 255, ff 20 / 0.557 per tick/50ms, wheel gains
+0.4 / 0.001 / 0.05 per 50 ms, track_w 0.1232, front ToF bias 7 mm) are the **compiled-in defaults** of this build
+(robot_hardware.txt → `tools/gen_hardware.py` → `config.h`). The wheel PID now runs at 10 ms, so its gains are
+stored converted: Kp 2.0, Ki 0.001, Kd 1.25, ff_gain 2.785 per tick/10ms (`GET w_kp` etc. show those).
+
+Values saved in NVS override compiled defaults. Your robot's NVS holds values saved by the 50 ms build
+(`pwm_limit 120`, `w_kp 0.24`, `w_ki 0.002`), which would mean something else at 10 ms. Therefore:
+
+1. Flash. At boot the serial monitor prints either
+   `NVS holds values from an older firmware ... They are IGNORED` (this build detects the old format and uses the
+   compiled defaults), or a list `NVS values overriding the compiled-in defaults` with each value and its default.
+2. Send **`DEFAULTS`** once. It erases the saved values (WiFi credentials are kept) and loads the compiled ones.
+3. `GET` to check: `pwm_limit 255`, `ticks_rev 8291.5`, `w_kp 2` (= 0.4 per 50 ms), `ff_gain 2.785`.
+4. Only `SAVE` again after you change something on purpose.
+
+## 9. First real runs
 
 1. Calibrate (above), `SAVE`, update `robot_hardware.txt` + `error_params.txt`, regenerate, benchmark the sim.
 2. `SET speed_scale 0.5`, `MODE PID`, place the robot in a wide corridor, `START`, with `robot_link.py --log`.
