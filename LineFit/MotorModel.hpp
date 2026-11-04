@@ -64,21 +64,19 @@ struct DriveSim {
         return (pwm_cmd > 0 ? 1.0f : -1.0f) * k * (a - st) * gain;
     }
 
-    // One PID tick: measure (tick delta since the last PID tick, in ticks/50 ms) and set the PWM.
-    // target_t50: wheel targets in ticks per 50 ms. Exposed so the equivalence test can record it.
+    // One PID tick: measure (tick delta since the last PID tick = ticks per PID period) and set the PWM.
+    // target_tp: wheel targets in ticks per PID period. Exposed so the equivalence test can record it.
     struct PidTrace { float target[2], meas[2]; int pwm[2]; };
-    PidTrace PidTick(const SimConfig& c, const float target_t50[2]) {
-        float period = c.wheel_pid_period_ms / 1000.0f;
-        float k50 = period / 0.05f;
+    PidTrace PidTick(const SimConfig& c, const float target_tp[2]) {
         fw::WheelPidGains g = Gains(c);
         PidTrace tr{};
         for (int i = 0; i < 2; ++i) {
             long long t = Ticks(i, c);
-            float meas = (float)(t - tick_prev_pid[i]) / k50;
+            float meas = (float)(t - tick_prev_pid[i]);
             tick_prev_pid[i] = t;
             if (raw_mode) { pid[i].Reset(); pwm[i] = raw_pwm[i]; }
-            else pwm[i] = pid[i].Step(g, true, target_t50[i], meas, k50);
-            tr.target[i] = target_t50[i]; tr.meas[i] = meas; tr.pwm[i] = pwm[i];
+            else pwm[i] = pid[i].Step(g, true, target_tp[i], meas);
+            tr.target[i] = target_tp[i]; tr.meas[i] = meas; tr.pwm[i] = pwm[i];
         }
         return tr;
     }
@@ -92,8 +90,8 @@ struct DriveSim {
         int n = std::max(1, c.sim_substeps);
         float h = dt / n;
         float mpt = MetersPerTick(c);
-        float tgt[2] = {fw::MpsToT50(targets_mps[0], mpt), fw::MpsToT50(targets_mps[1], mpt)};
         float period = std::max(0.001f, c.wheel_pid_period_ms / 1000.0f);
+        float tgt[2] = {fw::MpsToTp(targets_mps[0], mpt, period), fw::MpsToTp(targets_mps[1], mpt, period)};
         float tau[2] = {std::max(1e-4f, c.motor_tau_l_s), std::max(1e-4f, c.motor_tau_r_s)};
         ground_mean[0] = ground_mean[1] = 0.0f;
         for (int s = 0; s < n; ++s) {

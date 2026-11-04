@@ -351,7 +351,7 @@ int main(int argc, char** argv) {
                     else HandleRunEndAndReset(false);
                     break;
                 }
-                if (playlist_mode && elapsed_time >= config.max_episode_steps * SIMULATION_DT) {
+                if (playlist_mode && elapsed_time >= config.MaxSteps() * SIMULATION_DT) {
                     AdvancePlaylist("TIMED OUT");
                     break;
                 }
@@ -508,8 +508,8 @@ int main(int argc, char** argv) {
         DrawText("[SPACE] Pause  [.] Step  [R] Reset  (yellow beam = held)", 35, 208, 12, GRAY);
         DrawText(TextFormat("Wheel: zoom (%.2fx)  L-drag: pan  R-click: %s", camera.zoom,
                             follow_robot ? "following" : "follow robot"), 35, 226, 12, GRAY);
-        DrawText(TextFormat("LineFit k_head:%.3f k_centre:%.2f window:%d  walls seen:%d", bot.brain.k_heading,
-                            bot.brain.k_center, (int)std::lround(bot.brain.window), bot.brain.walls_seen), 35, 246, 12, YELLOW);
+        DrawText(TextFormat("LineFit k_head:%.3f k_centre:%.2f window:%.2fs  walls seen:%d", bot.brain.k_heading,
+                            bot.brain.k_center, bot.brain.window_s, bot.brain.walls_seen), 35, 246, 12, YELLOW);
 
         DrawRectangle(730, 530, 340, 290, Fade(BLACK, 0.82f));
         DrawRectangleLines(730, 530, 340, 290, DARKGRAY);

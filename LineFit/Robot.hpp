@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-constexpr float SIMULATION_DT = 0.05f;
+// SIMULATION_DT (the control step, s) is defined in SimConfig.hpp and set from control_period_s.
 
 enum class RobotState {
     NAVIGATING,
@@ -60,6 +60,12 @@ struct Robot {
     float tof_hist[TOF_HIST][3]{};
     int tof_hist_n{0};
     bool scan_motion{false};  // the motion just executed was part of a scan turn
+    float resume_left{0.0f};  // s of straight driving left after a scan
+    // Recent poses (index 0 = now), for the ToF reading age (tof_latency_s).
+    static constexpr int POSE_HIST = 8;
+    Vec2 pose_hist_p[POSE_HIST]{};
+    float pose_hist_th[POSE_HIST]{};
+    int pose_hist_n{0};
     // wheel_model pid: the inner loop (wheel PID + motors + encoders), and the per-run motor gains.
     DriveSim drive;
     // Optional log of every wheel-PID tick (tools/equiv): set pid_trace / pid_trace_max, reset pid_trace_n.
@@ -114,6 +120,8 @@ struct Robot {
         for (float& d : raw_dists) d = tof_max_range;
         tof_hist_n = 0;
         scan_motion = false;
+        resume_left = 0.0f;
+        pose_hist_n = 0;
         drive.Reset();
         pack_scale = 1.0f;
         motor_mismatch[0] = motor_mismatch[1] = 1.0f;
@@ -181,6 +189,21 @@ struct Robot {
         tof_hist[0][i] = fresh;
         int k = std::min(delay, tof_hist_n - 1);
         return tof_hist[k][i];
+    }
+
+    // Pose `age` seconds ago, interpolated between the stored control steps (clamped to the oldest one).
+    void PastPose(float age, Vec2& p, float& th) const {
+        if (pose_hist_n <= 1 || age <= 0.0f) { p = pos; th = theta; return; }
+        float k = age / SIMULATION_DT;
+        int a = std::min((int)k, pose_hist_n - 1);
+        int b = std::min(a + 1, pose_hist_n - 1);
+        float f = std::clamp(k - (float)a, 0.0f, 1.0f);
+        if (a == b) f = 0.0f;
+        p = {pose_hist_p[a].x + f * (pose_hist_p[b].x - pose_hist_p[a].x), pose_hist_p[a].y + f * (pose_hist_p[b].y - pose_hist_p[a].y)};
+        float dth = pose_hist_th[b] - pose_hist_th[a];
+        while (dth > PI_F) dth -= 2.0f * PI_F;
+        while (dth < -PI_F) dth += 2.0f * PI_F;
+        th = pose_hist_th[a] + f * dth;
     }
 
     // First-order lag + acceleration limit of one wheel (tasks.txt C2). Off = instant.
@@ -272,10 +295,22 @@ struct Robot {
     void Step(const std::vector<Wall>& track, const SimConfig& cfg, std::mt19937& rng, const Wall* finish = nullptr) {
         if (!alive) return;
 
+        // Pose history for the ToF reading age: this step's pose is index 0.
+        for (int k = POSE_HIST - 1; k > 0; --k) { pose_hist_p[k] = pose_hist_p[k - 1]; pose_hist_th[k] = pose_hist_th[k - 1]; }
+        pose_hist_p[0] = pos; pose_hist_th[0] = theta;
+        pose_hist_n = std::min(pose_hist_n + 1, POSE_HIST);
+
         for (int i = 0; i < 3; ++i) {
             SensorMount mount = cfg.sensors[i];
             mount.angle_deg += sensor_angle_bias_deg[i];  // this build's mounting error
-            float raw_dist = DelayedToF(i, SampleToFSensorAtMount(pos, theta, mount, track, cfg, rng), cfg);
+            // The reading describes where the robot was tof_latency_s (+ jitter) ago, not where it is now.
+            Vec2 sp = pos; float sth = theta;
+            if (cfg.tof_latency_s > 0.0f) {
+                float age = cfg.tof_latency_s;
+                if (cfg.tof_latency_jitter_s > 0.0f) { std::uniform_real_distribution<float> j(0.0f, cfg.tof_latency_jitter_s); age += j(rng); }
+                PastPose(age, sp, sth);
+            }
+            float raw_dist = DelayedToF(i, SampleToFSensorAtMount(sp, sth, mount, track, cfg, rng), cfg);
             raw_dists[i] = raw_dist;
             if (i == 1) {
                 last_raw_center_dist = raw_dist;
@@ -286,7 +321,7 @@ struct Robot {
             // holding it forever would hide exactly the openings the scan logic needs. After
             // tof_glitch_max_hold_steps consecutive high readings we accept that the world changed.
             if (raw_dist > last_valid_dists[i] && (raw_dist - last_valid_dists[i]) > cfg.tof_glitch_threshold_m
-                && glitch_hold_count[i] < cfg.tof_glitch_max_hold_steps) {
+                && glitch_hold_count[i] < cfg.GlitchHoldSteps()) {
                 dists[i] = last_valid_dists[i];
                 ++glitch_hold_count[i];
             } else {
@@ -344,6 +379,13 @@ struct Robot {
                     v_r =  SCAN_ROTATION_SPEED;
                     break;
                 }
+                // Still in the straight run-out after a scan (scan_resume_s, in seconds).
+                if (resume_left > 1e-6f) {
+                    resume_left -= SIMULATION_DT;
+                    v_l = 0.15f;
+                    v_r = 0.15f;
+                    break;
+                }
 
                 // LineFit in control: steer on the fitted wall lines.
                 brain.Control(dists, v_l, v_r);
@@ -380,6 +422,7 @@ struct Robot {
                     state = RobotState::NAVIGATING;
                     v_l = 0.15f;
                     v_r = 0.15f;
+                    resume_left = cfg.scan_resume_s - SIMULATION_DT;  // this tick is part of the run-out
                 } else {
                     float dir = (diff > 0.0f) ? 1.0f : -1.0f;
                     v_l = -dir * SCAN_ROTATION_SPEED;

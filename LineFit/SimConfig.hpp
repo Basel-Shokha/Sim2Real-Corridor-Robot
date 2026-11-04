@@ -6,6 +6,11 @@
 #include <sstream>
 #include <vector>
 
+// The simulator's control step (s). Set by LoadConfig from control_period_s (sim_config.txt, generated from
+// robot_hardware.txt): the outer controller runs once per ToF period. Every time constant in the sim is in
+// seconds, so this can change without changing behaviour (except discretisation).
+inline float SIMULATION_DT = 0.05f;
+
 struct SensorMount {
     float x_m{0.0f};
     float y_m{0.0f};
@@ -13,6 +18,10 @@ struct SensorMount {
 };
 
 struct SimConfig {
+    // Episode length in control steps at the current SIMULATION_DT.
+    int MaxSteps() const;
+    // ToF glitch-filter hold limit in control steps.
+    int GlitchHoldSteps() const;
     float track_width_m = 0.120f;
     float wheel_radius_m = 0.032f;
     float max_linear_speed_mps = 0.45f;
@@ -22,6 +31,7 @@ struct SimConfig {
     // Tracks: train_tracks (train/benchmark, comma-separated) and view_track (visualizer).
     // Resolved in LoadConfig; never empty afterwards.
     std::vector<std::string> train_tracks;
+    std::vector<std::string> heldout_tracks;  // benchmark --heldout only; never used for training (tasks.txt C5)
     std::string view_track;
 
     // Detailed Physical Geometry & Mounts
@@ -87,6 +97,15 @@ struct SimConfig {
     // Without this the filter latches forever at a real opening (corridor end, side branch) and
     // reports the old short distance until something comes closer again.
     int tof_glitch_max_hold_steps = 3;
+    float tof_glitch_max_hold_s = 0.0f;  // > 0: the hold limit in seconds (overrides the steps above)
+    // ToF reading age (s) when the controller uses it: centre of the exposure (budget/2) + read-out. The rays
+    // are cast from the robot's pose that long ago (interpolated). Plus uniform jitter per reading.
+    float tof_latency_s = 0.0f;
+    float tof_latency_jitter_s = 0.0f;
+    float tof_timing_budget_s = 0.05f;
+    // After the emergency scan the robot drives straight at 0.15 m/s for this long before the controller
+    // takes over again (was exactly one 50 ms tick).
+    float scan_resume_s = 0.05f;
     float wall_noise_std_m = 0.010f;
 
     // --- ToF sensor model selection -----------------------------------------------------------
@@ -150,6 +169,7 @@ struct SimConfig {
     // lateral offset = uniform(-1, 1) * spawn_lateral_random_frac * (half width - turning radius).
     float spawn_heading_random_deg = 0.0f;
     float spawn_lateral_random_frac = 0.0f;
+    float max_episode_s = 0.0f;           // > 0: episode length in seconds (overrides max_episode_steps)
     int max_episode_steps = 800;          // episode length cap for training and benchmarking.
                                           // Seconds = max_episode_steps * SIMULATION_DT (800 = 40 s).
                                           // A track the robot cannot finish inside this always reads
@@ -215,6 +235,11 @@ inline SimConfig LoadConfig(const std::string& path) {
                 config.train_tracks = SplitTrackList(rest);
                 has_train_key = true;
             }
+            else if (key == "heldout_tracks") {
+                std::string rest;
+                std::getline(ss, rest);
+                config.heldout_tracks = SplitTrackList(rest);
+            }
             else if (key == "view_track") { ss >> config.view_track; has_view_key = true; }
             else if (key == "chassis_length_m") ss >> config.chassis_length_m;
             else if (key == "chassis_width_m") ss >> config.chassis_width_m;
@@ -228,6 +253,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "caster_diameter_m") ss >> config.caster_diameter_m;
             else if (key == "tof_period_s") ss >> config.tof_period_s;
             else if (key == "control_period_s") ss >> config.control_period_s;
+            else if (key == "tof_timing_budget_s") ss >> config.tof_timing_budget_s;
             else if (key == "enc_ticks_per_rev") ss >> config.enc_ticks_per_rev;
             else if (key == "pwm_limit") ss >> config.pwm_limit;
             else if (key == "pwm_max") ss >> config.pwm_max;
@@ -291,6 +317,11 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_noise_speed_coeff") ss >> config.encoder_noise_speed_coeff;
             else if (key == "tof_glitch_threshold_m") ss >> config.tof_glitch_threshold_m;
             else if (key == "tof_glitch_max_hold_steps") ss >> config.tof_glitch_max_hold_steps;
+            else if (key == "tof_glitch_max_hold_s") ss >> config.tof_glitch_max_hold_s;
+            else if (key == "tof_latency_s") ss >> config.tof_latency_s;
+            else if (key == "tof_latency_jitter_s") ss >> config.tof_latency_jitter_s;
+            else if (key == "scan_resume_s") ss >> config.scan_resume_s;
+            else if (key == "max_episode_s") ss >> config.max_episode_s;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
             else if (key == "tof_rays") ss >> config.tof_rays;
@@ -347,10 +378,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
         }
     }
-    if (std::abs(config.control_period_s - 0.05f) > 1e-4f) {
-        std::cout << "Warning: control_period_s " << config.control_period_s
-                  << " differs from SIMULATION_DT (0.05 s); the sim still steps at 0.05 s.\n";
-    }
+    // The sim steps at the control period (the ToF period on the robot).
+    if (config.control_period_s > 0.0005f) SIMULATION_DT = config.control_period_s;
     {
         const float d2r = 3.14159265f / 180.0f;
         config.tof_cone_half_angle_rad = config.tof_fov_horizontal_deg > 0.0f
@@ -358,4 +387,10 @@ inline SimConfig LoadConfig(const std::string& path) {
             : std::atan(std::tan(0.5f * config.tof_fov_diagonal_deg * d2r) / std::sqrt(2.0f));
     }
     return config;
+}
+inline int SimConfig::MaxSteps() const {
+    return max_episode_s > 0.0f ? (int)std::lround(max_episode_s / SIMULATION_DT) : max_episode_steps;
+}
+inline int SimConfig::GlitchHoldSteps() const {
+    return tof_glitch_max_hold_s > 0.0f ? (int)std::lround(tof_glitch_max_hold_s / SIMULATION_DT) : tof_glitch_max_hold_steps;
 }

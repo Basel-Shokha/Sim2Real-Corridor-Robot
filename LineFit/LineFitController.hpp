@@ -66,7 +66,8 @@ struct LineFitBrain {
     // --- Trained parameters (saved in the model file) ------------------------------------------------
     float k_heading = 0.30f;  // turn (m/s of wheel-speed difference) per radian of heading error
     float k_center = 3.0f;    // aim offset (radians) per metre of centre error, before clipping
-    float window = 40.0f;     // readings kept for the fit (rounded), all three sensors together
+    float window_s = 1.0f;    // seconds of wall points kept for the fit (2 side sensors -> 2 points per tick).
+                              // Old model files store "window" in points at 50 ms: window_s = window * 0.05 / 2.
 
     // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
     float base_speed_frac = 1.0f;
@@ -134,8 +135,8 @@ struct LineFitBrain {
         };
         k_heading = log_uniform(0.05f, 2.0f);
         k_center = log_uniform(0.3f, 20.0f);
-        std::uniform_real_distribution<float> w(15.0f, 90.0f);
-        window = w(rng);
+        std::uniform_real_distribution<float> w(0.375f, 2.25f);  // = 15..90 points at 50 ms
+        window_s = w(rng);
     }
 
     void ResetState() {
@@ -199,8 +200,11 @@ struct LineFitBrain {
     // fitted line, all on the same side of it, while the fit still averages the old wall. When the
     // CHANGE_POINTS newest points of a side agree on that, the wall has moved: forget that side's
     // older points so the fit follows the new wall instead of lagging behind it.
-    static constexpr int CHANGE_POINTS = 3;
+    // CHANGE_POINTS newest points of one side (one per tick per side) = 0.15 s at the original 50 ms.
+    float dt_ = 0.05f;  // the last Observe() dt
+    int ChangePoints() const { return std::max(3, (int)std::lround(3.0f * 0.05f / dt_)); }
     void DropMovedWall(const Line2& fit, bool left_side) {
+        const int CHANGE_POINTS = ChangePoints();
         if (fit.n < 4) return;
         float nx = -std::sin(axis), ny = std::cos(axis);
         std::vector<const Pt*> side;
@@ -233,6 +237,7 @@ struct LineFitBrain {
     // Every tick, in every robot state: integrate the encoders and add this tick's wall points.
     // enc_l/enc_r: what the wheel encoders report for the motion just finished (m/s).
     void Observe(const float dists[3], float enc_l, float enc_r, float dt) {
+        dt_ = dt;
         float v = 0.5f * (enc_l + enc_r);
         float w = (enc_r - enc_l) / hw.track_width;
         ox += v * std::cos(oth) * dt;
@@ -251,7 +256,7 @@ struct LineFitBrain {
             float a = oth + m.angle_deg * (PI_F / 180.0f);
             cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++});
         }
-        size_t cap = (size_t)std::clamp((int)std::lround(window), 8, 400);
+        size_t cap = (size_t)std::clamp((int)std::lround(window_s * 2.0f / dt), 8, 400);
         while (cloud.size() > cap) cloud.pop_front();
 
         UpdateLines();
@@ -356,8 +361,10 @@ struct LineFitBrain {
             }
             if (left > 0.0f && right > 0.0f) {
                 centre_err = 0.5f * (left - right);
+                // Exponential average, 20 % per 50 ms (time constant ~0.22 s) at any control period.
+                float a = 1.0f - std::pow(0.8f, dt_ / 0.05f);
                 corridor_half = corridor_half <= 0.0f ? 0.5f * (left + right)
-                                                      : 0.8f * corridor_half + 0.1f * (left + right);
+                                                      : (1.0f - a) * corridor_half + a * 0.5f * (left + right);
             } else if (left > 0.0f && corridor_half > 0.0f) {
                 centre_err = left - corridor_half;    // only the left wall in range: hold the half width
             } else if (right > 0.0f && corridor_half > 0.0f) {
@@ -414,7 +421,7 @@ struct LineFitBrain {
         int forced = pick(rng);
         if (forced == 0 || chance(rng) < 0.5f) k_heading = std::clamp(k_heading * std::exp(step(rng)), K_MIN, 20.0f);
         if (forced == 1 || chance(rng) < 0.5f) k_center = std::clamp(k_center * std::exp(step(rng)), K_MIN, 100.0f);
-        if (forced == 2 || chance(rng) < 0.5f) window = std::clamp(window * std::exp(step(rng)), 8.0f, 400.0f);
+        if (forced == 2 || chance(rng) < 0.5f) window_s = std::clamp(window_s * std::exp(step(rng)), 0.2f, 10.0f);
     }
 
     bool Save(const std::string& filename) const {
@@ -423,7 +430,7 @@ struct LineFitBrain {
         f << "controller linefit\n";
         f << "k_heading " << k_heading << "\n";
         f << "k_center " << k_center << "\n";
-        f << "window " << window << "\n";
+        f << "window_s " << window_s << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -441,7 +448,8 @@ struct LineFitBrain {
         while (f >> key >> v) {
             if (key == "k_heading") { k_heading = v; a = true; }
             else if (key == "k_center") { k_center = v; b = true; }
-            else if (key == "window") { window = v; c = true; }
+            else if (key == "window_s") { window_s = v; c = true; }
+            else if (key == "window") { window_s = v * 0.05f / 2.0f; c = true; }  // legacy: points at 50 ms
             else if (key == "track_width") hw.track_width = v;
         }
         if (!a || !b || !c) {

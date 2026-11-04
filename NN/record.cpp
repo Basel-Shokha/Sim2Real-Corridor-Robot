@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
     std::ostringstream ticks;
     std::string outcome = "TIMED OUT";
     int steps = 0;
-    for (int s = 0; s < cfg.max_episode_steps; ++s) {
+    for (int s = 0; s < cfg.MaxSteps(); ++s) {
         // The ToF readings are taken at the start of Step, before it moves the robot, so the pose they
         // belong to is the one from before the call. Every row records that pose.
         const Vec2 pos = bot.pos;

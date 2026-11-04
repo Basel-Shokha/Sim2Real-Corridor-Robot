@@ -351,7 +351,7 @@ int main(int argc, char** argv) {
                     else HandleRunEndAndReset(false);
                     break;
                 }
-                if (playlist_mode && elapsed_time >= config.max_episode_steps * SIMULATION_DT) {
+                if (playlist_mode && elapsed_time >= config.MaxSteps() * SIMULATION_DT) {
                     AdvancePlaylist("TIMED OUT");
                     break;
                 }

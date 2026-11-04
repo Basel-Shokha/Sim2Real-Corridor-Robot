@@ -129,7 +129,7 @@ float EvaluateRobot(PidBrain& brain, const LoadedTrack& t, const SimConfig& cfg,
     float prev_a_r = 0.0f;
     float prev_min_dist = 0.0f;
 
-    const int MAX_STEPS = cfg.max_episode_steps;
+    const int MAX_STEPS = cfg.MaxSteps();
     const float PROGRESS_WEIGHT = 100.0f;
     const float CHASSIS_HALF_W = 0.5f * cfg.chassis_width_m;
     const float heading_sigma = cfg.heading_sigma_deg * (PI_F / 180.0f);
@@ -168,7 +168,9 @@ float EvaluateRobot(PidBrain& brain, const LoadedTrack& t, const SimConfig& cfg,
         if (step > 0) {
             float d_l = a_l - prev_a_l;
             float d_r = a_r - prev_a_r;
-            action_change_penalty += d_l * d_l + d_r * d_r;
+            // Time-consistent: (change per second)^2 integrated over time, scaled so a 50 ms tick gives the
+            // historical value. A jump costs more at a faster rate, a smooth ramp costs the same.
+            action_change_penalty += (d_l * d_l + d_r * d_r) * (0.05f / SIMULATION_DT);
         }
         prev_a_l = a_l;
         prev_a_r = a_r;
@@ -177,9 +179,11 @@ float EvaluateRobot(PidBrain& brain, const LoadedTrack& t, const SimConfig& cfg,
         float min_dist = std::min({bot.dists[0], bot.dists[1], bot.dists[2]});
         if (step > 0) {
             float d_min = (min_dist - prev_min_dist) / SIMULATION_DT;  // m/s
-            if (d_min < -cfg.approach_deadband_mps) {
-                float closing = std::min(-d_min - cfg.approach_deadband_mps, 1.0f);
-                approach_penalty += closing * closing;
+            // The deadband is the ToF noise floor of a one-tick difference, which grows as 1/dt.
+            const float deadband = cfg.approach_deadband_mps * (0.05f / SIMULATION_DT);
+            if (d_min < -deadband) {
+                float closing = std::min(-d_min - deadband, 1.0f);
+                approach_penalty += closing * closing * (SIMULATION_DT / 0.05f);  // per 50 ms of closing
             }
         }
         prev_min_dist = min_dist;

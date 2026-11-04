@@ -73,7 +73,7 @@ static EpisodeOut RunEpisode(const NeuralBrain& brain, const LoadedTrack& t, con
     bot.SampleHardwareBias(cfg, rng);
 
     EpisodeOut out;
-    for (int s = 0; s < cfg.max_episode_steps; ++s) {
+    for (int s = 0; s < cfg.MaxSteps(); ++s) {
         bot.Step(active, cfg, rng, finish);
         out.steps = s + 1;
         if (!bot.alive) { out.crashed = true; break; }

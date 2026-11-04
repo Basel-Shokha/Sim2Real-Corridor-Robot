@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
         for (int j = 0; j < 8; ++j) nn.b1[j] = b.b1[j];
         for (int i = 0; i < 8; ++i) for (int j = 0; j < 2; ++j) nn.w2[i][j] = b.w2[i][j];
         for (int j = 0; j < 2; ++j) nn.b2[j] = b.b2[j];
-        nn.max_speed = b.hw.max_linear_speed; nn.tof_max_range = cfg.tof_max_range_m;
+        nn.max_speed = b.hw.max_linear_speed; nn.input_range = b.hw.input_range_m;
     }
 #elif defined(CTRL_PID)
     {
@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
     {
         const auto& b = proto.brain;
         lf.SetMounts(m);
-        lf.k_heading = b.k_heading; lf.k_center = b.k_center; lf.window = b.window;
+        lf.k_heading = b.k_heading; lf.k_center = b.k_center; lf.window_s = b.window_s;
         lf.max_speed = b.hw.max_linear_speed; lf.track_width = b.hw.track_width;
         lf.base_speed_frac = b.base_speed_frac; lf.max_point_range_m = b.max_point_range_m;
         lf.max_aim_offset_rad = b.max_aim_offset_rad; lf.min_fit_spread_m = b.min_fit_spread_m;
@@ -94,7 +94,8 @@ int main(int argc, char** argv) {
     logic.p.tof_max_range = cfg.tof_max_range_m;
     logic.p.tof_min_range = cfg.tof_min_range_m;
     logic.p.glitch_threshold_m = cfg.tof_glitch_threshold_m;
-    logic.p.glitch_max_hold_steps = cfg.tof_glitch_max_hold_steps;
+    logic.p.glitch_max_hold_s = cfg.GlitchHoldSteps() * SIMULATION_DT;
+    logic.p.resume_s = cfg.scan_resume_s;
     logic.p.emergency_stop_threshold = proto.emergency_stop_threshold;
     logic.p.scan_track_width = proto.brain.hw.track_width;
 
@@ -103,9 +104,9 @@ int main(int argc, char** argv) {
     wg.kp = cfg.wheel_kp; wg.ki = cfg.wheel_ki; wg.kd = cfg.wheel_kd; wg.ff_static = cfg.wheel_ff_static;
     wg.ff_gain = cfg.wheel_ff_gain; wg.pwm_limit = cfg.pwm_limit; wg.pwm_max = cfg.pwm_max;
     float mpt = fw::MetersPerTick(2.0f * cfg.wheel_radius_m, cfg.enc_ticks_per_rev, 1.0f);  // firmware mPerTick
-    float k50 = cfg.wheel_pid_period_ms / 50.0f;
+    const float pid_period_s = cfg.wheel_pid_period_ms / 1000.0f;
     long pid_ticks = 0, pid_mismatch = 0;
-    static DriveSim::PidTrace tr[64];
+    static DriveSim::PidTrace tr[64];  // PID ticks per control step: control period / PID period
     FILE* df = dump ? std::fopen(dump, "w") : nullptr;
     if (df) std::fprintf(df, "track,episode,tick,raw_r,raw_f,raw_l,enc_l,enc_r,sim_vl,sim_vr,fw_vl,fw_vr,sim_state,fw_state\n");
 
@@ -124,19 +125,19 @@ int main(int argc, char** argv) {
             bot.pid_trace = tr; bot.pid_trace_max = 64;
             ++episodes;
             const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
-            for (int s = 0; s < 600; ++s) {
+            for (int s = 0; s < (int)(30.0f / SIMULATION_DT); ++s) {  // 30 s per episode
                 bot.pid_trace_n = 0;
                 bot.Step(walls, cfg, rng, fin);
                 // Wheel-PID ticks inside this Step ran on the targets chosen in this Step (the sim sets
                 // v_l/v_r, then runs the inner loop): compare after the outer logic below.
                 if (!bot.alive) break;  // the sim returns before the controller on a crash tick
-                logic.Step(bot.raw_dists, bot.enc_l, bot.enc_r);
+                logic.Step(bot.raw_dists, bot.enc_l, bot.enc_r, SIMULATION_DT);
                 if (cfg.wheel_model == 1) {
-                    fw_target[0] = fw::MpsToT50(logic.v_l, mpt);
-                    fw_target[1] = fw::MpsToT50(logic.v_r, mpt);
+                    fw_target[0] = fw::MpsToTp(logic.v_l, mpt, pid_period_s);
+                    fw_target[1] = fw::MpsToTp(logic.v_r, mpt, pid_period_s);
                     for (int k = 0; k < bot.pid_trace_n; ++k) {
                         for (int w = 0; w < 2; ++w) {
-                            int pwm = fwpid[w].Step(wg, true, fw_target[w], tr[k].meas[w], k50);
+                            int pwm = fwpid[w].Step(wg, true, fw_target[w], tr[k].meas[w]);
                             ++pid_ticks;
                             if (pwm != tr[k].pwm[w] || fw_target[w] != tr[k].target[w]) {
                                 if (pid_mismatch < 5) std::printf("PID MISMATCH %s ep%d tick%d wheel%d: sim pwm %d tgt %.4f, fw pwm %d tgt %.4f\n",

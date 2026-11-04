@@ -17,6 +17,9 @@ struct HardwareParams {
     float center_angle_deg = 0.0f;
     float right_angle_deg = 45.0f;
     float collision_radius = 0.065f;
+    // ToF distance that maps to input 1.0. A property of the trained model: files written before it existed
+    // were trained with the 4 m long-mode range, so Load defaults to 4.0 when the file does not say.
+    float input_range_m = 4.0f;
 };
 
 struct NeuralBrain {
@@ -39,6 +42,7 @@ struct NeuralBrain {
         hw.center_angle_deg = cfg.sensors[1].angle_deg;
         hw.right_angle_deg = cfg.sensors[2].angle_deg;
         hw.collision_radius = cfg.chassis_collision_radius_m;
+        hw.input_range_m = cfg.tof_max_range_m;  // a new model normalises by the configured sensor range
         InitDefaultWeights(seed);
     }
 
@@ -119,6 +123,7 @@ struct NeuralBrain {
         }
         for (int j = 0; j < 2; ++j) f << b2[j] << " ";
         f << "\n";
+        f << "input_range " << hw.input_range_m << "\n";  // optional trailer (older files lack it)
         return true;
     }
 
@@ -165,12 +170,15 @@ struct NeuralBrain {
             return false;
         }
 
-        // A 5-8-2 file ends here. Trailing numbers mean a differently shaped network whose leading
-        // values merely happened to fit, which would otherwise load as silent garbage.
-        float extra = 0.0f;
-        if (f >> extra) {
-            std::cerr << "Load: " << filename << " has more values than a 5-8-2 model; refusing it.\n";
-            return false;
+        // A 5-8-2 file ends here, optionally followed by "input_range <m>". Trailing numbers mean a
+        // differently shaped network whose leading values merely happened to fit: refuse those.
+        hw.input_range_m = 4.0f;  // legacy files: trained with the 4 m long-mode range
+        std::string tail;
+        if (f >> tail) {
+            if (tail != "input_range" || !(f >> hw.input_range_m)) {
+                std::cerr << "Load: " << filename << " has more values than a 5-8-2 model; refusing it.\n";
+                return false;
+            }
         }
         return true;
     }

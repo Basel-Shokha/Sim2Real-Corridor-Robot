@@ -106,9 +106,21 @@ static void PrintRow(std::ostream& out, const std::string& label, const Benchmar
     else out << std::setw(10) << "N/A (no finishers)\n";
 }
 
-int main() {
+// Usage: benchmark [--heldout] [--tracks a,b,c] [--trials N]
+//   --heldout  benchmark the held-out tracks (sim_config.txt heldout_tracks), never used in training
+//   --tracks   an explicit comma-separated track list
+int main(int argc, char** argv) {
     SimConfig base_cfg = LoadConfig("sim_config.txt");
-    const std::vector<LoadedTrack> tracks = LoadTrackSet(base_cfg.train_tracks);
+    std::vector<std::string> track_names = base_cfg.train_tracks;
+    int trials_arg = 0;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--heldout") track_names = base_cfg.heldout_tracks;
+        else if (a == "--tracks" && i + 1 < argc) track_names = SplitTrackList(argv[++i]);
+        else if (a == "--trials" && i + 1 < argc) trials_arg = std::atoi(argv[++i]);
+    }
+    if (track_names.empty()) { std::cerr << "No tracks (heldout_tracks missing from sim_config.txt?)\n"; return 2; }
+    const std::vector<LoadedTrack> tracks = LoadTrackSet(track_names);
 
     LineFitBrain brain(base_cfg);
     if (!brain.Load("best_linefit_model.txt")) {
@@ -117,8 +129,8 @@ int main() {
 
     const float multipliers[] = {0.0f, 0.5f, 1.0f, 2.0f};
     const int NUM_MULT = 4;
-    const int NUM_TRIALS = 50;
-    const int MAX_STEPS = base_cfg.max_episode_steps;
+    const int NUM_TRIALS = trials_arg > 0 ? trials_arg : 50;
+    const int MAX_STEPS = base_cfg.MaxSteps();
 
     std::cout << "=======================================================================================\n";
     std::cout << " SIM-TO-REAL SENSITIVITY BENCHMARK (" << NUM_TRIALS << " Trials per Tier, per Track)\n";
@@ -209,7 +221,7 @@ int main() {
     }
     std::cout << "=======================================================================================\n";
     std::cout << "Benchmark results exported to benchmark_results.csv\n";
-    if (tracks.size() > 1) ExportBenchmarkXlsx("overall_" + TrackSetLabel(base_cfg.train_tracks), overall_rows);
+    if (tracks.size() > 1) ExportBenchmarkXlsx("overall_" + TrackSetLabel(track_names), overall_rows);
 
     return 0;
 }

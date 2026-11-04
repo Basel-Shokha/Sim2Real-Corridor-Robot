@@ -20,12 +20,12 @@ sensor_1_pose 0.10500 0.00000 0.00   # DERIVED front ToF
 sensor_2_pose 0.09864 0.00812 45.00   # DERIVED left ToF
 enc_ticks_per_rev 1000    # PLACEHOLDER
 pwm_limit 120    # MEASURED
-wheel_pid_period_ms 50    # MEASURED
-wheel_kp 0.4    # MEASURED
-wheel_ki 0.001    # MEASURED
-wheel_kd 0.05    # MEASURED
+wheel_pid_period_ms 10    # ASSUMED
+wheel_kp 2    # DERIVED
+wheel_ki 0.001    # DERIVED
+wheel_kd 1.25    # DERIVED
 wheel_ff_static 35    # PLACEHOLDER
-wheel_ff_gain 2    # PLACEHOLDER
+wheel_ff_gain 10    # PLACEHOLDER
 motor_k_l 0.00318    # PLACEHOLDER
 motor_k_r 0.00318    # PLACEHOLDER
 motor_static_l 35    # PLACEHOLDER
@@ -34,9 +34,10 @@ motor_tau_l_s 0.08    # PLACEHOLDER
 motor_tau_r_s 0.08    # PLACEHOLDER
 motor_nominal_v 7.4    # PLACEHOLDER
 pwm_max 255    # MEASURED
-tof_max_range_m 4.000           # DATASHEET
+tof_max_range_m 1.300           # DATASHEET
 tof_min_range_m 0.040           # DATASHEET
 tof_fov_diagonal_deg 27         # DATASHEET
-tof_period_s 0.050              # ASSUMED
-control_period_s 0.050          # ASSUMED must equal SIMULATION_DT
+tof_period_s 0.020              # ASSUMED
+tof_timing_budget_s 0.020       # DATASHEET
+control_period_s 0.020          # DERIVED the sim's step (SIMULATION_DT)
 # END hardware

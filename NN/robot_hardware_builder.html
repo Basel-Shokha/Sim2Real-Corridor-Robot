@@ -127,12 +127,12 @@ wheel_scale_left        1.0   # PLACEHOLDER  calibration (b): real distance / en
 wheel_scale_right       1.0   # PLACEHOLDER  calibration (b)
 max_speed_mps          0.45   # PLACEHOLDER  calibration (d); the sim and all trained models use 0.45
 pwm_limit               120   # MEASURED  Tom's PID output clamp (+-120 of 255); raise after calibration (d)
-wheel_pid_period_ms      50   # MEASURED  Tom's PID period
-wheel_kp                0.4   # MEASURED  Tom: PWM per (tick/50ms) of error
-wheel_ki              0.001   # MEASURED  Tom
-wheel_kd               0.05   # MEASURED  Tom
-wheel_ff_static          35   # PLACEHOLDER  min PWM that starts the wheel (replaces Tom's deadband 35); calibration (e)
-wheel_ff_gain           2.0   # PLACEHOLDER  PWM per (tick/50ms) of target; calibration (d)/(e)
+wheel_pid_period_ms      10   # ASSUMED   was 50 (Tom); gains below are in ticks per 10 ms
+wheel_kp                2.0   # DERIVED   Tom's 0.4 per tick/50ms, /r with r = 10/50 (wheel_pid.h ConvertGains)
+wheel_ki              0.001   # DERIVED   Tom's 0.001, unchanged by the conversion
+wheel_kd               1.25   # DERIVED   Tom's 0.05, /r^2
+wheel_ff_static          35   # PLACEHOLDER  PWM to start the wheel (period-independent); calibration (e)
+wheel_ff_gain          10.0   # PLACEHOLDER  PWM per (tick/10ms) of target (= 2.0 per tick/50ms, /r)
 
 # --- DC motor model, per wheel (simulator wheel_model pid; fitted by tools/fit_motor.py) ------------
 # Steady wheel surface speed = k * (|pwm| - static_pwm) * (V_battery / motor_nominal_v), signed like pwm,
@@ -146,20 +146,21 @@ motor_tau_right_s      0.08   # PLACEHOLDER
 motor_nominal_v         7.4   # PLACEHOLDER  battery voltage the k values above were fitted at
 
 # ======================================================================================
-# ToF: VL53L1X (Pololu VL53L1X Arduino library). Datasheet = ST DS12385 (DocID031281).
+# ToF: VL53L1X (Pololu VL53L1X Arduino library). Datasheet = ST DS12385. Values checked against ST's ULD API
+# (VL53L1X_api, as vendored in SparkFun_VL53L1X_Arduino_Library src/st_src/vl53l1x_class.h) and Pololu's README.
 # ======================================================================================
-tof_distance_mode      long   # ASSUMED    long = up to 4 m (DATASHEET, distance-mode table)
-tof_timing_budget_ms     33   # DATASHEET  33 ms = minimum budget allowed in long mode (20 ms is short-mode only)
-tof_period_ms            50   # ASSUMED    inter-measurement period -> 20 Hz = control rate; must be >= budget + ~4 ms
-tof_max_range_mm       4000   # DATASHEET  long mode, dark, 140+ ms budget; less at 33 ms in ambient light
+tof_distance_mode     short   # ASSUMED    corridors are 30-60 cm; short mode = 1.3 m max, better ambient immunity
+tof_timing_budget_ms     20   # DATASHEET  minimum in short mode (Pololu VL53L1X README; ST ULD allows 15 too)
+tof_period_ms            20   # ASSUMED    inter-measurement period >= budget (ST ULD rule); back-to-back ranging, ~50 Hz
+tof_max_range_mm       1300   # DATASHEET  short mode (ST ULD API: "Short mode max distance is limited to 1.3 m"); beyond = no return
 tof_min_range_mm         40   # DATASHEET  ranging starts at 4 cm; closer readings are unreliable
 tof_fov_diagonal_deg     27   # DATASHEET  full 16x16 SPAD ROI
 tof_roi_spads            16   # DATASHEET  16x16 default; min 4x4 (15 deg FoV)
 
 # ======================================================================================
-# Control
+# Control: the outer controller is triggered by ToF data-ready, not by a clock
 # ======================================================================================
-control_period_ms        50   # ASSUMED  20 Hz = SIMULATION_DT; matches the ToF period above
+control_period_ms        20   # DERIVED    nominal: the outer controller runs when all three ToF have a fresh sample (= tof_period_ms)
 /*__HW_END__*/`;
 let LINES = [];   // [{raw, key, vals, tag, comment}] in file order, comments kept
 const $ = id => document.getElementById(id);

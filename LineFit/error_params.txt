@@ -1,12 +1,16 @@
 tof_noise_std_m 0.008
 tof_dropout_rate 0.02
 tof_glitch_threshold_m 0.3
+# A high reading is held at most this long (was 3 ticks of 50 ms).
+tof_glitch_max_hold_s 0.15
+# After an emergency scan, drive straight this long before the controller takes over (was one 50 ms tick).
+scan_resume_s 0.05
 encoder_noise_base 0.005
 encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
 wall_noise_std_m 0.010
-# 25 m at ~0.3 m/s needs ~1700 steps; 2400 = 120 s
-max_episode_steps 2400
+# Episode length in SECONDS (independent of the control period). 25 m at ~0.3 m/s needs ~85 s.
+max_episode_s 120
 
 # Per-run systematic hardware error. 0 disables. Suggested: 2.0 / 0.02 / 0.05
 sensor_angle_bias_std_deg 2.0
@@ -68,10 +72,14 @@ encoder_model 1
 # step test (calibration e) measures it: tau = time to reach 63% of a step.
 motor_tau_s 0.10
 motor_max_accel_mps2 0
-# The controller sees the ToF reading this many 50 ms ticks old. DERIVED: the robot reads the newest
-# sample of a free-running sensor (33 ms budget, 50 ms period, asynchronous to the control tick), whose
-# centre of exposure is on average budget/2 + period/2 = 41 ms old, i.e. ~1 tick.
-tof_delay_steps 1
+# ToF reading age. The outer controller runs as soon as all three sensors have a fresh sample (data-ready,
+# short mode, 20 ms budget, back-to-back ranging), so a reading is not a tick old any more: its exposure centre is
+# budget/2 = 10 ms before data-ready, plus ~1 ms polling + ~1 ms I2C read-out = 12 ms (DERIVED), plus 0..4 ms
+# because the three free-running sensors are not exactly in phase (ASSUMED; the firmware logs the real ages).
+# The rays are cast from the robot's pose that long ago. tof_delay_steps (whole ticks, legacy) is off.
+tof_latency_s 0.012
+tof_latency_jitter_s 0.004
+tof_delay_steps 0
 # 0 = a track's spawn point is the axle midpoint (the robot origin, as the hardware frame defines it);
 # 1 = it is the centre of the body outline. The track files were written for the old, smaller robot;
 # with 1, Straight_Error's spawn overlaps a wall, with 0 every spawn is valid. See the benchmark notes.

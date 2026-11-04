@@ -127,7 +127,10 @@ struct PidBrain {
 
         // D: rate of change, low-pass filtered because differentiating noisy readings amplifies noise.
         float raw_d = has_prev ? (err - prev_err) / dt : 0.0f;
-        d_filtered = d_filter_alpha * raw_d + (1.0f - d_filter_alpha) * d_filtered;
+        // d_filter_alpha is defined per 50 ms (the period it was tuned at). For another period the same
+        // filter time constant needs alpha_dt = 1 - (1 - alpha)^(dt / 0.05).
+        float alpha = 1.0f - std::pow(1.0f - d_filter_alpha, dt / 0.05f);
+        d_filtered = alpha * raw_d + (1.0f - alpha) * d_filtered;
         prev_err = err;
         has_prev = true;
 
