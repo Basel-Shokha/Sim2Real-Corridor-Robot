@@ -110,6 +110,9 @@ struct SimConfig {
     float scan_resume_s = 0.05f;
     // Emergency manoeuvre (firmware/robot_fw/emergency.h): stop, reverse, steer away. error_params.txt keys.
     int emerg_on = 1;
+    // Output smoothing (firmware/robot_fw/steer_smooth.h)
+    int steer_smooth = 1;
+    float steer_tau_s = 0.10f, steer_turn_accel = 0.6f, steer_lin_accel = 0.5f;
     // Random start pose (Spawn.hpp): wall clearance kept at the spawn, and the smallest |heading offset| as a
     // fraction of the largest feasible one (so the start is never parallel to the walls).
     float spawn_margin_m = 0.010f, spawn_heading_min_frac = 0.33f;
@@ -333,6 +336,10 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_latency_jitter_s") ss >> config.tof_latency_jitter_s;
             else if (key == "scan_resume_s") ss >> config.scan_resume_s;
             else if (key == "emerg_on") ss >> config.emerg_on;
+            else if (key == "steer_smooth") ss >> config.steer_smooth;
+            else if (key == "steer_tau_s") ss >> config.steer_tau_s;
+            else if (key == "steer_turn_accel") ss >> config.steer_turn_accel;
+            else if (key == "steer_lin_accel") ss >> config.steer_lin_accel;
             else if (key == "spawn_margin_m") ss >> config.spawn_margin_m;
             else if (key == "spawn_heading_min_frac") ss >> config.spawn_heading_min_frac;
             else if (key == "emerg_front_m") ss >> config.emerg_front_m;

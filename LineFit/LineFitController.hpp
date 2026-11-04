@@ -391,15 +391,9 @@ struct LineFitBrain {
         }
 
         if (!axis_known) {
-            // Nothing fitted yet: turn in place toward the more open side to sweep the walls.
-            if (!acquire_dir_set) {
-                float left_d = dists[hw.left_angle_deg > hw.right_angle_deg ? 0 : 2];
-                float right_d = dists[hw.left_angle_deg > hw.right_angle_deg ? 2 : 0];
-                acquire_dir = left_d >= right_d ? 1.0f : -1.0f;
-                acquire_dir_set = true;
-            }
-            v_l = -acquire_dir * acquire_turn_speed;
-            v_r = acquire_dir * acquire_turn_speed;
+            // Nothing fitted yet: steer with the fallback PID law on the side readings. (It used to turn in place
+            // to sweep for walls: impossible in a 20-25 cm corridor and removed, Nov 2026.)
+            FallbackPid(dists, dt_, v_l, v_r);
             return;
         }
 

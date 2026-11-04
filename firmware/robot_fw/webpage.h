@@ -26,6 +26,8 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 <button id="start">START</button><button class="stop" id="stop">STOP</button>
 <span id="hdr" class="mut"></span></header>
 <main>
+<section><h2>Live controller</h2><div class="kv" id="live"></div>
+<div class="mut">Wheel target (what the controller asks, after speed_scale) vs measured (encoders), m/s. REACT [v] [mm] measures the reaction time.</div></section>
 <section><h2>Live telemetry</h2><div class="kv" id="tel"></div></section>
 <section><h2>Manual drive (m/s)</h2>
 <div class="row">Left <input id="ml" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mlv">0</span></div>
@@ -37,7 +39,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 the records stream to the PC; otherwise (also with only this page open) they go to the flash log. The summary gives
 reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value for the sim.</div>
 <div class="row"><button data-c="LOG SUMMARY">Summary</button><button data-c="LOG STATUS">Log status</button>
-<a href="/senslog.csv" download="senslog.csv"><button>Download log (CSV)</button></a>
+<a href="/senslog.csv" download="senslog.csv"><button>Download sensor log (CSV)</button></a><a href="/runlog.csv" download="runlog.csv"><button>Download run log (CSV)</button></a>
 <button id="lclear">Clear log</button></div></section>
 <section><h2>Calibration</h2>
 <div class="row"><button data-c="CAL DIR">a0 Direction check</button><button data-c="CAL TICKS">a Ticks/rev (turn by hand)</button><button data-c="CAL END">a: done</button></div>
@@ -87,6 +89,13 @@ async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode
  hdr=j.hdr.split(',').slice(1);const v=j.tel.split(',').slice(1);let h='';
  const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us','age_r_ms','age_f_ms','age_l_ms'];
  hdr.forEach((n,i)=>{if(show.includes(n))h+=`<span>${n}</span><span>${v[i]??''}</span>`;});$('tel').innerHTML=h;
+ {const g=n=>v[hdr.indexOf(n)],f=(x,d=3)=>isNaN(+x)?'-':(+x).toFixed(d),ST=['navigating','EMERGENCY stop','EMERGENCY reverse'];
+  const T={PID:['error L-R m','integral','D (filtered)','turn m/s'],LF:['axis rad','walls seen','centre err m','brake'],NN:['in R','in F','in L','in enc L']}[g('mode')]||['c0','c1','c2','c3'];
+  const bar=(t,m)=>`${f(t)} / ${f(m)} <span style="color:${Math.abs(t-m)>0.03?'var(--bad)':'var(--ok)'}">Δ${f(m-t)}</span>`;
+  let L=`<span>mode / state</span><span>${g('mode')} · ${ST[+g('state')]??g('state')}</span>`;
+  T.forEach((n,i)=>L+=`<span>${n}</span><span>${f(g('c'+i),4)}</span>`);
+  L+=`<span>left tgt / meas</span><span>${bar(+g('cmd_l'),+g('vel_l'))}</span><span>right tgt / meas</span><span>${bar(+g('cmd_r'),+g('vel_r'))}</span>`;
+  L+=`<span>ToF L F R mm</span><span>${g('filt_l_mm')} ${g('filt_f_mm')} ${g('filt_r_mm')}</span>`;$('live').innerHTML=L;}
  if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
 }catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}
 loadParams();poll();

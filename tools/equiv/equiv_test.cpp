@@ -116,6 +116,8 @@ int main(int argc, char** argv) {
     logic.p.emerg.turn_frac = cfg.emerg_turn_frac; logic.p.emerg.back_m = cfg.emerg_back_m;
     logic.p.emerg.turn_max_rad = cfg.emerg_turn_max_rad; logic.p.emerg.max_s = cfg.emerg_max_s;
     logic.p.emerg.track_w = proto.brain.hw.track_width;
+    logic.p.steer.enabled = cfg.steer_smooth; logic.p.steer.turn_tau_s = cfg.steer_tau_s;
+    logic.p.steer.turn_accel = cfg.steer_turn_accel; logic.p.steer.lin_accel = cfg.steer_lin_accel;
 
     // Firmware wheel PID, configured from the same values the firmware gets from robot_hardware.txt.
     fw::WheelPidGains wg;

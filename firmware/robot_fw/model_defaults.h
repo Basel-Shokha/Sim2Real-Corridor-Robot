@@ -51,8 +51,8 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_LF_MAX_FIT_RMS_M             0.02f
 
 // NN/error_params.txt (identical in all folders): ToF glitch filter used by every controller
-#define DEF_GLITCH_THRESHOLD_M         0.3f
-#define DEF_GLITCH_MAX_HOLD_S          0.15f
+#define DEF_GLITCH_THRESHOLD_M         0.12f
+#define DEF_GLITCH_MAX_HOLD_S          2.0f
 #define DEF_SCAN_RESUME_S              0.05f
 #define DEF_EMERG_ON                   1.0f
 #define DEF_EMERG_FRONT_M              0.12f
@@ -63,3 +63,7 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_EMERG_BACK_M               0.06f
 #define DEF_EMERG_TURN_MAX_RAD         0.35f
 #define DEF_EMERG_MAX_S                1.5f
+#define DEF_STEER_SMOOTH               1.0f
+#define DEF_STEER_TAU_S                0.1f
+#define DEF_STEER_TURN_ACCEL           0.6f
+#define DEF_STEER_LIN_ACCEL            0.5f

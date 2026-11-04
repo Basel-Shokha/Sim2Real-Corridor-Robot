@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "emergency.h"
+#include "steer_smooth.h"
 
 namespace fw {
 
@@ -332,15 +333,8 @@ struct LineFitCtrl {
             in_fallback = want;
             if (in_fallback) { fb_pid.Control(d, dt_, v_l, v_r); return; }
         }
-        if (!axis_known) {
-            if (!acquire_dir_set) {
-                float left_d = d[left_angle_deg > right_angle_deg ? 0 : 2];
-                float right_d = d[left_angle_deg > right_angle_deg ? 2 : 0];
-                acquire_dir = left_d >= right_d ? 1.0f : -1.0f;
-                acquire_dir_set = true;
-            }
-            v_l = -acquire_dir * acquire_turn_speed;
-            v_r = acquire_dir * acquire_turn_speed;
+        if (!axis_known) {  // no lines yet: the PID law (no turn-in-place search; = LineFitController.hpp)
+            fb_pid.Control(d, dt_, v_l, v_r);
             return;
         }
         float centre_err = 0.0f;
@@ -416,6 +410,7 @@ struct LogicParams {
     float glitch_threshold_m = 0.3f;     // error_params.txt tof_glitch_threshold_m
     float glitch_max_hold_s = 0.15f;     // error_params.txt tof_glitch_max_hold_s (held for at most this long)
     emerg::Params emerg;                 // emergency manoeuvre (emergency.h, shared with the sim)
+    smooth::Params steer;                // output smoothing (steer_smooth.h, shared with the sim)
 };
 
 // One control tick = Robot::Step without the physics. Inputs: raw ToF (m) and the encoder speeds of the
@@ -432,6 +427,7 @@ struct RobotLogic {
     float v_l = 0, v_r = 0;
     RState state = RState::NAVIGATING;
     emerg::Logic emergency;
+    smooth::Filter steer;
     bool performed_scan = false;  // an emergency manoeuvre happened in this run
     float nn_in[5] = {0, 0, 0, 0, 0};
     // Manual mode target (m/s)
@@ -441,6 +437,7 @@ struct RobotLogic {
         for (int i = 0; i < 3; ++i) { dists[i] = p.tof_max_range; last_valid[i] = p.tof_max_range; hold[i] = 0; }
         v_l = v_r = 0; state = RState::NAVIGATING; performed_scan = false;
         emergency.Reset();
+        steer.Reset();
         if (pid) pid->ResetState();
         if (lf) lf->ResetState();
     }
@@ -472,10 +469,13 @@ struct RobotLogic {
             return;
         }
         state = RState::NAVIGATING;
+        if (ended) steer.Reset();
         if (ended && mode == Mode::PID && pid) pid->ResetState();
         if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
         else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
         else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
+        steer.p = p.steer;
+        steer.Apply(v_l, v_r, p.dt);
     }
 };
 

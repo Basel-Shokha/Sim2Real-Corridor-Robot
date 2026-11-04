@@ -15,6 +15,7 @@ struct Params {
     float tof_bias_r, tof_bias_f, tof_bias_l;
     // --- logic shared by all controllers (Robot.hpp)
     float emerg_on, emerg_m, emerg_side_m, emerg_stop_s, emerg_back_v, emerg_turn, emerg_back_m, emerg_rot, emerg_max_s, glitch_m, glitch_hold_s, tof_min, tof_max;
+    float steer_on, steer_tau_s, steer_turn_acc, steer_lin_acc;
     float link_to_s, model_vmax, nn_in_range;
     // --- PID controller
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
@@ -56,6 +57,10 @@ static const ParamDef PARAM_DEFS[] = {
     PD(emerg_turn,  DEF_EMERG_TURN_FRAC, 0, 2, "logic", "emergency: wheel speed difference while reversing, x reverse speed"),
     PD(emerg_back_m, DEF_EMERG_BACK_M, 0, 0.5, "logic", "emergency: reverse at most this far m"),
     PD(emerg_rot,   DEF_EMERG_TURN_MAX_RAD, 0, 1.5, "logic", "emergency: rotate at most this much rad while reversing"),
+    PD(steer_on,    DEF_STEER_SMOOTH, 0, 1, "logic", "1 = smooth controller outputs (steer_smooth.h, as in the sim)"),
+    PD(steer_tau_s, DEF_STEER_TAU_S, 0, 1, "logic", "steering low-pass time constant s"),
+    PD(steer_turn_acc, DEF_STEER_TURN_ACCEL, 0.01, 10, "logic", "max change of the turn component m/s per s"),
+    PD(steer_lin_acc, DEF_STEER_LIN_ACCEL, 0.01, 10, "logic", "max change of the forward speed m/s per s"),
     PD(emerg_max_s, DEF_EMERG_MAX_S, 0.1, 5, "logic", "emergency: reverse phase time limit s"),
     PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
     PD(glitch_hold_s, DEF_GLITCH_MAX_HOLD_S, 0, 2, "logic", "ToF glitch filter max hold s"),

@@ -48,6 +48,7 @@
 #include "webpage.h"
 #include "calib_types.h"
 #include "sensor_log.h"
+#include "run_log.h"
 
 using fw::Mode;
 using fw::RState;
@@ -171,6 +172,23 @@ static String g_last_tel = "";  // latest telemetry line (for /tel)
 enum class Profile : uint8_t { FINAL = 0, SENSORS = 1 };
 static volatile Profile g_profile = Profile::FINAL;
 static QueueHandle_t g_recQ;          // control task -> loop(): SensRec
+static QueueHandle_t g_runQ;          // control task -> loop(): RunRec (FINAL profile, every tick of a run)
+static RunLog g_rlog("/runlog.bin");
+static volatile uint16_t g_run_id = 0; // increments at every START (NVS "runid")
+static volatile uint32_t g_run_dropped = 0;
+static float g_cterms[4] = {0, 0, 0, 0};  // controller terms of the last tick (OLED / web / run log)
+// ---- REACT: reaction-time test (robot drives straight at an angled wall; see handleCommand "REACT") ----------
+struct ReactState {
+    volatile int phase = 0;          // 0 off, 1 straight (waiting for the error), 2 controller on (waiting for wheels)
+    float v = 0.05f, thr_m = 0.015f;
+    int base_n = 0; float e0 = 0;    // baseline of L - R over the first ticks
+    volatile int dir = 0;            // sign of the commanded turn after the trigger (+1 = left)
+    volatile uint32_t t_start_us = 0, t_vis_us = 0, t_tick_us = 0, t_cmd_us = 0, t_pwm_us = 0, t_wheel_us = 0;
+    volatile float d0 = 0, pd0 = 0;  // wheel task baselines: measured speed difference, PWM difference
+    volatile int wn = 0;
+    float cmd_turn = 0;
+};
+static ReactState g_react;
 static uint32_t g_rec_dropped = 0;
 static SensLog g_slog;
 static volatile uint32_t g_last_serial_rx = 0;  // a serial PC counts as connected while it talks (robot_link sends HB every 1 s)
@@ -249,10 +267,12 @@ static void applyParams() {  // controlTask only
     lp.emerg.stop_s = P.emerg_stop_s; lp.emerg.back_speed = P.emerg_back_v; lp.emerg.turn_frac = P.emerg_turn;
     lp.emerg.back_m = P.emerg_back_m; lp.emerg.turn_max_rad = P.emerg_rot; lp.emerg.max_s = P.emerg_max_s;
     lp.emerg.track_w = P.track_w;
+    lp.steer.enabled = P.steer_on > 0.5f; lp.steer.turn_tau_s = P.steer_tau_s;
+    lp.steer.turn_accel = P.steer_turn_acc; lp.steer.lin_accel = P.steer_lin_acc;
 }
 // Version of the saved-parameter format. Bump it whenever a parameter changes UNITS or meaning, so values saved
 // by an older build are not misread. 2 = wheel PID in ticks per 10 ms (was per 50 ms), seconds-based logic.
-static const int PARAMS_VERSION = 3;  // 3 = emergency manoeuvre params replace the scan params
+static const int PARAMS_VERSION = 4;  // 3 = emergency params replace the scan params, 4 = steering smoothing params
 static void loadParams() {
     ParamsSetDefaults(P);
     prefs.begin("robot", true);
@@ -353,6 +373,16 @@ static void wheelTask(void*) {
         }
         if (s.fault) { out[0] = out[1] = 0; }
         setMotors(out[0], out[1]);
+        // REACT: baseline while straight, then the first PWM change and the first wheel speed change toward the turn.
+        if (g_react.phase == 1) {
+            float k = 1.0f / (g_react.wn < 20 ? ++g_react.wn : 20);
+            g_react.d0 = g_react.d0 + k * ((meas[1] - meas[0]) - g_react.d0);
+            g_react.pd0 = g_react.pd0 + k * ((out[1] - out[0]) - g_react.pd0);
+        } else if (g_react.phase == 2) {
+            uint32_t now = (uint32_t)esp_timer_get_time();
+            if (!g_react.t_pwm_us && ((out[1] - out[0]) - g_react.pd0) * g_react.dir > 6) g_react.t_pwm_us = now;
+            if (g_react.t_pwm_us && !g_react.t_wheel_us && ((meas[1] - meas[0]) - g_react.d0) * g_react.dir > 3.0f) g_react.t_wheel_us = now;
+        }
 
         portENTER_CRITICAL(&mux);
         W.meas_t50[0] = meas[0] / k50; W.meas_t50[1] = meas[1] / k50; W.pwm[0] = out[0]; W.pwm[1] = out[1];
@@ -436,6 +466,27 @@ static void drawOled(float vl_t, float vr_t) {
     display.setCursor(0, 0);
     snprintf(b, sizeof b, "%-6s %-4s %4.1fV", modeName(g_mode), g_run ? "RUN" : "stop", (float)g_battery);
     display.print(b);
+    if (g_run) {  // run page: state, controller terms, wheel target vs measured (m/s)
+        static const char* ST[3] = {"nav", "E-STOP", "E-REV"};
+        float tl = g_logic.v_l * P.speed_scale, tr = g_logic.v_r * P.speed_scale;
+        display.setCursor(0, 11);
+        snprintf(b, sizeof b, "%s L%3u F%3u R%3u", ST[(int)g_logic.state % 3], g_tofs.mm[2] / 10, g_tofs.mm[1] / 10, g_tofs.mm[0] / 10);
+        display.print(b);
+        display.setCursor(0, 22);
+        if (g_mode == Mode::PID) snprintf(b, sizeof b, "e%+.3f i%+.3f", g_cterms[0], g_cterms[1]);
+        else if (g_mode == Mode::LINEFIT) snprintf(b, sizeof b, "ax%+.2f ce%+.3f", g_cterms[0], g_cterms[2]);
+        else snprintf(b, sizeof b, "in %.2f %.2f %.2f", g_cterms[0], g_cterms[1], g_cterms[2]);
+        display.print(b);
+        display.setCursor(0, 33);
+        snprintf(b, sizeof b, "tgtL%+.3f R%+.3f", tl, tr); display.print(b);
+        display.setCursor(0, 44);
+        snprintf(b, sizeof b, "msrL%+.3f R%+.3f", t50ToMps(0, vl_t), t50ToMps(1, vr_t)); display.print(b);
+        display.setCursor(0, 55);
+        snprintf(b, sizeof b, "run%u %lums ovr%lu", (unsigned)g_run_id, (unsigned long)(g_ctrl_period_us / 1000), (unsigned long)g_ctrl_overruns);
+        display.print(b);
+        display.display();
+        return;
+    }
     display.setCursor(0, 11);
     snprintf(b, sizeof b, "L%4u F%4u R%4u", g_tofs.mm[2], g_tofs.mm[1], g_tofs.mm[0]);
     display.print(b);
@@ -795,8 +846,61 @@ static void controlTask(void*) {
             if (xQueueSend(g_recQ, &r, 0) != pdTRUE) g_rec_dropped++;
         }
 
-        // ---- telemetry
+        // Controller terms of this tick (telemetry c0..c3, run log, OLED, web)
+        {
+            float* c = g_cterms; c[0] = c[1] = c[2] = c[3] = 0;
+            if (m == Mode::NN) { for (int i = 0; i < 4; ++i) c[i] = g_logic.nn_in[i]; }
+            else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
+            else if (m == Mode::LINEFIT) { c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake; }
+        }
+        // ---- REACT test: straight until the side error changes, then the controller; the wheel task times the response
+        if (g_react.phase && g_run) {
+            float e = g_logic.dists[2] - g_logic.dists[0];
+            if (g_react.phase == 1) {
+                if (g_react.base_n < 5) { g_react.e0 += e / 5.0f; g_react.base_n++; }
+                else if (fabsf(e - g_react.e0) > g_react.thr_m) {
+                    // The newer of the two side samples showed it; its exposure centre was budget/2 before data-ready.
+                    uint32_t rdy = (int32_t)(g_tofs.t_us[0] - g_tofs.t_us[2]) > 0 ? g_tofs.t_us[0] : g_tofs.t_us[2];
+                    g_react.t_vis_us = rdy - TOF_TIMING_BUDGET_US / 2;
+                    g_react.t_tick_us = t_start;
+                    g_react.cmd_turn = 0.5f * (g_logic.v_r - g_logic.v_l);
+                    g_react.dir = g_react.cmd_turn >= 0 ? 1 : -1;
+                    g_react.t_cmd_us = (uint32_t)esp_timer_get_time();
+                    g_react.phase = 2;
+                }
+                if (g_react.phase == 1) setTargetsMps(g_react.v, g_react.v, true);  // still blind: straight
+            }
+            bool done = g_react.phase == 2 && (g_react.t_wheel_us || (uint32_t)esp_timer_get_time() - g_react.t_tick_us > 1500000u);
+            if (g_logic.dists[1] < 0.08f || (uint32_t)esp_timer_get_time() - g_react.t_start_us > 10000000u || done) {
+                if (g_react.phase == 2) {
+                    auto ms = [](uint32_t a, uint32_t b) { return b ? (int32_t)(b - a) / 1000.0f : NAN; };
+                    msg("REACT: error %.0f mm seen; turn cmd %+.3f m/s. exposure->tick %.1f ms, tick->cmd %.1f ms, cmd->PWM %.1f ms, "
+                        "PWM->wheel speed %.1f ms. TOTAL exposure->wheels respond %.1f ms",
+                        fabsf(e - g_react.e0) * 1000, g_react.cmd_turn, ms(g_react.t_vis_us, g_react.t_tick_us),
+                        ms(g_react.t_tick_us, g_react.t_cmd_us), ms(g_react.t_cmd_us, g_react.t_pwm_us),
+                        ms(g_react.t_pwm_us, g_react.t_wheel_us), ms(g_react.t_vis_us, g_react.t_wheel_us));
+                } else msg("REACT: aborted (no error seen before the wall / timeout). Place the robot ~0.5 m from a wall at 10-30 deg.");
+                g_react.phase = 0;
+                stopAll("REACT done");
+            }
+        }
+        // ---- FINAL profile: every tick of a run goes to the flash run log (independent of WiFi)
         WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
+        if (g_profile == Profile::FINAL && g_run && m != Mode::CALIB) {
+            RunRec r;
+            r.t_us = t_start; r.run = g_run_id; r.mode = (uint8_t)m; r.state = (uint8_t)g_logic.state;
+            for (int k = 0; k < 3; ++k) {
+                r.in_m[k] = g_tofs.m[k]; r.mm[k] = g_tofs.mm[k]; r.st[k] = g_tofs.status[k];
+                r.age_10us[k] = (uint16_t)fw::minv<uint32_t>(age_us[k] / 10u, 65535u);
+            }
+            r.enc[0] = encl; r.enc[1] = encr; r.dt = dt; r.cmd[0] = g_logic.v_l; r.cmd[1] = g_logic.v_r;
+            for (int k = 0; k < 4; ++k) r.c[k] = g_cterms[k];
+            r.pwm[0] = (int16_t)ws.pwm[0]; r.pwm[1] = (int16_t)ws.pwm[1]; r.fresh = g_tofs.fresh; r.speed_scale = P.speed_scale;
+            r.odo[0] = g_odo[0]; r.odo[1] = g_odo[1]; r.odo[2] = g_odo[2];
+            if (xQueueSend(g_runQ, &r, 0) != pdTRUE) g_run_dropped++;
+        }
+
+        // ---- telemetry
         uint32_t compute_us = (uint32_t)esp_timer_get_time() - t_start;
         g_ctrl_compute_us = compute_us;
         int div = fw::clampv((int)lroundf(P.tel_div), 1, 100);
@@ -851,7 +955,8 @@ static const char* HELP_TEXT =
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
     "WIFI AP | WIFI STA <ssid> <password> | REBOOT\n"
-    "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS | LOG SUMMARY | LOG GET | LOG CLEAR\n"
+    "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
+    "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
 
 static bool batteryOk() { return g_battery >= BATTERY_LOW_V; }
@@ -960,6 +1065,47 @@ static void serviceLogGet() {
         if (g_get_tcp) tcpQueueLine(e, false); else Serial.println(e);
     }
 }
+// ---- FINAL profile: LOG GET of the run log (paced like the sensor log)
+static bool g_rget_active = false, g_rget_tcp = false;
+static uint32_t g_rget_i = 0, g_rget_n = 0;
+static File g_rget_file;
+static void startRunGet(bool on_tcp) {
+    if (g_rget_active) g_rget_file.close();
+    g_rget_file = g_rlog.openRead();
+    g_rget_active = (bool)g_rget_file; g_rget_tcp = on_tcp; g_rget_i = 0; g_rget_n = g_rlog.count();
+    char b[64]; snprintf(b, sizeof b, "RLOG BEGIN %lu", (unsigned long)g_rget_n);
+    if (on_tcp) { tcpQueueLine(b, false); tcpQueueLine((String("RLH,") + RUN_HEADER).c_str(), false); }
+    else { Serial.println(b); Serial.print("RLH,"); Serial.println(RUN_HEADER); }
+}
+static void serviceRunGet() {
+    if (!g_rget_active) return;
+    char b[400];
+    for (int k = 0; k < 32 && g_rget_i < g_rget_n; ++k) {
+        if (g_rget_tcp ? (g_tx_len > sizeof g_tx / 2) : (Serial.availableForWrite() < 380)) return;
+        RunRec r;
+        if (!g_rlog.read(g_rget_file, g_rget_i++, r)) break;
+        b[0] = 'R'; b[1] = 'L'; b[2] = ',';
+        RunRow(b + 3, sizeof b - 3, r);
+        if (g_rget_tcp) tcpQueueLine(b, false); else Serial.println(b);
+    }
+    if (g_rget_i >= g_rget_n) {
+        g_rget_file.close(); g_rget_active = false;
+        char e[48]; snprintf(e, sizeof e, "RLOG END %lu", (unsigned long)g_rget_n);
+        if (g_rget_tcp) tcpQueueLine(e, false); else Serial.println(e);
+    }
+}
+// Run records -> flash, in batches (never from the control task).
+static void serviceRunRecords() {
+    static RunRec batch[16];
+    static int nb = 0;
+    static uint32_t last_flush = 0;
+    RunRec r;
+    while (xQueueReceive(g_runQ, &r, 0) == pdTRUE) {
+        batch[nb++] = r;
+        if (nb == 16) { g_rlog.append(batch, nb); nb = 0; last_flush = millis(); }
+    }
+    if (nb && (millis() - last_flush > 500 || !g_run)) { g_rlog.append(batch, nb); nb = 0; last_flush = millis(); }
+}
 static bool pcPresent() {
     return (tcpClient && tcpClient.connected()) || (millis() - g_last_serial_rx < 3000);
 }
@@ -1044,8 +1190,10 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         if (!batteryOk() && !force) { out.printf("ERR battery %.2f V < %.1f V: charge it (START FORCE overrides)\n", (float)g_battery, BATTERY_LOW_V); return; }
         if (W.fault) { portENTER_CRITICAL(&mux); W.fault = 0; portEXIT_CRITICAL(&mux); }
         g_manual_l = g_manual_r = 0;
+        g_run_id = g_run_id + 1;
+        prefs.begin("robot", false); prefs.putUInt("runid", g_run_id); prefs.end();
         g_start_req = true; g_run = true;
-        out.printf("OK running %s\n", modeName(g_mode)); return;
+        out.printf("OK running %s (run %u, logged to flash: LOG GET)\n", modeName(g_mode), (unsigned)g_run_id); return;
     }
     if (C0 == "M") {
         char* a = arg(); char* b = arg();
@@ -1089,8 +1237,32 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         return;
     }
     if (C0 == "PROFILE") { out.printf("profile %s\n", g_profile == Profile::SENSORS ? "SENSORS" : "FINAL"); return; }
+    if (C0 == "REACT") {  // REACT [v m/s] [threshold mm]: reaction-time test (see firmware/README.md)
+        if (g_profile != Profile::FINAL) { out.println("ERR REACT needs LOAD FINAL"); return; }
+        if (g_mode != Mode::NN && g_mode != Mode::PID && g_mode != Mode::LINEFIT) { out.println("ERR choose MODE NN|PID|LF first"); return; }
+        float v = 0.06f, thr = 15;
+        char* a = arg(); if (a && !num(a, v)) { out.println("ERR REACT [v_mps] [threshold_mm]"); return; }
+        a = arg(); if (a && !num(a, thr)) { out.println("ERR REACT [v_mps] [threshold_mm]"); return; }
+        g_react = ReactState();
+        g_react.v = fw::clampv(v, 0.02f, 0.15f); g_react.thr_m = fw::clampv(thr, 3.0f, 100.0f) / 1000.0f;
+        g_react.t_start_us = (uint32_t)esp_timer_get_time();
+        g_run_id = g_run_id + 1;
+        g_start_req = true; g_run = true; g_react.phase = 1;
+        out.printf("OK REACT: straight at %.2f m/s until |L-R| changes by %.0f mm, then %s; result follows\n", g_react.v, thr, modeName(g_mode));
+        return;
+    }
     if (C0 == "LOG") {
         char* a = arg(); String s = a ? String(a) : String("STATUS"); s.toUpperCase();
+        char* a2 = arg(); String which = a2 ? String(a2) : String(g_profile == Profile::FINAL ? "RUN" : "SENS"); which.toUpperCase();
+        if (which == "RUN") {  // FINAL profile: the run log (every control tick of every run, flash)
+            if (s == "CLEAR") { out.println(g_rlog.clear() ? "OK run log cleared" : "ERR flash log not available"); return; }
+            if (s == "GET") { startRunGet(&out == (Print*)&g_tcpOut); out.printf("OK sending %lu run records\n", (unsigned long)g_rlog.count()); return; }
+            out.printf("run log: %s, %lu records (ring of %lu, ~%.1f min at 26 Hz), last run %u, %lu dropped in RAM\n",
+                       g_rlog.ok() ? "flash OK" : "NO FLASH", (unsigned long)g_rlog.count(), (unsigned long)RunLog::CAPACITY,
+                       RunLog::CAPACITY / 26.0f / 60.0f, (unsigned)g_run_id, (unsigned long)g_run_dropped);
+            if (s != "SUMMARY" && s != "STATUS") out.println("(LOG GET|CLEAR|STATUS [RUN|SENS]; default = the current profile's log)");
+            return;
+        }
         if (s == "CLEAR") { out.println(g_slog.clear() ? "OK sensor log cleared" : "ERR flash log not available"); return; }
         if (s == "SUMMARY") { g_slog.summary(out, TOF_TIMING_BUDGET_US / 1000.0f); return; }
         if (s == "GET") { startLogGet(&out == (Print*)&g_tcpOut); out.printf("OK sending %lu records\n", (unsigned long)g_slog.count()); return; }
@@ -1249,6 +1421,20 @@ static void setupWeb() {
         }
         web.send(200, "application/json", j + "]}");
     });
+    web.on("/runlog.csv", HTTP_GET, []() {  // the FINAL run log as CSV
+        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        web.send(200, "text/csv", String(RUN_HEADER) + "\n");
+        File f = g_rlog.openRead();
+        String chunk; char b[400]; RunRec r;
+        for (uint32_t i = 0; f && i < g_rlog.count(); ++i) {
+            if (!g_rlog.read(f, i, r)) break;
+            RunRow(b, sizeof b, r); chunk += b; chunk += '\n';
+            if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
+        }
+        if (chunk.length()) web.sendContent(chunk);
+        web.sendContent("");
+        if (f) f.close();
+    });
     web.on("/senslog.csv", HTTP_GET, []() {  // the whole flash log as CSV (chunked; blocks loop() while it runs)
         web.setContentLength(CONTENT_LENGTH_UNKNOWN);
         web.send(200, "text/csv", String(SENS_HEADER) + "\n");
@@ -1301,9 +1487,12 @@ void setup() {
 
     g_msgQ = xQueueCreate(24, sizeof(Line));
     g_recQ = xQueueCreate(128, sizeof(SensRec));
+    g_runQ = xQueueCreate(64, sizeof(RunRec));
+    if (!g_rlog.begin()) Serial.println("WARNING: LittleFS not available: runs cannot be logged to flash");
     if (!g_slog.begin()) Serial.println("WARNING: LittleFS not available: the SENSORS profile cannot store offline logs");
     prefs.begin("robot", true);
     g_profile = prefs.getInt("profile", 0) == 1 ? Profile::SENSORS : Profile::FINAL;
+    g_run_id = (uint16_t)prefs.getUInt("runid", 0);
     prefs.end();
     Serial.printf("Profile %s (LOAD FINAL / LOAD SENSORS to switch)\n", g_profile == Profile::SENSORS ? "SENSORS: motors disabled" : "FINAL");
     g_telQ = xQueueCreate(16, sizeof(Line));
@@ -1377,6 +1566,8 @@ void loop() {
         if (g_tel_tcp) tcpQueueLine(l.s, true);
     }
     serviceSensorRecords();
+    serviceRunRecords();
+    serviceRunGet();
     serviceLogGet();
     tcpFlush();
 

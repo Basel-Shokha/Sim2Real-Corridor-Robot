@@ -3,6 +3,7 @@
 #include "Raycast.hpp"
 #include "MotorModel.hpp"
 #include "../firmware/robot_fw/emergency.h"
+#include "../firmware/robot_fw/steer_smooth.h"
 #include "PidController.hpp"
 #include <vector>
 #include <algorithm>
@@ -29,6 +30,7 @@ struct Robot {
 
     float emergency_stop_threshold{0.12f};
     emerg::Logic emergency;  // shared with the firmware
+    smooth::Filter steer;    // output smoothing, shared with the firmware
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
     bool finished{false};
@@ -105,6 +107,7 @@ struct Robot {
         state = RobotState::NAVIGATING;
         performed_scan = false;
         emergency.Reset();
+        steer.Reset();
         scan_trigger_dist = 0.0f;
         finished = false;
         last_raw_center_dist = tof_max_range;
@@ -370,6 +373,7 @@ struct Robot {
         bool emerg_ended = false;
         bool emerg_active = emergency.Step(dists, enc_l, enc_r, SIMULATION_DT, v_l, v_r, emerg_ended);
         if (emerg_ended) {
+            steer.Reset();  // the robot was reversing: restart the smoothing from standstill
             brain.ResetState();  // the error history from before the manoeuvre no longer applies
         }
         if (emerg_active) {
@@ -382,6 +386,9 @@ struct Robot {
             // are not inputs here, so encoder noise does not reach this controller (wheel slip and
             // the per-run wheel scale error still act on the motion below).
             brain.Control(dists, SIMULATION_DT, v_l, v_r);
+            steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
+            steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel;
+            steer.Apply(v_l, v_r, SIMULATION_DT);
         }
 
         // Differential kinematic integration with slip

@@ -267,6 +267,27 @@ class SensorStream:
 
     def handle(self, ln):
         """Returns True if the line belonged to the sensor stream / log download."""
+        # FINAL profile run log (LOG GET in FINAL): RLOG BEGIN / RLH,<header> / RL,<row> / RLOG END -> runlog_<time>.csv
+        if ln.startswith("RLOG BEGIN"):
+            path = time.strftime("runlog_%Y%m%d_%H%M%S.csv")
+            self.rdump, self.rrows = open(path, "w", newline=""), 0
+            self.say(f"[downloading the robot's run log ({ln.split()[-1]} records) -> {path}]")
+            return True
+        if ln.startswith("RLH,"):
+            if getattr(self, "rdump", None):
+                self.rdump.write(ln[4:] + "\n")
+            return True
+        if ln.startswith("RL,"):
+            if getattr(self, "rdump", None):
+                self.rdump.write(ln[3:] + "\n")
+                self.rrows += 1
+            return True
+        if ln.startswith("RLOG END"):
+            if getattr(self, "rdump", None):
+                self.rdump.close()
+                self.say(f"[run log saved: {self.rrows} rows. Analyse: python tools/analyze_run.py {self.rdump.name}]")
+            self.rdump = None
+            return True
         if ln.startswith("RH,") or ln.startswith("LH,"):
             self.header = ln[3:]
             if ln.startswith("LH,") and self.dump:
