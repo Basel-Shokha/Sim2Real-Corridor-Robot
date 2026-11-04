@@ -6,6 +6,8 @@
     python tools/train.py NN [--minutes 40]  # GA from a random population (from scratch); select by crash rate
     python tools/train.py bench PID|LineFit|NN|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
     python tools/train.py export             # trained models -> firmware defaults (firmware/robot_fw/model_defaults.h)
+    python tools/train.py PID --resume       # CONTINUE from the committed model (also LineFit / NN); kept only if better
+    python tools/train.py loop [--git]       # PID, LineFit, NN in turn, resumed, forever (Ctrl+C to stop)
 
 Selection (all three): every candidate / GA checkpoint is scored by crash % at 1x + crash % at 2x noise over the
 training AND held-out tracks (as requested; note this means the held-out tracks influence WHICH checkpoint is kept,
@@ -63,6 +65,33 @@ def log_time(ctrl, t0, extra=""):
 
 def summary(r):
     return f"1x {r['all_1']:.1f} % 2x {r['all_2']:.1f} % (train 1x {r['train_1']:.1f}, held-out 1x {r['held_1']:.1f})"
+
+
+# --------------------------------------------------------------------------------------------- resume
+def current(folder, trials):
+    """The committed model and its crash score (same evaluation as during training)."""
+    path = os.path.join(ROOT, folder, tune.MODEL[folder])
+    text = open(path).read()
+    return text, tune.evaluate(folder, f"cur_{folder}", text, trials=trials)
+
+
+def keep_if_better(folder, cur_r, text, r, label):
+    """Writes the new model only if it crashes less (1x + 2x, ties: 1x) than the current one."""
+    if (r["score"], r["all_1"]) < (cur_r["score"], cur_r["all_1"]):
+        open(os.path.join(ROOT, folder, tune.MODEL[folder]), "w").write(text)
+        print(f"{label}: IMPROVED {summary(cur_r)} -> {summary(r)}; model updated")
+        return True
+    print(f"{label}: no improvement ({summary(r)} vs current {summary(cur_r)}); model kept")
+    return False
+
+
+def resume_ga(folder, a, chunk):
+    t0 = time.time()
+    text, cur_r = current(folder, a.fine)
+    print(f"{folder} resume from the current model: {summary(cur_r)}")
+    hist, best = tune.ga(folder, f"r_{folder}", text, chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine)
+    keep_if_better(folder, cur_r, best[2], best[3], folder)
+    log_time(folder + "_resume", t0)
 
 
 # --------------------------------------------------------------------------------------------- PID
@@ -127,6 +156,12 @@ def train_nn(a):
     chunk_s = max(60, int(a.minutes * 60 / a.chunks))
     hist = []
     resume = "none"
+    cur_r = None
+    if a.resume:  # continue from the committed model; keep the result only if it crashes less
+        shutil.copy(os.path.join(ROOT, "NN", cur), os.path.join(d, cur))
+        resume = cur
+        _, cur_r = current("NN", a.fine)
+        print(f"NN resume from the current model: {summary(cur_r)}")
     for k in range(a.chunks):
         p = subprocess.run([exe, "--seconds", str(chunk_s), "--resume", resume, "--out", "ga.txt", "--quiet",
                             "--seed", str(11 + k)], cwd=d, capture_output=True, text=True,
@@ -144,7 +179,10 @@ def train_nn(a):
                    [(k, round(r["train_1"], 2), round(r["held_1"], 2), round(r["train_2"], 2), round(r["held_2"], 2))
                     for k, t, r in hist])
     k, text, r = min(hist, key=lambda h: (h[2]["score"], h[2]["all_1"]))
-    save_winner("NN", text, f"NN winner (chunk {k + 1}) {summary(r)}")
+    if cur_r is not None:
+        keep_if_better("NN", cur_r, text, r, f"NN (chunk {k + 1})")
+    else:
+        save_winner("NN", text, f"NN winner (chunk {k + 1}) {summary(r)}")
     log_time("NN", t0, f" ({a.chunks} chunks of {chunk_s} s)")
 
 
@@ -192,12 +230,28 @@ def main():
     ap.add_argument("--gens", type=int, default=120, help="GA: max generations (PID, LineFit)")
     ap.add_argument("--minutes", type=float, default=40, help="NN: training budget")
     ap.add_argument("--chunks", type=int, default=10, help="NN: checkpoints scored by crash rate")
+    ap.add_argument("--git", action="store_true", help="loop: commit and push after every controller")
+    ap.add_argument("--resume", action="store_true", help="continue from the committed model (no grid, no fresh start); "
+                    "the model file is only replaced if the crash rate improves")
     a = ap.parse_args()
     w = a.what.lower()
     if w == "pid":
-        train_pid(a)
+        resume_ga("PID", a, 20) if a.resume else train_pid(a)
     elif w in ("linefit", "lf"):
-        train_linefit(a)
+        resume_ga("LineFit", a, 10) if a.resume else train_linefit(a)
+    elif w == "loop":  # until Ctrl+C / kill: PID, LineFit, NN in turn, each resumed from the current best
+        a.resume = True
+        while True:
+            for c in ("PID", "LineFit", "NN"):
+                print(f"===== loop: {c} =====", flush=True)
+                if c == "NN":
+                    train_nn(a)
+                else:
+                    resume_ga(c, a, 20 if c == "PID" else 10)
+                if a.git:
+                    subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow")], cwd=ROOT)
+                    subprocess.run(["git", "commit", "-qm", f"train loop: {c} checkpoint (kept only if the crash rate improved)"], cwd=ROOT)
+                    subprocess.run(["git", "push", "-q"], cwd=ROOT)
     elif w == "nn":
         train_nn(a)
     elif w == "bench":
