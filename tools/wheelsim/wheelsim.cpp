@@ -3,7 +3,7 @@
 // It uses the SAME code as the simulator (NN/MotorModel.hpp) and the firmware (wheel_pid.h), with the motor
 // and PID values from NN/sim_config.txt (generated from robot_hardware.txt) and NN/error_params.txt.
 //
-//   wheelsim tune  [--step M/S] [--write]
+//   wheelsim tune  [--step M/S, default 50 % of max_linear_speed_mps] [--write]
 //       Finds Kp/Ki/Kd (feedforward from the motor model) minimising the firmware CAL AUTOTUNE objective
 //       (fw::StepCost: rise time + overshoot > 2 % + steady-state error), and checks whether pwm_limit lets the
 //       wheels reach max_linear_speed_mps. --write puts the gains into robot_hardware.txt (tag DERIVED).
@@ -132,7 +132,7 @@ static int Tune(SimConfig c, float v, bool write) {
     { SimConfig q = t; Report("tuned, step 0.10 m/s", q, 0.10f, g_nom); Report("tuned, step 0.40 m/s", q, 0.40f, g_nom); }
     std::printf("\nRecommended: wheel_kp %.4g wheel_ki %.4g wheel_kd %.4g wheel_ff_static %.4g wheel_ff_gain %.4g pwm_limit %.0f\n",
                 t.wheel_kp, t.wheel_ki, t.wheel_kd, t.wheel_ff_static, t.wheel_ff_gain, t.pwm_limit);
-    std::printf("(motor_*: these are only as good as the motor model; with PLACEHOLDER motor values they are a demo.)\n");
+    std::printf("(only as good as the motor model: check the motor_* tags in robot_hardware.txt)\n");
     if (write) {
         std::string cmd = "python3 ../tools/fit_motor.py --set wheel_kp=" + std::to_string(t.wheel_kp) + " wheel_ki=" + std::to_string(t.wheel_ki) +
                           " wheel_kd=" + std::to_string(t.wheel_kd) + " wheel_ff_static=" + std::to_string(t.wheel_ff_static) +
@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
     SimConfig c = LoadConfig("sim_config.txt");
     std::string cmd = argv[1];
     if (cmd == "tune") {
-        float v = 0.20f; bool write = false;
+        float v = 0.5f * c.max_linear_speed_mps; bool write = false;  // same default as the firmware cal_step
         for (int i = 2; i < argc; ++i) {
             if (!std::strcmp(argv[i], "--step") && i + 1 < argc) v = std::atof(argv[++i]);
             else if (!std::strcmp(argv[i], "--write")) write = true;
