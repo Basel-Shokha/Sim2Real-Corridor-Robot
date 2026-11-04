@@ -47,17 +47,22 @@
 #define TOF_POSE_LEFT   0.09864f, 0.00812f, 45.00f
 
 // ---- Drive train defaults ----
-#define DEF_TICKS_PER_REV            1000.0f  // PLACEHOLDER
-#define DEF_WHEEL_SCALE_L            1.0f  // PLACEHOLDER
-#define DEF_WHEEL_SCALE_R            1.0f  // PLACEHOLDER
-#define DEF_MAX_SPEED_MPS            0.45f  // PLACEHOLDER
-#define DEF_PWM_LIMIT                120  // MEASURED
+#define DEF_TICKS_PER_REV            8291.5f  // MEASURED
+#define DEF_WHEEL_SCALE_L            1.0f  // MEASURED
+#define DEF_WHEEL_SCALE_R            1.0f  // MEASURED
+#define DEF_MAX_SPEED_MPS            0.156f  // MEASURED
+#define DEF_PWM_LIMIT                255  // MEASURED
 #define DEF_WHEEL_PID_PERIOD_MS      10
-#define DEF_WHEEL_KP                 2.0f
+// Wheel PID gains for 10 ms, converted from the *_50ms values in robot_hardware.txt
+#define DEF_WHEEL_KP                 2.0f  // = 0.4 per tick/50ms
 #define DEF_WHEEL_KI                 0.001f
-#define DEF_WHEEL_KD                 1.25f
-#define DEF_WHEEL_FF_STATIC          35.0f  // PLACEHOLDER
-#define DEF_WHEEL_FF_GAIN            10.0f  // PLACEHOLDER
+#define DEF_WHEEL_KD                 1.25f  // = 0.05 per 50 ms sample
+#define DEF_WHEEL_FF_STATIC          20.0f  // MEASURED
+#define DEF_WHEEL_FF_GAIN            2.785f  // = 0.557 per tick/50ms
+#define DEF_TRACK_W_M                0.1232f  // MEASURED (effective, odometry)
+#define DEF_TOF_BIAS_RIGHT_M         0.0000f  // PLACEHOLDER
+#define DEF_TOF_BIAS_FRONT_M         0.0070f  // MEASURED
+#define DEF_TOF_BIAS_LEFT_M          0.0000f  // PLACEHOLDER
 
 // ---- ToF (VL53L1X) ----
 #define TOF_DISTANCE_MODE            0  // 0 short, 1 medium, 2 long

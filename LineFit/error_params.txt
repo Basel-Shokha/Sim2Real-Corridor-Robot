@@ -1,4 +1,5 @@
-tof_noise_std_m 0.008
+# MEASURED 2026-11-04: front ToF std 1.7 mm at 200 mm (one distance; side sensors not yet measured).
+tof_noise_std_m 0.002
 tof_dropout_rate 0.02
 tof_glitch_threshold_m 0.3
 # A high reading is held at most this long (was 3 ticks of 50 ms).
@@ -9,8 +10,8 @@ encoder_noise_base 0.005
 encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
 wall_noise_std_m 0.010
-# Episode length in SECONDS (independent of the control period). 25 m at ~0.3 m/s needs ~85 s.
-max_episode_s 120
+# Episode length in SECONDS. At the real 0.156 m/s a 25 m track takes ~160 s plus the initial turn.
+max_episode_s 240
 
 # Per-run systematic hardware error. 0 disables. Suggested: 2.0 / 0.02 / 0.05
 sensor_angle_bias_std_deg 2.0
@@ -90,10 +91,11 @@ spawn_at_body_center 0
 #             pid    = the firmware's wheel PID (firmware/robot_fw/wheel_pid.h) drives the DC-motor model from
 #                      robot_hardware.txt in sim_substeps sub-steps; encoders quantised to enc_ticks_per_rev,
 #                      encoder_noise_* is not added (quantisation is the encoder's error). Motor values are
-#                      PLACEHOLDERS until tools/fit_motor.py fits them, so 'simple' stays the default for now.
-wheel_model simple
+#                      MEASURED (tools/fit_motor.py, calibration 2026-11-04), so 'pid' is the default now.
+wheel_model pid
 sim_substeps 10
 # Pack voltage in the sim; motor speed scales with battery_v / motor_nominal_v (robot_hardware.txt).
-battery_v 7.4
+battery_v 8.05
 # Per-run, per-wheel motor gain error (pid only; the wheel PID corrects it unless the PWM is clamped).
-motor_mismatch_std 0.05
+# Wheels up the two motors matched within 1 % (CAL FF); 2 % per run (ASSUMED) allows for load.
+motor_mismatch_std 0.02

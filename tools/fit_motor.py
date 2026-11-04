@@ -150,6 +150,122 @@ def set_values(values, tag, note):
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", script)], check=True)
 
 
+# ------------------------------------------------------------------------------------- terminal output
+def parse_terminal(path):
+    """Parses robot_link / serial-monitor output of CAL FF sweeps and CAL STEP 'S,t,l,r' lines.
+    Returns (sweeps, steps): sweeps = [[(pwm, t50_l, t50_r), ...], ...], steps = [[(t, t50_l, t50_r), ...], ...]."""
+    sweeps, steps, cur_ff, cur_s = [], [], None, None
+    ff_re = re.compile(r"CAL FF: pwm\s+(\d+)\s+left\s+([-\d.]+)\s+right\s+([-\d.]+)")
+    for ln in open(path, encoding="utf-8", errors="replace"):
+        m = ff_re.search(ln)
+        if m:
+            p, l, r = int(m.group(1)), float(m.group(2)), float(m.group(3))
+            if p == 0 or cur_ff is None:
+                cur_ff = []
+                sweeps.append(cur_ff)
+            cur_ff.append((p, l, r))
+            continue
+        if ln.startswith("S,"):
+            t, l, r = (float(x) for x in ln.strip().split(",")[1:4])
+            if cur_s is None or (cur_s and t <= cur_s[-1][0]):
+                cur_s = []
+                steps.append(cur_s)
+            cur_s.append((t, l, r))
+            continue
+        if ln.startswith("CAL") and not ln.startswith("CAL FF:"):
+            cur_s = None
+    # A sweep printed twice (the terminal repeats blocks) is kept once.
+    uniq = []
+    for sw in sweeps:
+        if sw not in uniq:
+            uniq.append(sw)
+    us = []
+    for st in steps:
+        if st not in us:
+            us.append(st)
+    return [s for s in uniq if len(s) > 5], [s for s in us if len(s) > 5]
+
+
+def fit_terminal(path, m_per_tick, step_pwm, outdir):
+    """Motor model per wheel from the terminal output:
+       - steady state from the FF sweeps (each printed value = the 50 ms speed after 300 ms at that PWM):
+         v = k * (pwm - static) by least squares on the moving points, robust (2 passes, 3-sigma rejection);
+       - breakaway = median over sweeps of the first PWM that moved the wheel from rest;
+       - tau (+ the step's start offset inside the first 50 ms window) from the S lines of a step at constant
+         PWM step_pwm (a CAL STEP whose target is above what the clamp allows runs open loop at the clamp)."""
+    sweeps, steps = parse_terminal(path)
+    print(f"{path}: {len(sweeps)} distinct FF sweeps, {len(steps)} step captures")
+    t50 = lambda v: v * m_per_tick / 0.05  # ticks/50ms -> m/s
+    res = {}
+    for wi, side in ((1, "left"), (2, "right")):
+        pts = [(p, t50(row[wi])) for sw in sweeps for row in sw for p in [row[0]] if row[wi] > 0 and p >= 25]
+        keep = pts
+        for _ in range(2):
+            n = len(keep); sx = sum(p for p, _ in keep); sy = sum(v for _, v in keep)
+            sxx = sum(p * p for p, _ in keep); sxy = sum(p * v for p, v in keep)
+            a = (n * sxy - sx * sy) / (n * sxx - sx * sx); b = (sy - a * sx) / n
+            res_sd = math.sqrt(sum((v - a * p - b) ** 2 for p, v in keep) / max(1, n - 2))
+            keep = [(p, v) for p, v in pts if abs(v - a * p - b) <= 3 * res_sd]
+        k, static = a, -b / a
+        firsts = []
+        for sw in sweeps:
+            for row in sw:
+                if row[wi] > 0:
+                    firsts.append(row[0]); break
+        firsts.sort()
+        breakaway = firsts[len(firsts) // 2] if firsts else static
+        # tau: first-order mean over each 50 ms window, step at an unknown offset d into the first window
+        tau_best = None
+        for st in steps:
+            ss = sum(r[wi] for r in st[-len(st) // 3:]) / (len(st) // 3)
+            for d in [x * 0.001 for x in range(0, 101)]:
+                for tau in [0.005 * 1.02 ** i for i in range(200)]:
+                    sse = 0.0
+                    for (t, *v) in st:
+                        a0, a1 = max(0.0, t - 0.05 - d), max(0.0, t - d)  # time since the step at both ends of the window
+                        if a1 <= 0:
+                            pred = 0.0
+                        else:  # mean of ss*(1-exp(-x/tau)) over x in [a0, a1], scaled to the 50 ms window
+                            integ = (a1 - a0) - tau * (math.exp(-a0 / tau) - math.exp(-a1 / tau))
+                            pred = ss * integ / 0.05
+                        sse += (pred - v[wi - 1]) ** 2
+                    if tau_best is None or sse < tau_best[0]:
+                        tau_best = (sse, tau, d, ss, len(st))
+        tau = tau_best[1] if tau_best else 0.08
+        ss_step = t50(tau_best[3]) if tau_best else None
+        res[side] = {"k": k, "static": static, "breakaway": breakaway, "tau": tau, "delay": tau_best[2] if tau_best else 0,
+                     "rms": res_sd, "n": len(keep), "pts": pts, "ss_step": ss_step,
+                     "step_rms": t50(math.sqrt(tau_best[0] / tau_best[4])) if tau_best else None}
+        f = res[side]
+        print(f"{side:5s}: k {k:.6f} (m/s)/PWM, static {static:.1f}, breakaway {breakaway}, steady rms {res_sd*1000:.2f} mm/s "
+              f"over {len(keep)}/{len(pts)} points -> {k*(255-static):.3f} m/s at PWM 255; "
+              f"tau {tau*1000:.0f} ms (step start {f['delay']*1000:.0f} ms into the first window, rms {f['step_rms']*1000:.1f} mm/s); "
+              f"step steady {ss_step:.4f} m/s vs line at PWM {step_pwm}: {k*(step_pwm-static):.4f}")
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+        for side, c in (("left", "tab:blue"), ("right", "tab:red")):
+            f = res[side]
+            ax[0].plot([p for p, _ in f["pts"]], [v for _, v in f["pts"]], ".", color=c, label=f"{side} FF points")
+            xx = list(range(0, 256, 5))
+            ax[0].plot(xx, [max(0, f["k"] * (x - f["static"])) for x in xx], "-", color=c, lw=0.8)
+            ax[0].plot([p for p, _ in f["pts"]], [v - f["k"] * (p - f["static"]) for p, v in f["pts"]], "x", color=c, ms=3)
+        ax[0].set_xlabel("PWM"); ax[0].set_ylabel("m/s (x = residual)"); ax[0].legend(); ax[0].set_title("steady state (CAL FF, wheels up)")
+        for st in steps:
+            for wi, side, c in ((1, "left", "tab:blue"), (2, "right", "tab:red")):
+                f = res[side]
+                ax[1].plot([r[0] for r in st], [t50(r[wi]) for r in st], "o", color=c, ms=3)
+                tt = [i * 0.002 for i in range(int(st[-1][0] / 0.002))]
+                ax[1].plot(tt, [0 if x < f["delay"] else f["ss_step"] * (1 - math.exp(-(x - f["delay"]) / f["tau"])) for x in tt], "-", color=c, lw=0.8)
+        ax[1].set_xlabel("s"); ax[1].set_title(f"step at PWM {step_pwm} (o = 50 ms means, line = model)")
+        fig.tight_layout(); pth = os.path.join(outdir, "fit_motor_terminal.png"); fig.savefig(pth, dpi=110); print("plot:", pth)
+    except ImportError:
+        print("(matplotlib not installed: no plot)")
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="*")
@@ -157,13 +273,38 @@ def main():
     ap.add_argument("--plots", default=None, help="directory for the PNG plots (default: next to the first log)")
     ap.add_argument("--set", nargs="+", help="KEY=VALUE pairs to write instead of fitting")
     ap.add_argument("--tag", default="MEASURED")
+    ap.add_argument("--terminal", help="fit from CAL FF sweeps + CAL STEP 'S,' lines in a terminal output file")
+    ap.add_argument("--step-pwm", type=float, default=120, help="PWM the CAL STEP ran at (the clamp when saturated)")
+    ap.add_argument("--ticks-rev", type=float, default=None, help="encoder ticks/rev (default: robot_hardware.txt)")
+    ap.add_argument("--battery", type=float, default=None, help="battery voltage during the calibration (motor_nominal_v)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
     if a.set:
         set_values(dict(kv.split("=", 1) for kv in a.set), a.tag, a.note or "set by fit_motor.py --set")
         return
+    if a.terminal:
+        hw = {}
+        for ln in open(HW, encoding="utf-8"):
+            t = ln.split("#")[0].split()
+            if len(t) >= 2: hw[t[0]] = t[1]
+        tpr = a.ticks_rev or float(hw["enc_ticks_per_rev"])
+        mpt = math.pi * float(hw["wheel_diameter_mm"]) / 1000 / tpr
+        r = fit_terminal(a.terminal, mpt, a.step_pwm, a.plots or os.path.dirname(os.path.abspath(a.terminal)))
+        if a.dry_run:
+            return
+        note = f"fit_motor.py --terminal {os.path.basename(a.terminal)} {datetime.date.today().isoformat()}"
+        vals = {}
+        for side in ("left", "right"):
+            vals[f"motor_k_{side}"] = f"{r[side]['k']:.6f}"
+            vals[f"motor_static_{side}"] = f"{r[side]['static']:.1f}"
+            vals[f"motor_breakaway_{side}"] = f"{r[side]['breakaway']:.0f}"
+            vals[f"motor_tau_{side}_s"] = f"{r[side]['tau']:.4f}"
+        if a.battery:
+            vals["motor_nominal_v"] = f"{a.battery:.2f}"
+        set_values(vals, "MEASURED", note)
+        return
     if not a.logs:
-        ap.error("give telemetry logs (or --set)")
+        ap.error("give telemetry logs (or --set / --terminal)")
     logs = [load(p) for p in a.logs]
     bats = [b for L in logs for b, u in zip(L["bat"], L["left"][0]) if b > 1.0 and u != 0]
     vnom = sum(bats) / len(bats) if bats else 7.4

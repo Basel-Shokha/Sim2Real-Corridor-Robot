@@ -89,6 +89,15 @@ def derive_tof_poses(v, verbose=False):
     return poses
 
 
+def wheel_gains(v):
+    """Wheel PID gains for wheel_pid_period_ms, from the *_50ms values (Tom's units), with the same conversion
+    as firmware/robot_fw/wheel_pid.h ConvertGains: r = period/50; Kp/r, Ki, Kd/r^2, ff_gain/r."""
+    r = num(v, "wheel_pid_period_ms") / 50.0
+    return {"wheel_kp": num(v, "wheel_kp_50ms") / r, "wheel_ki": num(v, "wheel_ki_50ms"),
+            "wheel_kd": num(v, "wheel_kd_50ms") / (r * r), "wheel_ff_gain": num(v, "wheel_ff_gain_50ms") / r,
+            "wheel_ff_static": num(v, "wheel_ff_static")}
+
+
 def turn_radius_mm(v):
     """Farthest footprint point from the axle midpoint = radius swept when turning in place."""
     hw = num(v, "body_width_mm") / 2
@@ -121,14 +130,17 @@ def sim_block(v, tags):
         L.append(f"sensor_{i}_pose {x/1000:.5f} {y/1000:.5f} {a:.2f}   # DERIVED {names[i]} ToF")
     # Drive train + wheel PID + motor model (simulator wheel_model pid)
     for k_sim, k_hw in [("enc_ticks_per_rev", "enc_ticks_per_rev"), ("pwm_limit", "pwm_limit"),
-                        ("wheel_pid_period_ms", "wheel_pid_period_ms"), ("wheel_kp", "wheel_kp"), ("wheel_ki", "wheel_ki"),
-                        ("wheel_kd", "wheel_kd"), ("wheel_ff_static", "wheel_ff_static"), ("wheel_ff_gain", "wheel_ff_gain"),
+                        ("wheel_pid_period_ms", "wheel_pid_period_ms"),
                         ("motor_k_l", "motor_k_left"), ("motor_k_r", "motor_k_right"),
                         ("motor_static_l", "motor_static_left"), ("motor_static_r", "motor_static_right"),
+                        ("motor_breakaway_l", "motor_breakaway_left"), ("motor_breakaway_r", "motor_breakaway_right"),
                         ("motor_tau_l_s", "motor_tau_left_s"), ("motor_tau_r_s", "motor_tau_right_s"),
                         ("motor_nominal_v", "motor_nominal_v")]:
         L.append(f"{k_sim} {num(v, k_hw):g}    # {t(k_hw)}")
     L.append(f"pwm_max {(1 << int(num(v, 'pwm_bits'))) - 1}    # {t('pwm_bits')}")
+    for k, val in wheel_gains(v).items():
+        L.append(f"{k} {val:.6g}    # DERIVED from {k}_50ms (MEASURED) for {num(v, 'wheel_pid_period_ms'):g} ms" if k != "wheel_ff_static"
+                 else f"{k} {val:g}    # {t(k)}")
     L.append(f"tof_max_range_m {m('tof_max_range_mm'):.3f}           # {t('tof_max_range_mm')}")
     L.append(f"tof_min_range_m {m('tof_min_range_mm'):.3f}           # {t('tof_min_range_mm')}")
     L.append(f"tof_fov_diagonal_deg {num(v,'tof_fov_diagonal_deg'):g}         # {t('tof_fov_diagonal_deg')}")
@@ -224,11 +236,17 @@ def config_h(v, tags):
     o.append(f"#define DEF_MAX_SPEED_MPS            {g(f('max_speed_mps'))}f  // {tags['max_speed_mps']}")
     o.append(f"#define DEF_PWM_LIMIT                {i('pwm_limit')}  // {tags['pwm_limit']}")
     o.append(f"#define DEF_WHEEL_PID_PERIOD_MS      {i('wheel_pid_period_ms')}")
-    o.append(f"#define DEF_WHEEL_KP                 {g(f('wheel_kp'))}f")
-    o.append(f"#define DEF_WHEEL_KI                 {g(f('wheel_ki'))}f")
-    o.append(f"#define DEF_WHEEL_KD                 {g(f('wheel_kd'))}f")
-    o.append(f"#define DEF_WHEEL_FF_STATIC          {g(f('wheel_ff_static'))}f  // {tags['wheel_ff_static']}")
-    o.append(f"#define DEF_WHEEL_FF_GAIN            {g(f('wheel_ff_gain'))}f  // {tags['wheel_ff_gain']}")
+    wg = wheel_gains(v)
+    o.append(f"// Wheel PID gains for {i('wheel_pid_period_ms')} ms, converted from the *_50ms values in robot_hardware.txt")
+    o.append(f"#define DEF_WHEEL_KP                 {g(round(wg['wheel_kp'], 6))}f  // = {f('wheel_kp_50ms'):g} per tick/50ms")
+    o.append(f"#define DEF_WHEEL_KI                 {g(round(wg['wheel_ki'], 6))}f")
+    o.append(f"#define DEF_WHEEL_KD                 {g(round(wg['wheel_kd'], 6))}f  // = {f('wheel_kd_50ms'):g} per 50 ms sample")
+    o.append(f"#define DEF_WHEEL_FF_STATIC          {g(wg['wheel_ff_static'])}f  // {tags['wheel_ff_static']}")
+    o.append(f"#define DEF_WHEEL_FF_GAIN            {g(round(wg['wheel_ff_gain'], 6))}f  // = {f('wheel_ff_gain_50ms'):g} per tick/50ms")
+    o.append(f"#define DEF_TRACK_W_M                {f('track_w_effective_mm')/1000:.4f}f  // {tags['track_w_effective_mm']} (effective, odometry)")
+    o.append(f"#define DEF_TOF_BIAS_RIGHT_M         {f('tof_bias_right_mm')/1000:.4f}f  // {tags['tof_bias_right_mm']}")
+    o.append(f"#define DEF_TOF_BIAS_FRONT_M         {f('tof_bias_front_mm')/1000:.4f}f  // {tags['tof_bias_front_mm']}")
+    o.append(f"#define DEF_TOF_BIAS_LEFT_M          {f('tof_bias_left_mm')/1000:.4f}f  // {tags['tof_bias_left_mm']}")
     o.append("")
     o.append("// ---- ToF (VL53L1X) ----")
     o.append(f"#define TOF_DISTANCE_MODE            {dict(short=0, medium=1, long=2)[v['tof_distance_mode'][0]]}  // 0 short, 1 medium, 2 long")

@@ -86,6 +86,7 @@ struct SimConfig {
     float wheel_kp = 0.4f, wheel_ki = 0.001f, wheel_kd = 0.05f, wheel_ff_static = 35.0f, wheel_ff_gain = 2.0f;
     float motor_k_l = 0.00318f, motor_k_r = 0.00318f, motor_static_l = 35.0f, motor_static_r = 35.0f;
     float motor_tau_l_s = 0.08f, motor_tau_r_s = 0.08f, motor_nominal_v = 7.4f;
+    float motor_breakaway_l = 0.0f, motor_breakaway_r = 0.0f;  // PWM to start a wheel from rest
     float tof_noise_std_m = 0.008f;
     float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
     float tof_dropout_rate = 0.02f;
@@ -269,6 +270,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "motor_tau_l_s") ss >> config.motor_tau_l_s;
             else if (key == "motor_tau_r_s") ss >> config.motor_tau_r_s;
             else if (key == "motor_nominal_v") ss >> config.motor_nominal_v;
+            else if (key == "motor_breakaway_l") ss >> config.motor_breakaway_l;
+            else if (key == "motor_breakaway_r") ss >> config.motor_breakaway_r;
             // ToF hardware keys may live in sim_config.txt (generated from robot_hardware.txt).
             else if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
             else if (key == "tof_min_range_m") ss >> config.tof_min_range_m;

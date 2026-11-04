@@ -9,7 +9,9 @@
 // Identical in NN/, PID/, LineFit/.
 //
 // Motor model, per wheel, first order:
-//   w_ss = sign(pwm) * k * (|pwm| - static_pwm) * gain     if |pwm| > static_pwm, else 0   (stiction)
+//   w_ss = sign(pwm) * k * (|pwm| - static_pwm) * gain     if |pwm| > static_pwm, else 0
+//   but a wheel AT REST only starts when |pwm| > breakaway_pwm (stiction; measured: starts at ~20, then the
+//   line extrapolates to ~3.5).
 //   dw/dt = (w_ss - w) / tau
 // w is the wheel surface speed (m/s) for the NOMINAL wheel diameter, i.e. what the encoder measures.
 // gain = (battery_v / motor_nominal_v) * per-run pack factor * per-run motor mismatch (the PID can correct
@@ -56,11 +58,12 @@ struct DriveSim {
     }
 
     // Steady-state wheel speed for a PWM (signed), one wheel.
-    static float SteadySpeed(const SimConfig& c, int i, int pwm_cmd, float gain) {
+    static float SteadySpeed(const SimConfig& c, int i, int pwm_cmd, float gain, bool at_rest = false) {
         float k = i == 0 ? c.motor_k_l : c.motor_k_r;
         float st = i == 0 ? c.motor_static_l : c.motor_static_r;
+        float brk = i == 0 ? c.motor_breakaway_l : c.motor_breakaway_r;
         float a = std::abs((float)pwm_cmd);
-        if (a <= st) return 0.0f;
+        if (a <= st || (at_rest && a <= brk)) return 0.0f;
         return (pwm_cmd > 0 ? 1.0f : -1.0f) * k * (a - st) * gain;
     }
 
@@ -104,7 +107,7 @@ struct DriveSim {
             float vg[2];
             for (int i = 0; i < 2; ++i) {
                 float prev = w[i];
-                float ss = SteadySpeed(c, i, pwm[i], gain[i]);
+                float ss = SteadySpeed(c, i, pwm[i], gain[i], std::abs(w[i]) < 1e-4f);
                 w[i] += (ss - w[i]) * (1.0f - std::exp(-h / tau[i]));
                 dist[i] += (double)w[i] * h;
                 // Same slip law as the simple model, on the real wheel acceleration.

@@ -99,6 +99,8 @@ body_front_mm           140   # MEASURED  180 long, axle 40 mm from the rear edg
 body_rear_mm             40   # MEASURED
 body_width_mm           140   # MEASURED  = 120 + 20, wheels sit inside at the outer edges
 caster_x_mm             105   # MEASURED  35 mm behind the front edge, centred
+track_w_effective_mm  123.2   # MEASURED  UNTRUSTED: from CAL SPIN, which ran saturated and asymmetric (see
+                              #           docs/hardware_audit.md section 8); firmware odometry default only
 caster_diameter_mm       15   # MEASURED  passive metal ball
 
 # --- ToF mount description (edit these when the angles are re-measured) ----------------
@@ -122,28 +124,33 @@ tof_left_backshift_mm     3   # MEASURED
 # ======================================================================================
 # Drive train
 # ======================================================================================
-enc_ticks_per_rev      1000   # PLACEHOLDER  calibration (a): turn each wheel one revolution by hand
-wheel_scale_left        1.0   # PLACEHOLDER  calibration (b): real distance / encoder distance, per wheel
-wheel_scale_right       1.0   # PLACEHOLDER  calibration (b)
-max_speed_mps          0.45   # PLACEHOLDER  calibration (d); the sim and all trained models use 0.45
-pwm_limit               120   # MEASURED  Tom's PID output clamp (+-120 of 255); raise after calibration (d)
-wheel_pid_period_ms      10   # ASSUMED   was 50 (Tom); gains below are in ticks per 10 ms
-wheel_kp                2.0   # DERIVED   Tom's 0.4 per tick/50ms, /r with r = 10/50 (wheel_pid.h ConvertGains)
-wheel_ki              0.001   # DERIVED   Tom's 0.001, unchanged by the conversion
-wheel_kd               1.25   # DERIVED   Tom's 0.05, /r^2
-wheel_ff_static          35   # PLACEHOLDER  PWM to start the wheel (period-independent); calibration (e)
-wheel_ff_gain          10.0   # PLACEHOLDER  PWM per (tick/10ms) of target (= 2.0 per tick/50ms, /r)
+enc_ticks_per_rev    8291.5   # MEASURED  CAL TICKS 2026-11-04: left 8290, right 8293 (0.04 %)
+wheel_scale_left        1.0   # MEASURED  CAL DRIVE 1 m: encoders 1.0037 m vs real 1.00 m -> 0.9963 would fit; kept 1.0 (0.4 %)
+wheel_scale_right       1.0   # MEASURED  CAL DRIVE 1 m: encoders 1.0009 m -> 0.9991 would fit; kept 1.0
+max_speed_mps         0.156   # MEASURED  CAL MAXSPEED PWM 255, wheels up: 0.156 / 0.157 m/s (heavy gearbox)
+pwm_limit               255   # MEASURED  raised on the robot: 120 capped it at ~0.07 m/s
+wheel_pid_period_ms      10   # ASSUMED   firmware wheel task period; the *_50ms gains below are converted to it
+# Wheel PID gains as measured / tuned on the robot, in Tom's units (ticks per 50 ms, one sample = 50 ms).
+# tools/gen_hardware.py converts them to wheel_pid_period_ms (wheel_pid.h ConvertGains, r = period/50):
+# Kp/r, Ki, Kd/r^2, ff_gain/r. At 10 ms: Kp 2.0, Ki 0.001, Kd 1.25, ff_gain 2.785.
+wheel_kp_50ms           0.4   # MEASURED  Tom's gains; step 0 -> 210 ticks/50ms in ~0.15 s, no overshoot (with FF)
+wheel_ki_50ms         0.001   # MEASURED
+wheel_kd_50ms          0.05   # MEASURED
+wheel_ff_gain_50ms    0.557   # MEASURED  CAL FF 2026-11-04 (sweeps: 0.546 / 0.549 / 0.557), PWM per tick/50ms
+wheel_ff_static          20   # MEASURED  CAL FF: the wheels start from rest at PWM ~20
 
 # --- DC motor model, per wheel (simulator wheel_model pid; fitted by tools/fit_motor.py) ------------
 # Steady wheel surface speed = k * (|pwm| - static_pwm) * (V_battery / motor_nominal_v), signed like pwm,
 # and 0 while |pwm| <= static_pwm (stiction). First-order response with time constant tau.
-motor_k_left        0.00318   # PLACEHOLDER  (m/s) per PWM count above static (placeholder: 0.70 m/s at PWM 255)
-motor_k_right       0.00318   # PLACEHOLDER
-motor_static_left        35   # PLACEHOLDER  PWM below which the wheel does not turn (= Tom's deadband)
-motor_static_right       35   # PLACEHOLDER
-motor_tau_left_s       0.08   # PLACEHOLDER  s, motor + gearbox + wheel inertia (open loop)
-motor_tau_right_s      0.08   # PLACEHOLDER
-motor_nominal_v         7.4   # PLACEHOLDER  battery voltage the k values above were fitted at
+motor_k_left        0.000613   # MEASURED   (m/s) per PWM count above static | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_k_right       0.000618   # MEASURED    | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_static_left        3.2   # MEASURED   kinetic offset: once moving, speed = k*(|pwm| - static) | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_static_right       3.8   # MEASURED    | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_breakaway_left     20   # MEASURED   PWM needed to start a wheel FROM REST (stiction); once moving, static applies | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_breakaway_right    20   # MEASURED    | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_tau_left_s       0.0362   # MEASURED   s, motor + gearbox + wheel inertia (open loop) | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_tau_right_s      0.0400   # MEASURED    | fit_motor.py --terminal calib_terminal_output_2026-11-04.txt 2026-11-04
+motor_nominal_v        8.05   # ASSUMED      battery during calibration (calib/cal1.csv, same session: 8.05 V)
 
 # ======================================================================================
 # ToF: VL53L1X (Pololu VL53L1X Arduino library). Datasheet = ST DS12385. Values checked against ST's ULD API
@@ -155,6 +162,9 @@ tof_period_ms            20   # ASSUMED    inter-measurement period >= budget (S
 tof_max_range_mm       1300   # DATASHEET  short mode (ST ULD API: "Short mode max distance is limited to 1.3 m"); beyond = no return
 tof_min_range_mm         40   # DATASHEET  ranging starts at 4 cm; closer readings are unreliable
 tof_fov_diagonal_deg     27   # DATASHEET  full 16x16 SPAD ROI
+tof_bias_right_mm         0   # PLACEHOLDER  reading - true; firmware subtracts it (side sensors re-levelled, not measured)
+tof_bias_front_mm         7   # MEASURED     +7 mm at 200 mm, std 1.7 mm (CAL TOF 2026-11-04, one distance)
+tof_bias_left_mm          0   # PLACEHOLDER
 tof_roi_spads            16   # DATASHEET  16x16 default; min 4x4 (15 deg FoV)
 
 # ======================================================================================
