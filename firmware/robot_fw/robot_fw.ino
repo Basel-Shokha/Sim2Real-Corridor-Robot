@@ -47,6 +47,7 @@
 #include "wheel_pid.h"
 #include "webpage.h"
 #include "calib_types.h"
+#include "sensor_log.h"
 
 using fw::Mode;
 using fw::RState;
@@ -162,6 +163,17 @@ static const int LOGN = 48;
 static String g_log[LOGN];
 static uint32_t g_log_seq = 0;
 static String g_last_tel = "";  // latest telemetry line (for /tel)
+
+// ---- Profiles (LOAD FINAL / LOAD SENSORS, kept in NVS) ----
+// FINAL  : normal driving firmware (NN / PID / LF / MANUAL, calibration).
+// SENSORS: sensor + timing test, motors disabled. Each control tick produces a SensRec: streamed as "R," lines
+//          while a PC is connected, stored in the flash ring buffer (sensor_log.h) while not.
+enum class Profile : uint8_t { FINAL = 0, SENSORS = 1 };
+static volatile Profile g_profile = Profile::FINAL;
+static QueueHandle_t g_recQ;          // control task -> loop(): SensRec
+static uint32_t g_rec_dropped = 0;
+static SensLog g_slog;
+static volatile uint32_t g_last_serial_rx = 0;  // a serial PC counts as connected while it talks (robot_link sends HB every 1 s)
 
 // ---- Timing stats ----
 static volatile uint32_t g_ctrl_compute_us = 0, g_ctrl_period_us = 0, g_ctrl_period_max_us = 0;
@@ -755,6 +767,7 @@ static void controlTask(void*) {
             stopAll("link lost (no command for > link_to_s)");
         }
 
+        if (g_profile == Profile::SENSORS && g_run) stopAll("SENSORS profile: motors disabled");
         Mode m = g_run ? g_mode : Mode::IDLE;
         g_logic.mode = (m == Mode::CALIB) ? Mode::IDLE : m;
         g_logic.manual_l = g_manual_l; g_logic.manual_r = g_manual_r;
@@ -763,6 +776,19 @@ static void controlTask(void*) {
         if (C.type != Cal::NONE) calTick(encl, encr, cnt);
         else if (g_run && m != Mode::CALIB) setTargetsMps(g_logic.v_l * P.speed_scale, g_logic.v_r * P.speed_scale, true);
         else if (!g_run) setTargetsMps(0, 0, false);
+
+        // ---- SENSORS profile: one record per tick for loop() (stream to the PC or store in flash)
+        if (g_profile == Profile::SENSORS) {
+            SensRec r;
+            r.t_us = t_start; r.period_us = per; r.fresh = g_tofs.fresh; r.pad[0] = r.pad[1] = 0;
+            for (int k = 0; k < 3; ++k) {
+                r.mm[k] = g_tofs.mm[k]; r.st[k] = g_tofs.status[k];
+                r.age_10us[k] = (uint16_t)fw::minv<uint32_t>(age_us[k] / 10u, 65535u);
+            }
+            r.enc_mms[0] = (int16_t)fw::clampv(encl * 1000.0f, -32000.0f, 32000.0f);
+            r.enc_mms[1] = (int16_t)fw::clampv(encr * 1000.0f, -32000.0f, 32000.0f);
+            if (xQueueSend(g_recQ, &r, 0) != pdTRUE) g_rec_dropped++;
+        }
 
         // ---- telemetry
         WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
@@ -820,6 +846,7 @@ static const char* HELP_TEXT =
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
     "WIFI AP | WIFI STA <ssid> <password> | REBOOT\n"
+    "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS | LOG SUMMARY | LOG GET | LOG CLEAR\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
 
 static bool batteryOk() { return g_battery >= BATTERY_LOW_V; }
@@ -882,11 +909,93 @@ static void printStatus(Print& out) {
     out.printf("ToF ages at the last tick: data-ready seen %lu/%lu/%lu us ago (R/F/L), + %d ms half budget\n",
                (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[0]), (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[1]),
                (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[2]), TOF_TIMING_BUDGET_US / 2000);
+    out.printf("profile %s, sensor log %lu records\n", g_profile == Profile::SENSORS ? "SENSORS (motors disabled)" : "FINAL",
+               (unsigned long)g_slog.count());
     out.printf("tcp: %s, tx buffered %u B, dropped %lu, send errors %lu (last errno %d)\n", (tcpClient && tcpClient.connected()) ? "connected" : "none",
                (unsigned)g_tx_len, (unsigned long)g_tx_dropped, (unsigned long)g_tx_errors, g_tx_last_errno);
     out.printf("control loop (ToF data-ready): period %lu us (max %lu), compute %lu us, overruns %lu, ticks %lu, telemetry dropped %lu\n",
                (unsigned long)g_ctrl_period_us, (unsigned long)g_ctrl_period_max_us, (unsigned long)g_ctrl_compute_us,
                (unsigned long)g_ctrl_overruns, (unsigned long)g_ctrl_ticks, (unsigned long)g_tel_dropped);
+}
+
+// Print target that collects into a String (HTTP responses)
+struct StrPrint : public Print {
+    String s;
+    size_t write(uint8_t c) override { s += (char)c; return 1; }
+    size_t write(const uint8_t* b, size_t n) override { s.concat((const char*)b, n); return n; }
+};
+
+static void logLine(const char* s);  // defined with loop()
+// ---- SENSORS profile: LOG GET (paced from loop(), so the TCP buffer never overflows) ----------------------
+static bool g_get_active = false, g_get_tcp = false;
+static uint32_t g_get_i = 0, g_get_n = 0;
+static File g_get_file;
+static void startLogGet(bool on_tcp) {
+    if (g_get_active) g_get_file.close();
+    g_get_file = g_slog.openRead();
+    g_get_active = (bool)g_get_file; g_get_tcp = on_tcp; g_get_i = 0; g_get_n = g_slog.count();
+    char b[64]; snprintf(b, sizeof b, "LOG BEGIN %lu", (unsigned long)g_get_n);
+    if (on_tcp) { tcpQueueLine(b, false); tcpQueueLine((String("LH,") + SENS_HEADER).c_str(), false); }
+    else { Serial.println(b); Serial.print("LH,"); Serial.println(SENS_HEADER); }
+}
+static void serviceLogGet() {
+    if (!g_get_active) return;
+    char b[220];
+    for (int k = 0; k < 64 && g_get_i < g_get_n; ++k) {  // a bounded batch per loop()
+        if (g_get_tcp ? (g_tx_len > sizeof g_tx / 2) : (Serial.availableForWrite() < 200)) return;  // wait for room
+        SensRec r;
+        if (!g_slog.read(g_get_file, g_get_i++, r)) break;
+        b[0] = 'L'; b[1] = ',';
+        SensRow(b + 2, sizeof b - 2, r);
+        if (g_get_tcp) tcpQueueLine(b, false); else Serial.println(b);
+    }
+    if (g_get_i >= g_get_n) {
+        g_get_file.close(); g_get_active = false;
+        char e[48]; snprintf(e, sizeof e, "LOG END %lu", (unsigned long)g_get_n);
+        if (g_get_tcp) tcpQueueLine(e, false); else Serial.println(e);
+    }
+}
+static bool pcPresent() {
+    return (tcpClient && tcpClient.connected()) || (millis() - g_last_serial_rx < 3000);
+}
+// Prints the summary to every link (serial, TCP, web log), e.g. right after the PC reconnects.
+static void broadcastSummary() {
+    StrPrint sp;
+    g_slog.summary(sp, TOF_TIMING_BUDGET_US / 1000.0f);
+    int from = 0;
+    for (int i = 0; i <= (int)sp.s.length(); ++i)
+        if (i == (int)sp.s.length() || sp.s[i] == '\n') {
+            if (i > from) logLine(sp.s.substring(from, i).c_str());
+            from = i + 1;
+        }
+}
+// Drains the control task's records: stream them while a PC is connected, store them in flash otherwise.
+static void serviceSensorRecords() {
+    static bool was_present = false;
+    static SensRec batch[32];
+    static int nb = 0;
+    static uint32_t last_flush = 0;
+    bool present = pcPresent();
+    if (g_profile == Profile::SENSORS && present && !was_present) {
+        if (nb) { g_slog.append(batch, nb); nb = 0; }
+        if (g_slog.count()) broadcastSummary();  // what happened while we were away
+        logLine((String("RH,") + SENS_HEADER).c_str());
+    }
+    was_present = present;
+    SensRec r;
+    char b[220];
+    while (xQueueReceive(g_recQ, &r, 0) == pdTRUE) {
+        if (present) {
+            b[0] = 'R'; b[1] = ',';
+            SensRow(b + 2, sizeof b - 2, r);
+            if (tcpClient && tcpClient.connected()) tcpQueueLine(b, true);
+            if (millis() - g_last_serial_rx < 3000 && Serial.availableForWrite() > (int)strlen(b) + 2) Serial.println(b);
+        } else {
+            batch[nb++] = r;
+            if (nb == 32) { g_slog.append(batch, nb); nb = 0; last_flush = millis(); }
+        }
+    }
+    if (nb && millis() - last_flush > 1000) { g_slog.append(batch, nb); nb = 0; last_flush = millis(); }
 }
 
 // Strict number parsing: "5CAL" is NOT 5 (before, atof() silently ran "CAL SPIN 5CAL TOF 300 200" as SPIN 5).
@@ -923,6 +1032,7 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         else if (s == "IDLE") g_mode = Mode::IDLE; else { out.println("ERR unknown mode"); return; }
         out.printf("OK mode %s\n", modeName(g_mode)); return;
     }
+    if (C0 == "START" && g_profile == Profile::SENSORS) { out.println("ERR profile SENSORS: motors disabled (LOAD FINAL to drive)"); return; }
     if (C0 == "START") {
         char* a = arg(); bool force = a && String(a).equalsIgnoreCase("FORCE");
         if (g_mode == Mode::IDLE || g_mode == Mode::CALIB) { out.println("ERR choose MODE NN|PID|LF|MANUAL first"); return; }
@@ -959,7 +1069,30 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         out.printf("OK %s = %.6g (not saved; SAVE to keep)\n", n, x); return;
     }
     if (C0 == "SAVE") { saveParams(); out.println("OK saved to NVS"); return; }
-    if (C0 == "LOAD") { loadParams(); g_params_dirty = true; out.println("OK loaded from NVS"); return; }
+    if (C0 == "LOAD") {
+        char* a = arg();
+        if (!a) { loadParams(); g_params_dirty = true; out.println("OK parameters reloaded from NVS"); return; }
+        String s = String(a); s.toUpperCase();
+        if (s != "FINAL" && s != "SENSORS") { out.println("ERR LOAD FINAL | LOAD SENSORS | LOAD (= reload parameters)"); return; }
+        stopAll(nullptr);
+        g_profile = s == "SENSORS" ? Profile::SENSORS : Profile::FINAL;
+        prefs.begin("robot", false); prefs.putInt("profile", (int)g_profile); prefs.end();
+        if (g_profile == Profile::SENSORS)
+            out.printf("OK profile SENSORS: motors disabled; live R lines while connected, flash log (%lu records) while not\n%s\n",
+                       (unsigned long)g_slog.count(), (String("RH,") + SENS_HEADER).c_str());
+        else out.println("OK profile FINAL (driving)");
+        return;
+    }
+    if (C0 == "PROFILE") { out.printf("profile %s\n", g_profile == Profile::SENSORS ? "SENSORS" : "FINAL"); return; }
+    if (C0 == "LOG") {
+        char* a = arg(); String s = a ? String(a) : String("STATUS"); s.toUpperCase();
+        if (s == "CLEAR") { out.println(g_slog.clear() ? "OK sensor log cleared" : "ERR flash log not available"); return; }
+        if (s == "SUMMARY") { g_slog.summary(out, TOF_TIMING_BUDGET_US / 1000.0f); return; }
+        if (s == "GET") { startLogGet(&out == (Print*)&g_tcpOut); out.printf("OK sending %lu records\n", (unsigned long)g_slog.count()); return; }
+        out.printf("sensor log: %s, %lu records (ring of %lu), %lu dropped in RAM\n", g_slog.ok() ? "flash OK" : "NO FLASH",
+                   (unsigned long)g_slog.count(), (unsigned long)SensLog::CAPACITY, (unsigned long)g_rec_dropped);
+        return;
+    }
     if (C0 == "DEFAULTS") { if (g_run) stopAll("defaults"); resetDefaults(); out.println("OK compiled-in defaults restored, NVS cleared"); return; }
     if (C0 == "PARAMS") {
         out.print("[");
@@ -1050,6 +1183,7 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         }
         if ((t == Cal::DRIVE && P.cal_speed > 0.7f * P.max_speed) || (t == Cal::SPIN && P.cal_turn > 0.7f * P.max_speed))
             out.printf("WARNING cal_speed / cal_turn above 70 %% of max_speed (%.3f m/s): the wheels will saturate\n", P.max_speed);
+        if (g_profile == Profile::SENSORS && t != Cal::TICKS && t != Cal::TOF) { out.println("ERR profile SENSORS: motors disabled"); return; }
         if (t != Cal::TICKS && t != Cal::TOF && t != Cal::DIR && !batteryOk()) { out.printf("ERR battery %.2f V too low\n", (float)g_battery); return; }
         float a2 = 0;
         g_cal_ff_rev = ff_rev;
@@ -1077,12 +1211,6 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
     out.println("ERR unknown command (HELP)");
 }
 
-// Print target that collects into a String (HTTP responses)
-struct StrPrint : public Print {
-    String s;
-    size_t write(uint8_t c) override { s += (char)c; return 1; }
-    size_t write(const uint8_t* b, size_t n) override { s.concat((const char*)b, n); return n; }
-};
 
 // ============================================================================================ web
 static String jsonEscape(const String& in) {
@@ -1113,6 +1241,20 @@ static void setupWeb() {
             j += (comma ? ",\"" : "\"") + jsonEscape(g_log[s % LOGN]) + "\""; comma = true;
         }
         web.send(200, "application/json", j + "]}");
+    });
+    web.on("/senslog.csv", HTTP_GET, []() {  // the whole flash log as CSV (chunked; blocks loop() while it runs)
+        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        web.send(200, "text/csv", String(SENS_HEADER) + "\n");
+        File f = g_slog.openRead();
+        String chunk; char b[220]; SensRec r;
+        for (uint32_t i = 0; f && i < g_slog.count(); ++i) {
+            if (!g_slog.read(f, i, r)) break;
+            SensRow(b, sizeof b, r); chunk += b; chunk += '\n';
+            if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
+        }
+        if (chunk.length()) web.sendContent(chunk);
+        web.sendContent("");
+        if (f) f.close();
     });
     web.on("/nnw", HTTP_POST, []() { StrPrint sp; parseNnWeights(web.arg("plain").c_str(), sp); web.send(200, "text/plain", sp.s); });
     web.begin();
@@ -1151,6 +1293,12 @@ void setup() {
     Serial.println("\nrobot_fw starting (motors stopped)");
 
     g_msgQ = xQueueCreate(24, sizeof(Line));
+    g_recQ = xQueueCreate(128, sizeof(SensRec));
+    if (!g_slog.begin()) Serial.println("WARNING: LittleFS not available: the SENSORS profile cannot store offline logs");
+    prefs.begin("robot", true);
+    g_profile = prefs.getInt("profile", 0) == 1 ? Profile::SENSORS : Profile::FINAL;
+    prefs.end();
+    Serial.printf("Profile %s (LOAD FINAL / LOAD SENSORS to switch)\n", g_profile == Profile::SENSORS ? "SENSORS: motors disabled" : "FINAL");
     g_telQ = xQueueCreate(16, sizeof(Line));
     loadParams();
 
@@ -1188,6 +1336,7 @@ void loop() {
     // Commands: serial
     static String serLine, tcpLine;
     while (Serial.available()) {
+        g_last_serial_rx = millis();
         char c = (char)Serial.read();
         if (c == '\n' || c == '\r') { if (serLine.length()) { bool f = g_tel_serial; handleCommand(serLine, Serial, &f); g_tel_serial = f; } serLine = ""; }
         else if (serLine.length() < 1200) serLine += c;
@@ -1220,6 +1369,8 @@ void loop() {
         if (g_tel_serial) { if (Serial.availableForWrite() > (int)strlen(l.s) + 2) Serial.println(l.s); else g_tel_dropped++; }
         if (g_tel_tcp) tcpQueueLine(l.s, true);
     }
+    serviceSensorRecords();
+    serviceLogGet();
     tcpFlush();
 
     // Battery, 1 Hz
