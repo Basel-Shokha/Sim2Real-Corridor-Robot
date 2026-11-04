@@ -108,7 +108,7 @@ WIFI AP | WIFI STA <ssid> <password> | REBOOT
 (VL53L1X range status, 0 = valid) `, filt_r_mm, filt_f_mm, filt_l_mm` (what the controller saw: invalid ->
 4000, min/max clamp, glitch filter) `, fresh` (bit mask of sensors with a new sample this tick) `, ticks_l,
 ticks_r, vel_l, vel_r` (m/s) `, cmd_l, cmd_r` (wheel targets m/s) `, pwm_l, pwm_r, bat, odo_x, odo_y, odo_th,
-c0..c15, compute_us, period_us`.
+c0..c15, compute_us, period_us, age_r_ms, age_f_ms, age_l_ms`.
 
 Controller internals `c0..c15`: **NN** the 5 normalised inputs; **PID** error, integral, filtered D, turn;
 **LineFit** axis, walls seen, centre error, brake flag, then each fitted line as `ok, cx, cy, dx, dy, spread`
@@ -116,21 +116,44 @@ Controller internals `c0..c15`: **NN** the 5 normalised inputs; **PID** error, i
 
 ## 5. Loop timing (tasks.txt C4)
 
-- Control loop: **20 Hz** (`control_period_ms`), the simulator's `SIMULATION_DT`.
-- ToF: long distance mode, **33 ms** timing budget (the minimum ST allows in long mode), free-running every
-  **50 ms**. The control tick takes the newest sample of each sensor; telemetry `fresh` shows which ones are new.
-- Wheel PID: 50 ms by default (`w_period_ms`, any 5-100 ms works; gains are in Tom's per-50 ms units).
-- **Measure the real rate**: `STATUS` prints the control period (last and max), the compute time per tick and
-  the number of overruns (> 1.5x period). Telemetry has `compute_us` and `period_us` per tick. The OLED redraw
-  (~25 ms of I2C at 400 kHz) runs in the control task so the bus has one owner; while running it is limited to
-  once per `oled_run_ms` (1 s) so it costs one long tick per second at most. Check `period_us` in a log.
+```
+VL53L1X x3, short mode, 20 ms budget, back-to-back ──data-ready (polled ~1 ms over I2C)──┐
+                                                                                        ▼
+                         controlTask: all three fresh? ─► RobotLogic (NN/PID/LineFit, dt = measured period)
+                                                                │ wheel targets (m/s)
+                         wheelTask, every 10 ms: encoders ─► wheel PID + feedforward ─► PWM
+```
+
+- **ToF**: short distance mode (max 1.3 m: ST ULD API; corridors are 30-60 cm), **20 ms** timing budget (the
+  short-mode minimum in Pololu's library; ST's ULD also lists 15 ms), inter-measurement period 20 ms, so each
+  sensor ranges back to back at ~50 Hz. A reading beyond 1.3 m or with a non-valid status = "no return" (1.3 m).
+- **Outer controller**: runs as soon as all three sensors have a fresh sample (the GPIO1 interrupt pins are not
+  wired, so data-ready is polled about every 1 ms). It uses the **measured** period as dt. If a sensor stops
+  answering it runs anyway after 3 ToF periods with the old sample. Expected period: ~20 ms (+ a little if the
+  three sensors drift apart).
+- **Reading age**: telemetry `age_r_ms, age_f_ms, age_l_ms` = time since each sensor's data-ready was seen
+  (the last one ~0-1 ms, the others a few ms). Add half the budget (10 ms) for the centre of the exposure. The
+  sim models this as `tof_latency_s` 12 ms + 0-4 ms jitter (error_params.txt).
+- **Wheel PID**: every **10 ms** (`w_period_ms`), in ticks per 10 ms (see 6).
+- **OLED**: a full redraw is ~25 ms of I2C, more than one ToF period, so it is **off while running** by default
+  (`oled_run_ms 0`); idle it refreshes every 200 ms.
+- **Telemetry**: ~50 lines/s. Over USB serial at 115200 baud that does not fit; lines are dropped rather than
+  blocking (`STATUS` counts them). Log over WiFi/TCP (`robot_link.py --host`) for complete logs.
+- **Measure the real rate**: `STATUS` prints the control period (last and max), compute time, overruns (> 1.5x the
+  ToF period) and the reading ages; every telemetry line has `period_us` and the three ages.
 
 ## 6. Wheel speed control
 
-`pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e) + Kd*de` (all in ticks per 50 ms).
+`pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e) + Kd*de`, every 10 ms, all speeds in **ticks
+per 10 ms** (the PID's own period). The OLED and `STATUS` still show ticks/50 ms.
+
+Gains depend on the period. Tom's 50 ms gains were converted with `wheel_pid.h ConvertGains` (r = 10/50):
+Kp 0.4 → 2.0 (Kp/r), Ki 0.001 → 0.001 (r times more samples, each error r times smaller), Kd 0.05 → 1.25 (Kd/r²),
+ff_gain 2.0 → 10.0 (/r), ff_static 35 unchanged (PWM). This is the same continuous-time controller, not the same
+numbers. Discretisation differs slightly, and 1 encoder tick is a bigger step at 10 ms.
 Tom's deadband (any |PWM| < 35 forced to 0) made small targets chatter on/off. Now a zero target gives zero PWM
 and a non-zero target always gets at least `ff_static` (the PWM at which the wheel starts turning), plus
-`ff_gain` per tick/50ms. Both come from `CAL FF`; `CAL STEP` / `CAL AUTOTUNE` then tune Kp/Ki/Kd.
+`ff_gain` per tick/10ms. Both come from `CAL FF`; `CAL STEP` / `CAL AUTOTUNE` then tune Kp/Ki/Kd.
 
 The PID itself lives in `wheel_pid.h`, which the simulator includes too (`wheel_model pid`), so a gain that
 works in the sim is the same code on the robot. To get gains before touching the robot: record CAL MAXSPEED,
