@@ -105,7 +105,7 @@ spawn_margin_m 0.010          # ASSUMED wall clearance kept at the spawn; also s
 spawn_heading_min_frac 0.33   # ASSUMED |heading offset| >= this x the largest feasible one (never parallel)
 emerg_on 1
 emerg_front_m 0.12            # ASSUMED trigger: front ToF below this
-emerg_side_m 0.075            # ASSUMED trigger: a side ToF below this (centred in 20 cm: ~0.127; touching: ~0.085)
+emerg_side_m 0.085            # ASSUMED trigger: a side ToF below this (+1 cm per side on request; centred in 20 cm ~0.127, body parallel touching ~0.085)
 emerg_stop_s 0.10
 emerg_back_speed 0.08
 emerg_turn_frac 0.6

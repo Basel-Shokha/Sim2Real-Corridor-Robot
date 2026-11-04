@@ -18,21 +18,21 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_NN_INPUT_RANGE        4.0f  // ToF distance that maps to input 1.0
 
 // PID/best_pid_model.txt + PID/pid_params.txt
-#define DEF_PID_KP                       0.91534f
-#define DEF_PID_KI                       0.0187652f
-#define DEF_PID_KD                       0.0001f
+#define DEF_PID_KP                       0.634723f
+#define DEF_PID_KI                       0.00821661f
+#define DEF_PID_KD                       0.228742f
 #define DEF_PID_BASE_SPEED_FRAC          1.0f
-#define DEF_PID_ERROR_CLIP_M             0.3f
+#define DEF_PID_ERROR_CLIP_M             0.08f
 #define DEF_PID_INTEGRAL_LIMIT           0.5f
 #define DEF_PID_D_FILTER_ALPHA           0.3f
 #define DEF_PID_SLOWDOWN_FRAC            0.5f
-#define DEF_PID_TRACK_WIDTH              0.12f
+#define DEF_PID_TRACK_WIDTH              0.1242f
 
 // LineFit/best_linefit_model.txt + LineFit/linefit_params.txt
-#define DEF_LF_K_HEADING                 0.355428f
-#define DEF_LF_K_CENTER                  6.26772f
-#define DEF_LF_WINDOW_S                  2.9265f
-#define DEF_LF_WINDOW_M                  0.0f
+#define DEF_LF_K_HEADING                 0.110511f
+#define DEF_LF_K_CENTER                  56.0401f
+#define DEF_LF_WINDOW_S                  1.0f
+#define DEF_LF_WINDOW_M                  0.127293f
 #define DEF_LF_FALLBACK                  0.0f
 #define DEF_LF_FB_Q_LOW                  0.3f
 #define DEF_LF_FB_Q_HIGH                 0.5f
@@ -40,7 +40,7 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_LF_FB_KI                     0.0187652f
 #define DEF_LF_FB_KD                     0.0001f
 #define DEF_LF_FB_BASE_FRAC              1.0f
-#define DEF_LF_TRACK_WIDTH               0.12f
+#define DEF_LF_TRACK_WIDTH               0.1242f
 #define DEF_LF_BASE_SPEED_FRAC           1.0f
 #define DEF_LF_MAX_POINT_RANGE_M         1.0f
 #define DEF_LF_MAX_AIM_OFFSET_DEG        20.0f
@@ -56,7 +56,7 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_SCAN_RESUME_S              0.05f
 #define DEF_EMERG_ON                   1.0f
 #define DEF_EMERG_FRONT_M              0.12f
-#define DEF_EMERG_SIDE_M               0.075f
+#define DEF_EMERG_SIDE_M               0.085f
 #define DEF_EMERG_STOP_S               0.1f
 #define DEF_EMERG_BACK_SPEED           0.08f
 #define DEF_EMERG_TURN_FRAC            0.6f
