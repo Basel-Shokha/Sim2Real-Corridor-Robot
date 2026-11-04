@@ -59,7 +59,8 @@ def fit_wheel(logs, side, vnom):
     for L in logs:
         pwm, vel = L[side]
         t = L["t"]
-        dts = [0.05] + [max(0.01, b - a) for a, b in zip(t, t[1:])]
+        steps = [max(0.001, b - a) for a, b in zip(t, t[1:])]
+        dts = [sorted(steps)[len(steps) // 2] if steps else 0.02] + steps  # first row: the log's median period
         if not any(pwm):
             continue
         seqs.append((pwm, vel, L["bat"], dts, L["name"]))
@@ -68,7 +69,7 @@ def fit_wheel(logs, side, vnom):
     max_pwm = max(abs(u) for s in seqs for u in s[0])
     best = None
     statics = [x * 0.5 for x in range(0, int(min(max_pwm, 200) * 2))]
-    taus = [0.005 * (1.08 ** i) for i in range(60)]  # 5 ms .. ~0.5 s
+    taus = [0.005 * (1.03 ** i) for i in range(156)]  # 5 ms .. ~0.5 s, 3 % steps
     for st in statics:
         for tau in taus:
             num = den = 0.0

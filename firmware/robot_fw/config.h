@@ -52,18 +52,18 @@
 #define DEF_WHEEL_SCALE_R            1.0f  // PLACEHOLDER
 #define DEF_MAX_SPEED_MPS            0.45f  // PLACEHOLDER
 #define DEF_PWM_LIMIT                120  // MEASURED
-#define DEF_WHEEL_PID_PERIOD_MS      50
-#define DEF_WHEEL_KP                 0.4f
+#define DEF_WHEEL_PID_PERIOD_MS      10
+#define DEF_WHEEL_KP                 2.0f
 #define DEF_WHEEL_KI                 0.001f
-#define DEF_WHEEL_KD                 0.05f
+#define DEF_WHEEL_KD                 1.25f
 #define DEF_WHEEL_FF_STATIC          35.0f  // PLACEHOLDER
-#define DEF_WHEEL_FF_GAIN            2.0f  // PLACEHOLDER
+#define DEF_WHEEL_FF_GAIN            10.0f  // PLACEHOLDER
 
 // ---- ToF (VL53L1X) ----
-#define TOF_LONG_MODE                1
-#define TOF_TIMING_BUDGET_US         33000
-#define TOF_PERIOD_MS                50
-#define TOF_MAX_RANGE_M              4.000f
+#define TOF_DISTANCE_MODE            0  // 0 short, 1 medium, 2 long
+#define TOF_TIMING_BUDGET_US         20000
+#define TOF_PERIOD_MS                20
+#define TOF_MAX_RANGE_M              1.300f
 #define TOF_MIN_RANGE_M              0.040f
 
-#define CONTROL_PERIOD_MS            50
+#define CONTROL_PERIOD_MS            20

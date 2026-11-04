@@ -6,11 +6,19 @@
 //   - tools/wheelsim/tune_wheel_pid.cpp and tools/equiv/equiv_test.cpp.
 // Portable C++: no Arduino headers, no heap.
 //
-// Units are Tom's: wheel speed in encoder ticks per 50 ms ("t50"), output in PWM counts (forward positive).
-//   pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e*k50) + Kd*(e - e_prev)/k50
-// with k50 = period / 50 ms, so the gains mean the same thing at any period. A |target| below 0.05 t50 gives
-// zero PWM and clears the state (no chatter around a deadband). Anti-windup: the integral only accumulates
-// while the output is not clamped.
+// Units: wheel speed in encoder ticks PER PID PERIOD ("tp", 10 ms by default), output in PWM counts
+// (forward positive). A plain discrete PID with feedforward:
+//   pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e) + Kd*(e - e_prev)
+// A |target| below 0.01 tp gives zero PWM and clears the state (no chatter around a deadband).
+// Anti-windup: the integral only accumulates while the output is not clamped.
+//
+// Gains depend on the period. To move gains from period A to period B with the same continuous-time
+// behaviour (r = B / A; speeds in ticks/B are r times speeds in ticks/A):
+//   Kp_B = Kp_A / r      ff_gain_B = ff_gain_A / r      ff_static_B = ff_static_A
+//   Ki_B = Ki_A          (r times more samples, each error r times smaller)
+//   Kd_B = Kd_A / r^2    (each sample's error change is r^2 times smaller)
+// ConvertGains() does exactly this. Tom's 50 ms gains (0.4 / 0.001 / 0.05, ff 35 / 2.0) become, at 10 ms,
+// 2.0 / 0.001 / 1.25, ff 35 / 10.0.
 #pragma once
 #include <math.h>
 
@@ -28,13 +36,13 @@ struct WheelPid {
 
     void Reset() { integ = 0.0f; prev_e = 0.0f; }
 
-    // One PID period. target / meas in ticks per 50 ms, k50 = period_ms / 50. Returns the PWM (rounded).
-    int Step(const WheelPidGains& g, bool enabled, float target, float meas, float k50) {
-        if (!enabled || fabsf(target) < 0.05f) { Reset(); return 0; }
+    // One PID period. target / meas in ticks per PID period. Returns the PWM (rounded).
+    int Step(const WheelPidGains& g, bool enabled, float target, float meas) {
+        if (!enabled || fabsf(target) < 0.01f) { Reset(); return 0; }
         float e = target - meas;
         float ff = (target > 0 ? g.ff_static : -g.ff_static) + g.ff_gain * target;
-        float trial_i = integ + e * k50;
-        float u = ff + g.kp * e + g.ki * trial_i + g.kd * (e - prev_e) / k50;
+        float trial_i = integ + e;
+        float u = ff + g.kp * e + g.ki * trial_i + g.kd * (e - prev_e);
         float lim = g.pwm_limit < 0.0f ? 0.0f : (g.pwm_limit > g.pwm_max ? g.pwm_max : g.pwm_limit);
         if (u > lim) u = lim;
         else if (u < -lim) u = -lim;
@@ -44,14 +52,22 @@ struct WheelPid {
     }
 };
 
+// Gains for period_b from gains for period_a with the same continuous-time behaviour (see the top).
+static inline WheelPidGains ConvertGains(WheelPidGains g, float period_a_ms, float period_b_ms) {
+    float r = period_b_ms / period_a_ms;
+    g.kp /= r; g.ff_gain /= r; g.kd /= (r * r);
+    return g;
+}
+
 // Unit conversions shared by firmware and sim. m_per_tick = pi * diameter / ticks_per_rev * wheel_scale.
 static inline float MetersPerTick(float diameter_m, float ticks_per_rev, float wheel_scale) {
     return 3.14159265359f * diameter_m / ticks_per_rev * wheel_scale;
 }
-static inline float MpsToT50(float v_mps, float m_per_tick) { return v_mps * 0.05f / m_per_tick; }
-static inline float T50ToMps(float t50, float m_per_tick) { return t50 * m_per_tick / 0.05f; }
+// Speed in ticks per period (tp) <-> m/s. period_s = the PID period (or 0.05 for Tom's ticks/50 ms).
+static inline float MpsToTp(float v_mps, float m_per_tick, float period_s) { return v_mps * period_s / m_per_tick; }
+static inline float TpToMps(float tp, float m_per_tick, float period_s) { return tp * m_per_tick / period_s; }
 
-// Step-response metrics of one wheel: samples y[i] (t50) at times t[i] (s, t[0] = step instant), target tgt.
+// Step-response metrics of one wheel: samples y[i] (any speed unit, same as tgt) at times t[i] (s, t[0] = step instant), target tgt.
 struct StepMetrics { float rise = -1, over = -1, tau = -1, ss = 0; };
 static inline StepMetrics ComputeStepMetrics(const float* t, const float* y, int n, float tgt) {
     StepMetrics m;

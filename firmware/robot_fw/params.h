@@ -13,12 +13,12 @@ struct Params {
     float ticks_rev, wscale_l, wscale_r, wheel_diam, track_w, max_speed, pwm_limit;
     float w_kp, w_ki, w_kd, ff_static, ff_gain, w_period_ms, speed_scale;
     // --- logic shared by all controllers (Robot.hpp)
-    float emerg_on, emerg_m, scan_speed, scan_align, scan_resume, glitch_m, glitch_hold, tof_min, tof_max;
-    float link_to_s, model_vmax;
+    float emerg_on, emerg_m, scan_speed, scan_align, scan_resume, scan_run_s, glitch_m, glitch_hold_s, tof_min, tof_max;
+    float link_to_s, model_vmax, nn_in_range;
     // --- PID controller
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
     // --- LineFit controller
-    float lf_kh, lf_kc, lf_window, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
+    float lf_kh, lf_kc, lf_window_s, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
     float lf_parallel, lf_rms, lf_brake, lf_brake_m;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
@@ -37,24 +37,26 @@ static const ParamDef PARAM_DEFS[] = {
     PD(track_w,     WHEEL_TRACK_M, 0.05, 0.3, "wheel", "effective track width m, odometry + scan + LineFit (CAL SPIN)"),
     PD(max_speed,   DEF_MAX_SPEED_MPS, 0.05, 2, "wheel", "measured max wheel speed m/s (CAL MAXSPEED), info + manual clamp"),
     PD(pwm_limit,   DEF_PWM_LIMIT, 0, PWM_MAX, "wheel", "wheel PID output clamp (PWM counts)"),
-    PD(w_kp,        DEF_WHEEL_KP, 0, 50, "wheel", "wheel PID Kp, PWM per (tick/50ms) error"),
-    PD(w_ki,        DEF_WHEEL_KI, 0, 10, "wheel", "wheel PID Ki, per 50 ms sample"),
-    PD(w_kd,        DEF_WHEEL_KD, 0, 50, "wheel", "wheel PID Kd, per 50 ms sample"),
+    PD(w_kp,        DEF_WHEEL_KP, 0, 250, "wheel", "wheel PID Kp, PWM per (tick/period) error"),
+    PD(w_ki,        DEF_WHEEL_KI, 0, 10, "wheel", "wheel PID Ki, per PID sample"),
+    PD(w_kd,        DEF_WHEEL_KD, 0, 1000, "wheel", "wheel PID Kd, per PID sample (gains: wheel_pid.h ConvertGains)"),
     PD(ff_static,   DEF_WHEEL_FF_STATIC, 0, PWM_MAX, "wheel", "feedforward: PWM to start moving, added in the target's direction"),
-    PD(ff_gain,     DEF_WHEEL_FF_GAIN, 0, 50, "wheel", "feedforward: PWM per (tick/50ms) of target"),
-    PD(w_period_ms, DEF_WHEEL_PID_PERIOD_MS, 5, 100, "wheel", "wheel PID period ms"),
+    PD(ff_gain,     DEF_WHEEL_FF_GAIN, 0, 250, "wheel", "feedforward: PWM per (tick/period) of target"),
+    PD(w_period_ms, DEF_WHEEL_PID_PERIOD_MS, 5, 100, "wheel", "wheel PID period ms (changing it needs converted gains)"),
     PD(speed_scale, 1.0, 0, 1.5, "wheel", "multiplies controller wheel targets (use <1 for first runs)"),
     PD(emerg_on,    1, 0, 1, "logic", "1 = emergency scan when the front ToF < emerg_m (as in the sim)"),
     PD(emerg_m,     0.12, 0.02, 1, "logic", "emergency threshold m (front ToF reading)"),
     PD(scan_speed,  0.20, 0.02, 1, "logic", "scan wheel speed m/s"),
     PD(scan_align,  0.08, 0.01, 0.5, "logic", "scan align tolerance rad"),
-    PD(scan_resume, 0.15, 0, 1, "logic", "speed of the tick after a scan m/s"),
+    PD(scan_resume, 0.15, 0, 1, "logic", "straight speed right after a scan m/s"),
+    PD(scan_run_s,  DEF_SCAN_RESUME_S, 0, 2, "logic", "... for this long s"),
     PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
-    PD(glitch_hold, DEF_GLITCH_MAX_HOLD_STEPS, 0, 50, "logic", "ToF glitch filter max hold ticks"),
+    PD(glitch_hold_s, DEF_GLITCH_MAX_HOLD_S, 0, 2, "logic", "ToF glitch filter max hold s"),
     PD(tof_min,     TOF_MIN_RANGE_M, 0, 1, "logic", "ToF readings clamped up to this m"),
     PD(tof_max,     TOF_MAX_RANGE_M, 0.5, 4, "logic", "ToF max range m (also NN normalisation)"),
     PD(link_to_s,   0.5, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long"),
     PD(model_vmax,  0.45, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s"),
+    PD(nn_in_range, DEF_NN_INPUT_RANGE, 0.1, 4, "logic", "NN input normalisation m (from the model file)"),
     PD(pid_kp,      DEF_PID_KP, 0, 50, "pid", "Kp"),
     PD(pid_ki,      DEF_PID_KI, 0, 50, "pid", "Ki"),
     PD(pid_kd,      DEF_PID_KD, 0, 50, "pid", "Kd"),
@@ -65,7 +67,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(pid_slow,    DEF_PID_SLOWDOWN_FRAC, 0, 1, "pid", "slowdown when turning"),
     PD(lf_kh,       DEF_LF_K_HEADING, 0, 20, "linefit", "k_heading"),
     PD(lf_kc,       DEF_LF_K_CENTER, 0, 100, "linefit", "k_center"),
-    PD(lf_window,   DEF_LF_WINDOW, 8, 400, "linefit", "window (points)"),
+    PD(lf_window_s, DEF_LF_WINDOW_S, 0.2, 10, "linefit", "window (seconds of wall points)"),
     PD(lf_base,     DEF_LF_BASE_SPEED_FRAC, 0, 1, "linefit", "cruise speed fraction"),
     PD(lf_maxrange, DEF_LF_MAX_POINT_RANGE_M, 0.1, 4, "linefit", "max point range m"),
     PD(lf_aim_deg,  DEF_LF_MAX_AIM_OFFSET_DEG, 0, 90, "linefit", "max aim offset deg"),
@@ -80,7 +82,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(cal_turn,    0.15, 0.02, 1, "cal", "CAL SPIN wheel speed m/s"),
     PD(cal_step,    0.20, 0.02, 1, "cal", "CAL STEP target m/s"),
     PD(tel_div,     1, 1, 100, "sys", "telemetry every N control ticks"),
-    PD(oled_run_ms, 1000, 200, 10000, "sys", "OLED refresh while running ms (200 when idle)"),
+    PD(oled_run_ms, 0, 0, 10000, "sys", "OLED refresh while running ms, 0 = off (a redraw costs ~25 ms > one ToF period)"),
     PD(wifi_sta,    0, 0, 1, "sys", "0 = access point, 1 = join WIFI STA network (reboot)"),
 };
 #undef PD

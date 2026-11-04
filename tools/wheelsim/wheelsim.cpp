@@ -23,7 +23,8 @@
 
 struct NoPose { void Integrate(float, float, float, float) {} };
 
-static const float DT = 0.05f;
+// Control step = the sim's (SIMULATION_DT from sim_config.txt control_period_s, set by LoadConfig).
+#define DT SIMULATION_DT
 
 // One firmware-style step test on both wheels: 0.6 s at 0, then a step to v (m/s) for 1.5 s.
 // Samples are taken at every wheel-PID tick after the step (like the firmware's capture buffer).
@@ -43,7 +44,7 @@ static StepResult RunStep(const SimConfig& c, float v, float gain_l, float gain_
     // still sees 0. Keep the firmware's convention: sample k at time k * period.
     for (int k = 0; k < n; ++k) { t.push_back(k * period); yl.push_back(tr[k].meas[0]); yr.push_back(tr[k].meas[1]); }
     StepResult r;
-    r.tgt = fw::MpsToT50(v, DriveSim::MetersPerTick(c));
+    r.tgt = fw::MpsToTp(v, DriveSim::MetersPerTick(c), c.wheel_pid_period_ms / 1000.0f);  // ticks per PID period
     r.m[0] = fw::ComputeStepMetrics(t.data(), yl.data(), (int)t.size(), r.tgt);
     r.m[1] = fw::ComputeStepMetrics(t.data(), yr.data(), (int)t.size(), r.tgt);
     r.cost = fw::StepCost(r.m[0], r.tgt) + fw::StepCost(r.m[1], r.tgt);
@@ -63,8 +64,9 @@ static int Tune(SimConfig c, float v, bool write) {
     const float g_low = 6.6f / c.motor_nominal_v;  // low-battery threshold (robot_hardware.txt battery_low_v)
     std::printf("Motor model: k %.5f/%.5f (m/s per PWM), static %.1f/%.1f, tau %.3f/%.3f s, nominal %.2f V, sim battery %.2f V\n",
                 c.motor_k_l, c.motor_k_r, c.motor_static_l, c.motor_static_r, c.motor_tau_l_s, c.motor_tau_r_s, c.motor_nominal_v, c.battery_v);
-    std::printf("Encoder: %.0f ticks/rev, %.3f mm/tick; step target %.2f m/s = %.1f ticks/50ms; PID period %.0f ms\n\n",
-                c.enc_ticks_per_rev, mpt * 1000, v, fw::MpsToT50(v, mpt), c.wheel_pid_period_ms);
+    const float per_s = c.wheel_pid_period_ms / 1000.0f, r50 = per_s / 0.05f;  // PID period in units of 50 ms
+    std::printf("Encoder: %.0f ticks/rev, %.3f mm/tick; step target %.2f m/s = %.2f ticks/period; PID period %.0f ms, control %.0f ms\n\n",
+                c.enc_ticks_per_rev, mpt * 1000, v, fw::MpsToTp(v, mpt, per_s), c.wheel_pid_period_ms, SIMULATION_DT * 1000);
 
     // ---- 1. Can the wheels reach max_linear_speed_mps with this clamp?
     float vmax_req = c.max_linear_speed_mps;
@@ -88,7 +90,7 @@ static int Tune(SimConfig c, float v, bool write) {
     SimConfig t = c;
     float k_mean = 0.5f * (c.motor_k_l + c.motor_k_r) * g_nom;
     t.wheel_ff_static = std::max(c.motor_static_l, c.motor_static_r);
-    t.wheel_ff_gain = mpt / (0.05f * k_mean);  // PWM per tick/50ms
+    t.wheel_ff_gain = mpt / (per_s * k_mean);  // PWM per tick/period
     if (worst_needed > c.pwm_limit) t.pwm_limit = std::min(c.pwm_max, std::ceil(worst_needed));
 
     std::printf("Step test %.2f m/s, objective = firmware CAL AUTOTUNE (fw::StepCost):\n", v);
@@ -103,11 +105,13 @@ static int Tune(SimConfig c, float v, bool write) {
         SimConfig q = t; q.wheel_kp = kp; q.wheel_ki = ki; q.wheel_kd = kd;
         return (RunStep(q, v, g_nom, g_nom).cost + RunStep(q, v, g_low, g_low).cost + RunStep(q, v, 0.9f * g_nom, 1.1f * g_nom).cost) / 3.0f;
     };
-    float best[3] = {0.4f, 0.001f, 0.05f}, bc = 1e9;
+    float best[3] = {c.wheel_kp, c.wheel_ki, c.wheel_kd}, bc = 1e9;
+    // The grid is written in Tom's 50 ms units and converted to this period (wheel_pid.h ConvertGains):
+    // Kp / r, Ki unchanged, Kd / r^2.
     std::vector<float> KP, KI = {0}, KD = {0};
-    for (int i = 0; i < 16; ++i) KP.push_back(0.03f * std::pow(10.0f, i * 2.5f / 15));       // 0.03 .. 9.5
+    for (int i = 0; i < 16; ++i) KP.push_back(0.03f * std::pow(10.0f, i * 2.5f / 15) / r50);       // 0.03 .. 9.5
     for (int i = 0; i < 6; ++i) KI.push_back(0.001f * std::pow(10.0f, i * 2.7f / 5));        // 0.001 .. 0.5
-    for (int i = 0; i < 6; ++i) KD.push_back(0.005f * std::pow(10.0f, i * 2.6f / 5));        // 0.005 .. 2
+    for (int i = 0; i < 6; ++i) KD.push_back(0.005f * std::pow(10.0f, i * 2.6f / 5) / (r50 * r50));        // 0.005 .. 2
     for (float kp : KP) for (float ki : KI) for (float kd : KD) {
         float cst = eval(kp, ki, kd);
         if (cst < bc) { bc = cst; best[0] = kp; best[1] = ki; best[2] = kd; }
@@ -160,7 +164,7 @@ static void Synth(const SimConfig& c, const char* path, int ticks, F setup) {
         long long a0 = d.Ticks(0, c), a1 = d.Ticks(1, c);
         d.Step(c, DT, tg, gain, scale, np, ground);
         long long b0 = d.Ticks(0, c), b1 = d.Ticks(1, c);
-        std::fprintf(f, "%d,%d,CAL,0,1,0,0,0,0,0,0,0,0,0,0,%lld,%lld,%.4f,%.4f,%.4f,%.4f,%d,%d,%.2f,0,0,0", n * 50, n, b0, b1,
+        std::fprintf(f, "%d,%d,CAL,0,1,0,0,0,0,0,0,0,0,0,0,%lld,%lld,%.4f,%.4f,%.4f,%.4f,%d,%d,%.2f,0,0,0", (int)std::lround(n * DT * 1000), n, b0, b1,
                      (b0 - a0) * mpt / DT, (b1 - a1) * mpt / DT, tg[0], tg[1], d.pwm[0], d.pwm[1], c.battery_v);
         for (int i = 0; i < 16; ++i) std::fprintf(f, ",0");
         std::fprintf(f, ",800,50000\n");
@@ -192,15 +196,17 @@ int main(int argc, char** argv) {
         std::printf("true motor: k %.5f/%.5f static %.1f/%.1f tau %.3f/%.3f\n", c.motor_k_l, c.motor_k_r, c.motor_static_l,
                     c.motor_static_r, c.motor_tau_l_s, c.motor_tau_r_s);
         // CAL MAXSPEED: PWM 255 for 1 s, then stop (0.5 s of coast-down is logged too).
-        Synth(c, (out + "/cal_maxspeed.csv").c_str(), 30, [&](int n, DriveSim& d, float*) {
-            d.raw_mode = true; d.raw_pwm[0] = d.raw_pwm[1] = n < 20 ? (int)c.pwm_max : 0; });
+        auto T = [&](float s) { return (int)std::lround(s / DT); };  // seconds -> control ticks
+        Synth(c, (out + "/cal_maxspeed.csv").c_str(), T(1.5f), [&](int n, DriveSim& d, float*) {
+            d.raw_mode = true; d.raw_pwm[0] = d.raw_pwm[1] = n < T(1.0f) ? (int)c.pwm_max : 0; });
         // CAL FF: PWM 0, 5, 10 ... pwm_limit, 300 ms each, then stop.
         int steps = (int)(c.pwm_limit / 5) + 1;
-        Synth(c, (out + "/cal_ff.csv").c_str(), steps * 6 + 10, [&](int n, DriveSim& d, float*) {
-            d.raw_mode = true; int p = (n / 6) * 5; d.raw_pwm[0] = d.raw_pwm[1] = (n / 6 < steps) ? p : 0; });
+        const int per_step = T(0.3f);
+        Synth(c, (out + "/cal_ff.csv").c_str(), steps * per_step + T(0.5f), [&](int n, DriveSim& d, float*) {
+            d.raw_mode = true; int p = (n / per_step) * 5; d.raw_pwm[0] = d.raw_pwm[1] = (n / per_step < steps) ? p : 0; });
         // CAL STEP: wheel PID, 0.6 s at 0, then 0.20 m/s for 1.5 s, then 0.
-        Synth(c, (out + "/cal_step.csv").c_str(), 50, [&](int n, DriveSim& d, float* tg) {
-            d.raw_mode = false; tg[0] = tg[1] = (n >= 12 && n < 42) ? 0.20f : 0.0f; });
+        Synth(c, (out + "/cal_step.csv").c_str(), T(2.5f), [&](int n, DriveSim& d, float* tg) {
+            d.raw_mode = false; tg[0] = tg[1] = (n >= T(0.6f) && n < T(2.1f)) ? 0.20f : 0.0f; });
         return 0;
     }
     std::fprintf(stderr, "unknown command\n");

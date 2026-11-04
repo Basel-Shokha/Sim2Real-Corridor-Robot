@@ -6,10 +6,12 @@
   or TCP) or USB serial with ONE command set, and persist in NVS.
 
   Tasks (all on core 1; WiFi runs on core 0):
-    wheelTask   (prio 4, w_period_ms, default 50 ms)  encoders -> speed PID + feedforward -> PWM. No I2C.
-    controlTask (prio 3, CONTROL_PERIOD_MS = 50 ms)   ToF (I2C) -> RobotLogic -> wheel targets, telemetry,
-                                                      calibration state machines, OLED (I2C, same task, so
-                                                      the bus has a single owner).
+    wheelTask   (prio 4, w_period_ms, default 10 ms)  encoders -> speed PID + feedforward -> PWM. No I2C.
+    controlTask (prio 3, ToF data-ready driven)       polls the three VL53L1X (short mode, 20 ms budget,
+                                                      back-to-back) every ~1 ms; as soon as all three have a
+                                                      fresh sample it runs RobotLogic with the measured dt,
+                                                      telemetry (incl. reading ages), calibration, OLED (idle
+                                                      only by default; the bus has a single owner).
     loop()      (prio 1)                              serial / TCP / HTTP commands, telemetry output,
                                                       battery, link watchdog.
 
@@ -86,17 +88,17 @@ static volatile bool g_tel_serial = false, g_tel_tcp = false;
 
 // ---- Wheel task interface (indices: 0 = left, 1 = right) ----
 struct WheelShared {
-    float target_t50[2] = {0, 0};   // ticks per 50 ms, forward positive
+    float target_tp[2] = {0, 0};    // ticks per PID period, forward positive
     bool enabled = false;
     bool raw_mode = false;          // calibration: drive raw PWM (forward positive), no PID
     int raw_pwm[2] = {0, 0};
-    float meas_t50[2] = {0, 0};
+    float meas_t50[2] = {0, 0};     // measured speed shown as ticks per 50 ms (OLED / STATUS, Tom's unit)
     int pwm[2] = {0, 0};            // applied, forward positive
     int fault = 0;                  // 1 = left sign fault, 2 = right
 };
 static WheelShared W;
 // Step-response capture (filled by wheelTask while active)
-static const int CAP_N = 120;
+static const int CAP_N = 200;  // 2 s at the 10 ms PID period
 static volatile bool g_cap_active = false;
 static volatile int g_cap_n = 0;
 static float g_cap_t[CAP_N], g_cap_l[CAP_N], g_cap_r[CAP_N];
@@ -121,11 +123,17 @@ static void msg(const char* fmt, ...) {
     va_list ap; va_start(ap, fmt); vsnprintf(l.s, sizeof l.s, fmt, ap); va_end(ap);
     xQueueSend(g_msgQ, &l, 0);
 }
+static void msgWait(const char* fmt, ...) {  // like msg(), but waits up to 20 ms for queue space
+    Line l;
+    va_list ap; va_start(ap, fmt); vsnprintf(l.s, sizeof l.s, fmt, ap); va_end(ap);
+    xQueueSend(g_msgQ, &l, pdMS_TO_TICKS(20));
+}
 static inline float mPerTick(int w) {  // w: 0 = left, 1 = right
     return fw::MetersPerTick(P.wheel_diam, P.ticks_rev, w == 0 ? P.wscale_l : P.wscale_r);
 }
-static inline float t50ToMps(int w, float t50) { return fw::T50ToMps(t50, mPerTick(w)); }
-static inline float mpsToT50(int w, float v) { return fw::MpsToT50(v, mPerTick(w)); }
+static inline float pidPeriodS() { return fw::clampv((float)lroundf(P.w_period_ms), 5.0f, 100.0f) / 1000.0f; }
+static inline float t50ToMps(int w, float t50) { return fw::TpToMps(t50, mPerTick(w), 0.05f); }
+static inline float mpsToTp(int w, float v) { return fw::MpsToTp(v, mPerTick(w), pidPeriodS()); }
 static const char* modeName(Mode m) {
     switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF";
                  case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
@@ -155,12 +163,12 @@ static float readBattery() {
 // ============================================================================================ params / NVS
 static void applyParams() {  // controlTask only
     fw::Mount m[3] = {{TOF_POSE_RIGHT}, {TOF_POSE_FRONT}, {TOF_POSE_LEFT}};
-    g_nn.max_speed = P.model_vmax; g_nn.tof_max_range = P.tof_max;
+    g_nn.max_speed = P.model_vmax; g_nn.input_range = P.nn_in_range;
     g_pid.max_speed = P.model_vmax; g_pid.kp = P.pid_kp; g_pid.ki = P.pid_ki; g_pid.kd = P.pid_kd;
     g_pid.base_speed_frac = P.pid_base; g_pid.error_clip_m = P.pid_clip; g_pid.integral_limit = P.pid_ilim;
     g_pid.d_filter_alpha = P.pid_dalpha; g_pid.slowdown_frac = P.pid_slow; g_pid.SetMounts(m);
     g_lf.SetMounts(m);
-    g_lf.k_heading = P.lf_kh; g_lf.k_center = P.lf_kc; g_lf.window = P.lf_window;
+    g_lf.k_heading = P.lf_kh; g_lf.k_center = P.lf_kc; g_lf.window_s = P.lf_window_s;
     g_lf.max_speed = P.model_vmax; g_lf.track_width = P.track_w;
     g_lf.base_speed_frac = P.lf_base; g_lf.max_point_range_m = P.lf_maxrange;
     g_lf.max_aim_offset_rad = P.lf_aim_deg * (fw::PI_F / 180.0f);  // same float math as the sim
@@ -168,11 +176,11 @@ static void applyParams() {  // controlTask only
     g_lf.max_parallel_deg = P.lf_parallel; g_lf.max_fit_rms_m = P.lf_rms;
     g_lf.brake_frac = P.lf_brake; g_lf.brake_margin_m = P.lf_brake_m;
     fw::LogicParams& lp = g_logic.p;
-    lp.dt = CONTROL_PERIOD_MS / 1000.0f;
+    lp.dt = TOF_PERIOD_MS / 1000.0f;  // nominal; each Step gets the measured period
     lp.tof_max_range = P.tof_max; lp.tof_min_range = P.tof_min;
-    lp.glitch_threshold_m = P.glitch_m; lp.glitch_max_hold_steps = (int)lroundf(P.glitch_hold);
+    lp.glitch_threshold_m = P.glitch_m; lp.glitch_max_hold_s = P.glitch_hold_s;
     lp.emergency_stop_threshold = P.emerg_m; lp.emergency_enabled = P.emerg_on > 0.5f;
-    lp.scan_speed = P.scan_speed; lp.align_tol_rad = P.scan_align; lp.resume_speed = P.scan_resume;
+    lp.scan_speed = P.scan_speed; lp.align_tol_rad = P.scan_align; lp.resume_speed = P.scan_resume; lp.resume_s = P.scan_run_s;
     lp.scan_track_width = P.track_w;
 }
 static void loadParams() {
@@ -207,7 +215,7 @@ static void resetDefaults() {
 static void stopAll(const char* why) {
     portENTER_CRITICAL(&mux);
     g_run = false; g_start_req = false;
-    W.enabled = false; W.raw_mode = false; W.target_t50[0] = W.target_t50[1] = 0;
+    W.enabled = false; W.raw_mode = false; W.target_tp[0] = W.target_tp[1] = 0;
     g_manual_l = g_manual_r = 0;
     portEXIT_CRITICAL(&mux);
     g_cap_active = false;
@@ -227,10 +235,10 @@ static void wheelTask(void*) {
     uint32_t t0 = millis();
     for (;;) {
         int period = fw::clampv((int)lroundf(P.w_period_ms), 5, 100);
-        float k50 = period / 50.0f;  // this period in units of 50 ms
+        float k50 = period / 50.0f;  // this period in units of 50 ms (only for the ticks/50ms display)
         int64_t c[2]; readCounts(c[0], c[1]);
         float meas[2];
-        for (int w = 0; w < 2; ++w) { meas[w] = (float)(c[w] - prev[w]) / k50; prev[w] = c[w]; }
+        for (int w = 0; w < 2; ++w) { meas[w] = (float)(c[w] - prev[w]); prev[w] = c[w]; }  // ticks per period
 
         WheelShared s;
         portENTER_CRITICAL(&mux); s = W; portEXIT_CRITICAL(&mux);
@@ -240,11 +248,11 @@ static void wheelTask(void*) {
         g.pwm_limit = P.pwm_limit; g.pwm_max = PWM_MAX;
         for (int w = 0; w < 2; ++w) {
             if (s.raw_mode) { out[w] = s.raw_pwm[w]; pid[w].Reset(); continue; }
-            float tgt = s.target_t50[w];
-            out[w] = pid[w].Step(g, s.enabled, tgt, meas[w], k50);
+            float tgt = s.target_tp[w];
+            out[w] = pid[w].Step(g, s.enabled, tgt, meas[w]);
             float u = (float)out[w];
             // Sign fault: driving one way for > 0.5 s while the encoder clearly turns the other way.
-            if (fabsf(u) > P.ff_static && meas[w] * tgt < 0 && fabsf(meas[w]) > 3) {
+            if (fabsf(u) > P.ff_static && meas[w] * tgt < 0 && fabsf(meas[w]) > 3 * k50) {  // > 3 ticks/50ms
                 if (++wrong_dir[w] * period > 500) { s.fault = w + 1; }
             } else wrong_dir[w] = 0;
         }
@@ -252,7 +260,7 @@ static void wheelTask(void*) {
         setMotors(out[0], out[1]);
 
         portENTER_CRITICAL(&mux);
-        W.meas_t50[0] = meas[0]; W.meas_t50[1] = meas[1]; W.pwm[0] = out[0]; W.pwm[1] = out[1];
+        W.meas_t50[0] = meas[0] / k50; W.meas_t50[1] = meas[1] / k50; W.pwm[0] = out[0]; W.pwm[1] = out[1];
         if (s.fault && !W.fault) { W.fault = s.fault; W.enabled = false; g_run = false; }
         portEXIT_CRITICAL(&mux);
         if (s.fault && wrong_dir[s.fault - 1]) {
@@ -269,9 +277,9 @@ static void wheelTask(void*) {
     }
 }
 static void setTargetsMps(float vl, float vr, bool enable) {
-    float tl = mpsToT50(0, vl), tr = mpsToT50(1, vr);
+    float tl = mpsToTp(0, vl), tr = mpsToTp(1, vr);
     portENTER_CRITICAL(&mux);
-    W.target_t50[0] = tl; W.target_t50[1] = tr; W.enabled = enable; W.raw_mode = false;
+    W.target_tp[0] = tl; W.target_tp[1] = tr; W.enabled = enable; W.raw_mode = false;
     portEXIT_CRITICAL(&mux);
 }
 static void setRawPwm(int l, int r) {
@@ -294,7 +302,7 @@ static void initTof() {
             continue;
         }
         tof[k].setAddress(TOF_ADDR[k]);
-        tof[k].setDistanceMode(TOF_LONG_MODE ? VL53L1X::Long : VL53L1X::Short);
+        tof[k].setDistanceMode(TOF_DISTANCE_MODE == 0 ? VL53L1X::Short : TOF_DISTANCE_MODE == 1 ? VL53L1X::Medium : VL53L1X::Long);
         if (!tof[k].setMeasurementTimingBudget(TOF_TIMING_BUDGET_US))
             Serial.printf("ToF %s: timing budget %d us rejected\n", TOF_NAME[k], TOF_TIMING_BUDGET_US);
         tofOK[k] = true;
@@ -302,21 +310,22 @@ static void initTof() {
     }
     for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].startContinuous(TOF_PERIOD_MS);
 }
-struct TofSample { uint16_t mm[3]; uint8_t status[3]; uint8_t fresh; float m[3]; };
-static TofSample g_tofs = {{4000, 4000, 4000}, {255, 255, 255}, 0, {4, 4, 4}};
-// Reads every sensor that has a new sample; keeps the previous one otherwise (it is at most one period old).
-// A sample with a non-valid range status counts as "no return" = max range, the sim's dropout semantics.
+struct TofSample { uint16_t mm[3]; uint8_t status[3]; uint8_t fresh; float m[3]; uint32_t t_us[3]; };
+static TofSample g_tofs = {{1300, 1300, 1300}, {255, 255, 255}, 0, {1.3f, 1.3f, 1.3f}, {0, 0, 0}};
+// Reads every sensor that has a new sample (data-ready polled over I2C: the GPIO1 interrupt pins are not wired)
+// and marks it fresh; the fresh mask is cleared after each control tick. A non-valid range status, or a
+// reading beyond the short-mode range, counts as "no return" = tof_max, the sim's dropout semantics.
 static void pollTof() {
-    g_tofs.fresh = 0;
     for (int k = 0; k < 3; ++k) {
         if (!tofOK[k]) { g_tofs.status[k] = 254; g_tofs.m[k] = P.tof_max; continue; }
         if (tof[k].dataReady()) {
+            g_tofs.t_us[k] = (uint32_t)esp_timer_get_time();
             uint16_t mm = tof[k].read(false);
             g_tofs.mm[k] = mm;
             g_tofs.status[k] = (uint8_t)tof[k].ranging_data.range_status;
             g_tofs.fresh |= 1 << k;
             bool valid = tof[k].ranging_data.range_status == VL53L1X::RangeValid;
-            g_tofs.m[k] = valid ? mm / 1000.0f : P.tof_max;
+            g_tofs.m[k] = (valid && mm / 1000.0f < P.tof_max) ? mm / 1000.0f : P.tof_max;
         }
     }
 }
@@ -448,6 +457,7 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
         if (now - C.tlast >= 300) {
             C.tlast = now;
             if (C.phase > 0) {
+                // Speeds in ticks per 50 ms (start threshold 1 tick/50ms, slope converted to per PID period below).
                 float t50[2] = {encl * 0.05f / mPerTick(0), encr * 0.05f / mPerTick(1)};
                 msg("CAL FF: pwm %3d  left %6.2f  right %6.2f ticks/50ms", C.pwm, t50[0], t50[1]);
                 for (int w = 0; w < 2; ++w) {
@@ -465,7 +475,7 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
                     if (den > 0) { g += (C.sn[w] * C.sxy[w] - C.sx[w] * C.sy[w]) / den; ++k; }
                 }
                 if (st >= 0) addSugg("ff_static", st);
-                if (k) addSugg("ff_gain", g / k);
+                if (k) addSugg("ff_gain", g / k / (pidPeriodS() / 0.05f));  // PWM per tick/50ms -> per tick/period
                 calEnd("FF sweep done");
                 break;
             }
@@ -486,13 +496,13 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
         } else if (C.phase == 1 && (el > 1500 || g_cap_n >= CAP_N)) {
             g_cap_active = false;
             setTargetsMps(0, 0, true);
-            float tgt[2] = {mpsToT50(0, C.arg), mpsToT50(1, C.arg)};
+            float tgt[2] = {mpsToTp(0, C.arg), mpsToTp(1, C.arg)};  // capture is in ticks per PID period
             fw::StepMetrics M[2] = {fw::ComputeStepMetrics(g_cap_t, g_cap_l, g_cap_n, tgt[0]),
                                     fw::ComputeStepMetrics(g_cap_t, g_cap_r, g_cap_n, tgt[1])};
             float r[2] = {M[0].rise, M[1].rise}, o[2] = {M[0].over, M[1].over}, tau[2] = {M[0].tau, M[1].tau}, ss[2] = {M[0].ss, M[1].ss};
             if (C.type == Cal::STEP) {
-                for (int i = 0; i < g_cap_n; ++i) msg("S,%.3f,%.2f,%.2f", g_cap_t[i], g_cap_l[i], g_cap_r[i]);
-                msg("CAL STEP %.2f m/s (= %.1f/%.1f ticks/50ms): rise L %.3fs R %.3fs, overshoot L %.0f%% R %.0f%%, "
+                for (int i = 0; i < g_cap_n; ++i) msgWait("S,%.3f,%.2f,%.2f", g_cap_t[i], g_cap_l[i], g_cap_r[i]);
+                msg("CAL STEP %.2f m/s (= %.1f/%.1f ticks/period): rise L %.3fs R %.3fs, overshoot L %.0f%% R %.0f%%, "
                     "tau63 L %.3fs R %.3fs, steady L %.1f R %.1f", C.arg, tgt[0], tgt[1], r[0], r[1], o[0], o[1], tau[0], tau[1], ss[0], ss[1]);
                 msg("CAL STEP: tau63 is the sim's motor_tau_s (error_params.txt) for this wheel PID tuning");
                 calEnd("STEP done");
@@ -509,7 +519,7 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
                 int it = C.at_iter - 1;  // candidate index after the baseline
                 memcpy(C.at_cand, C.at_best, sizeof C.at_cand);
                 if (it < 5) C.at_cand[0] = C.at_best[0] * KPM[it];
-                else if (it < 9) C.at_cand[2] = (C.at_best[2] > 0 ? C.at_best[2] : 0.05f) * KM[it - 5];
+                else if (it < 9) C.at_cand[2] = (C.at_best[2] > 0 ? C.at_best[2] : 1.25f) * KM[it - 5];  // 10 ms units
                 else if (it < 13) C.at_cand[1] = (C.at_best[1] > 0 ? C.at_best[1] : 0.001f) * KM[it - 9];
                 else {
                     P.w_kp = C.at_best[0]; P.w_ki = C.at_best[1]; P.w_kd = C.at_best[2]; C.at_done = true;
@@ -556,19 +566,25 @@ static float g_odo[3] = {0, 0, 0};
 static uint32_t g_run_t0 = 0;
 
 static void controlTask(void*) {
-    TickType_t last = xTaskGetTickCount();
-    uint32_t prev_start = 0, last_oled = 0, tick = 0;
+    uint32_t prev_start = (uint32_t)esp_timer_get_time(), last_oled = 0, tick = 0;
     readCounts(g_cnt_prev[0], g_cnt_prev[1]);
+    uint8_t ok_mask = (tofOK[0] ? 1 : 0) | (tofOK[1] ? 2 : 0) | (tofOK[2] ? 4 : 0);
     for (;;) {
+        // Wait for a complete fresh set: poll data-ready about every 1 ms. If a sensor stops answering, run
+        // anyway after 3 ToF periods with the old sample (its age shows it in the telemetry).
+        pollTof();
         uint32_t t_start = (uint32_t)esp_timer_get_time();
-        if (prev_start) {
-            uint32_t per = t_start - prev_start;
-            g_ctrl_period_us = per;
-            if (per > g_ctrl_period_max_us) g_ctrl_period_max_us = per;
-            if (per > CONTROL_PERIOD_MS * 1000u * 3 / 2) g_ctrl_overruns++;
-        }
+        bool complete = ok_mask && (g_tofs.fresh & ok_mask) == ok_mask;
+        bool timeout = (t_start - prev_start) > (uint32_t)TOF_PERIOD_MS * 3000u;
+        if (!complete && !timeout) { vTaskDelay(1); continue; }
+        uint32_t per = t_start - prev_start;
+        g_ctrl_period_us = per;
+        if (per > g_ctrl_period_max_us) g_ctrl_period_max_us = per;
+        if (per > TOF_PERIOD_MS * 1000u * 3 / 2) g_ctrl_overruns++;
         prev_start = t_start;
-        const float dt = CONTROL_PERIOD_MS / 1000.0f;
+        const float dt = fw::clampv(per / 1e6f, 0.005f, 0.2f);  // the controller integrates over the real period
+        uint32_t age_us[3];
+        for (int k = 0; k < 3; ++k) age_us[k] = t_start - g_tofs.t_us[k];  // since data-ready seen (+ budget/2 exposure)
 
         if (g_params_dirty) { g_params_dirty = false; applyParams(); }
         // Calibration requests from commands (loop()) are taken over here, so C has one writer while active.
@@ -590,7 +606,6 @@ static void controlTask(void*) {
         }
         if (g_nn_pending_flag) { memcpy(g_nn_flat, g_nn_pending, sizeof g_nn_flat); g_nn.SetFlat(g_nn_flat); g_nn_pending_flag = false; }
 
-        pollTof();
         int64_t cnt[2]; readCounts(cnt[0], cnt[1]);
         float encl = (cnt[0] - g_cnt_prev[0]) * mPerTick(0) / dt;  // motion of the tick just finished
         float encr = (cnt[1] - g_cnt_prev[1]) * mPerTick(1) / dt;
@@ -620,7 +635,7 @@ static void controlTask(void*) {
         Mode m = g_run ? g_mode : Mode::IDLE;
         g_logic.mode = (m == Mode::CALIB) ? Mode::IDLE : m;
         g_logic.manual_l = g_manual_l; g_logic.manual_r = g_manual_r;
-        g_logic.Step(g_tofs.m, encl, encr);
+        g_logic.Step(g_tofs.m, encl, encr, dt);
 
         if (C.type != Cal::NONE) calTick(encl, encr, cnt);
         else if (g_run && m != Mode::CALIB) setTargetsMps(g_logic.v_l * P.speed_scale, g_logic.v_r * P.speed_scale, true);
@@ -653,22 +668,24 @@ static void controlTask(void*) {
                 g_logic.v_l * P.speed_scale, g_logic.v_r * P.speed_scale, ws.pwm[0], ws.pwm[1], (float)g_battery,
                 g_odo[0], g_odo[1], g_odo[2]);
             for (int i = 0; i < 16 && n < (int)sizeof l.s - 12; ++i) n += snprintf(l.s + n, sizeof l.s - n, ",%.4g", c[i]);
-            snprintf(l.s + n, sizeof l.s - n, ",%lu,%lu", (unsigned long)compute_us, (unsigned long)g_ctrl_period_us);
+            snprintf(l.s + n, sizeof l.s - n, ",%lu,%lu,%.1f,%.1f,%.1f", (unsigned long)compute_us, (unsigned long)g_ctrl_period_us,
+                     age_us[0] / 1000.0f, age_us[1] / 1000.0f, age_us[2] / 1000.0f);
             if (xQueueSend(g_telQ, &l, 0) != pdTRUE) g_tel_dropped++;
         }
 
-        // ---- OLED (same task: single I2C owner). Slower while running, so it costs fewer ticks.
+        // ---- OLED (same task: single I2C owner). A redraw takes ~25 ms of I2C = more than one 20 ms ToF period,
+        // so while running it is off by default (oled_run_ms 0); idle it refreshes every 200 ms.
         uint32_t oled_ms = g_run ? (uint32_t)P.oled_run_ms : 200;
-        if (millis() - last_oled >= oled_ms) { last_oled = millis(); drawOled(ws.meas_t50[0], ws.meas_t50[1]); }
+        g_tofs.fresh = 0;  // this set is used; wait for the next one
+        if (oled_ms > 0 && millis() - last_oled >= oled_ms) { last_oled = millis(); drawOled(ws.meas_t50[0], ws.meas_t50[1]); }
 
         ++tick; g_ctrl_ticks = tick;
-        vTaskDelayUntil(&last, pdMS_TO_TICKS(CONTROL_PERIOD_MS));
     }
 }
 static const char* TEL_HEADER =
     "H,t_ms,tick,mode,state,run,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,filt_r_mm,filt_f_mm,filt_l_mm,fresh,"
     "ticks_l,ticks_r,vel_l,vel_r,cmd_l,cmd_r,pwm_l,pwm_r,bat,odo_x,odo_y,odo_th,"
-    "c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,compute_us,period_us";
+    "c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,compute_us,period_us,age_r_ms,age_f_ms,age_l_ms";
 
 // ============================================================================================ commands
 // One command set for Serial, TCP (port 3333) and the web page (/cmd?c=...). Output goes to `out`.
@@ -717,10 +734,14 @@ static void parseNnWeights(const char* text, Print& out) {
         v[n++] = x; p = e;
     }
     const float* w = v;
-    if (n == 71 && v[0] == 5 && v[1] == 8 && v[2] == 2) { w = v + 5; n = 66; }       // topology 5 8 2 + header
-    else if (n == 68) { w = v + 2; n = 66; }                                       // old file: header + weights
+    float in_range = -1;
+    if (n == 72 && v[0] == 5 && v[1] == 8 && v[2] == 2) { w = v + 5; n = 66; in_range = v[71]; }  // + input_range
+    else if (n == 71 && v[0] == 5 && v[1] == 8 && v[2] == 2) { w = v + 5; n = 66; in_range = 4.0f; }  // topology + header
+    else if (n == 69) { w = v + 2; n = 66; in_range = v[68]; }
+    else if (n == 68) { w = v + 2; n = 66; in_range = 4.0f; }                                  // old file: header + weights
     if (n != 66) { out.printf("ERR expected 66 weights, got %d numbers\n", n); return; }
     memcpy(g_nn_pending, w, sizeof g_nn_pending);
+    if (in_range > 0) { P.nn_in_range = in_range; g_params_dirty = true; }  // a model file says how it was trained
     g_nn_pending_flag = true;
     out.println("OK NN weights loaded (SAVE to keep them)");
 }
@@ -733,7 +754,10 @@ static void printStatus(Print& out) {
                g_tofs.status[0], g_tofs.status[1], g_tofs.status[2], tofOK[0], tofOK[1], tofOK[2]);
     out.printf("wheels ticks/50ms L %.1f R %.1f = %.3f / %.3f m/s, pwm %d %d, fault %d\n", ws.meas_t50[0], ws.meas_t50[1],
                t50ToMps(0, ws.meas_t50[0]), t50ToMps(1, ws.meas_t50[1]), ws.pwm[0], ws.pwm[1], ws.fault);
-    out.printf("control loop: period %lu us (max %lu), compute %lu us, overruns %lu, ticks %lu, telemetry dropped %lu\n",
+    out.printf("ToF ages at the last tick: data-ready seen %lu/%lu/%lu us ago (R/F/L), + %d ms half budget\n",
+               (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[0]), (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[1]),
+               (unsigned long)((uint32_t)esp_timer_get_time() - g_tofs.t_us[2]), TOF_TIMING_BUDGET_US / 2000);
+    out.printf("control loop (ToF data-ready): period %lu us (max %lu), compute %lu us, overruns %lu, ticks %lu, telemetry dropped %lu\n",
                (unsigned long)g_ctrl_period_us, (unsigned long)g_ctrl_period_max_us, (unsigned long)g_ctrl_compute_us,
                (unsigned long)g_ctrl_overruns, (unsigned long)g_ctrl_ticks, (unsigned long)g_tel_dropped);
 }
@@ -1039,7 +1063,8 @@ void loop() {
     while (xQueueReceive(g_msgQ, &l, 0) == pdTRUE) logLine(l.s);
     while (xQueueReceive(g_telQ, &l, 0) == pdTRUE) {
         g_last_tel = l.s;
-        if (g_tel_serial) Serial.println(l.s);
+        // 50 lines/s do not fit through 115200 baud: drop a line rather than block (use TCP for full logs).
+        if (g_tel_serial) { if (Serial.availableForWrite() > (int)strlen(l.s) + 2) Serial.println(l.s); else g_tel_dropped++; }
         if (g_tel_tcp && tcpClient && tcpClient.connected()) tcpClient.println(l.s);
     }
 

@@ -32,7 +32,7 @@ struct Mount { float x_m, y_m, angle_deg; };
 struct NnCtrl {
     float w1[5][8], b1[8], w2[8][2], b2[2];
     float max_speed = 0.45f;     // brain.hw.max_linear_speed (the speed the model was trained for)
-    float tof_max_range = 4.0f;  // cfg.tof_max_range_m (input normalisation)
+    float input_range = 4.0f;    // brain.hw.input_range_m: distance that maps to input 1.0 (model property)
 
     void Forward(const float in[5], float out[2]) const {
         float h[8];
@@ -49,7 +49,7 @@ struct NnCtrl {
     }
     // in[] exactly as NN/Robot.hpp builds it.
     void Control(const float d[3], float enc_l, float enc_r, float& v_l, float& v_r, float in_out[5]) const {
-        float in[5] = {d[0] / tof_max_range, d[1] / tof_max_range, d[2] / tof_max_range,
+        float in[5] = {d[0] / input_range, d[1] / input_range, d[2] / input_range,
                        (enc_l / max_speed + 1.0f) * 0.5f, (enc_r / max_speed + 1.0f) * 0.5f};
         float out[2];
         Forward(in, out);
@@ -96,7 +96,8 @@ struct PidCtrl {
         float err = clampv(d[left_idx] - d[right_idx], -error_clip_m, error_clip_m);
         integral = clampv(integral + err * dt, -integral_limit, integral_limit);
         float raw_d = has_prev ? (err - prev_err) / dt : 0.0f;
-        float a = clampv(d_filter_alpha, 0.0f, 1.0f);
+        // alpha is defined per 50 ms; same filter time constant at any dt (PidController.hpp).
+        float a = 1.0f - powf(1.0f - clampv(d_filter_alpha, 0.0f, 1.0f), dt / 0.05f);
         d_filtered = a * raw_d + (1.0f - a) * d_filtered;
         prev_err = err;
         has_prev = true;
@@ -123,7 +124,7 @@ struct LineFitCtrl {
     struct Pt { float x, y; int seq; };
 
     // Trained (best_linefit_model.txt)
-    float k_heading = 0.30f, k_center = 3.0f, window = 40.0f;
+    float k_heading = 0.30f, k_center = 3.0f, window_s = 1.0f;  // window in seconds of wall points
     // Shaping (linefit_params.txt); the ones the sim hard-codes are listed too, so they are tunable here.
     float max_speed = 0.45f, track_width = 0.12f;
     float base_speed_frac = 1.0f, max_point_range_m = 1.0f, max_aim_offset_rad = 0.35f;
@@ -143,6 +144,7 @@ struct LineFitCtrl {
     int walls_seen = 0;
     float acquire_dir = 1.0f; bool acquire_dir_set = false;
     float last_centre_err = 0.0f; bool last_brake = false;  // telemetry only
+    float dt_ = 0.05f;  // dt of the last Observe()
 
     // Scratch buffers (static size, no heap).
     Pt s_pts[CAP], s_lp[CAP], s_rp[CAP], s_all[CAP], s_kept[CAP];
@@ -192,8 +194,9 @@ struct LineFitCtrl {
     }
     bool IsLeft(const Pt& p, float nx, float ny) const { return (p.x - ox) * nx + (p.y - oy) * ny > 0.0f; }
 
-    static const int CHANGE_POINTS = 3;
+    int ChangePoints() const { int n = (int)lroundf(3.0f * 0.05f / dt_); return n > 3 ? n : 3; }
     void DropMovedWall(const Line2& fit, bool left_side) {
+        const int CHANGE_POINTS = ChangePoints();
         if (fit.n < 4) return;
         float nx = -sinf(axis), ny = cosf(axis);
         int side_n = 0;
@@ -224,6 +227,7 @@ struct LineFitCtrl {
     }
 
     void Observe(const float d[3], float enc_l, float enc_r, float dt) {
+        dt_ = dt;
         float v = 0.5f * (enc_l + enc_r);
         float w = (enc_r - enc_l) / track_width;
         ox += v * cosf(oth) * dt;
@@ -239,7 +243,7 @@ struct LineFitCtrl {
             if (cloud_n == CAP) { memmove(cloud, cloud + 1, sizeof(Pt) * (CAP - 1)); --cloud_n; }
             cloud[cloud_n++] = {sx + cosf(a) * d[i], sy + sinf(a) * d[i], next_seq++};
         }
-        int cap = clampv((int)lroundf(window), 8, 400);
+        int cap = clampv((int)lroundf(window_s * 2.0f / dt), 8, 400);
         if (cloud_n > cap) {
             int drop = cloud_n - cap;
             memmove(cloud, cloud + drop, sizeof(Pt) * cap);
@@ -328,7 +332,8 @@ struct LineFitCtrl {
             }
             if (left > 0.0f && right > 0.0f) {
                 centre_err = 0.5f * (left - right);
-                corridor_half = corridor_half <= 0.0f ? 0.5f * (left + right) : 0.8f * corridor_half + 0.1f * (left + right);
+                float a = 1.0f - powf(0.8f, dt_ / 0.05f);  // 20 % per 50 ms at any period
+                corridor_half = corridor_half <= 0.0f ? 0.5f * (left + right) : (1.0f - a) * corridor_half + a * 0.5f * (left + right);
             } else if (left > 0.0f && corridor_half > 0.0f) {
                 centre_err = left - corridor_half;
             } else if (right > 0.0f && corridor_half > 0.0f) {
@@ -381,12 +386,13 @@ struct LogicParams {
     float tof_max_range = 4.0f;          // readings are clamped to [min, max] like the sim
     float tof_min_range = 0.04f;
     float glitch_threshold_m = 0.3f;     // error_params.txt tof_glitch_threshold_m
-    int glitch_max_hold_steps = 3;       // error_params.txt tof_glitch_max_hold_steps
+    float glitch_max_hold_s = 0.15f;     // error_params.txt tof_glitch_max_hold_s (held for at most this long)
     float emergency_stop_threshold = 0.12f;  // Robot::emergency_stop_threshold
     int emergency_enabled = 1;           // 0 = never scan (the controller keeps driving)
     float scan_speed = 0.20f;            // SCAN_ROTATION_SPEED
     float align_tol_rad = 0.08f;
-    float resume_speed = 0.15f;          // forward speed for the tick after the scan
+    float resume_speed = 0.15f;          // forward speed right after the scan
+    float resume_s = 0.05f;              // ... for this long (error_params.txt scan_resume_s)
     float scan_track_width = 0.12f;      // brain.hw.track_width (rotation from encoders)
 };
 
@@ -402,6 +408,7 @@ struct RobotLogic {
     float dists[3] = {4, 4, 4}, last_valid[3] = {4, 4, 4};
     int hold[3] = {0, 0, 0};
     float v_l = 0, v_r = 0;
+    float resume_left = 0;
     RState state = RState::NAVIGATING;
     float target_angle = 0, scan_rotation_accum = 0, left_recorded = 0, right_recorded = 0;
     bool performed_scan = false, scan_motion = false;
@@ -411,16 +418,19 @@ struct RobotLogic {
 
     void Reset() {
         for (int i = 0; i < 3; ++i) { dists[i] = p.tof_max_range; last_valid[i] = p.tof_max_range; hold[i] = 0; }
-        v_l = v_r = 0; state = RState::NAVIGATING; target_angle = 0; scan_rotation_accum = 0;
+        v_l = v_r = 0; resume_left = 0; state = RState::NAVIGATING; target_angle = 0; scan_rotation_accum = 0;
         performed_scan = false; scan_motion = false;
         if (pid) pid->ResetState();
         if (lf) lf->ResetState();
     }
 
-    void Step(const float raw_in[3], float enc_l, float enc_r) {
+    // dt: time since the previous Step (s). The sim passes its fixed step; the robot the measured period.
+    void Step(const float raw_in[3], float enc_l, float enc_r, float dt) {
+        p.dt = dt;
+        const int hold_steps = (int)lroundf(p.glitch_max_hold_s / dt);  // = SimConfig::GlitchHoldSteps()
         for (int i = 0; i < 3; ++i) {
             float raw = clampv(raw_in[i], p.tof_min_range, p.tof_max_range);
-            if (raw > last_valid[i] && (raw - last_valid[i]) > p.glitch_threshold_m && hold[i] < p.glitch_max_hold_steps) {
+            if (raw > last_valid[i] && (raw - last_valid[i]) > p.glitch_threshold_m && hold[i] < hold_steps) {
                 dists[i] = last_valid[i];
                 ++hold[i];
             } else {
@@ -442,6 +452,11 @@ struct RobotLogic {
                     target_angle = PI_F * 0.5f;
                     performed_scan = true;
                     v_l = -S; v_r = S;
+                    break;
+                }
+                if (resume_left > 1e-6f) {  // straight run-out after a scan
+                    resume_left -= p.dt;
+                    v_l = p.resume_speed; v_r = p.resume_speed;
                     break;
                 }
                 if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
@@ -469,6 +484,7 @@ struct RobotLogic {
                 if (fabsf(diff) < p.align_tol_rad) {
                     state = RState::NAVIGATING;
                     v_l = p.resume_speed; v_r = p.resume_speed;
+                    resume_left = p.resume_s - p.dt;
                     if (mode == Mode::PID && pid) pid->ResetState();
                 } else {
                     float dir = (diff > 0.0f) ? 1.0f : -1.0f;

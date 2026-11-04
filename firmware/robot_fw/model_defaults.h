@@ -15,6 +15,7 @@ static const float DEF_NN_WEIGHTS[66] = {
     -0.780452f, 2.53532f,
 };
 #define DEF_NN_TRACK_WIDTH        0.12f
+#define DEF_NN_INPUT_RANGE        4.0f  // ToF distance that maps to input 1.0
 
 // PID/best_pid_model.txt + PID/pid_params.txt
 #define DEF_PID_KP                       0.91534f
@@ -30,7 +31,7 @@ static const float DEF_NN_WEIGHTS[66] = {
 // LineFit/best_linefit_model.txt + LineFit/linefit_params.txt
 #define DEF_LF_K_HEADING                 0.671177f
 #define DEF_LF_K_CENTER                  5.50517f
-#define DEF_LF_WINDOW                    45.664f
+#define DEF_LF_WINDOW_S                  1.1416f
 #define DEF_LF_TRACK_WIDTH               0.12f
 #define DEF_LF_BASE_SPEED_FRAC           1.0f
 #define DEF_LF_MAX_POINT_RANGE_M         1.0f
@@ -43,4 +44,5 @@ static const float DEF_NN_WEIGHTS[66] = {
 
 // NN/error_params.txt (identical in all folders): ToF glitch filter used by every controller
 #define DEF_GLITCH_THRESHOLD_M         0.3f
-#define DEF_GLITCH_MAX_HOLD_STEPS      3
+#define DEF_GLITCH_MAX_HOLD_S          0.15f
+#define DEF_SCAN_RESUME_S              0.05f

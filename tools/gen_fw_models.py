@@ -28,6 +28,10 @@ def kv(path):
 def read_nn(path):
     with open(path, encoding="utf-8-sig") as f:
         tok = f.read().split()
+    in_range = 4.0  # files without the trailer were trained with the 4 m long-mode range
+    if len(tok) >= 2 and tok[-2] == "input_range":
+        in_range = float(tok[-1])
+        tok = tok[:-2]
     if tok[0] == "topology":
         if tok[1:4] != ["5", "8", "2"]:
             raise SystemExit(f"{path}: topology {tok[1:4]} is not 5 8 2")
@@ -36,7 +40,7 @@ def read_nn(path):
     w = [float(x) for x in tok[2:]]
     if len(w) != 66:
         raise SystemExit(f"{path}: expected 66 weights, found {len(w)}")
-    return w, track_width
+    return w, track_width, in_range
 
 
 def f(x):
@@ -44,7 +48,7 @@ def f(x):
 
 
 def main():
-    nn, nn_tw = read_nn(os.path.join(ROOT, "NN", "best_robot_model.txt"))
+    nn, nn_tw, nn_range = read_nn(os.path.join(ROOT, "NN", "best_robot_model.txt"))
     pm = kv(os.path.join(ROOT, "PID", "best_pid_model.txt"))
     pp = kv(os.path.join(ROOT, "PID", "pid_params.txt"))
     lm = kv(os.path.join(ROOT, "LineFit", "best_linefit_model.txt"))
@@ -62,6 +66,7 @@ def main():
         o.append("    " + ", ".join(f(x) for x in nn[i:i + 8]) + ",")
     o.append("};")
     o.append(f"#define DEF_NN_TRACK_WIDTH        {f(nn_tw)}")
+    o.append(f"#define DEF_NN_INPUT_RANGE        {f(nn_range)}  // ToF distance that maps to input 1.0")
     o.append("")
     o.append("// PID/best_pid_model.txt + PID/pid_params.txt")
     for k, v in [("KP", pm["kp"]), ("KI", pm["ki"]), ("KD", pm["kd"]), ("BASE_SPEED_FRAC", pid_base),
@@ -71,7 +76,9 @@ def main():
         o.append(f"#define DEF_PID_{k:24s} {f(v)}")
     o.append("")
     o.append("// LineFit/best_linefit_model.txt + LineFit/linefit_params.txt")
-    for k, v in [("K_HEADING", lm["k_heading"]), ("K_CENTER", lm["k_center"]), ("WINDOW", lm["window"]),
+    # window_s in seconds; legacy files store "window" in points at 50 ms (2 side points per tick)
+    window_s = float(lm["window_s"]) if "window_s" in lm else float(lm["window"]) * 0.05 / 2
+    for k, v in [("K_HEADING", lm["k_heading"]), ("K_CENTER", lm["k_center"]), ("WINDOW_S", round(window_s, 6)),
                  ("TRACK_WIDTH", lm.get("track_width", "0.12")),
                  ("BASE_SPEED_FRAC", lp.get("lf_base_speed_frac", "1.0")), ("MAX_POINT_RANGE_M", lp.get("lf_max_point_range_m", "1.0")),
                  ("MAX_AIM_OFFSET_DEG", lp.get("lf_max_aim_offset_deg", "20")), ("MIN_FIT_SPREAD_M", lp.get("lf_min_fit_spread_m", "0.12")),
@@ -81,7 +88,9 @@ def main():
     o.append("")
     o.append("// NN/error_params.txt (identical in all folders): ToF glitch filter used by every controller")
     o.append(f"#define DEF_GLITCH_THRESHOLD_M         {f(ep.get('tof_glitch_threshold_m', '0.3'))}")
-    o.append(f"#define DEF_GLITCH_MAX_HOLD_STEPS      {int(ep.get('tof_glitch_max_hold_steps', '3'))}")
+    hold_s = float(ep["tof_glitch_max_hold_s"]) if "tof_glitch_max_hold_s" in ep else int(ep.get("tof_glitch_max_hold_steps", "3")) * 0.05
+    o.append(f"#define DEF_GLITCH_MAX_HOLD_S          {f(hold_s)}")
+    o.append(f"#define DEF_SCAN_RESUME_S              {f(ep.get('scan_resume_s', '0.05'))}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(o) + "\n")
     print("wrote", os.path.relpath(OUT, ROOT))

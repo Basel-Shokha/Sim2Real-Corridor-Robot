@@ -133,7 +133,8 @@ def sim_block(v, tags):
     L.append(f"tof_min_range_m {m('tof_min_range_mm'):.3f}           # {t('tof_min_range_mm')}")
     L.append(f"tof_fov_diagonal_deg {num(v,'tof_fov_diagonal_deg'):g}         # {t('tof_fov_diagonal_deg')}")
     L.append(f"tof_period_s {num(v,'tof_period_ms')/1000:.3f}              # {t('tof_period_ms')}")
-    L.append(f"control_period_s {num(v,'control_period_ms')/1000:.3f}          # {t('control_period_ms')} must equal SIMULATION_DT")
+    L.append(f"tof_timing_budget_s {num(v,'tof_timing_budget_ms')/1000:.3f}       # {t('tof_timing_budget_ms')}")
+    L.append(f"control_period_s {num(v,'control_period_ms')/1000:.3f}          # {t('control_period_ms')} the sim's step (SIMULATION_DT)")
     L.append(END)
     return L
 
@@ -230,15 +231,18 @@ def config_h(v, tags):
     o.append(f"#define DEF_WHEEL_FF_GAIN            {g(f('wheel_ff_gain'))}f  // {tags['wheel_ff_gain']}")
     o.append("")
     o.append("// ---- ToF (VL53L1X) ----")
-    o.append(f"#define TOF_LONG_MODE                {1 if v['tof_distance_mode'][0] == 'long' else 0}")
+    o.append(f"#define TOF_DISTANCE_MODE            {dict(short=0, medium=1, long=2)[v['tof_distance_mode'][0]]}  // 0 short, 1 medium, 2 long")
     o.append(f"#define TOF_TIMING_BUDGET_US         {i('tof_timing_budget_ms') * 1000}")
     o.append(f"#define TOF_PERIOD_MS                {i('tof_period_ms')}")
     o.append(f"#define TOF_MAX_RANGE_M              {f('tof_max_range_mm')/1000:.3f}f")
     o.append(f"#define TOF_MIN_RANGE_M              {f('tof_min_range_mm')/1000:.3f}f")
     o.append("")
     o.append(f"#define CONTROL_PERIOD_MS            {i('control_period_ms')}")
-    if i("tof_period_ms") < i("tof_timing_budget_ms") + 4:
-        raise SystemExit("tof_period_ms must be >= tof_timing_budget_ms + ~4 ms")
+    if i("tof_period_ms") < i("tof_timing_budget_ms"):
+        raise SystemExit("tof_period_ms must be >= tof_timing_budget_ms (ST ULD: inter-measurement >= budget)")
+    mode = v["tof_distance_mode"][0]
+    if (mode == "short" and i("tof_timing_budget_ms") < 20) or (mode != "short" and i("tof_timing_budget_ms") < 33):
+        raise SystemExit("timing budget below the minimum for this distance mode (20 ms short, 33 ms medium/long)")
     return "\n".join(o) + "\n"
 
 
