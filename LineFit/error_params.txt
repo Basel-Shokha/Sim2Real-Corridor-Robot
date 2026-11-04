@@ -61,7 +61,7 @@ wobble_omega_deadband 0.4
 
 # Episode 0 uses the track file's spawn; episodes 1..3 randomize heading around the
 # track axis (+-deg) and lateral offset (fraction of the room left to turn in place).
-spawn_heading_random_deg 45.0   # cap on the start heading offset ("still facing down the track"); Spawn.hpp limits it further by the width
+spawn_heading_random_deg 30.0   # cap on the start heading offset: steeper starts aimed at a wall it is touching need a turn in place, which no controller does
 spawn_lateral_random_frac 0.5
 
 # --- Real-robot timing / actuator model (robot audit, tasks.txt C1, C2, C4) ---------------------
@@ -101,7 +101,7 @@ battery_v 8.05
 # Wheels up the two motors matched within 1 % (CAL FF); 2 % per run (ASSUMED) allows for load.
 motor_mismatch_std 0.02
 # Narrow corridors (Nov 2026): random start pose (Spawn.hpp) and emergency manoeuvre (firmware/robot_fw/emergency.h)
-spawn_margin_m 0.010          # ASSUMED wall clearance kept at the spawn; also sets the largest feasible heading offset
+spawn_margin_m 0.020          # wall clearance kept at the start pose
 spawn_heading_min_frac 0.33   # ASSUMED |heading offset| >= this x the largest feasible one (never parallel)
 emerg_on 1
 emerg_front_m 0.12            # ASSUMED trigger: front ToF below this

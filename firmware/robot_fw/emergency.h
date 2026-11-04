@@ -47,9 +47,14 @@ struct Logic {
     float rot = 0.0f;         // rotation since the reverse started (rad, signed)
     int turn_dir = 0;         // +1: nose turns left (CCW), -1: nose turns right
     int count = 0;            // emergencies in this run
+    // Free space behind the robot: metres driven FORWARD since the start or the last reverse. There is no rear
+    // sensor, so the robot may only back up into space it just came from (it used to reverse into the wall behind
+    // it right after a start close to the track's back wall).
+    float room = 0.0f;
+    float prev_l = 0.0f, prev_r = 0.0f;  // encoder speeds of the previous tick, for the forward distance
     bool motion = false;      // the previous tick's command was an emergency command
 
-    void Reset() { state = NAV; t = dist = rot = 0.0f; turn_dir = 0; count = 0; motion = false; }
+    void Reset() { state = NAV; t = dist = rot = 0.0f; turn_dir = 0; count = 0; motion = false; room = 0.0f; }
 
     // d: filtered readings (0 right, 1 front, 2 left), enc_*: measured wheel speeds of the last tick (m/s).
     // Returns true when the emergency owns the wheels this tick (v_l / v_r set); false = run the controller.
@@ -60,7 +65,10 @@ struct Logic {
             dist += -0.5f * (enc_l + enc_r) * dt;
             rot += (enc_r - enc_l) / p.track_w * dt;
         }
+        if (!motion) room = fminf(room + fmaxf(0.0f, 0.5f * (enc_l + enc_r)) * dt, 1.0f);
         if (state == NAV) {
+            // Not enough clear space behind: no manoeuvre (the controller keeps steering away by itself).
+            if (room < 0.02f) { motion = false; return false; }
             bool trig = p.enabled && (d[1] < p.front_m || (p.side_m > 0.0f && (d[0] < p.side_m || d[2] < p.side_m)));
             if (!trig) { motion = false; return false; }
             state = STOP; t = 0.0f; dist = 0.0f; rot = 0.0f; ++count;
@@ -75,8 +83,9 @@ struct Logic {
             return true;
         }
         // REVERSE
-        if (dist >= p.back_m || fabsf(rot) >= p.turn_max_rad || t > p.max_s) {
+        if (dist >= fminf(p.back_m, room - 0.01f) || fabsf(rot) >= p.turn_max_rad || t > p.max_s) {
             state = NAV; just_ended = true; motion = false;
+            room = 0.0f;  // the reversed space is used up
             return false;  // the controller drives this tick
         }
         // Nose left (CCW, omega > 0) while backing: right wheel less negative than left.

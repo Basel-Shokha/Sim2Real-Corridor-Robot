@@ -84,11 +84,16 @@ def centreline(walls, spawn, finish):
         hx, hy = best[1]
     hl = hr = None
     pts = []
-    # back up to the start of the corridor (a cap or 0.5 m), so the centreline covers the spawn region
+    # back up to the start of the corridor (a cap, the end of the side walls, or 0.5 m), so the centreline covers
+    # the spawn region; never past the last point that still has a wall on BOTH sides (open-ended tracks)
     for _ in range(10):
         nx, ny = x - hx * STEP, y - hy * STEP
         d, _ = ray(x, y, -hx, -hy, walls, STEP * 1.5)
         if d < STEP * 1.5:
+            break
+        _, wl = ray(nx, ny, -hy, hx, walls)
+        _, wr = ray(nx, ny, hy, -hx, walls)
+        if not (wl and wr):
             break
         x, y = nx, ny
     for i in range(4000):
