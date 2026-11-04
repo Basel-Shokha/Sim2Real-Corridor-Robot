@@ -326,6 +326,11 @@ const GRAPHS = [
   { title:'Clearance: footprint to nearest wall (cm)', zero:true, fmt:v => v.toFixed(1),
     series:[{ c:22, f:cm, col:'#f87171', name:'0 = touching' }] },
 ];
+// A real-robot replay (tools/log_to_replay.py) has no ground truth: hide those series/graphs.
+if (M.real) {
+  for (const g of GRAPHS) g.series = g.series.filter(s => s.c < 18 || s.c > 22);
+  for (let i = GRAPHS.length - 1; i >= 0; i--) if (!GRAPHS[i].series.length) GRAPHS.splice(i, 1);
+}
 const gEls = [];
 function buildGraphs() {
   const host = $('graphs');

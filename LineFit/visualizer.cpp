@@ -460,12 +460,13 @@ int main(int argc, char** argv) {
         }
 
         float chassis_width = config.chassis_width_m * render_scale;
-        float chassis_length = config.chassis_length_m * render_scale;
+        // Outline from the axle (robot origin): chassis_rear_m behind, chassis_front_m ahead.
+        float chassis_length = (Robot::ChassisFront(config) + Robot::ChassisRear(config)) * render_scale;
         Rectangle chassis = {
             botScreenPos.x, botScreenPos.y,
             chassis_length, chassis_width
         };
-        Vector2 origin = {chassis_length * 0.4f, chassis_width * 0.5f};
+        Vector2 origin = {Robot::ChassisRear(config) * render_scale, chassis_width * 0.5f};
         DrawRectanglePro(chassis, origin, bot.theta * 180.0f / PI_F, GetColor(0x32a852ff));
 
         float wheel_len = config.wheel_length_m * render_scale;

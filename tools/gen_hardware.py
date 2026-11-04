@@ -149,6 +149,8 @@ def write_sim_config(path, block):
         if tok and (tok[0] in keys_in_block or tok[0] in DEAD_SIM_KEYS):
             continue
         out.append(ln)
+    while out and not out[-1].strip():
+        out.pop()
     out = out + [""] + block if out else block
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out).rstrip("\n") + "\n")
@@ -230,6 +232,22 @@ def config_h(v, tags):
     return "\n".join(o) + "\n"
 
 
+def write_builder():
+    """Embeds robot_hardware.txt into robot_hardware_builder.html (repo root) so it opens with the current
+    values, and copies the page into each sim folder (all copies identical)."""
+    src = os.path.join(ROOT, "robot_hardware_builder.html")
+    html = open(src, encoding="utf-8").read()
+    txt = open(HW_FILE, encoding="utf-8-sig").read()
+    esc = txt.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+    a = html.index("/*__HW_BEGIN__*/") + len("/*__HW_BEGIN__*/")
+    b = html.index("/*__HW_END__*/")
+    html = html[:a] + "\n" + esc + html[b:]
+    for path in [src] + [os.path.join(ROOT, d, "robot_hardware_builder.html") for d in SIM_DIRS]:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(html)
+    print("wrote robot_hardware_builder.html (+ copies in", ", ".join(SIM_DIRS) + ")")
+
+
 def main():
     v, tags = load_hw()
     if "--show-poses" in sys.argv:
@@ -241,6 +259,7 @@ def main():
         p = os.path.join(ROOT, d, "sim_config.txt")
         write_sim_config(p, block)
         print("wrote", os.path.relpath(p, ROOT))
+    write_builder()
     fw = os.path.join(ROOT, "firmware", "robot_fw", "config.h")
     os.makedirs(os.path.dirname(fw), exist_ok=True)
     with open(fw, "w", encoding="utf-8", newline="\n") as f:
