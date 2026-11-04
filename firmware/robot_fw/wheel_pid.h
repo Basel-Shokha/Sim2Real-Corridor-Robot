@@ -27,6 +27,9 @@ namespace fw {
 struct WheelPidGains {
     float kp = 0.4f, ki = 0.001f, kd = 0.05f;
     float ff_static = 35.0f, ff_gain = 2.0f;
+    // Reverse feedforward (< 0 = same as forward). Tom's drive scheme brakes the motor during the PWM off-time
+    // in one direction and lets it coast in the other, so the speed per PWM can differ by direction (CAL FF REV).
+    float ff_static_rev = -1.0f, ff_gain_rev = -1.0f;
     float pwm_limit = 120.0f;   // clamp, PWM counts
     float pwm_max = 255.0f;     // hardware maximum
 };
@@ -40,7 +43,9 @@ struct WheelPid {
     int Step(const WheelPidGains& g, bool enabled, float target, float meas) {
         if (!enabled || fabsf(target) < 0.01f) { Reset(); return 0; }
         float e = target - meas;
-        float ff = (target > 0 ? g.ff_static : -g.ff_static) + g.ff_gain * target;
+        float fs = target > 0 || g.ff_static_rev < 0 ? g.ff_static : g.ff_static_rev;
+        float fg = target > 0 || g.ff_gain_rev < 0 ? g.ff_gain : g.ff_gain_rev;
+        float ff = (target > 0 ? fs : -fs) + fg * target;
         float trial_i = integ + e;
         float u = ff + g.kp * e + g.ki * trial_i + g.kd * (e - prev_e);
         float lim = g.pwm_limit < 0.0f ? 0.0f : (g.pwm_limit > g.pwm_max ? g.pwm_max : g.pwm_limit);
@@ -56,6 +61,7 @@ struct WheelPid {
 static inline WheelPidGains ConvertGains(WheelPidGains g, float period_a_ms, float period_b_ms) {
     float r = period_b_ms / period_a_ms;
     g.kp /= r; g.ff_gain /= r; g.kd /= (r * r);
+    if (g.ff_gain_rev >= 0) g.ff_gain_rev /= r;
     return g;
 }
 

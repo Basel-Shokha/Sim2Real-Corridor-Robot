@@ -11,7 +11,8 @@
 struct Params {
     // --- wheels / drive train
     float ticks_rev, wscale_l, wscale_r, wheel_diam, track_w, max_speed, pwm_limit;
-    float w_kp, w_ki, w_kd, ff_static, ff_gain, w_period_ms, speed_scale;
+    float w_kp, w_ki, w_kd, ff_static, ff_gain, ff_static_rev, ff_gain_rev, w_period_ms, speed_scale;
+    float tof_bias_r, tof_bias_f, tof_bias_l;
     // --- logic shared by all controllers (Robot.hpp)
     float emerg_on, emerg_m, scan_speed, scan_align, scan_resume, scan_run_s, glitch_m, glitch_hold_s, tof_min, tof_max;
     float link_to_s, model_vmax, nn_in_range;
@@ -34,7 +35,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(wscale_l,    DEF_WHEEL_SCALE_L, 0.5, 1.5, "wheel", "left wheel distance scale (CAL DRIVE)"),
     PD(wscale_r,    DEF_WHEEL_SCALE_R, 0.5, 1.5, "wheel", "right wheel distance scale (CAL DRIVE)"),
     PD(wheel_diam,  WHEEL_DIAMETER_M, 0.01, 0.2, "wheel", "wheel diameter m"),
-    PD(track_w,     WHEEL_TRACK_M, 0.05, 0.3, "wheel", "effective track width m, odometry + scan + LineFit (CAL SPIN)"),
+    PD(track_w,     DEF_TRACK_W_M, 0.05, 0.3, "wheel", "effective track width m, odometry + scan + LineFit (CAL SPIN)"),
     PD(max_speed,   DEF_MAX_SPEED_MPS, 0.05, 2, "wheel", "measured max wheel speed m/s (CAL MAXSPEED), info + manual clamp"),
     PD(pwm_limit,   DEF_PWM_LIMIT, 0, PWM_MAX, "wheel", "wheel PID output clamp (PWM counts)"),
     PD(w_kp,        DEF_WHEEL_KP, 0, 250, "wheel", "wheel PID Kp, PWM per (tick/period) error"),
@@ -42,6 +43,8 @@ static const ParamDef PARAM_DEFS[] = {
     PD(w_kd,        DEF_WHEEL_KD, 0, 1000, "wheel", "wheel PID Kd, per PID sample (gains: wheel_pid.h ConvertGains)"),
     PD(ff_static,   DEF_WHEEL_FF_STATIC, 0, PWM_MAX, "wheel", "feedforward: PWM to start moving, added in the target's direction"),
     PD(ff_gain,     DEF_WHEEL_FF_GAIN, 0, 250, "wheel", "feedforward: PWM per (tick/period) of target"),
+    PD(ff_static_rev, -1, -1, PWM_MAX, "wheel", "reverse feedforward start PWM (CAL FF REV); -1 = same as forward"),
+    PD(ff_gain_rev, -1, -1, 250, "wheel", "reverse feedforward PWM per (tick/period) (CAL FF REV); -1 = same as forward"),
     PD(w_period_ms, DEF_WHEEL_PID_PERIOD_MS, 5, 100, "wheel", "wheel PID period ms (changing it needs converted gains)"),
     PD(speed_scale, 1.0, 0, 1.5, "wheel", "multiplies controller wheel targets (use <1 for first runs)"),
     PD(emerg_on,    1, 0, 1, "logic", "1 = emergency scan when the front ToF < emerg_m (as in the sim)"),
@@ -53,7 +56,10 @@ static const ParamDef PARAM_DEFS[] = {
     PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
     PD(glitch_hold_s, DEF_GLITCH_MAX_HOLD_S, 0, 2, "logic", "ToF glitch filter max hold s"),
     PD(tof_min,     TOF_MIN_RANGE_M, 0, 1, "logic", "ToF readings clamped up to this m"),
-    PD(tof_max,     TOF_MAX_RANGE_M, 0.5, 4, "logic", "ToF max range m (also NN normalisation)"),
+    PD(tof_max,     TOF_MAX_RANGE_M, 0.5, 4, "logic", "ToF max range m: farther = no return"),
+    PD(tof_bias_r,  DEF_TOF_BIAS_RIGHT_M, -0.1, 0.1, "logic", "right ToF bias m (reading - true), subtracted"),
+    PD(tof_bias_f,  DEF_TOF_BIAS_FRONT_M, -0.1, 0.1, "logic", "front ToF bias m, subtracted (measured +7 mm at 200 mm)"),
+    PD(tof_bias_l,  DEF_TOF_BIAS_LEFT_M, -0.1, 0.1, "logic", "left ToF bias m, subtracted"),
     PD(link_to_s,   0.5, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long"),
     PD(model_vmax,  0.45, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s"),
     PD(nn_in_range, DEF_NN_INPUT_RANGE, 0.1, 4, "logic", "NN input normalisation m (from the model file)"),
@@ -78,9 +84,10 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lf_rms,      DEF_LF_MAX_FIT_RMS_M, 0, 1, "linefit", "max fit rms m"),
     PD(lf_brake,    0.35, 0, 1, "linefit", "brake speed fraction (sim hard-coded 0.35)"),
     PD(lf_brake_m,  0.04, 0, 1, "linefit", "brake margin m (sim hard-coded 0.04)"),
-    PD(cal_speed,   0.15, 0.02, 1, "cal", "CAL DRIVE speed m/s"),
-    PD(cal_turn,    0.15, 0.02, 1, "cal", "CAL SPIN wheel speed m/s"),
-    PD(cal_step,    0.20, 0.02, 1, "cal", "CAL STEP target m/s"),
+    // Calibration speeds well inside what the wheels can do (the PID needs headroom; at the clamp it is open loop).
+    PD(cal_speed,   0.5 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL DRIVE speed m/s (keep < 70 % of max_speed)"),
+    PD(cal_turn,    0.4 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL SPIN wheel speed m/s (keep < 70 % of max_speed)"),
+    PD(cal_step,    0.5 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL STEP / AUTOTUNE target m/s (clamped to 70 % of max_speed)"),
     PD(tel_div,     1, 1, 100, "sys", "telemetry every N control ticks"),
     PD(oled_run_ms, 0, 0, 10000, "sys", "OLED refresh while running ms, 0 = off (a redraw costs ~25 ms > one ToF period)"),
     PD(wifi_sta,    0, 0, 1, "sys", "0 = access point, 1 = join WIFI STA network (reboot)"),

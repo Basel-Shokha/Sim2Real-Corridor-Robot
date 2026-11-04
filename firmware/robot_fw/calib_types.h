@@ -17,6 +17,9 @@ struct CalState {
     int pwm = 0; float best_static[2] = {-1, -1}; float sx[2] = {}, sy[2] = {}, sxx[2] = {}, sxy[2] = {}; int sn[2] = {};
     // drive / spin results
     int64_t dticks[2] = {0, 0}; float enc_rot = 0;
+    // saturation / symmetry bookkeeping for DRIVE, SPIN, STEP (a run at the PWM clamp is open loop: untrusted)
+    int sat_n = 0, run_n = 0; bool trusted = true;
+    float dir = 1.0f;  // CAL FF REV: -1
     // autotune
     int at_iter = 0; float at_best_cost = 1e9, at_best[3] = {}; float at_cand[3] = {}, at_orig[3] = {}; bool at_done = false;
     // tof
