@@ -133,11 +133,11 @@ wheel_pid_period_ms      10   # ASSUMED   firmware wheel task period; the *_50ms
 # Wheel PID gains as measured / tuned on the robot, in Tom's units (ticks per 50 ms, one sample = 50 ms).
 # tools/gen_hardware.py converts them to wheel_pid_period_ms (wheel_pid.h ConvertGains, r = period/50):
 # Kp/r, Ki, Kd/r^2, ff_gain/r. At 10 ms: Kp 2.0, Ki 0.001, Kd 1.25, ff_gain 2.785.
-wheel_kp_50ms           0.4   # MEASURED  Tom's gains; step 0 -> 210 ticks/50ms in ~0.15 s, no overshoot (with FF)
-wheel_ki_50ms         0.001   # MEASURED
-wheel_kd_50ms          0.05   # MEASURED
+wheel_kp_50ms              0.4   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.4
+wheel_ki_50ms            0.001   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.001
+wheel_kd_50ms              0.2   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.05
 wheel_ff_gain_50ms    0.557   # MEASURED  CAL FF 2026-11-04 (sweeps: 0.546 / 0.549 / 0.557), PWM per tick/50ms
-wheel_ff_static          20   # MEASURED  CAL FF: the wheels start from rest at PWM ~20
+wheel_ff_static             20   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 20
 
 # --- DC motor model, per wheel (simulator wheel_model pid; fitted by tools/fit_motor.py) ------------
 # Steady wheel surface speed = k * (|pwm| - static_pwm) * (V_battery / motor_nominal_v), signed like pwm,

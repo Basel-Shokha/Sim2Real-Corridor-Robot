@@ -34,9 +34,9 @@ motor_nominal_v 8.05    # ASSUMED
 pwm_max 255    # MEASURED
 wheel_kp 2    # DERIVED from wheel_kp_50ms (MEASURED) for 10 ms
 wheel_ki 0.001    # DERIVED from wheel_ki_50ms (MEASURED) for 10 ms
-wheel_kd 1.25    # DERIVED from wheel_kd_50ms (MEASURED) for 10 ms
+wheel_kd 5    # DERIVED from wheel_kd_50ms (MEASURED) for 10 ms
 wheel_ff_gain 2.785    # DERIVED from wheel_ff_gain_50ms (MEASURED) for 10 ms
-wheel_ff_static 20    # MEASURED
+wheel_ff_static 20    # TUNED
 tof_max_range_m 1.300           # DATASHEET
 tof_min_range_m 0.040           # DATASHEET
 tof_fov_diagonal_deg 27         # DATASHEET
