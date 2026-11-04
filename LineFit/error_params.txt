@@ -72,6 +72,7 @@ motor_max_accel_mps2 0
 # sample of a free-running sensor (33 ms budget, 50 ms period, asynchronous to the control tick), whose
 # centre of exposure is on average budget/2 + period/2 = 41 ms old, i.e. ~1 tick.
 tof_delay_steps 1
-# Spawn point = centre of the body outline (the real robot rotates about an axle 40 mm from its rear,
-# so placing the axle at the spawn point would put the nose 14 cm ahead of it).
-spawn_at_body_center 1
+# 0 = a track's spawn point is the axle midpoint (the robot origin, as the hardware frame defines it);
+# 1 = it is the centre of the body outline. The track files were written for the old, smaller robot;
+# with 1, Straight_Error's spawn overlaps a wall, with 0 every spawn is valid. See the benchmark notes.
+spawn_at_body_center 0

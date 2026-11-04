@@ -1,0 +1,135 @@
+// equiv_test.cpp - sim vs firmware equivalence test.
+//
+// Runs simulator episodes (noise on, encoder_model 1, so the logic sees realistic inputs), records every
+// tick's inputs as the robot would have them (raw ToF readings after the sensor model, encoder speeds) and
+// the simulator's wheel commands, then feeds the SAME inputs to the firmware's fw::RobotLogic
+// (firmware/robot_fw/controllers.h) and compares the outputs tick by tick.
+//
+// Built once per controller folder (see run_equiv.sh); run from inside that folder so it loads that
+// folder's config and trained model:
+//   cd NN      && g++ -std=c++17 -O2 -DCTRL_NN      -I. -I../firmware/robot_fw ../tools/equiv/equiv_test.cpp -o equiv && ./equiv
+//   cd PID     && g++ -std=c++17 -O2 -DCTRL_PID     ...
+//   cd LineFit && g++ -std=c++17 -O2 -DCTRL_LINEFIT ...
+// Optional: --dump FILE writes the recorded inputs/outputs as CSV (the "recorded inputs" for replaying
+// on the robot with the firmware's EQTEST command is a future extension; the CSV documents them).
+#include "Robot.hpp"
+#include "Track.hpp"
+#include "controllers.h"
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#if defined(CTRL_NN)
+static const char* MODEL = "best_robot_model.txt";
+static const fw::Mode MODE = fw::Mode::NN;
+#elif defined(CTRL_PID)
+static const char* MODEL = "best_pid_model.txt";
+static const fw::Mode MODE = fw::Mode::PID;
+#elif defined(CTRL_LINEFIT)
+static const char* MODEL = "best_linefit_model.txt";
+static const fw::Mode MODE = fw::Mode::LINEFIT;
+#else
+#error define CTRL_NN, CTRL_PID or CTRL_LINEFIT
+#endif
+
+struct TickRec { float raw[3], enc_l, enc_r, v_l, v_r; int state; };
+
+int main(int argc, char** argv) {
+    const char* dump = nullptr;
+    for (int i = 1; i + 1 < argc; ++i) if (!strcmp(argv[i], "--dump")) dump = argv[i + 1];
+
+    SimConfig cfg = LoadConfig("sim_config.txt");
+    cfg.encoder_model = 1;  // the firmware measures everything from the encoders
+    auto tracks = LoadTrackSet(cfg.train_tracks);
+
+    Robot proto;
+    proto.brain = decltype(proto.brain)(cfg);
+    if (!proto.brain.Load(MODEL)) { std::fprintf(stderr, "cannot load %s\n", MODEL); return 2; }
+
+    // ---- Firmware side, configured from the same files ----
+    fw::Mount m[3];
+    for (int i = 0; i < 3; ++i) m[i] = {cfg.sensors[i].x_m, cfg.sensors[i].y_m, cfg.sensors[i].angle_deg};
+    static fw::NnCtrl nn; static fw::PidCtrl pid; static fw::LineFitCtrl lf;
+#if defined(CTRL_NN)
+    {
+        const auto& b = proto.brain;
+        for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) nn.w1[i][j] = b.w1[i][j];
+        for (int j = 0; j < 8; ++j) nn.b1[j] = b.b1[j];
+        for (int i = 0; i < 8; ++i) for (int j = 0; j < 2; ++j) nn.w2[i][j] = b.w2[i][j];
+        for (int j = 0; j < 2; ++j) nn.b2[j] = b.b2[j];
+        nn.max_speed = b.hw.max_linear_speed; nn.tof_max_range = cfg.tof_max_range_m;
+    }
+#elif defined(CTRL_PID)
+    {
+        const auto& b = proto.brain;
+        pid.max_speed = b.hw.max_linear_speed; pid.kp = b.kp; pid.ki = b.ki; pid.kd = b.kd;
+        pid.base_speed_frac = b.base_speed_frac; pid.error_clip_m = b.error_clip_m;
+        pid.integral_limit = b.integral_limit; pid.d_filter_alpha = b.d_filter_alpha;
+        pid.slowdown_frac = b.slowdown_frac; pid.SetMounts(m);
+    }
+#else
+    {
+        const auto& b = proto.brain;
+        lf.SetMounts(m);
+        lf.k_heading = b.k_heading; lf.k_center = b.k_center; lf.window = b.window;
+        lf.max_speed = b.hw.max_linear_speed; lf.track_width = b.hw.track_width;
+        lf.base_speed_frac = b.base_speed_frac; lf.max_point_range_m = b.max_point_range_m;
+        lf.max_aim_offset_rad = b.max_aim_offset_rad; lf.min_fit_spread_m = b.min_fit_spread_m;
+        lf.outlier_m = b.outlier_m; lf.acquire_turn_speed = b.acquire_turn_speed;
+        lf.max_parallel_deg = b.max_parallel_deg; lf.max_fit_rms_m = b.max_fit_rms_m;
+        lf.brake_frac = b.brake_frac; lf.brake_margin_m = b.brake_margin_m;
+    }
+#endif
+    fw::RobotLogic logic;
+    logic.nn = &nn; logic.pid = &pid; logic.lf = &lf;
+    logic.p.dt = SIMULATION_DT;
+    logic.p.tof_max_range = cfg.tof_max_range_m;
+    logic.p.tof_min_range = cfg.tof_min_range_m;
+    logic.p.glitch_threshold_m = cfg.tof_glitch_threshold_m;
+    logic.p.glitch_max_hold_steps = cfg.tof_glitch_max_hold_steps;
+    logic.p.emergency_stop_threshold = proto.emergency_stop_threshold;
+    logic.p.scan_track_width = proto.brain.hw.track_width;
+
+    FILE* df = dump ? std::fopen(dump, "w") : nullptr;
+    if (df) std::fprintf(df, "track,episode,tick,raw_r,raw_f,raw_l,enc_l,enc_r,sim_vl,sim_vr,fw_vl,fw_vr,sim_state,fw_state\n");
+
+    long ticks = 0, mismatches = 0; double max_err = 0.0; int episodes = 0, scans = 0;
+    for (const auto& t : tracks) {
+        for (int ep = 0; ep < 5; ++ep) {
+            std::mt19937 rng(9000 + ep);
+            auto walls = PerturbTrack(t.walls, cfg.wall_noise_std_m, rng);
+            Robot bot = proto;
+            bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
+            bot.SampleHardwareBias(cfg, rng);
+            logic.mode = MODE;
+            logic.Reset();
+            ++episodes;
+            const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
+            for (int s = 0; s < 600; ++s) {
+                bot.Step(walls, cfg, rng, fin);
+                if (!bot.alive) break;  // the sim returns before the controller on a crash tick
+                logic.Step(bot.raw_dists, bot.enc_l, bot.enc_r);
+                double e = std::max(std::abs((double)logic.v_l - bot.v_l), std::abs((double)logic.v_r - bot.v_r));
+                bool st_ok = (int)logic.state == (int)bot.state;
+                if (e > max_err) max_err = e;
+                if (e > 1e-6 || !st_ok) {
+                    if (mismatches < 5)
+                        std::printf("MISMATCH %s ep%d tick%d sim(%.6f,%.6f,st%d) fw(%.6f,%.6f,st%d)\n", t.name.c_str(), ep, s,
+                                    bot.v_l, bot.v_r, (int)bot.state, logic.v_l, logic.v_r, (int)logic.state);
+                    ++mismatches;
+                }
+                if (df) std::fprintf(df, "%s,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d\n", t.name.c_str(), ep, s,
+                                     bot.raw_dists[0], bot.raw_dists[1], bot.raw_dists[2], bot.enc_l, bot.enc_r,
+                                     bot.v_l, bot.v_r, logic.v_l, logic.v_r, (int)bot.state, (int)logic.state);
+                ++ticks;
+                if (bot.finished) break;
+            }
+            if (bot.performed_scan) ++scans;
+        }
+    }
+    if (df) std::fclose(df);
+    std::printf("%s: %d episodes (%d with an emergency scan), %ld ticks, %ld mismatching ticks, max |dv| = %.3g m/s -> %s\n",
+                MODEL, episodes, scans, ticks, mismatches, max_err, mismatches == 0 ? "PASS" : "FAIL");
+    return mismatches == 0 ? 0 : 1;
+}
