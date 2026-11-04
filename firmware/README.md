@@ -14,6 +14,8 @@ based on.
 | `robot_fw/model_defaults.h` | **generated** from the trained model files by `tools/gen_fw_models.py` |
 | `robot_fw/webpage.h` | the tuning page |
 | `robot_fw/calib_types.h` | calibration state |
+| `robot_fw/sensor_log.h` | SENSORS profile: record format, flash ring buffer, summary |
+| `robot_fw/wheel_pid.h` | wheel PID + step objective, shared with the simulator |
 
 ## 1. Build and upload (Arduino IDE 2.x)
 
@@ -83,6 +85,7 @@ TEL ON|OFF | TELHDR
 CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>
 CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP
 WIFI AP | WIFI STA <ssid> <password> | REBOOT
+LOAD FINAL | LOAD SENSORS | PROFILE | LOG STATUS | LOG SUMMARY | LOG GET | LOG CLEAR
 ```
 
 - **Positive = forward everywhere**: wheel targets, speeds, encoder counts, telemetry and the OLED. The board's
@@ -101,6 +104,68 @@ WIFI AP | WIFI STA <ssid> <password> | REBOOT
 - `START` is refused below 6.6 V (the low-battery LED on GPIO2 lights too). `START FORCE` overrides it (bench
   tests only).
 - **Sign fault**: if a wheel turns opposite to its command for 0.5 s, the motors stop and the log says so.
+
+## 3b. Profiles: `LOAD FINAL` / `LOAD SENSORS` (no reflash, remembered across reboots)
+
+| | `LOAD FINAL` | `LOAD SENSORS` |
+|---|---|---|
+| purpose | normal driving: NN / PID / LF / MANUAL, calibration | sensor + timing test |
+| motors | as commanded | **disabled** (START and moving CALs are refused) |
+| per control tick | telemetry `T,` lines (`TEL ON`) | a record of the three ToF readings + range status, data-ready time, consume time, age, loop period, encoder speeds |
+
+`LOAD` without an argument still means "reload the saved parameters from NVS". `PROFILE` shows the current one; the
+web page has two buttons and shows the profile in its header.
+
+**SENSORS, PC connected** (robot_link.py over WiFi/TCP, or USB serial that has talked in the last 3 s; robot_link
+sends a silent `HB` every second): every record is streamed as an `R,` line, after an `RH,` header:
+
+```
+t_ms, tof_r_mm, tof_f_mm, tof_l_mm, st_r, st_f, st_l, fresh, ready_r_us, ready_f_us, ready_l_us, consume_us,
+age_r_ms, age_f_ms, age_l_ms, period_ms, enc_l_mms, enc_r_mms
+```
+
+`ready` = when the ~1 ms data-ready poll saw the sample, `consume` = when the control tick used it, `age = consume -
+ready`, `fresh` = bit mask of sensors with a new sample in this tick. robot_link.py writes them to
+`sensors_live_<time>.csv` and prints a summary line every 2 s (rate, period, age, mean distances).
+
+**SENSORS, PC disconnected**: the robot keeps measuring and stores the records in flash (LittleFS ring buffer
+`/senslog.bin`, 20 000 records = ~6.7 min at 50 Hz, oldest overwritten). The Arduino IDE's default partition
+scheme ("Default 4MB with spiffs") has room for it; the partition is formatted on first use.
+
+**On reconnect** the robot prints the summary of the stored log by itself (also `LOG SUMMARY`):
+
+```
+SENS SUMMARY: 20000 records over 406.0 s (ring of 20000)
+SENS right: n 19800, mean 200.0 mm, std 1.74 mm, min 193, max 207, dropouts 200 (1.0 %), rate 49.3 Hz
+SENS front: ...
+SENS age (consume - data-ready seen): mean 2.80 ms, p5 1.15, p95 4.55, max 4.60 ms
+SENS loop period: mean 20.30 ms, p95 23.00, max 23.00 ms (= 49.3 Hz)
+SENS total reading delay = age 2.80 + budget/2 10.0 = 12.80 ms (mean)
+SENS for the sim (error_params.txt): tof_latency_s 0.0111   tof_latency_jitter_s 0.0034
+```
+
+(numbers from the PC test of `sensor_log.h` with synthetic data). The **total delay** of a reading is its age plus
+half the timing budget (the middle of the exposure). The last line is what to put into every folder's
+`error_params.txt` before retraining: the sim draws each reading's age as `tof_latency_s + uniform(0,
+tof_latency_jitter_s)`, so `tof_latency_s` = budget/2 + p5 age and the jitter = p95 - p5.
+
+`LOG GET` downloads the whole log (robot_link.py saves it to `sensors_flash_<time>.csv`; over WiFi/TCP it is
+paced so nothing is dropped), the web page's "Download log (CSV)" does the same over HTTP, `LOG CLEAR` erases it,
+`LOG STATUS` shows its size.
+
+A typical session:
+
+```bash
+python tools/robot_link.py --host 192.168.4.1
+```
+
+```
+LOAD SENSORS
+LOG CLEAR
+(:quit, put the robot in the corridor / in front of a wall, wait a few minutes, reconnect: the summary prints)
+LOG GET
+LOAD FINAL
+```
 
 ## 4. Telemetry (one line per control tick, `TEL ON`)
 
