@@ -85,7 +85,8 @@ TEL ON|OFF | TELHDR
 CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>
 CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP
 WIFI AP | WIFI STA <ssid> <password> | REBOOT
-LOAD FINAL | LOAD SENSORS | PROFILE | LOG STATUS | LOG SUMMARY | LOG GET | LOG CLEAR
+LOAD FINAL | LOAD SENSORS | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]
+REACT [v_mps] [threshold_mm]
 ```
 
 - **Positive = forward everywhere**: wheel targets, speeds, encoder counts, telemetry and the OLED. The board's
@@ -94,7 +95,9 @@ LOAD FINAL | LOAD SENSORS | PROFILE | LOG STATUS | LOG SUMMARY | LOG GET | LOG C
 - `SET` applies at once; `SAVE` keeps it after a reboot; `DEFAULTS` restores the compiled-in values (generated
   from `robot_hardware.txt` and the model files) and erases NVS (WiFi credentials are kept).
 - `speed_scale` (default 1.0) multiplies every controller's wheel targets: **start with `SET speed_scale 0.5`**.
-- `emerg_on 0` disables the emergency scan; `emerg_m` is its front-ToF threshold (sim: 0.12 m).
+- `emerg_on 0` disables the emergency manoeuvre (below). `emerg_m` / `emerg_side_m` are its front / side ToF triggers.
+- **No turning in place anywhere** (Nov 2026): the old emergency scan (spin +-90 deg) and LineFit's wall search (spin
+  until a wall is found) need a 313 mm wide corridor; the real ones are 200-250 mm. Both are gone.
 
 ### Safety
 
@@ -273,3 +276,53 @@ Values saved in NVS override compiled defaults. Your robot's NVS holds values sa
 2. `SET speed_scale 0.5`, `MODE PID`, place the robot in a wide corridor, `START`, with `robot_link.py --log`.
 3. `python tools/log_to_replay.py run.csv` and compare with `make replay` on a similar sim track.
 4. Then NN and LineFit. Raise `speed_scale` step by step.
+
+## 10. Narrow corridors (Nov 2026): emergency manoeuvre, smooth steering, run log, live view, REACT
+
+**Emergency manoeuvre** (`emergency.h`, the same file in the simulator): when the front reading drops below
+`emerg_m` (0.12 m) or a side reading below `emerg_side_m` (0.075 m), the robot stands still for `emerg_stop_s`, then
+reverses at `emerg_back_v` while turning its nose away from the closer wall (`emerg_turn` x the reverse speed as wheel
+difference), for at most `emerg_back_m` / `emerg_rot` / `emerg_max_s`, then the controller drives again. Telemetry
+`state`: 0 navigating, 1 emergency stop, 2 emergency reverse.
+
+**Smooth steering** (`steer_smooth.h`, also in the simulator): every controller output (NN, PID, LineFit) is split
+into turn and speed; the turn is low-passed (`steer_tau_s` 0.10 s) and rate-limited (`steer_turn_acc` 0.6 m/s per s),
+the speed rate-limited (`steer_lin_acc` 0.5 m/s per s). The models are trained WITH it, so do not switch it off on the
+robot unless you retrain. `steer_on 0` restores the old twitchy behaviour.
+
+**Run log (FINAL profile)**: every control tick of every run goes to flash (`run_log.h`, ring of 7000 ticks = ~4.6
+min at 26 Hz), whether WiFi is connected or not. Each START increments the run number.
+
+```
+LOAD FINAL
+LOG CLEAR RUN
+MODE PID
+START          (... the run; WiFi may drop, nothing is lost)
+STOP
+LOG GET        (robot_link.py saves runlog_<time>.csv; or http://192.168.4.1/runlog.csv)
+```
+
+```bash
+python tools/analyze_run.py runlog_20261104_201500.csv --width 0.22
+```
+
+The analysis (`<log>_analysis/run<N>.md` + `.png`) shows what the robot saw and commanded, timing against the
+simulator's settings, the reaction lag, whether the robot made exactly the simulator's decisions for the same
+inputs (if not: which parameter differs), and the simulated twin run side by side.
+
+**Live view**: the OLED shows a run page while running (state, controller terms, wheel target vs measured, period);
+it is still off while running by default (`oled_run_ms 0`) because a redraw takes ~25 ms of I2C. `SET oled_run_ms 500`
+to see it (costs one ~25 ms control delay every 0.5 s). The web page's **Live controller** box shows the same at
+4 Hz without that cost.
+
+**REACT [v] [mm]** (reaction-time test): `LOAD FINAL`, `MODE PID` (or NN / LF), put the robot on the floor ~0.5 m
+from a wall at 10-30 deg, then `REACT 0.06 15`. It drives straight (controller ignored) until the side error
+L - R changes by 15 mm, then hands over to the controller, and the wheel task (10 ms) times the response:
+
+```
+REACT: error 16 mm seen; turn cmd +0.021 m/s. exposure->tick 14.2 ms, tick->cmd 0.3 ms, cmd->PWM 9.8 ms,
+PWM->wheel speed 31.0 ms. TOTAL exposure->wheels respond 55.3 ms
+```
+
+(example numbers). exposure = the reading's exposure centre (data-ready - budget/2). Note that with smoothing the
+first tick's turn command is small by design; the time to a FULL turn is longer (steer_tau_s + rate limit).
