@@ -7,6 +7,10 @@ and stream its telemetry to a CSV log.
   python tools/robot_link.py --host 192.168.4.1 --log run1.csv --cmd "MODE NN" --cmd START --duration 20
   python tools/robot_link.py tofstats f200.csv:200 f400.csv:400   # ToF bias/noise/dropout -> error_params.txt
 
+SENSORS profile (LOAD SENSORS, motors off): live readings are saved to sensors_live_<time>.csv with a summary
+line every 2 s; when you reconnect the robot prints what it measured while you were away, and LOG GET saves its
+flash log to sensors_flash_<time>.csv.
+
 Interactive: type any firmware command (HELP lists them). The robot's output is printed above your input
 line, so typing is never mixed with incoming lines. If the link drops (WiFi reset), it reconnects by itself and
 keeps logging to the same file. Extra local commands:
@@ -35,6 +39,7 @@ class Link:
         self.sock = self.ser = None
         self.buf = b""
         self.on_reconnect = None
+        self.closing = False  # set when the script exits: do not reconnect any more
         self.lock = threading.Lock()
         self._open()
 
@@ -57,11 +62,13 @@ class Link:
         self.sock = self.ser = None
 
     def reconnect(self, why):
+        if self.closing:
+            raise ConnectionError(f"link closed ({why})")
         with self.lock:
             self._close()
             self.say(f"[link lost: {why}; reconnecting...]")
             delay = 0.5
-            while True:
+            while not self.closing:
                 try:
                     self._open()
                     break
@@ -69,6 +76,8 @@ class Link:
                     self.say(f"[reconnect failed: {e}; retry in {delay:.1f} s]")
                     time.sleep(delay)
                     delay = min(5.0, delay * 2)
+            if self.closing:
+                raise ConnectionError("link closed")
             self.say("[reconnected]")
         if self.on_reconnect:
             self.on_reconnect()
@@ -101,7 +110,10 @@ class Link:
                 else:
                     chunk = self.ser.read(4096)
             except Exception as e:  # ConnectionResetError (WinError 10054), SerialException, ...
-                self.reconnect(e)
+                try:
+                    self.reconnect(e)
+                except ConnectionError:
+                    return  # the script is exiting
                 continue
             if chunk:
                 self.buf += chunk
@@ -240,11 +252,86 @@ class Logger:
                 self.rows += 1
 
 
-def reader(link, logger, stop, say, quiet_tel=True):
+class SensorStream:
+    """SENSORS profile (LOAD SENSORS). Live "R," records are written to a CSV (--sens-log, default
+    sensors_live_<time>.csv) and summarised on screen every 2 s instead of printing 50 lines/s.
+    A "LOG BEGIN ... LOG END" block (LOG GET) is saved to sensors_flash_<time>.csv."""
+
+    def __init__(self, say, live_path=None):
+        self.say, self.live_path = say, live_path
+        self.live = self.dump = None
+        self.header = None
+        self.win = []           # rows of the last 2 s for the on-screen summary
+        self.t_last_print = time.time()
+        self.dump_rows = 0
+
+    def handle(self, ln):
+        """Returns True if the line belonged to the sensor stream / log download."""
+        if ln.startswith("RH,") or ln.startswith("LH,"):
+            self.header = ln[3:]
+            if ln.startswith("LH,") and self.dump:
+                self.dump.write(self.header + "\n")
+            return True
+        if ln.startswith("LOG BEGIN"):
+            path = time.strftime("sensors_flash_%Y%m%d_%H%M%S.csv")
+            self.dump = open(path, "w", newline="")
+            self.dump_rows = 0
+            self.say(f"[downloading the robot's sensor log ({ln.split()[-1]} records) -> {path}]")
+            return True
+        if ln.startswith("LOG END"):
+            if self.dump:
+                self.dump.close()
+                self.say(f"[sensor log saved: {self.dump_rows} rows]")
+            self.dump = None
+            return True
+        if ln.startswith("L,"):
+            if self.dump:
+                self.dump.write(ln[2:] + "\n")
+                self.dump_rows += 1
+                if self.dump_rows % 2000 == 0:
+                    self.say(f"[... {self.dump_rows} rows]")
+            return True
+        if ln.startswith("R,"):
+            if self.live is None:
+                path = self.live_path or time.strftime("sensors_live_%Y%m%d_%H%M%S.csv")
+                self.live = open(path, "a", newline="")
+                if self.header and self.live.tell() == 0:
+                    self.live.write(self.header + "\n")
+                self.say(f"[live sensor stream -> {path}]")
+            self.live.write(ln[2:] + "\n")
+            self.win.append(ln[2:].split(","))
+            now = time.time()
+            if now - self.t_last_print >= 2.0 and self.win:
+                self._print_window(now - self.t_last_print)
+                self.t_last_print = now
+                self.win = []
+            return True
+        return False
+
+    def _print_window(self, span):
+        try:
+            per = [float(r[15]) for r in self.win]
+            ages = [float(r[12 + k]) for r in self.win for k in range(3) if int(r[7]) >> k & 1]
+            mm = [[int(r[1 + k]) for r in self.win] for k in range(3)]
+            self.say(f"[sensors {len(self.win) / span:4.1f} Hz | period {sum(per) / len(per):5.2f} ms (max {max(per):5.2f}) | "
+                     f"age {sum(ages) / max(1, len(ages)):4.2f} ms (max {max(ages or [0]):4.2f}) | "
+                     f"R {sum(mm[0]) / len(mm[0]):6.1f}  F {sum(mm[1]) / len(mm[1]):6.1f}  L {sum(mm[2]) / len(mm[2]):6.1f} mm]")
+        except (ValueError, IndexError):
+            pass
+
+    def close(self):
+        for f in (self.live, self.dump):
+            if f:
+                f.close()
+
+
+def reader(link, logger, stop, say, quiet_tel=True, sens=None):
     for ln in link.lines():
         if stop.is_set():
             return
         if ln is None:
+            continue
+        if sens and sens.handle(ln):
             continue
         if ln.startswith(("T,", "H,")):
             logger.write(ln)
@@ -262,16 +349,24 @@ def run_link(a):
     hb = threading.Event()
     # After a reconnect the robot has a fresh connection: re-enable telemetry if we are logging.
     link.on_reconnect = lambda: link.send("TEL ON") if logger.active else None
-    th = threading.Thread(target=reader, args=(link, logger, stop, con.print, not a.show_tel), daemon=True)
+    sens = SensorStream(con.print, a.sens_log)
+    th = threading.Thread(target=reader, args=(link, logger, stop, con.print, not a.show_tel, sens), daemon=True)
     th.start()
     if a.log:
         logger.open(a.log, con.print)
         link.send("TEL ON")
 
-    def heartbeat():  # keeps a MANUAL run alive while this script is connected
+    def heartbeat():
+        # Every 0.2 s while MANUAL runs (link watchdog), otherwise every 1 s: a serial-connected PC counts as
+        # "present" for the SENSORS profile only while it talks.
+        n = 0
         while not stop.is_set():
-            if hb.is_set():
-                link.send("HB")
+            if hb.is_set() or n % 5 == 0:
+                try:
+                    link.send("HB")
+                except ConnectionError:
+                    return  # exiting
+            n += 1
             time.sleep(0.2)
     threading.Thread(target=heartbeat, daemon=True).start()
 
@@ -284,7 +379,11 @@ def run_link(a):
                 time.sleep(0.2)
             if a.duration:
                 time.sleep(a.duration)
-                link.send("STOP")
+                link.closing = True
+                try:
+                    link.send("STOP")
+                except ConnectionError:
+                    pass
                 time.sleep(0.5)
             return
         con.print("Connected. HELP lists the commands; :log FILE, :nolog, :quit.")
@@ -310,6 +409,7 @@ def run_link(a):
     except KeyboardInterrupt:
         pass
     finally:
+        link.closing = True  # STOP once on the current connection; never wait for a reconnect while exiting
         try:
             link.send("STOP")
             time.sleep(0.3)
@@ -317,6 +417,7 @@ def run_link(a):
             pass
         stop.set()
         logger.close(con.print)
+        sens.close()
 
 
 def tofstats(pairs):
@@ -374,6 +475,7 @@ def main():
     ap.add_argument("--cmd", action="append", help="command to send (repeatable); non-interactive")
     ap.add_argument("--duration", type=float, help="with --cmd: seconds to wait, then STOP")
     ap.add_argument("--show-tel", action="store_true", help="also print telemetry lines")
+    ap.add_argument("--sens-log", help="CSV for the live SENSORS stream (default sensors_live_<time>.csv)")
     a = ap.parse_args()
     if not a.port and not a.host:
         ap.error("give --port or --host")

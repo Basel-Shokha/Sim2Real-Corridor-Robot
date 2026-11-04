@@ -1016,7 +1016,7 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
     auto arg = [&]() -> char* { return strtok_r(nullptr, " \t", &save); };
 
     if (C0 == "HELP" || C0 == "?") { out.println(HELP_TEXT); return; }
-    if (C0 == "HB") { out.println("OK"); return; }
+    if (C0 == "HB") return;  // heartbeat: silent (robot_link sends one every second)
     if (C0 == "STOP" || C0 == "S") {
         stopAll("STOP command");
         if (C.type != Cal::NONE) { while (g_cal_req) delay(1); g_cal_req_state = CalState(); g_cal_req = true; }
