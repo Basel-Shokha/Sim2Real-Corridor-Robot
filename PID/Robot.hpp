@@ -1,6 +1,7 @@
 #pragma once
 #include "Types.hpp"
 #include "Raycast.hpp"
+#include "MotorModel.hpp"
 #include "PidController.hpp"
 #include <vector>
 #include <algorithm>
@@ -59,6 +60,20 @@ struct Robot {
     float tof_hist[TOF_HIST][3]{};
     int tof_hist_n{0};
     bool scan_motion{false};  // the motion just executed was part of a scan turn
+    // wheel_model pid: the inner loop (wheel PID + motors + encoders), and the per-run motor gains.
+    DriveSim drive;
+    float pack_scale{1.0f};
+    float motor_mismatch[2]{1.0f, 1.0f};
+    // Adapter so DriveSim can integrate this robot's pose in sub-steps.
+    struct PoseRef {
+        Vec2& pos; float& theta;
+        void Integrate(float vl, float vr, float track, float h) {
+            float v = 0.5f * (vl + vr), w = (vr - vl) / track;
+            pos.x += v * std::cos(theta) * h;
+            pos.y += v * std::sin(theta) * h;
+            theta += w * h;
+        }
+    };
 
     // Per-run systematic error: fixed for a whole episode, so the robot must cope with a machine
     // that is consistently wrong rather than noisily wrong. All neutral until SampleHardwareBias.
@@ -96,6 +111,9 @@ struct Robot {
         for (float& d : raw_dists) d = tof_max_range;
         tof_hist_n = 0;
         scan_motion = false;
+        drive.Reset();
+        pack_scale = 1.0f;
+        motor_mismatch[0] = motor_mismatch[1] = 1.0f;
         brain.ResetState();
     }
 
@@ -115,8 +133,17 @@ struct Robot {
             // A weaker pack scales both wheels together, so it folds into the same factors.
             std::normal_distribution<float> d(0.0f, cfg.max_speed_bias_std);
             float pack = std::clamp(1.0f + d(rng), 0.5f, 1.2f);
-            wheel_scale_l *= pack;
-            wheel_scale_r *= pack;
+            if (cfg.wheel_model == 1) {
+                pack_scale = pack;  // a weak pack slows the MOTORS; the wheel PID can make up for it
+            } else {
+                wheel_scale_l *= pack;
+                wheel_scale_r *= pack;
+            }
+        }
+        if (cfg.wheel_model == 1 && cfg.motor_mismatch_std > 0.0f) {  // drawn last: simple mode unchanged
+            std::normal_distribution<float> d(0.0f, cfg.motor_mismatch_std);
+            motor_mismatch[0] = std::clamp(1.0f + d(rng), 0.5f, 1.5f);
+            motor_mismatch[1] = std::clamp(1.0f + d(rng), 0.5f, 1.5f);
         }
     }
 
@@ -274,7 +301,11 @@ struct Robot {
         // Encoders: the motion of the last tick, as the controllers see it (m/s). encoder_model 0
         // reports the command + noise (legacy); 1 reports the wheel's real speed (lag and per-run
         // wheel scale included, slip not) + noise, which is what a wheel encoder measures (C1).
-        {
+        if (cfg.wheel_model == 1) {
+            // Quantised encoder ticks of the simulated wheels, converted exactly like the firmware.
+            drive.ReadControlEncoders(cfg, SIMULATION_DT, enc_l, enc_r);
+            if (scan_motion) scan_rotation_accum += (enc_r - enc_l) / brain.hw.track_width * SIMULATION_DT;
+        } else {
             float base_l = cfg.encoder_model == 1 ? wheel_l * wheel_scale_l : v_l;
             float base_r = cfg.encoder_model == 1 ? wheel_r * wheel_scale_r : v_r;
             float sigma_l = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(base_l);
@@ -352,29 +383,43 @@ struct Robot {
         }
 
         // Differential kinematic integration with slip
-        float prev_wheel_l = wheel_l, prev_wheel_r = wheel_r;
-        wheel_l = MotorResponse(wheel_l, v_l, cfg, SIMULATION_DT);
-        wheel_r = MotorResponse(wheel_r, v_r, cfg, SIMULATION_DT);
-        float accel_l = std::abs(wheel_l - prev_wheel_l) / SIMULATION_DT;
-        float accel_r = std::abs(wheel_r - prev_wheel_r) / SIMULATION_DT;
-        float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
-        float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
+        if (cfg.wheel_model == 1) {
+            // Inner loop: firmware wheel PID -> PWM -> DC motor, in sub-steps; pose integrated inside.
+            float targets[2] = {v_l, v_r};
+            float base_gain = cfg.battery_v / cfg.motor_nominal_v * pack_scale;
+            float gain[2] = {base_gain * motor_mismatch[0], base_gain * motor_mismatch[1]};
+            float scale[2] = {wheel_scale_l, wheel_scale_r};
+            float ground[2];
+            PoseRef pr{pos, theta};
+            drive.Step(cfg, SIMULATION_DT, targets, gain, scale, pr, ground);
+            wheel_l = drive.w[0]; wheel_r = drive.w[1];
+            last_eff_v_l = ground[0]; last_eff_v_r = ground[1];
+            // The scan's rotation comes from the encoders (read at the start of the next Step).
+        } else {
+            float prev_wheel_l = wheel_l, prev_wheel_r = wheel_r;
+            wheel_l = MotorResponse(wheel_l, v_l, cfg, SIMULATION_DT);
+            wheel_r = MotorResponse(wheel_r, v_r, cfg, SIMULATION_DT);
+            float accel_l = std::abs(wheel_l - prev_wheel_l) / SIMULATION_DT;
+            float accel_r = std::abs(wheel_r - prev_wheel_r) / SIMULATION_DT;
+            float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
+            float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
 
-        // The wheels do not deliver what was commanded: mismatched wheels/motors and a sagging
-        // pack scale each side. The encoder inputs above still report the commanded value, which is
-        // the point -- the robot cannot see this error, it can only be robust to it.
-        float v_eff_l = wheel_l * slip_factor_l * wheel_scale_l;
-        float v_eff_r = wheel_r * slip_factor_r * wheel_scale_r;
-        last_eff_v_l = v_eff_l;
-        last_eff_v_r = v_eff_r;
+            // The wheels do not deliver what was commanded: mismatched wheels/motors and a sagging
+            // pack scale each side. The encoder inputs above still report the commanded value, which is
+            // the point -- the robot cannot see this error, it can only be robust to it.
+            float v_eff_l = wheel_l * slip_factor_l * wheel_scale_l;
+            float v_eff_r = wheel_r * slip_factor_r * wheel_scale_r;
+            last_eff_v_l = v_eff_l;
+            last_eff_v_r = v_eff_r;
 
-        float v = (v_eff_l + v_eff_r) * 0.5f;
-        float omega = (v_eff_r - v_eff_l) / cfg.track_width_m;  // physics: the real track width
+            float v = (v_eff_l + v_eff_r) * 0.5f;
+            float omega = (v_eff_r - v_eff_l) / cfg.track_width_m;  // physics: the real track width
 
-        pos.x += v * std::cos(theta) * SIMULATION_DT;
-        pos.y += v * std::sin(theta) * SIMULATION_DT;
-        theta += omega * SIMULATION_DT;
-        if (cfg.encoder_model != 1 && state != RobotState::NAVIGATING) scan_rotation_accum += omega * SIMULATION_DT;
+            pos.x += v * std::cos(theta) * SIMULATION_DT;
+            pos.y += v * std::sin(theta) * SIMULATION_DT;
+            theta += omega * SIMULATION_DT;
+            if (cfg.encoder_model != 1 && state != RobotState::NAVIGATING) scan_rotation_accum += omega * SIMULATION_DT;
+        }
         scan_motion = state != RobotState::NAVIGATING;
         // Keep theta in (-pi, pi] like a real IMU, so sim and firmware agree on what a heading is.
         while (theta > PI_F) theta -= 2.0f * PI_F;

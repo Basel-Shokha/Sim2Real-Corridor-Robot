@@ -18,6 +18,22 @@ caster_diameter_m 0.0150        # MEASURED
 sensor_0_pose 0.10076 -0.01024 -45.00   # DERIVED right ToF
 sensor_1_pose 0.10500 0.00000 0.00   # DERIVED front ToF
 sensor_2_pose 0.09864 0.00812 45.00   # DERIVED left ToF
+enc_ticks_per_rev 1000    # PLACEHOLDER
+pwm_limit 120    # MEASURED
+wheel_pid_period_ms 50    # MEASURED
+wheel_kp 0.4    # MEASURED
+wheel_ki 0.001    # MEASURED
+wheel_kd 0.05    # MEASURED
+wheel_ff_static 35    # PLACEHOLDER
+wheel_ff_gain 2    # PLACEHOLDER
+motor_k_l 0.00318    # PLACEHOLDER
+motor_k_r 0.00318    # PLACEHOLDER
+motor_static_l 35    # PLACEHOLDER
+motor_static_r 35    # PLACEHOLDER
+motor_tau_l_s 0.08    # PLACEHOLDER
+motor_tau_r_s 0.08    # PLACEHOLDER
+motor_nominal_v 7.4    # PLACEHOLDER
+pwm_max 255    # MEASURED
 tof_max_range_m 4.000           # DATASHEET
 tof_min_range_m 0.040           # DATASHEET
 tof_fov_diagonal_deg 27         # DATASHEET

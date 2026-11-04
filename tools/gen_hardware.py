@@ -119,6 +119,16 @@ def sim_block(v, tags):
     names = ["right", "front", "left"]
     for i, (x, y, a) in enumerate(poses):
         L.append(f"sensor_{i}_pose {x/1000:.5f} {y/1000:.5f} {a:.2f}   # DERIVED {names[i]} ToF")
+    # Drive train + wheel PID + motor model (simulator wheel_model pid)
+    for k_sim, k_hw in [("enc_ticks_per_rev", "enc_ticks_per_rev"), ("pwm_limit", "pwm_limit"),
+                        ("wheel_pid_period_ms", "wheel_pid_period_ms"), ("wheel_kp", "wheel_kp"), ("wheel_ki", "wheel_ki"),
+                        ("wheel_kd", "wheel_kd"), ("wheel_ff_static", "wheel_ff_static"), ("wheel_ff_gain", "wheel_ff_gain"),
+                        ("motor_k_l", "motor_k_left"), ("motor_k_r", "motor_k_right"),
+                        ("motor_static_l", "motor_static_left"), ("motor_static_r", "motor_static_right"),
+                        ("motor_tau_l_s", "motor_tau_left_s"), ("motor_tau_r_s", "motor_tau_right_s"),
+                        ("motor_nominal_v", "motor_nominal_v")]:
+        L.append(f"{k_sim} {num(v, k_hw):g}    # {t(k_hw)}")
+    L.append(f"pwm_max {(1 << int(num(v, 'pwm_bits'))) - 1}    # {t('pwm_bits')}")
     L.append(f"tof_max_range_m {m('tof_max_range_mm'):.3f}           # {t('tof_max_range_mm')}")
     L.append(f"tof_min_range_m {m('tof_min_range_mm'):.3f}           # {t('tof_min_range_mm')}")
     L.append(f"tof_fov_diagonal_deg {num(v,'tof_fov_diagonal_deg'):g}         # {t('tof_fov_diagonal_deg')}")

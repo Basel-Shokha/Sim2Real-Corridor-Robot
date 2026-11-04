@@ -64,6 +64,18 @@ struct SimConfig {
     // spawn_at_body_center: 1 = a track's spawn point is where the CENTRE OF THE BODY OUTLINE goes
     // (the axle is placed behind it), 0 = the spawn point is the robot origin (legacy).
     int spawn_at_body_center = 0;
+    // --- Inner loop (MotorModel.hpp). wheel_model 0 = "simple" (motor_tau_s lag, legacy),
+    //     1 = "pid": the firmware's wheel PID (wheel_pid.h) drives a DC-motor model in sim_substeps
+    //     sub-steps, encoders quantised to enc_ticks_per_rev. Hardware values come from sim_config.txt.
+    int wheel_model = 0;
+    int sim_substeps = 10;
+    float battery_v = 7.4f;            // pack voltage in the sim (motor speed scales with V / motor_nominal_v)
+    float motor_mismatch_std = 0.0f;   // per-run, per-wheel motor gain error (the PID can correct it)
+    float enc_ticks_per_rev = 1000.0f;
+    float pwm_limit = 120.0f, pwm_max = 255.0f, wheel_pid_period_ms = 50.0f;
+    float wheel_kp = 0.4f, wheel_ki = 0.001f, wheel_kd = 0.05f, wheel_ff_static = 35.0f, wheel_ff_gain = 2.0f;
+    float motor_k_l = 0.00318f, motor_k_r = 0.00318f, motor_static_l = 35.0f, motor_static_r = 35.0f;
+    float motor_tau_l_s = 0.08f, motor_tau_r_s = 0.08f, motor_nominal_v = 7.4f;
     float tof_noise_std_m = 0.008f;
     float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
     float tof_dropout_rate = 0.02f;
@@ -216,6 +228,22 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "caster_diameter_m") ss >> config.caster_diameter_m;
             else if (key == "tof_period_s") ss >> config.tof_period_s;
             else if (key == "control_period_s") ss >> config.control_period_s;
+            else if (key == "enc_ticks_per_rev") ss >> config.enc_ticks_per_rev;
+            else if (key == "pwm_limit") ss >> config.pwm_limit;
+            else if (key == "pwm_max") ss >> config.pwm_max;
+            else if (key == "wheel_pid_period_ms") ss >> config.wheel_pid_period_ms;
+            else if (key == "wheel_kp") ss >> config.wheel_kp;
+            else if (key == "wheel_ki") ss >> config.wheel_ki;
+            else if (key == "wheel_kd") ss >> config.wheel_kd;
+            else if (key == "wheel_ff_static") ss >> config.wheel_ff_static;
+            else if (key == "wheel_ff_gain") ss >> config.wheel_ff_gain;
+            else if (key == "motor_k_l") ss >> config.motor_k_l;
+            else if (key == "motor_k_r") ss >> config.motor_k_r;
+            else if (key == "motor_static_l") ss >> config.motor_static_l;
+            else if (key == "motor_static_r") ss >> config.motor_static_r;
+            else if (key == "motor_tau_l_s") ss >> config.motor_tau_l_s;
+            else if (key == "motor_tau_r_s") ss >> config.motor_tau_r_s;
+            else if (key == "motor_nominal_v") ss >> config.motor_nominal_v;
             // ToF hardware keys may live in sim_config.txt (generated from robot_hardware.txt).
             else if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
             else if (key == "tof_min_range_m") ss >> config.tof_min_range_m;
@@ -252,6 +280,10 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "encoder_model") ss >> config.encoder_model;
             else if (key == "tof_delay_steps") ss >> config.tof_delay_steps;
             else if (key == "spawn_at_body_center") ss >> config.spawn_at_body_center;
+            else if (key == "wheel_model") { std::string m; ss >> m; config.wheel_model = (m == "pid" || m == "1") ? 1 : 0; }
+            else if (key == "sim_substeps") ss >> config.sim_substeps;
+            else if (key == "battery_v") ss >> config.battery_v;
+            else if (key == "motor_mismatch_std") ss >> config.motor_mismatch_std;
             else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;
             else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
             else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;

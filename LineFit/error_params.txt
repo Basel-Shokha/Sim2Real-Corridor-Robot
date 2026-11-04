@@ -76,3 +76,16 @@ tof_delay_steps 1
 # 1 = it is the centre of the body outline. The track files were written for the old, smaller robot;
 # with 1, Straight_Error's spawn overlaps a wall, with 0 every spawn is valid. See the benchmark notes.
 spawn_at_body_center 0
+
+# --- Inner loop: wheel PID + DC motor (MotorModel.hpp, docs/hardware_audit.md "Two control loops") --------
+# wheel_model simple = the wheel follows the command with motor_tau_s (legacy, what the models were trained with)
+#             pid    = the firmware's wheel PID (firmware/robot_fw/wheel_pid.h) drives the DC-motor model from
+#                      robot_hardware.txt in sim_substeps sub-steps; encoders quantised to enc_ticks_per_rev,
+#                      encoder_noise_* is not added (quantisation is the encoder's error). Motor values are
+#                      PLACEHOLDERS until tools/fit_motor.py fits them, so 'simple' stays the default for now.
+wheel_model simple
+sim_substeps 10
+# Pack voltage in the sim; motor speed scales with battery_v / motor_nominal_v (robot_hardware.txt).
+battery_v 7.4
+# Per-run, per-wheel motor gain error (pid only; the wheel PID corrects it unless the PWM is clamped).
+motor_mismatch_std 0.05

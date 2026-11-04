@@ -95,6 +95,17 @@ wheel_kd               0.05   # MEASURED  Tom
 wheel_ff_static          35   # PLACEHOLDER  min PWM that starts the wheel (replaces Tom's deadband 35); calibration (e)
 wheel_ff_gain           2.0   # PLACEHOLDER  PWM per (tick/50ms) of target; calibration (d)/(e)
 
+# --- DC motor model, per wheel (simulator wheel_model pid; fitted by tools/fit_motor.py) ------------
+# Steady wheel surface speed = k * (|pwm| - static_pwm) * (V_battery / motor_nominal_v), signed like pwm,
+# and 0 while |pwm| <= static_pwm (stiction). First-order response with time constant tau.
+motor_k_left        0.00318   # PLACEHOLDER  (m/s) per PWM count above static; 0.70 m/s at PWM 255
+motor_k_right       0.00318   # PLACEHOLDER
+motor_static_left        35   # PLACEHOLDER  PWM below which the wheel does not turn (= Tom's deadband)
+motor_static_right       35   # PLACEHOLDER
+motor_tau_left_s       0.08   # PLACEHOLDER  s, motor + gearbox + wheel inertia (open loop)
+motor_tau_right_s      0.08   # PLACEHOLDER
+motor_nominal_v         7.4   # PLACEHOLDER  battery voltage the k values above were fitted at
+
 # ======================================================================================
 # ToF: VL53L1X (Pololu VL53L1X Arduino library). Datasheet = ST DS12385 (DocID031281).
 # ======================================================================================

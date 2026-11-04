@@ -24,7 +24,7 @@ VISUAL_BIN = visualizer$(BIN_EXT)
 RECORD_BIN = record$(BIN_EXT)
 TOFEXP_BIN = tof_experiment$(BIN_EXT)
 
-HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp
+HEADERS = Types.hpp SimConfig.hpp Raycast.hpp Track.hpp Brain.hpp Robot.hpp GraphExportHelper.hpp MotorModel.hpp ../firmware/robot_fw/wheel_pid.h
 
 # The run targets are prefixed run- because on Linux/WSL BIN_EXT is empty, so the binary
 # itself is named train / benchmark. A phony target of the same name would override the
