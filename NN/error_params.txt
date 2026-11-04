@@ -78,8 +78,9 @@ motor_max_accel_mps2 0
 # budget/2 = 10 ms before data-ready, plus ~1 ms polling + ~1 ms I2C read-out = 12 ms (DERIVED), plus 0..4 ms
 # because the three free-running sensors are not exactly in phase (ASSUMED; the firmware logs the real ages).
 # The rays are cast from the robot's pose that long ago. tof_delay_steps (whole ticks, legacy) is off.
-tof_latency_s 0.012
-tof_latency_jitter_s 0.004
+# MEASURED Nov 4 with LOAD SENSORS (626 records, 203 s): age mean 11.5 ms, p95 27.8 ms, + budget/2 10 ms.
+tof_latency_s 0.0132
+tof_latency_jitter_s 0.0246
 tof_delay_steps 0
 # 0 = a track's spawn point is the axle midpoint (the robot origin, as the hardware frame defines it);
 # 1 = it is the centre of the body outline. The track files were written for the old, smaller robot;

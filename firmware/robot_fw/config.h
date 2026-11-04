@@ -59,7 +59,7 @@
 #define DEF_WHEEL_KD                 1.25f  // = 0.05 per 50 ms sample
 #define DEF_WHEEL_FF_STATIC          20.0f  // MEASURED
 #define DEF_WHEEL_FF_GAIN            2.785f  // = 0.557 per tick/50ms
-#define DEF_TRACK_W_M                0.1232f  // MEASURED (effective, odometry)
+#define DEF_TRACK_W_M                0.1242f  // MEASURED (effective, odometry)
 #define DEF_TOF_BIAS_RIGHT_M         0.0000f  // PLACEHOLDER
 #define DEF_TOF_BIAS_FRONT_M         0.0070f  // MEASURED
 #define DEF_TOF_BIAS_LEFT_M          0.0000f  // PLACEHOLDER
