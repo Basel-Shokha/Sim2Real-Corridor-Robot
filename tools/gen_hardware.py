@@ -33,7 +33,7 @@ def load_hw(path=HW_FILE):
             if not tok:
                 continue
             vals[tok[0]] = tok[1:]
-            m = re.match(r"\s*(MEASURED|DATASHEET|DERIVED|PLACEHOLDER|ASSUMED)", comment)
+            m = re.match(r"\s*(MEASURED|DATASHEET|DERIVED|PLACEHOLDER|ASSUMED|TUNED)", comment)
             tags[tok[0]] = m.group(1) if m else "?"
     return vals, tags
 

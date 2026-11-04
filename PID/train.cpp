@@ -203,7 +203,7 @@ float EvaluateRobot(PidBrain& brain, const LoadedTrack& t, const SimConfig& cfg,
     // TERM 4: crash. Backward metres cost as much as a perfect forward metre earns.
     float score = progress_score * PROGRESS_WEIGHT
                 - backward_m * PROGRESS_WEIGHT * (1.0f + cfg.parallel_weight + cfg.center_weight)
-                - action_change_penalty * 5.0f
+                - action_change_penalty * cfg.smooth_weight
                 - approach_penalty * 2.0f
                 - wobble_penalty * cfg.wobble_weight
                 - (died ? cfg.crash_penalty : 0.0f);

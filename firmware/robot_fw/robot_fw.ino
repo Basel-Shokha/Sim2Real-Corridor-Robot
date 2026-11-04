@@ -268,7 +268,7 @@ static void applyParams() {  // controlTask only
     lp.emerg.back_m = P.emerg_back_m; lp.emerg.turn_max_rad = P.emerg_rot; lp.emerg.max_s = P.emerg_max_s;
     lp.emerg.track_w = P.track_w;
     lp.steer.enabled = P.steer_on > 0.5f; lp.steer.turn_tau_s = P.steer_tau_s;
-    lp.steer.turn_accel = P.steer_turn_acc; lp.steer.lin_accel = P.steer_lin_acc;
+    lp.steer.turn_accel = P.steer_turn_acc; lp.steer.lin_accel = P.steer_lin_acc; lp.steer.max_step = P.steer_step;
 }
 // Version of the saved-parameter format. Bump it whenever a parameter changes UNITS or meaning, so values saved
 // by an older build are not misread. 2 = wheel PID in ticks per 10 ms (was per 50 ms), seconds-based logic.

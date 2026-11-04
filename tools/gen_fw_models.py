@@ -103,7 +103,7 @@ def main():
                             ("emerg_back_m", "EMERG_BACK_M", "0.06"), ("emerg_turn_max_rad", "EMERG_TURN_MAX_RAD", "0.35"),
                             ("emerg_max_s", "EMERG_MAX_S", "1.5"), ("steer_smooth", "STEER_SMOOTH", "1"),
                             ("steer_tau_s", "STEER_TAU_S", "0.10"), ("steer_turn_accel", "STEER_TURN_ACCEL", "0.6"),
-                            ("steer_lin_accel", "STEER_LIN_ACCEL", "0.5")):
+                            ("steer_lin_accel", "STEER_LIN_ACCEL", "0.5"), ("steer_max_step", "STEER_MAX_STEP", "0.01")):
         o.append(f"#define DEF_{name:<27}{f(ep.get(key, dflt))}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(o) + "\n")

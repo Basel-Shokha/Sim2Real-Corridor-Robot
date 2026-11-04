@@ -7,10 +7,12 @@
     python tools/train.py bench PID|LineFit|NN|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
     python tools/train.py export             # trained models -> firmware defaults (firmware/robot_fw/model_defaults.h)
     python tools/train.py PID --resume       # CONTINUE from the committed model (also LineFit / NN); kept only if better
+    python tools/train.py wheel              # tune the WHEEL speed PID by the controllers' crash/centring/smoothness score
     python tools/train.py loop [--git]       # PID, LineFit, NN in turn, resumed, forever (Ctrl+C to stop)
 
 Selection (all three): every candidate / GA checkpoint is scored by crash % at 1x + crash % at 2x noise over the
-training AND held-out tracks (as requested; note this means the held-out tracks influence WHICH checkpoint is kept,
+training AND held-out tracks, plus 0.5 per mm of mean distance from the centre and 20 per m/s/s of mean steering-rate
+change (tools/tune/tune.py W_CENTRE / W_JERK), so smooth, centred driving wins among equally safe candidates (as requested; note this means the held-out tracks influence WHICH checkpoint is kept,
 although no controller is ever trained on them). Ties: crash % at 1x. Fitness is only used inside the GA.
 
 Training and evaluation use the real robot model from robot_hardware.txt / error_params.txt: 0.156 m/s, fitted DC
@@ -64,7 +66,8 @@ def log_time(ctrl, t0, extra=""):
 
 
 def summary(r):
-    return f"1x {r['all_1']:.1f} % 2x {r['all_2']:.1f} % (train 1x {r['train_1']:.1f}, held-out 1x {r['held_1']:.1f})"
+    return (f"1x {r['all_1']:.1f} % 2x {r['all_2']:.1f} % (train 1x {r['train_1']:.1f}, held-out 1x {r['held_1']:.1f}), "
+            f"centre {r.get('centre_mm', 0):.1f} mm, steering change {r.get('jerk', 0):.3f} m/s/s")
 
 
 # --------------------------------------------------------------------------------------------- resume
@@ -186,6 +189,45 @@ def train_nn(a):
     log_time("NN", t0, f" ({a.chunks} chunks of {chunk_s} s)")
 
 
+# --------------------------------------------------------------------------------------------- wheel PID
+def train_wheel(a):
+    """Tunes the per-wheel speed PID (firmware wheel_pid.h, simulated with the fitted motor model) by what matters:
+    the crash / centring / smoothness score of the three trained controllers driving with it. Writes the winner to
+    robot_hardware.txt (*_50ms values, tagged TUNED) and regenerates sim_config.txt + firmware/robot_fw/config.h, so
+    sim and robot use the same gains. Check it on the robot with CAL STEP before trusting it."""
+    t0 = time.time()
+    KP = [1.0, 2.0, 4.0, 7.0, 10.0]          # per 10 ms PID period (Tom's 0.4 per 50 ms = 2.0)
+    KD = [0.0, 1.25, 3.0, 5.0]
+    FFS = [4.0, 10.0, 20.0]                  # feedforward start PWM (moving wheel needs ~4, breakaway 20)
+    KI = 0.001
+    pts = list(itertools.product(KP, KD, FFS))
+    models = {f: open(os.path.join(ROOT, f, tune.MODEL[f])).read() for f in ("PID", "LineFit", "NN")}
+    out = []
+    for i, (kp, kd, ffs) in enumerate(pts):
+        ov = {"sim_config.txt": {"wheel_kp": kp, "wheel_ki": KI, "wheel_kd": kd, "wheel_ff_static": ffs}}
+        tot, parts = 0.0, []
+        for f, m in models.items():
+            r = tune.evaluate(f, f"w_{f}_{i}", m, ov, trials=a.coarse)
+            tot += r["score"]; parts.append(f"{f} {r['all_1']:.0f}%")
+        out.append((tot, (kp, kd, ffs)))
+        print(f"  wheel {i + 1}/{len(pts)} kp {kp} kd {kd} ff_static {ffs}: score {tot:.1f} ({', '.join(parts)})", flush=True)
+    out.sort()
+    tune.write_csv("wheel_grid.csv", ["kp_10ms", "kd_10ms", "ff_static", "score"], [(*p, round(sc, 2)) for sc, p in out])
+    kp, kd, ffs = out[0][1]
+    print(f"wheel PID winner: Kp {kp} Kd {kd} (per 10 ms), Ki {KI}, ff_static {ffs}: score {out[0][0]:.1f}")
+    hw = os.path.join(ROOT, "robot_hardware.txt")
+    lines = open(hw, encoding="utf-8").read().splitlines()
+    new = {"wheel_kp_50ms": kp * 0.2, "wheel_ki_50ms": KI, "wheel_kd_50ms": kd * 0.04, "wheel_ff_static": ffs}
+    for j, ln in enumerate(lines):
+        t = ln.split()
+        if t and t[0] in new:
+            lines[j] = f"{t[0]:<22}{new[t[0]]:>8.4g}   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: {ln.split('#')[0].split()[1]}"
+    open(hw, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_hardware.py")], check=True)
+    log_time("wheel", t0)
+    print("Retrain the controllers on the new wheel loop (they were trained on the old one), then CAL STEP on the robot.")
+
+
 # --------------------------------------------------------------------------------------------- benchmark
 def bench(ctrl, trials):
     folder = FOLDER[ctrl.lower()]
@@ -252,6 +294,8 @@ def main():
                     subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow")], cwd=ROOT)
                     subprocess.run(["git", "commit", "-qm", f"train loop: {c} checkpoint (kept only if the crash rate improved)"], cwd=ROOT)
                     subprocess.run(["git", "push", "-q"], cwd=ROOT)
+    elif w == "wheel":
+        train_wheel(a)
     elif w == "nn":
         train_nn(a)
     elif w == "bench":

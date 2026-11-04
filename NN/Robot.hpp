@@ -393,7 +393,7 @@ struct Robot {
             v_l = out[0] * brain.hw.max_linear_speed;
             v_r = out[1] * brain.hw.max_linear_speed;
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
-            steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel;
+            steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.steer_max_step;
             steer.Apply(v_l, v_r, SIMULATION_DT);
         }
 

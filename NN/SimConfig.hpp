@@ -112,7 +112,9 @@ struct SimConfig {
     int emerg_on = 1;
     // Output smoothing (firmware/robot_fw/steer_smooth.h)
     int steer_smooth = 1;
-    float steer_tau_s = 0.10f, steer_turn_accel = 0.6f, steer_lin_accel = 0.5f;
+    float steer_tau_s = 0.10f, steer_turn_accel = 0.6f, steer_lin_accel = 0.5f, steer_max_step = 0.01f;
+    // Reward (train.cpp): weight of the wheel-command change penalty (was a fixed 5)
+    float smooth_weight = 5.0f;
     // Random start pose (Spawn.hpp): wall clearance kept at the spawn, and the smallest |heading offset| as a
     // fraction of the largest feasible one (so the start is never parallel to the walls).
     float spawn_margin_m = 0.010f, spawn_heading_min_frac = 0.33f;
@@ -330,6 +332,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "steer_tau_s") ss >> config.steer_tau_s;
             else if (key == "steer_turn_accel") ss >> config.steer_turn_accel;
             else if (key == "steer_lin_accel") ss >> config.steer_lin_accel;
+            else if (key == "steer_max_step") ss >> config.steer_max_step;
+            else if (key == "smooth_weight") ss >> config.smooth_weight;
             else if (key == "spawn_margin_m") ss >> config.spawn_margin_m;
             else if (key == "spawn_heading_min_frac") ss >> config.spawn_heading_min_frac;
             else if (key == "emerg_front_m") ss >> config.emerg_front_m;

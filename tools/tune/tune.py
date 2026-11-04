@@ -97,6 +97,8 @@ def run(folder, d, tracks="all", trials=20, mults=(1, 2), breakdown=False):
         t = ln.split(",")
         if t[0] == "R":
             rows[(t[1], float(t[2]))] = (int(t[3]), int(t[4]), int(t[5]), float(t[6]))
+            if len(t) >= 9:
+                QUALITY[(d, t[1], float(t[2]))] = (float(t[7]), float(t[8]))
         elif t[0] == "C":
             causes[(t[1], float(t[2]), t[3])] = int(t[4])
     return rows, causes
@@ -110,9 +112,26 @@ def crash_pct(rows, mult, tracks=None):
     return 100.0 * c / n if n else float("nan")
 
 
-def score(rows):
-    """Selection score: crash % at 1x + crash % at 2x (all tracks in rows)."""
-    return crash_pct(rows, 1.0) + crash_pct(rows, 2.0)
+QUALITY = {}  # (workdir, track, mult) -> (mean |centre error| mm, mean |d turn/dt| m/s per s), filled by run()
+W_CENTRE = 0.5   # score points per mm of mean distance from the corridor centre (1x noise)
+W_JERK = 20.0    # score points per m/s per s of mean steering-rate change (1x noise)
+
+
+def quality(d, mult=1.0):
+    q = [v for (dd, _, m), v in QUALITY.items() if dd == d and m == mult]
+    if not q:
+        return 0.0, 0.0
+    return sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q)
+
+
+def score(rows, d=None):
+    """Selection score: crash % at 1x + crash % at 2x (all tracks in rows), plus centring and smoothness at 1x:
+    W_CENTRE x mean |centre error| (mm) + W_JERK x mean |d turn/dt| (m/s per s). Lower is better."""
+    s = crash_pct(rows, 1.0) + crash_pct(rows, 2.0)
+    if d is not None:
+        cm, jk = quality(d)
+        s += W_CENTRE * cm + W_JERK * jk
+    return s
 
 
 def track_sets(folder):
@@ -170,7 +189,8 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=(1,
     d = workdir(folder, name, overrides, model_text)
     rows, _ = run(folder, d, "all", trials, mults)
     train, held = track_sets(folder)
-    res = {"score": score(rows) if 2.0 in [float(m) for m in mults] else crash_pct(rows, 1.0)}
+    res = {"score": score(rows, d) if 2.0 in [float(m) for m in mults] else crash_pct(rows, 1.0)}
+    res["centre_mm"], res["jerk"] = quality(d)
     for m in mults:
         res[f"all_{m}"] = crash_pct(rows, float(m))
         res[f"train_{m}"] = crash_pct(rows, float(m), train)

@@ -49,7 +49,7 @@ tof_weak_signal_sigma_cap 4.0       # ASSUMED   cap on 1/sqrt(signal) noise grow
 # p = exp(-(heading_err/heading_sigma_deg)^2), c = exp(-(centre_err/(center_sigma_frac*free_half_width))^2).
 # Axis and centre come from the ground-truth StraightGuide, which ignores wall errors.
 parallel_weight 4.0
-center_weight 6.0
+center_weight 10.0   # reward for being centred between the walls (was 6)
 heading_sigma_deg 12.0
 center_sigma_frac 0.30
 crash_penalty 200.0
@@ -117,3 +117,5 @@ steer_smooth 1
 steer_tau_s 0.10          # ASSUMED low-pass on the turn command
 steer_turn_accel 0.6      # ASSUMED max change of (v_r - v_l)/2, m/s per s
 steer_lin_accel 0.5       # ASSUMED max change of the forward speed, m/s per s
+steer_max_step 0.01       # each wheel target changes by at most 0.01 m/s per control tick (smooth driving)
+smooth_weight 20          # reward: penalty weight on wheel-command changes (was 5)

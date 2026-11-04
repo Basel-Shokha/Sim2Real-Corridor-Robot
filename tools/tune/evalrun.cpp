@@ -7,7 +7,7 @@
 //
 //   evalrun --tracks train|heldout|all|a,b,c --trials N --mults 1,2 --model FILE [--breakdown]
 //
-// Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>
+// Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
 // Causes: spawn | emergency | curve | width_step | slant | shift_bump | gap_edge | straight_wall
 #include "Robot.hpp"
@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
     if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
 
     struct Job { int t, m, trial; };
-    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; };
+    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0; };
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi)
@@ -152,11 +152,18 @@ int main(int argc, char** argv) {
         bot.SampleHardwareBias(cfg, rng);
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
         int steps = cfg.MaxSteps(), s = 0;
+        double csum = 0, jsum = 0; int n = 0; float prev_turn = 0;
         for (; s < steps; ++s) {
             bot.Step(active, cfg, rng, fin);
             if (!bot.alive || bot.finished) break;
+            // Quality while navigating: distance from the corridor centre, and how fast the steering changes.
+            StraightGuide::Query q = t.guide.At(bot.pos, bot.theta);
+            float turn = 0.5f * (bot.v_r - bot.v_l);
+            if (q.ok && bot.state == RobotState::NAVIGATING) { csum += std::abs(q.center_err); jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n; }
+            prev_turn = turn;
         }
         Res& r = res[j];
+        r.centre_mm = n ? 1000.0 * csum / n : 0; r.jerk = n ? jsum / n : 0;
         r.time = (s + 1) * SIMULATION_DT;
         if (!bot.alive) { r.crash = true; r.cause = Cause(bot, cfg, t, active, r.time); }
         else if (bot.finished) r.finish = true;
@@ -164,13 +171,14 @@ int main(int argc, char** argv) {
 
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi) {
-            int c = 0, f = 0; double tt = 0; std::map<std::string, int> causes;
+            int c = 0, f = 0; double tt = 0, cm = 0, jk = 0; std::map<std::string, int> causes;
             for (size_t j = 0; j < jobs.size(); ++j) {
                 if (jobs[j].t != ti || jobs[j].m != mi) continue;
                 if (res[j].crash) { ++c; causes[res[j].cause]++; }
                 if (res[j].finish) { ++f; tt += res[j].time; }
+                cm += res[j].centre_mm / trials; jk += res[j].jerk / trials;
             }
-            std::printf("R,%s,%g,%d,%d,%d,%.2f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0);
+            std::printf("R,%s,%g,%d,%d,%d,%.2f,%.2f,%.4f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0, cm, jk);
             if (breakdown) for (auto& kv : causes) std::printf("C,%s,%g,%s,%d\n", tracks[ti].name.c_str(), mults[mi], kv.first.c_str(), kv.second);
         }
     return 0;

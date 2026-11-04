@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
     logic.p.emerg.track_w = proto.brain.hw.track_width;
     logic.p.steer.enabled = cfg.steer_smooth; logic.p.steer.turn_tau_s = cfg.steer_tau_s;
     logic.p.steer.turn_accel = cfg.steer_turn_accel; logic.p.steer.lin_accel = cfg.steer_lin_accel;
+    logic.p.steer.max_step = cfg.steer_max_step;
 
     if (replay_in) {
         FILE* fi = std::fopen(replay_in, "r");
