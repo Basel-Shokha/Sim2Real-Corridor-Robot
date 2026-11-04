@@ -40,6 +40,7 @@
 #include "model_defaults.h"
 #include "params.h"
 #include "controllers.h"
+#include "wheel_pid.h"
 #include "webpage.h"
 #include "calib_types.h"
 
@@ -121,10 +122,10 @@ static void msg(const char* fmt, ...) {
     xQueueSend(g_msgQ, &l, 0);
 }
 static inline float mPerTick(int w) {  // w: 0 = left, 1 = right
-    return (float)M_PI * P.wheel_diam / P.ticks_rev * (w == 0 ? P.wscale_l : P.wscale_r);
+    return fw::MetersPerTick(P.wheel_diam, P.ticks_rev, w == 0 ? P.wscale_l : P.wscale_r);
 }
-static inline float t50ToMps(int w, float t50) { return t50 * mPerTick(w) / 0.05f; }
-static inline float mpsToT50(int w, float v) { return v * 0.05f / mPerTick(w); }
+static inline float t50ToMps(int w, float t50) { return fw::T50ToMps(t50, mPerTick(w)); }
+static inline float mpsToT50(int w, float v) { return fw::MpsToT50(v, mPerTick(w)); }
 static const char* modeName(Mode m) {
     switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF";
                  case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
@@ -221,7 +222,7 @@ static void wheelTask(void*) {
     TickType_t last = xTaskGetTickCount();
     int64_t prev[2] = {0, 0};
     readCounts(prev[0], prev[1]);
-    float integ[2] = {0, 0}, prev_e[2] = {0, 0};
+    fw::WheelPid pid[2];  // shared with the simulator (wheel_pid.h)
     int wrong_dir[2] = {0, 0};
     uint32_t t0 = millis();
     for (;;) {
@@ -234,18 +235,14 @@ static void wheelTask(void*) {
         WheelShared s;
         portENTER_CRITICAL(&mux); s = W; portEXIT_CRITICAL(&mux);
         int out[2] = {0, 0};
+        fw::WheelPidGains g;
+        g.kp = P.w_kp; g.ki = P.w_ki; g.kd = P.w_kd; g.ff_static = P.ff_static; g.ff_gain = P.ff_gain;
+        g.pwm_limit = P.pwm_limit; g.pwm_max = PWM_MAX;
         for (int w = 0; w < 2; ++w) {
-            if (s.raw_mode) { out[w] = s.raw_pwm[w]; integ[w] = 0; prev_e[w] = 0; continue; }
+            if (s.raw_mode) { out[w] = s.raw_pwm[w]; pid[w].Reset(); continue; }
             float tgt = s.target_t50[w];
-            if (!s.enabled || fabsf(tgt) < 0.05f) { integ[w] = 0; prev_e[w] = 0; out[w] = 0; continue; }
-            float e = tgt - meas[w];
-            float ff = (tgt > 0 ? P.ff_static : -P.ff_static) + P.ff_gain * tgt;
-            float trial_i = integ[w] + e * k50;
-            float u = ff + P.w_kp * e + P.w_ki * trial_i + P.w_kd * (e - prev_e[w]) / k50;
-            float lim = fw::clampv(P.pwm_limit, 0.0f, (float)PWM_MAX);
-            if (u > lim) u = lim; else if (u < -lim) u = -lim; else integ[w] = trial_i;  // anti-windup
-            prev_e[w] = e;
-            out[w] = (int)lroundf(u);
+            out[w] = pid[w].Step(g, s.enabled, tgt, meas[w], k50);
+            float u = (float)out[w];
             // Sign fault: driving one way for > 0.5 s while the encoder clearly turns the other way.
             if (fabsf(u) > P.ff_static && meas[w] * tgt < 0 && fabsf(meas[w]) > 3) {
                 if (++wrong_dir[w] * period > 500) { s.fault = w + 1; }
@@ -373,25 +370,6 @@ static void calEnd(const char* why) {
         msg("CAL: send 'CAL APPLY' to use these (then SAVE to keep them)");
     }
 }
-// Step response metrics from the capture buffer, one wheel. Returns rise time (10-90 %), overshoot (%),
-// tau (63 %) and the steady-state mean of the last third.
-static void stepMetrics(const float* y, int n, float target, float& rise, float& over, float& tau, float& ss) {
-    rise = over = tau = -1; ss = 0;
-    if (n < 6) return;
-    int third = n / 3; for (int i = n - third; i < n; ++i) ss += y[i]; ss /= third;
-    float peak = 0; float t10 = -1, t90 = -1, t63 = -1;
-    for (int i = 0; i < n; ++i) {
-        float v = y[i] / target;
-        if (v > peak) peak = v;
-        if (t10 < 0 && v >= 0.1f) t10 = g_cap_t[i];
-        if (t63 < 0 && v >= 0.632f) t63 = g_cap_t[i];
-        if (t90 < 0 && v >= 0.9f) t90 = g_cap_t[i];
-    }
-    rise = (t10 >= 0 && t90 >= 0) ? t90 - t10 : -1;
-    tau = t63 >= 0 ? t63 - g_cap_t[0] : -1;
-    over = fw::maxv(0.0f, (peak - 1.0f) * 100.0f);
-}
-
 // Runs inside controlTask every tick while a calibration is active. enc: this tick's speeds (m/s).
 static void calTick(float encl, float encr, const int64_t cnt[2]) {
     uint32_t now = millis();
@@ -509,9 +487,9 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
             g_cap_active = false;
             setTargetsMps(0, 0, true);
             float tgt[2] = {mpsToT50(0, C.arg), mpsToT50(1, C.arg)};
-            float r[2], o[2], tau[2], ss[2];
-            stepMetrics(g_cap_l, g_cap_n, tgt[0], r[0], o[0], tau[0], ss[0]);
-            stepMetrics(g_cap_r, g_cap_n, tgt[1], r[1], o[1], tau[1], ss[1]);
+            fw::StepMetrics M[2] = {fw::ComputeStepMetrics(g_cap_t, g_cap_l, g_cap_n, tgt[0]),
+                                    fw::ComputeStepMetrics(g_cap_t, g_cap_r, g_cap_n, tgt[1])};
+            float r[2] = {M[0].rise, M[1].rise}, o[2] = {M[0].over, M[1].over}, tau[2] = {M[0].tau, M[1].tau}, ss[2] = {M[0].ss, M[1].ss};
             if (C.type == Cal::STEP) {
                 for (int i = 0; i < g_cap_n; ++i) msg("S,%.3f,%.2f,%.2f", g_cap_t[i], g_cap_l[i], g_cap_r[i]);
                 msg("CAL STEP %.2f m/s (= %.1f/%.1f ticks/50ms): rise L %.3fs R %.3fs, overshoot L %.0f%% R %.0f%%, "
@@ -520,9 +498,7 @@ static void calTick(float encl, float encr, const int64_t cnt[2]) {
                 calEnd("STEP done");
             } else {
                 // cost: rise time, plus a heavy penalty for overshoot above 2 % and for steady-state error
-                float cost = 0;
-                for (int w = 0; w < 2; ++w)
-                    cost += (r[w] < 0 ? 2.0f : r[w]) + 0.05f * fw::maxv(0.0f, o[w] - 2.0f) + 0.5f * fabsf(ss[w] - tgt[w]) / tgt[w];
+                float cost = fw::StepCost(M[0], tgt[0]) + fw::StepCost(M[1], tgt[1]);  // same objective as tools/wheelsim
                 msg("CAL AUTOTUNE %d: kp %.3f ki %.4f kd %.3f -> rise %.3f/%.3f s, over %.0f/%.0f %%, cost %.3f",
                     C.at_iter, C.at_cand[0], C.at_cand[1], C.at_cand[2], r[0], r[1], o[0], o[1], cost);
                 if (cost < C.at_best_cost) { C.at_best_cost = cost; memcpy(C.at_best, C.at_cand, sizeof C.at_best); }
