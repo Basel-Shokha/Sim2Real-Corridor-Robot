@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
         if (k == "--all") {
             std::vector<std::string> found;
             std::error_code ec;
-            for (const auto& e : std::filesystem::directory_iterator("tracks", ec)) {
+            for (const auto& e : std::filesystem::directory_iterator(std::filesystem::exists("tracks") ? "tracks" : "../tracks", ec)) {
                 if (e.path().extension() == ".track") found.push_back(e.path().stem().string());
             }
             std::sort(found.begin(), found.end(), [](const std::string& a, const std::string& b) {

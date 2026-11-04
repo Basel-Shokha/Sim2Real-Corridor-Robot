@@ -74,9 +74,9 @@ def workdir(folder, name, overrides=None, model_text=None):
         if f.endswith(".txt"):
             shutil.copy(os.path.join(src, f), d)
     try:
-        os.symlink(os.path.join(src, "tracks"), os.path.join(d, "tracks"))
+        os.symlink(os.path.join(ROOT, "tracks"), os.path.join(d, "tracks"))
     except OSError:  # Windows without admin / developer mode: symlinks need a privilege, copy instead
-        shutil.copytree(os.path.join(src, "tracks"), os.path.join(d, "tracks"))
+        shutil.copytree(os.path.join(ROOT, "tracks"), os.path.join(d, "tracks"))
     for f, kv in (overrides or {}).items():
         for k, v in kv.items():
             set_key(os.path.join(d, f), k, v)

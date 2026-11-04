@@ -201,12 +201,20 @@ inline std::vector<Wall> LoadTrackFromFile(const std::string& filepath, Vec2& ou
     return walls;
 }
 
+// Track files live in ONE shared folder at the repository root (tracks/). Run from a controller folder
+// (NN/, PID/, LineFit/) that is ../tracks/; a work directory with its own tracks/ copy is used first.
+inline std::string TrackPath(const std::string& name) {
+    std::string local = "tracks/" + name + ".track";
+    if (std::ifstream(local).good()) return local;
+    return "../tracks/" + name + ".track";
+}
+
 inline std::vector<Wall> GenerateTrack(const std::string& track_name, Vec2& out_spawn_point, float& out_spawn_heading_rad,
                                        FinishLine* out_finish = nullptr) {
     if (out_finish) *out_finish = FinishLine{};
     if (track_name == "benchmark") return GenerateBenchmarkTrack(out_spawn_point, out_spawn_heading_rad);
 
-    std::string filepath = "tracks/" + track_name + ".track";
+    std::string filepath = TrackPath(track_name);
     std::ifstream f(filepath);
     if (f.good()) return LoadTrackFromFile(filepath, out_spawn_point, out_spawn_heading_rad, out_finish);
 
@@ -243,7 +251,7 @@ inline LoadedTrack LoadNamedTrack(const std::string& name) {
     t.name = name;
     t.walls = GenerateTrack(name, t.spawn, t.spawn_heading, &t.finish);
     std::vector<Vec2> cp; std::vector<float> hw;
-    if (LoadCenterline("tracks/" + name + ".track", cp, hw)) {
+    if (LoadCenterline(TrackPath(name), cp, hw)) {
         t.guide.BuildPolyline(cp, hw);  // curved / narrow tracks: reward along the nominal centreline
     } else {
         Vec2 finish_mid = (t.finish.segment.p1 + t.finish.segment.p2) * 0.5f;

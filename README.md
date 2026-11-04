@@ -18,6 +18,7 @@ Each folder is self-contained: build and run it from inside that folder.
 
 ## Real robot (Nov 2026)
 
+- **Tracks**: all `.track` files and the track builder (`tracks/track_builder.html`) live in ONE shared folder, `tracks/` at the repository root; NN/, PID/ and LineFit/ read `../tracks/`. New narrow tracks: `python tools/gen_narrow_tracks.py`.
 - **[`robot_hardware.txt`](robot_hardware.txt)** is the single source of truth for pins, geometry, sensor poses,
   drive train and ToF settings (each value tagged MEASURED / DATASHEET / DERIVED / PLACEHOLDER / ASSUMED).
   `python tools/gen_hardware.py` writes every folder's `sim_config.txt` hardware block, `firmware/robot_fw/config.h`

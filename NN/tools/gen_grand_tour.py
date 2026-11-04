@@ -24,7 +24,7 @@ import math, sys
 
 from track_lib import *  # noqa: F403  (shared geometry + verification)
 
-OUT_DIR = sys.argv[1] if len(sys.argv) > 1 else "tracks"
+OUT_DIR = sys.argv[1] if len(sys.argv) > 1 else "../tracks"
 
 SECTIONS = []  # (label, s_start, s_end) for the per-section report
 

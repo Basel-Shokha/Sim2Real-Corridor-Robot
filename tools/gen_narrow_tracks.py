@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gen_narrow_tracks.py - training / held-out tracks for the REAL corridors: 20-25 cm wide.
 
-    python tools/gen_narrow_tracks.py            # writes NN/, PID/, LineFit/ tracks/n_*.track + the track lists
+    python tools/gen_narrow_tracks.py            # writes tracks/n_*.track (shared) + the track lists in each folder
     python tools/gen_narrow_tracks.py --check    # only prints the geometry checks
 
 Every track:
@@ -353,9 +353,8 @@ def write_track(name, path, closed, errors, rng, check_only):
     lines += [f"wall {a[0]:.4f} {a[1]:.4f} {b[0]:.4f} {b[1]:.4f}" for a, b in walls]
     lines.append(f"finish {finish[0][0]:.4f} {finish[0][1]:.4f} {finish[1][0]:.4f} {finish[1][1]:.4f}")
     lines += [f"center {x:.4f} {y:.4f} {hw:.4f}" for x, y, hw in centre]
-    for d in FOLDERS:
-        with open(os.path.join(ROOT, d, "tracks", name + ".track"), "w") as f:
-            f.write("\n".join(lines) + "\n")
+    with open(os.path.join(ROOT, "tracks", name + ".track"), "w") as f:  # the one shared tracks folder
+        f.write("\n".join(lines) + "\n")
 
 
 def set_track_lists(train, held):

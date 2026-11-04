@@ -91,7 +91,7 @@ def main():
     ap.add_argument("--length", type=float, default=20.0, help="centreline length, metres")
     ap.add_argument("--min-radius", type=float, default=0.45, help="tightest allowed bend, metres")
     ap.add_argument("--config", default="sim_config.txt")
-    ap.add_argument("--out", default="tracks/smooth_loop.track")
+    ap.add_argument("--out", default="../tracks/smooth_loop.track")
     args = ap.parse_args()
 
     cfg = read_sim_config(args.config)

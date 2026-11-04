@@ -10,7 +10,7 @@ import math, sys
 from track_lib import *  # noqa: F403  (shared geometry + verification)
 
 # Usage (from the repo root): python tools/gen_tracks.py [out_dir]   (default: tracks)
-OUT_DIR = sys.argv[1] if len(sys.argv) > 1 else "tracks"
+OUT_DIR = sys.argv[1] if len(sys.argv) > 1 else "../tracks"
 
 def report_progressive(tr):
     """Width profile per section and pivot clearance (exact wall distance) along the whole route."""

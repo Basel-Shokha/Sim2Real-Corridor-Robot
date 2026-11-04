@@ -16,7 +16,7 @@ import math
 import os
 import random
 
-OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tracks")
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tracks")
 BACK_CAP = -0.25     # wall behind the spawn
 FINISH_BEFORE_END = 0.30
 MIN_FREE = 0.22      # narrowest allowed wall-to-wall distance after inward errors
