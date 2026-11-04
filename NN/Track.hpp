@@ -16,15 +16,52 @@ struct FinishLine {
     Wall segment{};
 };
 
+// Per-run wall jitter (wall_noise_std_m). Connected walls keep sharing their endpoints, and along a chain of
+// connected walls the offset is interpolated between random knots every KNOT_M of wall length, so a curved wall
+// made of 5 cm pieces stays a smooth (slightly displaced, slightly wavy) board instead of a 10 mm sawtooth. A
+// single long wall (the older straight tracks) still gets an independent offset at each end, as before.
 inline std::vector<Wall> PerturbTrack(const std::vector<Wall>& track, float noise_std, std::mt19937& rng) {
     if (noise_std <= 0.0f) return track;
-    std::vector<Wall> perturbed = track;
+    const float KNOT_M = 0.30f, SAME = 1e-4f;
     std::normal_distribution<float> dist(0.0f, noise_std);
-    for (auto& w : perturbed) {
-        w.p1.x += dist(rng);
-        w.p1.y += dist(rng);
-        w.p2.x += dist(rng);
-        w.p2.y += dist(rng);
+    // Unique vertices and which walls use them.
+    std::vector<Vec2> V;
+    std::vector<int> wv(2 * track.size());
+    auto vid = [&](Vec2 p) {
+        for (size_t i = 0; i < V.size(); ++i)
+            if (std::abs(V[i].x - p.x) < SAME && std::abs(V[i].y - p.y) < SAME) return (int)i;
+        V.push_back(p);
+        return (int)V.size() - 1;
+    };
+    for (size_t i = 0; i < track.size(); ++i) { wv[2 * i] = vid(track[i].p1); wv[2 * i + 1] = vid(track[i].p2); }
+    std::vector<std::vector<int>> adj(V.size());  // wall indices per vertex
+    for (size_t i = 0; i < track.size(); ++i) { adj[wv[2 * i]].push_back((int)i); adj[wv[2 * i + 1]].push_back((int)i); }
+    std::vector<Vec2> off(V.size());
+    std::vector<char> vdone(V.size(), 0), wdone(track.size(), 0);
+    auto walk = [&](int start) {  // follow unvisited walls from `start`, assigning interpolated offsets
+        Vec2 k0{dist(rng), dist(rng)}, k1{dist(rng), dist(rng)};
+        float s = 0.0f, knot_s = 0.0f;
+        if (!vdone[start]) { off[start] = k0; vdone[start] = 1; } else { k0 = off[start]; }
+        int v = start;
+        for (;;) {
+            int w = -1;
+            for (int c : adj[v]) if (!wdone[c]) { w = c; break; }
+            if (w < 0) return;
+            wdone[w] = 1;
+            int u = wv[2 * w] == v ? wv[2 * w + 1] : wv[2 * w];
+            s += std::hypot(V[u].x - V[v].x, V[u].y - V[v].y);
+            while (s > knot_s + KNOT_M) { knot_s += KNOT_M; k0 = k1; k1 = {dist(rng), dist(rng)}; }
+            float f = std::clamp((s - knot_s) / KNOT_M, 0.0f, 1.0f);
+            if (!vdone[u]) { off[u] = {k0.x + (k1.x - k0.x) * f, k0.y + (k1.y - k0.y) * f}; vdone[u] = 1; }
+            v = u;
+        }
+    };
+    for (size_t i = 0; i < V.size(); ++i) if (adj[i].size() == 1 && !vdone[i]) walk((int)i);  // open chains first
+    for (size_t i = 0; i < V.size(); ++i) if (!vdone[i]) walk((int)i);                       // closed loops
+    std::vector<Wall> perturbed = track;
+    for (size_t i = 0; i < track.size(); ++i) {
+        perturbed[i].p1 = track[i].p1 + off[wv[2 * i]];
+        perturbed[i].p2 = track[i].p2 + off[wv[2 * i + 1]];
     }
     return perturbed;
 }

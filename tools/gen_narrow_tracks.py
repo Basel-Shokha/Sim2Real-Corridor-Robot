@@ -20,8 +20,9 @@ and the outer FRONT corner at sqrt((r_a + H)^2 + F^2). Putting the inner edge on
 (r_a = Rc - W'/2 + H) and the outer corner on the outer limit gives
         (W' - 2H) * (2 Rc + 2H) >= F^2    ->    Rc_min = (F^2 / (W' - 2H) - 2H) / 2.
   margin 0      : W = 0.20 -> Rc_min = 0.093 m, W = 0.25 -> 0.039 m   (the physical limit, perfect driving)
-  margin 15 mm  : W = 0.20 -> Rc_min = 0.257 m, W = 0.22 -> 0.153 m, W = 0.25 -> 0.053 m
-The generator uses margin 15 mm (wall jitter std 10 mm + tracking error) and never goes below 0.20 m
+  margin 20 mm  : W = 0.20 -> Rc_min = 0.420 m, W = 0.21 -> 0.257 m, W = 0.22 -> 0.175 m, W = 0.25 -> 0.069 m
+The generator uses margin 20 mm (wall jitter std 10 mm + tracking error; 15 mm proved undrivable even for an
+oracle steering on the true pose, see docs/narrow_corridors.md) and never goes below 0.22 m
 (the side ToF at 45 deg must still see the outer wall in a curve). A sweep check moves the body along every
 track (best lateral offset per station) and reports the smallest clearance, so feasibility is verified on
 the actual walls, not only by the formula.
@@ -35,7 +36,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 FOLDERS = ("NN", "PID", "LineFit")
 F, RR, H = 0.14, 0.04, 0.07          # body front / rear of the axle, half width (robot_hardware.txt)
 W_MIN, W_MAX = 0.20, 0.25
-CURVE_MARGIN = 0.015
+CURVE_MARGIN = 0.020
 SPAWN_MARGIN = 0.010                 # = error_params.txt spawn_margin_m
 DS = 0.05                            # centreline sampling step
 
@@ -48,7 +49,7 @@ def rc_min(W, margin=CURVE_MARGIN):
 
 
 def design_radius(W):
-    return max(0.20, rc_min(W))
+    return max(0.22, rc_min(W))
 
 
 def max_spawn_heading(W, margin=SPAWN_MARGIN, cap=math.radians(45)):  # cap = error_params spawn_heading_random_deg
