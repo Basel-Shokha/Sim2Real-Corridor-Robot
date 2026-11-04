@@ -27,6 +27,12 @@ pin_enc_left_a           32   # MEASURED
 pin_enc_left_b           33   # MEASURED
 enc_right_sign           -1   # MEASURED  raw count goes NEGATIVE when the wheel drives forward -> negate
 enc_left_sign            -1   # MEASURED  same for the left wheel
+# Motor sign: Tom's motors(speed) with speed >= 0 -> DIR LOW, PWM = speed; speed < 0 -> DIR HIGH,
+# PWM = 256 + speed. His wheel PID is direct-acting on RAW counts and stable, and raw counts go negative
+# when driving forward, so a NEGATIVE motors() value drives the wheel forward. Forward command c > 0
+# is therefore sent as motors(-c). The firmware also stops with a SIGN FAULT if a wheel turns the wrong way.
+motor_right_sign         -1   # DERIVED   from Tom's working PID loop + enc sign; verify with CAL DIR
+motor_left_sign          -1   # DERIVED
 pin_i2c_sda              21   # MEASURED
 pin_i2c_scl              22   # MEASURED
 i2c_clock_hz         400000   # ASSUMED   VL53L1X and SH1106 both support 400 kHz fast mode

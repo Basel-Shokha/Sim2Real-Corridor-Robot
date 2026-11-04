@@ -1,0 +1,83 @@
+// webpage.h - the tuning page served at http://<robot>/ . Plain HTML/JS, no internet needed.
+// It only talks to the robot through /cmd (the same text commands as serial/TCP), /params, /tel, /log, /nnw.
+#pragma once
+static const char WEB_PAGE[] = R"WEBPAGE(<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot tuning</title>
+<style>
+:root{--bg:#0f172a;--fg:#e2e8f0;--mut:#94a3b8;--card:#1e293b;--acc:#38bdf8;--bad:#f87171;--ok:#4ade80}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#020617;position:sticky;top:0;z-index:2}
+header b{font-size:16px;margin-right:8px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:12px}
+section{background:var(--card);border-radius:8px;padding:10px 12px}
+h2{font-size:14px;margin:0 0 8px;color:var(--acc)}
+button{background:#334155;color:var(--fg);border:0;border-radius:6px;padding:7px 11px;font:inherit;cursor:pointer}
+button.on{background:var(--acc);color:#000}button.stop{background:var(--bad);color:#000;font-weight:700}
+input,textarea{background:#0b1220;color:var(--fg);border:1px solid #334155;border-radius:5px;padding:4px 6px;font:inherit}
+table{width:100%;border-collapse:collapse}td{padding:2px 4px;border-bottom:1px solid #263247}
+td input{width:90px}.mut{color:var(--mut);font-size:12px}
+#log{height:220px;overflow:auto;background:#020617;padding:6px;font:12px ui-monospace,monospace;white-space:pre-wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font:13px ui-monospace,monospace}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+</style></head><body>
+<header><b>Robot</b>
+<button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MANUAL">Manual</button>
+<button id="start">START</button><button class="stop" id="stop">STOP</button>
+<span id="hdr" class="mut"></span></header>
+<main>
+<section><h2>Live telemetry</h2><div class="kv" id="tel"></div></section>
+<section><h2>Manual drive (m/s)</h2>
+<div class="row">Left <input id="ml" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mlv">0</span></div>
+<div class="row">Right <input id="mr" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mrv">0</span></div>
+<div class="row"><button id="mzero">zero</button><span class="mut">Sent every 200 ms while MANUAL runs; the robot stops if it hears nothing for link_to_s.</span></div></section>
+<section><h2>Calibration</h2>
+<div class="row"><button data-c="CAL DIR">a0 Direction check</button><button data-c="CAL TICKS">a Ticks/rev (turn by hand)</button><button data-c="CAL END">a: done</button></div>
+<div class="row"><input id="cd" value="1.0" size="4"> m <button id="cdrive">b Drive</button> real <input id="cdr" size="4"> m rot <input id="cdrot" size="3" value="0">° <button id="cdist">b: result</button></div>
+<div class="row"><input id="cs" value="5" size="3"> turns <button id="cspin">c Spin</button> real <input id="csr" size="4"> <button id="cturns">c: result</button></div>
+<div class="row"><button data-c="CAL MAXSPEED">d Max speed (wheels up)</button><button data-c="CAL FF">d Feedforward sweep</button></div>
+<div class="row"><button data-c="CAL STEP">e Step test</button><button data-c="CAL AUTOTUNE">e Auto-tune</button></div>
+<div class="row"><input id="tn" value="200" size="4"> samples, true <input id="tt" size="5"> mm <button id="ctof">f ToF stats</button></div>
+<div class="row"><button data-c="CAL APPLY">Apply suggestion</button><button data-c="CAL STOP">Abort</button><button data-c="SAVE">SAVE</button></div></section>
+<section><h2>Log</h2><div id="log"></div>
+<div class="row"><input id="cmd" placeholder="command, e.g. STATUS" style="flex:1"><button id="send">send</button></div></section>
+<section style="grid-column:1/-1"><h2>Parameters</h2>
+<div class="row"><button id="reload">reload</button><button data-c="SAVE">SAVE to flash</button><button id="defaults">reset to defaults</button>
+<span class="mut">Edited values apply at once (Enter); SAVE keeps them after a reboot.</span></div>
+<div id="params"></div></section>
+<section style="grid-column:1/-1"><h2>NN weights</h2>
+<textarea id="nnw" rows="4" style="width:100%" placeholder="paste best_robot_model.txt or 66 numbers"></textarea>
+<div class="row"><input type="file" id="nnf"><button id="nnup">upload</button><button data-c="NNGET">show current</button></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let mode='',run=0,logseq=0,hdr=[];
+async function cmd(c){const r=await fetch('/cmd?c='+encodeURIComponent(c));const t=await r.text();addLog('> '+c+'\n'+t.trim());return t;}
+function addLog(t){const l=$('log');l.textContent+=t+'\n';l.scrollTop=1e9;}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>cmd('MODE '+b.dataset.m));
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
+$('start').onclick=()=>cmd('START');$('stop').onclick=()=>cmd('STOP');
+$('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
+$('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
+$('cspin').onclick=()=>cmd('CAL SPIN '+$('cs').value);$('cturns').onclick=()=>cmd('CAL TURNS '+$('csr').value);
+$('ctof').onclick=()=>cmd('CAL TOF '+$('tn').value+' '+($('tt').value||0));
+$('defaults').onclick=async()=>{if(confirm('Restore all compiled-in defaults and erase saved values?')){await cmd('DEFAULTS');loadParams();}};
+['ml','mr'].forEach(id=>$(id).oninput=()=>$(id+'v').textContent=$(id).value);
+$('mzero').onclick=()=>{$('ml').value=0;$('mr').value=0;$('mlv').textContent=0;$('mrv').textContent=0;};
+setInterval(()=>{if(mode==='MANUAL'&&run)fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
+async function loadParams(){const ps=await (await fetch('/params')).json();const g={};ps.forEach(p=>(g[p.g]=g[p.g]||[]).push(p));
+ let h='';for(const k in g){h+=`<h2>${k}</h2><table>`;for(const p of g[k])h+=`<tr><td>${p.n}</td><td><input data-n="${p.n}" value="${p.v}"></td><td class="mut">default ${p.d} · ${p.h}</td></tr>`;h+='</table>';}
+ $('params').innerHTML=h;$('params').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')cmd('SET '+i.dataset.n+' '+i.value);});}
+$('reload').onclick=loadParams;
+$('nnup').onclick=async()=>{let t=$('nnw').value;const f=$('nnf').files[0];if(f)t=await f.text();
+ const r=await fetch('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
+async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;
+ $('hdr').textContent=`${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns}`;
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===j.mode));
+ hdr=j.hdr.split(',').slice(1);const v=j.tel.split(',').slice(1);let h='';
+ const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us'];
+ hdr.forEach((n,i)=>{if(show.includes(n))h+=`<span>${n}</span><span>${v[i]??''}</span>`;});$('tel').innerHTML=h;
+ if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
+}catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}
+loadParams();poll();
+</script></body></html>)WEBPAGE";

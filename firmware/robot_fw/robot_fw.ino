@@ -1,0 +1,1078 @@
+/*
+  robot_fw - on-board firmware for the Straight_Wall_Project robot (ESP32-WROOM-32D, See-Sys CS-ROB-10).
+
+  Everything runs on the robot: ToF sensing, the outer controller (NN, PID, LineFit or MANUAL), the same
+  emergency scan as the simulator, and a wheel-speed PID per wheel. Parameters are tuned over WiFi (web page
+  or TCP) or USB serial with ONE command set, and persist in NVS.
+
+  Tasks (all on core 1; WiFi runs on core 0):
+    wheelTask   (prio 4, w_period_ms, default 50 ms)  encoders -> speed PID + feedforward -> PWM. No I2C.
+    controlTask (prio 3, CONTROL_PERIOD_MS = 50 ms)   ToF (I2C) -> RobotLogic -> wheel targets, telemetry,
+                                                      calibration state machines, OLED (I2C, same task, so
+                                                      the bus has a single owner).
+    loop()      (prio 1)                              serial / TCP / HTTP commands, telemetry output,
+                                                      battery, link watchdog.
+
+  Conventions: positive = forward for wheel speeds, targets, encoder counts, telemetry and OLED. The raw
+  encoder and motor signs of the board are applied in exactly one place each: readCounts() and setMotor().
+  ToF arrays are in SIMULATOR order: 0 = right, 1 = front, 2 = left.
+
+  Libraries (Arduino Library Manager), same as Tom's firmware:
+    ESP32Encoder (madhephaestus), VL53L1X (Pololu), Adafruit GFX, Adafruit SH110X.
+  Not used any more: ArduPID (replaced by a 20-line PID with feedforward, see wheelTask).
+  From the ESP32 core: WiFi, WebServer, Preferences.
+*/
+#include <Arduino.h>
+#include <Wire.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Preferences.h>
+#include <ESP32Encoder.h>
+#include <VL53L1X.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SH110X.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "esp_timer.h"
+
+#include "config.h"
+#include "model_defaults.h"
+#include "params.h"
+#include "controllers.h"
+#include "webpage.h"
+#include "calib_types.h"
+
+using fw::Mode;
+using fw::RState;
+
+// ============================================================================================ globals
+static Params P;
+static volatile bool g_params_dirty = true;   // set by commands, applied by controlTask
+static float g_nn_pending[66];
+static volatile bool g_nn_pending_flag = false;
+static float g_nn_flat[66];                   // current weights (for NNGET / NVS)
+
+static fw::NnCtrl g_nn;
+static fw::PidCtrl g_pid;
+static fw::LineFitCtrl g_lf;
+static fw::RobotLogic g_logic;
+
+static Preferences prefs;
+static ESP32Encoder encL, encR;
+static VL53L1X tof[3];
+static bool tofOK[3] = {false, false, false};
+static const uint8_t TOF_XSHUT[3] = {PIN_XSHUT_RIGHT, PIN_XSHUT_FRONT, PIN_XSHUT_LEFT};
+static const uint8_t TOF_ADDR[3] = {TOF_ADDR_RIGHT, TOF_ADDR_FRONT, TOF_ADDR_LEFT};
+static const char* TOF_NAME[3] = {"right", "front", "left"};
+static Adafruit_SH1106G display(128, 64, &Wire, -1);
+static bool oledOK = false;
+
+static WebServer web(80);
+static WiFiServer tcpServer(3333);
+static WiFiClient tcpClient;
+static String g_ip = "-";
+
+// ---- Shared run state (written by commands in loop(), read by the tasks) ----
+static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+static volatile Mode g_mode = Mode::IDLE;     // selected controller
+static volatile bool g_run = false;           // a run is active
+static volatile bool g_start_req = false;     // controlTask resets the logic before the first tick
+static volatile uint32_t g_last_link_ms = 0;  // last command/heartbeat (MANUAL watchdog)
+static volatile float g_manual_l = 0, g_manual_r = 0;
+static volatile float g_battery = 0;
+static volatile bool g_tel_serial = false, g_tel_tcp = false;
+
+// ---- Wheel task interface (indices: 0 = left, 1 = right) ----
+struct WheelShared {
+    float target_t50[2] = {0, 0};   // ticks per 50 ms, forward positive
+    bool enabled = false;
+    bool raw_mode = false;          // calibration: drive raw PWM (forward positive), no PID
+    int raw_pwm[2] = {0, 0};
+    float meas_t50[2] = {0, 0};
+    int pwm[2] = {0, 0};            // applied, forward positive
+    int fault = 0;                  // 1 = left sign fault, 2 = right
+};
+static WheelShared W;
+// Step-response capture (filled by wheelTask while active)
+static const int CAP_N = 120;
+static volatile bool g_cap_active = false;
+static volatile int g_cap_n = 0;
+static float g_cap_t[CAP_N], g_cap_l[CAP_N], g_cap_r[CAP_N];
+
+// ---- Messages / telemetry from the tasks to loop() ----
+struct Line { char s[360]; };
+static QueueHandle_t g_msgQ, g_telQ;
+static uint32_t g_tel_dropped = 0;
+// Web log ring (last lines, with a sequence number so the page can poll for new ones)
+static const int LOGN = 48;
+static String g_log[LOGN];
+static uint32_t g_log_seq = 0;
+static String g_last_tel = "";  // latest telemetry line (for /tel)
+
+// ---- Timing stats ----
+static volatile uint32_t g_ctrl_compute_us = 0, g_ctrl_period_us = 0, g_ctrl_period_max_us = 0;
+static volatile uint32_t g_ctrl_overruns = 0, g_ctrl_ticks = 0;
+
+// ============================================================================================ helpers
+static void msg(const char* fmt, ...) {
+    Line l;
+    va_list ap; va_start(ap, fmt); vsnprintf(l.s, sizeof l.s, fmt, ap); va_end(ap);
+    xQueueSend(g_msgQ, &l, 0);
+}
+static inline float mPerTick(int w) {  // w: 0 = left, 1 = right
+    return (float)M_PI * P.wheel_diam / P.ticks_rev * (w == 0 ? P.wscale_l : P.wscale_r);
+}
+static inline float t50ToMps(int w, float t50) { return t50 * mPerTick(w) / 0.05f; }
+static inline float mpsToT50(int w, float v) { return v * 0.05f / mPerTick(w); }
+static const char* modeName(Mode m) {
+    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF";
+                 case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
+}
+
+// ============================================================================================ HAL
+// The ONLY place that knows the board's encoder signs: returns counts, forward positive.
+static void readCounts(int64_t& l, int64_t& r) {
+    l = (int64_t)ENC_LEFT_SIGN * encL.getCount();
+    r = (int64_t)ENC_RIGHT_SIGN * encR.getCount();
+}
+// Tom's drive scheme, unchanged: s >= 0 -> DIR LOW, PWM = s; s < 0 -> DIR HIGH, PWM = PWM_MAX+1 + s.
+static void tomMotor(int pwmPin, int dirPin, int s) {
+    s = fw::clampv(s, -PWM_MAX, PWM_MAX);
+    if (s >= 0) { analogWrite(pwmPin, s); digitalWrite(dirPin, LOW); }
+    else { analogWrite(pwmPin, PWM_MAX + 1 + s); digitalWrite(dirPin, HIGH); }
+}
+// The ONLY place that knows the board's motor signs: fwd > 0 drives the wheel forward.
+static void setMotors(int fwdL, int fwdR) {
+    tomMotor(PIN_MOTOR_LEFT_PWM, PIN_MOTOR_LEFT_DIR, MOTOR_LEFT_SIGN * fwdL);
+    tomMotor(PIN_MOTOR_RIGHT_PWM, PIN_MOTOR_RIGHT_DIR, MOTOR_RIGHT_SIGN * fwdR);
+}
+static float readBattery() {
+    return analogRead(PIN_BATTERY_ADC) / 4095.0f * 3.3f * BATTERY_DIVIDER;
+}
+
+// ============================================================================================ params / NVS
+static void applyParams() {  // controlTask only
+    fw::Mount m[3] = {{TOF_POSE_RIGHT}, {TOF_POSE_FRONT}, {TOF_POSE_LEFT}};
+    g_nn.max_speed = P.model_vmax; g_nn.tof_max_range = P.tof_max;
+    g_pid.max_speed = P.model_vmax; g_pid.kp = P.pid_kp; g_pid.ki = P.pid_ki; g_pid.kd = P.pid_kd;
+    g_pid.base_speed_frac = P.pid_base; g_pid.error_clip_m = P.pid_clip; g_pid.integral_limit = P.pid_ilim;
+    g_pid.d_filter_alpha = P.pid_dalpha; g_pid.slowdown_frac = P.pid_slow; g_pid.SetMounts(m);
+    g_lf.SetMounts(m);
+    g_lf.k_heading = P.lf_kh; g_lf.k_center = P.lf_kc; g_lf.window = P.lf_window;
+    g_lf.max_speed = P.model_vmax; g_lf.track_width = P.track_w;
+    g_lf.base_speed_frac = P.lf_base; g_lf.max_point_range_m = P.lf_maxrange;
+    g_lf.max_aim_offset_rad = P.lf_aim_deg * (fw::PI_F / 180.0f);  // same float math as the sim
+    g_lf.min_fit_spread_m = P.lf_spread; g_lf.outlier_m = P.lf_outlier; g_lf.acquire_turn_speed = P.lf_acq_turn;
+    g_lf.max_parallel_deg = P.lf_parallel; g_lf.max_fit_rms_m = P.lf_rms;
+    g_lf.brake_frac = P.lf_brake; g_lf.brake_margin_m = P.lf_brake_m;
+    fw::LogicParams& lp = g_logic.p;
+    lp.dt = CONTROL_PERIOD_MS / 1000.0f;
+    lp.tof_max_range = P.tof_max; lp.tof_min_range = P.tof_min;
+    lp.glitch_threshold_m = P.glitch_m; lp.glitch_max_hold_steps = (int)lroundf(P.glitch_hold);
+    lp.emergency_stop_threshold = P.emerg_m; lp.emergency_enabled = P.emerg_on > 0.5f;
+    lp.scan_speed = P.scan_speed; lp.align_tol_rad = P.scan_align; lp.resume_speed = P.scan_resume;
+    lp.scan_track_width = P.track_w;
+}
+static void loadParams() {
+    ParamsSetDefaults(P);
+    prefs.begin("robot", true);
+    for (int i = 0; i < N_PARAMS; ++i)
+        if (prefs.isKey(PARAM_DEFS[i].name)) P.*(PARAM_DEFS[i].field) = prefs.getFloat(PARAM_DEFS[i].name, PARAM_DEFS[i].def);
+    memcpy(g_nn_flat, DEF_NN_WEIGHTS, sizeof g_nn_flat);
+    if (prefs.isKey("nnw") && prefs.getBytesLength("nnw") == sizeof g_nn_flat) prefs.getBytes("nnw", g_nn_flat, sizeof g_nn_flat);
+    prefs.end();
+    g_nn.SetFlat(g_nn_flat);
+}
+static void saveParams() {
+    prefs.begin("robot", false);
+    for (int i = 0; i < N_PARAMS; ++i) prefs.putFloat(PARAM_DEFS[i].name, P.*(PARAM_DEFS[i].field));
+    prefs.putBytes("nnw", g_nn_flat, sizeof g_nn_flat);
+    prefs.end();
+}
+static void resetDefaults() {
+    prefs.begin("robot", false);
+    String ss = prefs.getString("ssid", ""), pw = prefs.getString("pass", "");  // keep WiFi credentials
+    prefs.clear();
+    if (ss.length()) { prefs.putString("ssid", ss); prefs.putString("pass", pw); }
+    prefs.end();
+    ParamsSetDefaults(P);
+    memcpy(g_nn_pending, DEF_NN_WEIGHTS, sizeof g_nn_pending);
+    g_nn_pending_flag = true;
+    g_params_dirty = true;
+}
+
+// ============================================================================================ stop / start
+static void stopAll(const char* why) {
+    portENTER_CRITICAL(&mux);
+    g_run = false; g_start_req = false;
+    W.enabled = false; W.raw_mode = false; W.target_t50[0] = W.target_t50[1] = 0;
+    g_manual_l = g_manual_r = 0;
+    portEXIT_CRITICAL(&mux);
+    g_cap_active = false;
+    if (why) msg("STOPPED: %s", why);
+}
+
+// ============================================================================================ wheel task
+// Speed PID per wheel in ticks/50ms units (Tom's units, so his gains carry over at any period).
+//   pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e*dt/50ms) + Kd*de/(dt/50ms)
+// A zero target gives zero PWM and clears the integrator: no chatter around a deadband any more.
+static void wheelTask(void*) {
+    TickType_t last = xTaskGetTickCount();
+    int64_t prev[2] = {0, 0};
+    readCounts(prev[0], prev[1]);
+    float integ[2] = {0, 0}, prev_e[2] = {0, 0};
+    int wrong_dir[2] = {0, 0};
+    uint32_t t0 = millis();
+    for (;;) {
+        int period = fw::clampv((int)lroundf(P.w_period_ms), 5, 100);
+        float k50 = period / 50.0f;  // this period in units of 50 ms
+        int64_t c[2]; readCounts(c[0], c[1]);
+        float meas[2];
+        for (int w = 0; w < 2; ++w) { meas[w] = (float)(c[w] - prev[w]) / k50; prev[w] = c[w]; }
+
+        WheelShared s;
+        portENTER_CRITICAL(&mux); s = W; portEXIT_CRITICAL(&mux);
+        int out[2] = {0, 0};
+        for (int w = 0; w < 2; ++w) {
+            if (s.raw_mode) { out[w] = s.raw_pwm[w]; integ[w] = 0; prev_e[w] = 0; continue; }
+            float tgt = s.target_t50[w];
+            if (!s.enabled || fabsf(tgt) < 0.05f) { integ[w] = 0; prev_e[w] = 0; out[w] = 0; continue; }
+            float e = tgt - meas[w];
+            float ff = (tgt > 0 ? P.ff_static : -P.ff_static) + P.ff_gain * tgt;
+            float trial_i = integ[w] + e * k50;
+            float u = ff + P.w_kp * e + P.w_ki * trial_i + P.w_kd * (e - prev_e[w]) / k50;
+            float lim = fw::clampv(P.pwm_limit, 0.0f, (float)PWM_MAX);
+            if (u > lim) u = lim; else if (u < -lim) u = -lim; else integ[w] = trial_i;  // anti-windup
+            prev_e[w] = e;
+            out[w] = (int)lroundf(u);
+            // Sign fault: driving one way for > 0.5 s while the encoder clearly turns the other way.
+            if (fabsf(u) > P.ff_static && meas[w] * tgt < 0 && fabsf(meas[w]) > 3) {
+                if (++wrong_dir[w] * period > 500) { s.fault = w + 1; }
+            } else wrong_dir[w] = 0;
+        }
+        if (s.fault) { out[0] = out[1] = 0; }
+        setMotors(out[0], out[1]);
+
+        portENTER_CRITICAL(&mux);
+        W.meas_t50[0] = meas[0]; W.meas_t50[1] = meas[1]; W.pwm[0] = out[0]; W.pwm[1] = out[1];
+        if (s.fault && !W.fault) { W.fault = s.fault; W.enabled = false; g_run = false; }
+        portEXIT_CRITICAL(&mux);
+        if (s.fault && wrong_dir[s.fault - 1]) {
+            msg("SIGN FAULT: %s wheel turns opposite to its command. Check MOTOR_*_SIGN / ENC_*_SIGN (CAL DIR). Motors off.",
+                s.fault == 1 ? "left" : "right");
+            wrong_dir[0] = wrong_dir[1] = 0;
+        }
+        if (g_cap_active && g_cap_n < CAP_N) {
+            int n = g_cap_n;
+            g_cap_t[n] = (millis() - t0) / 1000.0f; g_cap_l[n] = meas[0]; g_cap_r[n] = meas[1];
+            g_cap_n = n + 1;
+        } else t0 = millis();
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(period));
+    }
+}
+static void setTargetsMps(float vl, float vr, bool enable) {
+    float tl = mpsToT50(0, vl), tr = mpsToT50(1, vr);
+    portENTER_CRITICAL(&mux);
+    W.target_t50[0] = tl; W.target_t50[1] = tr; W.enabled = enable; W.raw_mode = false;
+    portEXIT_CRITICAL(&mux);
+}
+static void setRawPwm(int l, int r) {
+    portENTER_CRITICAL(&mux);
+    W.raw_mode = true; W.raw_pwm[0] = l; W.raw_pwm[1] = r; W.enabled = false;
+    portEXIT_CRITICAL(&mux);
+}
+
+// ============================================================================================ ToF
+static void initTof() {
+    for (int k = 0; k < 3; ++k) { pinMode(TOF_XSHUT[k], OUTPUT); digitalWrite(TOF_XSHUT[k], LOW); }
+    delay(10);
+    for (int k = 0; k < 3; ++k) {  // release one at a time, give each its own address (Tom's sequence)
+        digitalWrite(TOF_XSHUT[k], HIGH);
+        delay(10);
+        tof[k].setTimeout(100);
+        if (!tof[k].init()) {
+            Serial.printf("ToF %s init FAILED (XSHUT GPIO %d)\n", TOF_NAME[k], TOF_XSHUT[k]);
+            digitalWrite(TOF_XSHUT[k], LOW);
+            continue;
+        }
+        tof[k].setAddress(TOF_ADDR[k]);
+        tof[k].setDistanceMode(TOF_LONG_MODE ? VL53L1X::Long : VL53L1X::Short);
+        if (!tof[k].setMeasurementTimingBudget(TOF_TIMING_BUDGET_US))
+            Serial.printf("ToF %s: timing budget %d us rejected\n", TOF_NAME[k], TOF_TIMING_BUDGET_US);
+        tofOK[k] = true;
+        Serial.printf("ToF %s at 0x%02X\n", TOF_NAME[k], TOF_ADDR[k]);
+    }
+    for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].startContinuous(TOF_PERIOD_MS);
+}
+struct TofSample { uint16_t mm[3]; uint8_t status[3]; uint8_t fresh; float m[3]; };
+static TofSample g_tofs = {{4000, 4000, 4000}, {255, 255, 255}, 0, {4, 4, 4}};
+// Reads every sensor that has a new sample; keeps the previous one otherwise (it is at most one period old).
+// A sample with a non-valid range status counts as "no return" = max range, the sim's dropout semantics.
+static void pollTof() {
+    g_tofs.fresh = 0;
+    for (int k = 0; k < 3; ++k) {
+        if (!tofOK[k]) { g_tofs.status[k] = 254; g_tofs.m[k] = P.tof_max; continue; }
+        if (tof[k].dataReady()) {
+            uint16_t mm = tof[k].read(false);
+            g_tofs.mm[k] = mm;
+            g_tofs.status[k] = (uint8_t)tof[k].ranging_data.range_status;
+            g_tofs.fresh |= 1 << k;
+            bool valid = tof[k].ranging_data.range_status == VL53L1X::RangeValid;
+            g_tofs.m[k] = valid ? mm / 1000.0f : P.tof_max;
+        }
+    }
+}
+
+// ============================================================================================ OLED
+static void drawOled(float vl_t, float vr_t) {
+    if (!oledOK) return;
+    char b[32];
+    display.clearDisplay();
+    display.setTextSize(1); display.setTextColor(SH110X_WHITE);
+    display.setCursor(0, 0);
+    snprintf(b, sizeof b, "%-6s %-4s %4.1fV", modeName(g_mode), g_run ? "RUN" : "stop", (float)g_battery);
+    display.print(b);
+    display.setCursor(0, 11);
+    snprintf(b, sizeof b, "L%4u F%4u R%4u", g_tofs.mm[2], g_tofs.mm[1], g_tofs.mm[0]);
+    display.print(b);
+    display.setCursor(0, 22);
+    snprintf(b, sizeof b, "Lw%+5.0ft %+5.2fm/s", vl_t, t50ToMps(0, vl_t));
+    display.print(b);
+    display.setCursor(0, 32);
+    snprintf(b, sizeof b, "Rw%+5.0ft %+5.2fm/s", vr_t, t50ToMps(1, vr_t));
+    display.print(b);
+    display.setCursor(0, 43);
+    display.print(g_ip);
+    display.setCursor(0, 54);
+    if (W.fault) display.print("SIGN FAULT - see log");
+    else if (g_battery < BATTERY_LOW_V && g_battery > 1.0f) display.print("LOW BATTERY");
+    else { snprintf(b, sizeof b, "st%d %lums ovr%lu", (int)g_logic.state, (unsigned long)(g_ctrl_period_us / 1000),
+                    (unsigned long)g_ctrl_overruns); display.print(b); }
+    display.display();
+}
+
+// ============================================================================================ calibration
+static CalState C;
+static volatile bool g_cal_req = false;
+static CalState g_cal_req_state;
+
+static void addSugg(const char* n, float v) {
+    if (C.n_sugg >= 4) return;
+    strncpy(C.sugg_name[C.n_sugg], n, 15); C.sugg_name[C.n_sugg][15] = 0; C.sugg_val[C.n_sugg++] = v; C.has_sugg = true;
+}
+static void calEnd(const char* why) {
+    C.type = Cal::NONE;
+    setTargetsMps(0, 0, false);
+    portENTER_CRITICAL(&mux); W.raw_mode = false; portEXIT_CRITICAL(&mux);
+    g_cap_active = false;
+    if (g_mode == Mode::CALIB) { g_run = false; g_mode = Mode::IDLE; }
+    if (why) msg("CAL: %s", why);
+    if (C.has_sugg) {
+        for (int i = 0; i < C.n_sugg; ++i) msg("CAL suggestion: SET %s %.6g", C.sugg_name[i], C.sugg_val[i]);
+        msg("CAL: send 'CAL APPLY' to use these (then SAVE to keep them)");
+    }
+}
+// Step response metrics from the capture buffer, one wheel. Returns rise time (10-90 %), overshoot (%),
+// tau (63 %) and the steady-state mean of the last third.
+static void stepMetrics(const float* y, int n, float target, float& rise, float& over, float& tau, float& ss) {
+    rise = over = tau = -1; ss = 0;
+    if (n < 6) return;
+    int third = n / 3; for (int i = n - third; i < n; ++i) ss += y[i]; ss /= third;
+    float peak = 0; float t10 = -1, t90 = -1, t63 = -1;
+    for (int i = 0; i < n; ++i) {
+        float v = y[i] / target;
+        if (v > peak) peak = v;
+        if (t10 < 0 && v >= 0.1f) t10 = g_cap_t[i];
+        if (t63 < 0 && v >= 0.632f) t63 = g_cap_t[i];
+        if (t90 < 0 && v >= 0.9f) t90 = g_cap_t[i];
+    }
+    rise = (t10 >= 0 && t90 >= 0) ? t90 - t10 : -1;
+    tau = t63 >= 0 ? t63 - g_cap_t[0] : -1;
+    over = fw::maxv(0.0f, (peak - 1.0f) * 100.0f);
+}
+
+// Runs inside controlTask every tick while a calibration is active. enc: this tick's speeds (m/s).
+static void calTick(float encl, float encr, const int64_t cnt[2]) {
+    uint32_t now = millis();
+    uint32_t el = now - C.t0;
+    switch (C.type) {
+    case Cal::TICKS:  // motors off; the user turns each wheel one revolution by hand
+        if (now - C.tlast > 500) {
+            C.tlast = now;
+            msg("CAL TICKS: left %lld  right %lld  (send CAL END when both wheels made exactly 1 turn)",
+                (long long)(cnt[0] - C.c0[0]), (long long)(cnt[1] - C.c0[1]));
+        }
+        break;
+    case Cal::DIR: {  // short forward pulse per wheel, check that the encoder agrees
+        int w = C.phase / 2;
+        if (C.phase % 2 == 0) {
+            C.c0[0] = cnt[0]; C.c0[1] = cnt[1];
+            int p = (int)fw::minv(P.ff_static + 30.0f, (float)PWM_MAX);
+            setRawPwm(w == 0 ? p : 0, w == 1 ? p : 0);
+            C.t0 = now; C.phase++;
+        } else if (el > 400) {
+            setRawPwm(0, 0);
+            long long d = cnt[w] - C.c0[w];
+            msg("CAL DIR: %s wheel forward pulse -> encoder %+lld : %s", w == 0 ? "left" : "right", d,
+                d > 5 ? "OK" : (d < -5 ? "WRONG SIGN (flip motor_*_sign or enc_*_sign in robot_hardware.txt)" : "did not move (raise ff_static? battery?)"));
+            C.phase++;
+            if (C.phase >= 4) calEnd("DIR done");
+        }
+        break;
+    }
+    case Cal::DRIVE: {  // drive C.arg metres straight on the encoders
+        float dl = (cnt[0] - C.c0[0]) * mPerTick(0), dr = (cnt[1] - C.c0[1]) * mPerTick(1);
+        float d = 0.5f * (dl + dr);
+        if (d >= C.arg) {
+            C.dticks[0] = cnt[0] - C.c0[0]; C.dticks[1] = cnt[1] - C.c0[1];
+            msg("CAL DRIVE done: ticks L %lld R %lld, encoder distance L %.4f R %.4f m (target %.3f m)",
+                (long long)C.dticks[0], (long long)C.dticks[1], dl, dr, C.arg);
+            msg("CAL DRIVE: measure the real distance D (m) and, if the robot turned, its rotation (deg, + = left).");
+            msg("           then send: CAL DIST <D> [rot_deg]");
+            calEnd(nullptr);  // stopped; C.dticks stay for CAL DIST
+            break;
+        }
+        float slow = (C.arg - d) < 0.05f ? 0.5f : 1.0f;
+        float v = P.cal_speed * slow, corr = 2.0f * (dl - dr);  // hold heading on the encoder difference
+        setTargetsMps(v - corr, v + corr, true);
+        break;
+    }
+    case Cal::SPIN: {  // spin C.arg turns CCW measured by the encoders
+        float dl = (cnt[0] - C.c0[0]) * mPerTick(0), dr = (cnt[1] - C.c0[1]) * mPerTick(1);
+        float rot = (dr - dl) / P.track_w;
+        float goal = C.arg * 2.0f * fw::PI_F;
+        if (rot >= goal) {
+            C.enc_rot = rot; C.dticks[0] = cnt[0] - C.c0[0]; C.dticks[1] = cnt[1] - C.c0[1];
+            setTargetsMps(0, 0, false);
+            msg("CAL SPIN done: encoders say %.3f turns (ticks L %lld R %lld) with track_w %.4f m.",
+                rot / (2 * fw::PI_F), (long long)C.dticks[0], (long long)C.dticks[1], P.track_w);
+            msg("CAL SPIN: count the REAL turns (e.g. 4.95) and send: CAL TURNS <real_turns>");
+            calEnd(nullptr);  // C.enc_rot stays for CAL TURNS
+            break;
+        }
+        float slow = (goal - rot) < 0.3f ? 0.5f : 1.0f;
+        setTargetsMps(-P.cal_turn * slow, P.cal_turn * slow, true);
+        break;
+    }
+    case Cal::MAXSPEED:  // full duty forward for 1 s, wheels in the air
+        if (C.phase == 0) { setRawPwm(PWM_MAX, PWM_MAX); C.phase = 1; }
+        if (C.phase == 1 && el >= 500) { C.c0[0] = cnt[0]; C.c0[1] = cnt[1]; C.tlast = now; C.phase = 2; }
+        if (C.phase == 2 && el >= 1000) {
+            float dt = (now - C.tlast) / 1000.0f;
+            float vl = (cnt[0] - C.c0[0]) * mPerTick(0) / dt, vr = (cnt[1] - C.c0[1]) * mPerTick(1) / dt;
+            msg("CAL MAXSPEED: left %.3f m/s, right %.3f m/s at PWM %d (mean of the last 0.5 s)", vl, vr, PWM_MAX);
+            addSugg("max_speed", fw::minv(vl, vr));
+            calEnd("MAXSPEED done");
+        }
+        break;
+    case Cal::FF:  // PWM sweep in the air: start PWM and PWM-per-speed slope
+        if (now - C.tlast >= 300) {
+            C.tlast = now;
+            if (C.phase > 0) {
+                float t50[2] = {encl * 0.05f / mPerTick(0), encr * 0.05f / mPerTick(1)};
+                msg("CAL FF: pwm %3d  left %6.2f  right %6.2f ticks/50ms", C.pwm, t50[0], t50[1]);
+                for (int w = 0; w < 2; ++w) {
+                    if (C.best_static[w] < 0 && t50[w] >= 1.0f) C.best_static[w] = C.pwm;
+                    if (t50[w] >= 2.0f) { C.sx[w] += t50[w]; C.sy[w] += C.pwm; C.sxx[w] += t50[w] * t50[w]; C.sxy[w] += t50[w] * C.pwm; C.sn[w]++; }
+                }
+                C.pwm += 5;
+            }
+            C.phase = 1;
+            if (C.pwm > (int)P.pwm_limit) {
+                float st = fw::maxv(C.best_static[0], C.best_static[1]);
+                float g = 0; int k = 0;
+                for (int w = 0; w < 2; ++w) if (C.sn[w] >= 3) {
+                    float den = C.sn[w] * C.sxx[w] - C.sx[w] * C.sx[w];
+                    if (den > 0) { g += (C.sn[w] * C.sxy[w] - C.sx[w] * C.sy[w]) / den; ++k; }
+                }
+                if (st >= 0) addSugg("ff_static", st);
+                if (k) addSugg("ff_gain", g / k);
+                calEnd("FF sweep done");
+                break;
+            }
+            setRawPwm(C.pwm, C.pwm);
+        }
+        break;
+    case Cal::STEP:
+    case Cal::AUTOTUNE: {
+        // phase 0: settle at 0 (0.6 s) -> 1: step, capture 1.5 s -> 2: evaluate
+        if (C.phase == 0) {
+            setTargetsMps(0, 0, true);
+            if (el > 600) {
+                if (C.type == Cal::AUTOTUNE) { P.w_kp = C.at_cand[0]; P.w_ki = C.at_cand[1]; P.w_kd = C.at_cand[2]; }
+                g_cap_n = 0; g_cap_active = true;
+                setTargetsMps(C.arg, C.arg, true);
+                C.phase = 1; C.t0 = now;
+            }
+        } else if (C.phase == 1 && (el > 1500 || g_cap_n >= CAP_N)) {
+            g_cap_active = false;
+            setTargetsMps(0, 0, true);
+            float tgt[2] = {mpsToT50(0, C.arg), mpsToT50(1, C.arg)};
+            float r[2], o[2], tau[2], ss[2];
+            stepMetrics(g_cap_l, g_cap_n, tgt[0], r[0], o[0], tau[0], ss[0]);
+            stepMetrics(g_cap_r, g_cap_n, tgt[1], r[1], o[1], tau[1], ss[1]);
+            if (C.type == Cal::STEP) {
+                for (int i = 0; i < g_cap_n; ++i) msg("S,%.3f,%.2f,%.2f", g_cap_t[i], g_cap_l[i], g_cap_r[i]);
+                msg("CAL STEP %.2f m/s (= %.1f/%.1f ticks/50ms): rise L %.3fs R %.3fs, overshoot L %.0f%% R %.0f%%, "
+                    "tau63 L %.3fs R %.3fs, steady L %.1f R %.1f", C.arg, tgt[0], tgt[1], r[0], r[1], o[0], o[1], tau[0], tau[1], ss[0], ss[1]);
+                msg("CAL STEP: tau63 is the sim's motor_tau_s (error_params.txt) for this wheel PID tuning");
+                calEnd("STEP done");
+            } else {
+                // cost: rise time, plus a heavy penalty for overshoot above 2 % and for steady-state error
+                float cost = 0;
+                for (int w = 0; w < 2; ++w)
+                    cost += (r[w] < 0 ? 2.0f : r[w]) + 0.05f * fw::maxv(0.0f, o[w] - 2.0f) + 0.5f * fabsf(ss[w] - tgt[w]) / tgt[w];
+                msg("CAL AUTOTUNE %d: kp %.3f ki %.4f kd %.3f -> rise %.3f/%.3f s, over %.0f/%.0f %%, cost %.3f",
+                    C.at_iter, C.at_cand[0], C.at_cand[1], C.at_cand[2], r[0], r[1], o[0], o[1], cost);
+                if (cost < C.at_best_cost) { C.at_best_cost = cost; memcpy(C.at_best, C.at_cand, sizeof C.at_best); }
+                // coordinate search: kp x {0.6,0.8,1.25,1.6,2.0}, then kd x {0,0.5,2,4}, then ki x {0,0.5,2,4}
+                static const float KPM[5] = {0.6f, 0.8f, 1.25f, 1.6f, 2.0f};
+                static const float KM[4] = {0.0f, 0.5f, 2.0f, 4.0f};
+                C.at_iter++;
+                int it = C.at_iter - 1;  // candidate index after the baseline
+                memcpy(C.at_cand, C.at_best, sizeof C.at_cand);
+                if (it < 5) C.at_cand[0] = C.at_best[0] * KPM[it];
+                else if (it < 9) C.at_cand[2] = (C.at_best[2] > 0 ? C.at_best[2] : 0.05f) * KM[it - 5];
+                else if (it < 13) C.at_cand[1] = (C.at_best[1] > 0 ? C.at_best[1] : 0.001f) * KM[it - 9];
+                else {
+                    P.w_kp = C.at_best[0]; P.w_ki = C.at_best[1]; P.w_kd = C.at_best[2]; C.at_done = true;
+                    msg("CAL AUTOTUNE best: kp %.4f ki %.5f kd %.4f (cost %.3f). Applied; SAVE to keep.", P.w_kp, P.w_ki, P.w_kd, C.at_best_cost);
+                    calEnd("AUTOTUNE done");
+                    break;
+                }
+                C.phase = 0; C.t0 = now;
+            }
+        }
+        break;
+    }
+    case Cal::TOF:  // C.tof_target fresh readings per sensor
+        for (int k = 0; k < 3; ++k) {
+            if (!(g_tofs.fresh & (1 << k)) || C.tcnt[k] + C.tdrop[k] >= C.tof_target) continue;
+            if (g_tofs.status[k] != VL53L1X::RangeValid) { C.tdrop[k]++; continue; }
+            uint16_t mm = g_tofs.mm[k];
+            C.tsum[k] += mm; C.tsq[k] += (double)mm * mm; C.tcnt[k]++;
+            if (mm < C.tmin[k]) C.tmin[k] = mm;
+            if (mm > C.tmax[k]) C.tmax[k] = mm;
+        }
+        {
+            bool done = true;
+            for (int k = 0; k < 3; ++k) if (tofOK[k] && C.tcnt[k] + C.tdrop[k] < C.tof_target) done = false;
+            if (done || el > 60000) {
+                for (int k = 0; k < 3; ++k) {
+                    int n = C.tcnt[k];
+                    double mean = n ? C.tsum[k] / n : 0, sd = n > 1 ? sqrt(fw::maxv(0.0, (C.tsq[k] - n * mean * mean) / (n - 1))) : 0;
+                    msg("CAL TOF %-5s n %d mean %.1f mm std %.2f mm min %u max %u dropouts %d (%.1f%%)%s", TOF_NAME[k], n, mean, sd,
+                        n ? C.tmin[k] : 0, n ? C.tmax[k] : 0, C.tdrop[k], 100.0 * C.tdrop[k] / fw::maxv(1, n + C.tdrop[k]), "");
+                    if (C.arg > 0 && n) msg("CAL TOF %-5s bias vs %.0f mm: %+.1f mm", TOF_NAME[k], C.arg, mean - C.arg);
+                }
+                calEnd("TOF done (log telemetry with tools/robot_link.py for the full error_params.txt fit)");
+            }
+        }
+        break;
+    default: break;
+    }
+}
+
+// ============================================================================================ control task
+static int64_t g_cnt_prev[2] = {0, 0};
+static float g_odo[3] = {0, 0, 0};
+static uint32_t g_run_t0 = 0;
+
+static void controlTask(void*) {
+    TickType_t last = xTaskGetTickCount();
+    uint32_t prev_start = 0, last_oled = 0, tick = 0;
+    readCounts(g_cnt_prev[0], g_cnt_prev[1]);
+    for (;;) {
+        uint32_t t_start = (uint32_t)esp_timer_get_time();
+        if (prev_start) {
+            uint32_t per = t_start - prev_start;
+            g_ctrl_period_us = per;
+            if (per > g_ctrl_period_max_us) g_ctrl_period_max_us = per;
+            if (per > CONTROL_PERIOD_MS * 1000u * 3 / 2) g_ctrl_overruns++;
+        }
+        prev_start = t_start;
+        const float dt = CONTROL_PERIOD_MS / 1000.0f;
+
+        if (g_params_dirty) { g_params_dirty = false; applyParams(); }
+        // Calibration requests from commands (loop()) are taken over here, so C has one writer while active.
+        if (g_cal_req) {
+            CalState old = C;
+            C = g_cal_req_state;
+            g_cal_req = false;
+            if (old.type == Cal::AUTOTUNE && !old.at_done) {  // aborted: restore the gains it was trying
+                P.w_kp = old.at_orig[0]; P.w_ki = old.at_orig[1]; P.w_kd = old.at_orig[2];
+                msg("CAL AUTOTUNE aborted: wheel gains restored");
+            }
+            if (!C.has_sugg && old.has_sugg) { C.has_sugg = true; C.n_sugg = old.n_sugg;
+                memcpy(C.sugg_name, old.sugg_name, sizeof C.sugg_name); memcpy(C.sugg_val, old.sugg_val, sizeof C.sugg_val); }
+            if (C.type == Cal::NONE || C.type == Cal::TICKS) {
+                if (!C.dticks[0] && !C.dticks[1]) { C.dticks[0] = old.dticks[0]; C.dticks[1] = old.dticks[1]; }
+                if (C.enc_rot <= 0) C.enc_rot = old.enc_rot;
+            }
+            if (C.type == Cal::NONE && g_mode == Mode::CALIB) g_mode = Mode::IDLE;
+        }
+        if (g_nn_pending_flag) { memcpy(g_nn_flat, g_nn_pending, sizeof g_nn_flat); g_nn.SetFlat(g_nn_flat); g_nn_pending_flag = false; }
+
+        pollTof();
+        int64_t cnt[2]; readCounts(cnt[0], cnt[1]);
+        float encl = (cnt[0] - g_cnt_prev[0]) * mPerTick(0) / dt;  // motion of the tick just finished
+        float encr = (cnt[1] - g_cnt_prev[1]) * mPerTick(1) / dt;
+        g_cnt_prev[0] = cnt[0]; g_cnt_prev[1] = cnt[1];
+
+        // Start of a run: reset the logic (exactly like Robot::Reset) and the odometry.
+        if (g_start_req) {
+            g_start_req = false;
+            g_logic.mode = g_mode;
+            g_logic.Reset();
+            g_odo[0] = g_odo[1] = g_odo[2] = 0;
+            g_run_t0 = millis();
+            portENTER_CRITICAL(&mux); W.fault = 0; portEXIT_CRITICAL(&mux);
+        }
+        // Odometry (telemetry / replay): same integration as LineFit
+        {
+            float v = 0.5f * (encl + encr), w = (encr - encl) / P.track_w;
+            g_odo[0] += v * cosf(g_odo[2]) * dt; g_odo[1] += v * sinf(g_odo[2]) * dt;
+            g_odo[2] = fw::LineFitCtrl::Wrap(g_odo[2] + w * dt);
+        }
+
+        // MANUAL link watchdog: no command or heartbeat for link_to_s -> stop.
+        if (g_run && g_mode == Mode::MANUAL && (millis() - g_last_link_ms) > (uint32_t)(P.link_to_s * 1000)) {
+            stopAll("link lost (no command for > link_to_s)");
+        }
+
+        Mode m = g_run ? g_mode : Mode::IDLE;
+        g_logic.mode = (m == Mode::CALIB) ? Mode::IDLE : m;
+        g_logic.manual_l = g_manual_l; g_logic.manual_r = g_manual_r;
+        g_logic.Step(g_tofs.m, encl, encr);
+
+        if (C.type != Cal::NONE) calTick(encl, encr, cnt);
+        else if (g_run && m != Mode::CALIB) setTargetsMps(g_logic.v_l * P.speed_scale, g_logic.v_r * P.speed_scale, true);
+        else if (!g_run) setTargetsMps(0, 0, false);
+
+        // ---- telemetry
+        WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
+        uint32_t compute_us = (uint32_t)esp_timer_get_time() - t_start;
+        g_ctrl_compute_us = compute_us;
+        int div = fw::clampv((int)lroundf(P.tel_div), 1, 100);
+        if (tick % div == 0) {
+            float c[16] = {0};
+            if (m == Mode::NN) { for (int i = 0; i < 5; ++i) c[i] = g_logic.nn_in[i]; }
+            else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
+            else if (m == Mode::LINEFIT) {
+                const fw::Line2* L[2] = {&g_lf.left_line, &g_lf.right_line};
+                c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake;
+                for (int k = 0; k < 2; ++k) {
+                    c[4 + 6 * k] = L[k]->ok; c[5 + 6 * k] = L[k]->cx; c[6 + 6 * k] = L[k]->cy;
+                    c[7 + 6 * k] = L[k]->dx; c[8 + 6 * k] = L[k]->dy; c[9 + 6 * k] = L[k]->spread;
+                }
+            }
+            Line l;
+            int n = snprintf(l.s, sizeof l.s,
+                "T,%lu,%lu,%s,%d,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%lld,%lld,%.4f,%.4f,%.4f,%.4f,%d,%d,%.2f,%.4f,%.4f,%.4f",
+                (unsigned long)(millis() - g_run_t0), (unsigned long)tick, modeName(m), (int)g_logic.state, (int)g_run,
+                g_tofs.mm[0], g_tofs.mm[1], g_tofs.mm[2], g_tofs.status[0], g_tofs.status[1], g_tofs.status[2],
+                (unsigned)(g_logic.dists[0] * 1000), (unsigned)(g_logic.dists[1] * 1000), (unsigned)(g_logic.dists[2] * 1000),
+                g_tofs.fresh, (long long)cnt[0], (long long)cnt[1], encl, encr,
+                g_logic.v_l * P.speed_scale, g_logic.v_r * P.speed_scale, ws.pwm[0], ws.pwm[1], (float)g_battery,
+                g_odo[0], g_odo[1], g_odo[2]);
+            for (int i = 0; i < 16 && n < (int)sizeof l.s - 12; ++i) n += snprintf(l.s + n, sizeof l.s - n, ",%.4g", c[i]);
+            snprintf(l.s + n, sizeof l.s - n, ",%lu,%lu", (unsigned long)compute_us, (unsigned long)g_ctrl_period_us);
+            if (xQueueSend(g_telQ, &l, 0) != pdTRUE) g_tel_dropped++;
+        }
+
+        // ---- OLED (same task: single I2C owner). Slower while running, so it costs fewer ticks.
+        uint32_t oled_ms = g_run ? (uint32_t)P.oled_run_ms : 200;
+        if (millis() - last_oled >= oled_ms) { last_oled = millis(); drawOled(ws.meas_t50[0], ws.meas_t50[1]); }
+
+        ++tick; g_ctrl_ticks = tick;
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(CONTROL_PERIOD_MS));
+    }
+}
+static const char* TEL_HEADER =
+    "H,t_ms,tick,mode,state,run,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,filt_r_mm,filt_f_mm,filt_l_mm,fresh,"
+    "ticks_l,ticks_r,vel_l,vel_r,cmd_l,cmd_r,pwm_l,pwm_r,bat,odo_x,odo_y,odo_th,"
+    "c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,compute_us,period_us";
+
+// ============================================================================================ commands
+// One command set for Serial, TCP (port 3333) and the web page (/cmd?c=...). Output goes to `out`.
+static const char* HELP_TEXT =
+    "HELP | STATUS | MODE NN|PID|LF|MANUAL | START [FORCE] | STOP | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
+    "GET [name] | SET <name> <value> | SAVE | LOAD | DEFAULTS | PARAMS (json)\n"
+    "NNW <66 numbers or a pasted best_robot_model.txt> | NNGET\n"
+    "TEL ON|OFF (this link) | TELHDR\n"
+    "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
+    "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
+    "WIFI AP | WIFI STA <ssid> <password> | REBOOT\n"
+    "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
+
+static bool batteryOk() { return g_battery >= BATTERY_LOW_V; }
+
+static bool startCal(Cal type, float arg, float arg2, Print& out) {
+    if (g_run && g_mode != Mode::CALIB) { out.println("ERR stop the run first"); return false; }
+    CalState s; s.type = type; s.arg = arg; s.t0 = s.tlast = millis();
+    int64_t c[2]; readCounts(c[0], c[1]); s.c0[0] = c[0]; s.c0[1] = c[1];
+    if (type == Cal::AUTOTUNE) {
+        s.at_cand[0] = s.at_orig[0] = P.w_kp; s.at_cand[1] = s.at_orig[1] = P.w_ki; s.at_cand[2] = s.at_orig[2] = P.w_kd;
+    }
+    if (type == Cal::TOF) {  // arg = true distance (mm, 0 = unknown), arg2 = samples per sensor
+        for (int k = 0; k < 3; ++k) { s.tmin[k] = 65535; s.tmax[k] = 0; }
+        s.tof_target = arg2 > 0 ? (int)arg2 : 200;
+    }
+    setTargetsMps(0, 0, false);
+    while (g_cal_req) delay(1);  // previous request not taken over yet
+    g_cal_req_state = s;
+    g_mode = Mode::CALIB; g_run = (type != Cal::TICKS && type != Cal::TOF);  // no motors for TICKS / TOF
+    g_cal_req = true;
+    return true;
+}
+
+static void parseNnWeights(const char* text, Print& out) {
+    // Accepts the raw 66 numbers or a whole best_robot_model.txt (topology line + header line + weights).
+    float v[80]; int n = 0;
+    const char* p = text;
+    while (*p && n < 80) {
+        while (*p && !(isdigit((unsigned char)*p) || *p == '-' || *p == '+' || *p == '.')) {
+            if (isalpha((unsigned char)*p)) { while (*p && !isspace((unsigned char)*p)) ++p; } else ++p;  // skip words
+        }
+        if (!*p) break;
+        char* e; float x = strtof(p, &e);
+        if (e == p) { ++p; continue; }
+        v[n++] = x; p = e;
+    }
+    const float* w = v;
+    if (n == 71 && v[0] == 5 && v[1] == 8 && v[2] == 2) { w = v + 5; n = 66; }       // topology 5 8 2 + header
+    else if (n == 68) { w = v + 2; n = 66; }                                       // old file: header + weights
+    if (n != 66) { out.printf("ERR expected 66 weights, got %d numbers\n", n); return; }
+    memcpy(g_nn_pending, w, sizeof g_nn_pending);
+    g_nn_pending_flag = true;
+    out.println("OK NN weights loaded (SAVE to keep them)");
+}
+
+static void printStatus(Print& out) {
+    WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
+    out.printf("mode %s run %d state %d battery %.2f V%s ip %s\n", modeName(g_mode), (int)g_run, (int)g_logic.state,
+               (float)g_battery, batteryOk() ? "" : " LOW", g_ip.c_str());
+    out.printf("tof mm right %u front %u left %u (status %u %u %u, sensors ok %d%d%d)\n", g_tofs.mm[0], g_tofs.mm[1], g_tofs.mm[2],
+               g_tofs.status[0], g_tofs.status[1], g_tofs.status[2], tofOK[0], tofOK[1], tofOK[2]);
+    out.printf("wheels ticks/50ms L %.1f R %.1f = %.3f / %.3f m/s, pwm %d %d, fault %d\n", ws.meas_t50[0], ws.meas_t50[1],
+               t50ToMps(0, ws.meas_t50[0]), t50ToMps(1, ws.meas_t50[1]), ws.pwm[0], ws.pwm[1], ws.fault);
+    out.printf("control loop: period %lu us (max %lu), compute %lu us, overruns %lu, ticks %lu, telemetry dropped %lu\n",
+               (unsigned long)g_ctrl_period_us, (unsigned long)g_ctrl_period_max_us, (unsigned long)g_ctrl_compute_us,
+               (unsigned long)g_ctrl_overruns, (unsigned long)g_ctrl_ticks, (unsigned long)g_tel_dropped);
+}
+
+static void handleCommand(String line, Print& out, bool* tel_flag) {
+    line.trim();
+    if (!line.length()) return;
+    g_last_link_ms = millis();
+    String up = line; up.toUpperCase();
+    char buf[400]; strncpy(buf, line.c_str(), sizeof buf - 1); buf[sizeof buf - 1] = 0;
+    char* save = nullptr;
+    char* cmd = strtok_r(buf, " \t", &save);
+    String C0 = String(cmd); C0.toUpperCase();
+    auto arg = [&]() -> char* { return strtok_r(nullptr, " \t", &save); };
+
+    if (C0 == "HELP" || C0 == "?") { out.println(HELP_TEXT); return; }
+    if (C0 == "HB") { out.println("OK"); return; }
+    if (C0 == "STOP" || C0 == "S") {
+        stopAll("STOP command");
+        if (C.type != Cal::NONE) { while (g_cal_req) delay(1); g_cal_req_state = CalState(); g_cal_req = true; }
+        out.println("OK stopped"); return;
+    }
+    if (C0 == "STATUS") { printStatus(out); return; }
+    if (C0 == "MODE") {
+        char* a = arg(); if (!a) { out.printf("mode %s\n", modeName(g_mode)); return; }
+        String s = String(a); s.toUpperCase();
+        if (g_run) stopAll("mode change");
+        if (s == "NN") g_mode = Mode::NN; else if (s == "PID") g_mode = Mode::PID;
+        else if (s == "LF" || s == "LINEFIT") g_mode = Mode::LINEFIT; else if (s == "MANUAL") g_mode = Mode::MANUAL;
+        else if (s == "IDLE") g_mode = Mode::IDLE; else { out.println("ERR unknown mode"); return; }
+        out.printf("OK mode %s\n", modeName(g_mode)); return;
+    }
+    if (C0 == "START") {
+        char* a = arg(); bool force = a && String(a).equalsIgnoreCase("FORCE");
+        if (g_mode == Mode::IDLE || g_mode == Mode::CALIB) { out.println("ERR choose MODE NN|PID|LF|MANUAL first"); return; }
+        if (!batteryOk() && !force) { out.printf("ERR battery %.2f V < %.1f V: charge it (START FORCE overrides)\n", (float)g_battery, BATTERY_LOW_V); return; }
+        if (W.fault) { portENTER_CRITICAL(&mux); W.fault = 0; portEXIT_CRITICAL(&mux); }
+        g_manual_l = g_manual_r = 0;
+        g_start_req = true; g_run = true;
+        out.printf("OK running %s\n", modeName(g_mode)); return;
+    }
+    if (C0 == "M") {
+        char* a = arg(); char* b = arg();
+        if (!a || !b) { out.println("ERR M <v_l> <v_r>"); return; }
+        float lim = P.max_speed;
+        g_manual_l = fw::clampv((float)atof(a), -lim, lim); g_manual_r = fw::clampv((float)atof(b), -lim, lim);
+        out.println("OK"); return;
+    }
+    if (C0 == "GET") {
+        char* a = arg();
+        for (int i = 0; i < N_PARAMS; ++i)
+            if (!a || !strcmp(a, PARAM_DEFS[i].name))
+                out.printf("%s %.6g  (default %.6g, %s) %s\n", PARAM_DEFS[i].name, P.*(PARAM_DEFS[i].field), PARAM_DEFS[i].def,
+                           PARAM_DEFS[i].group, PARAM_DEFS[i].help);
+        return;
+    }
+    if (C0 == "SET") {
+        char* n = arg(); char* v = arg();
+        int i = n ? ParamFind(n) : -1;
+        if (i < 0 || !v) { out.println("ERR SET <name> <value> (GET lists names)"); return; }
+        float x = fw::clampv((float)atof(v), PARAM_DEFS[i].lo, PARAM_DEFS[i].hi);
+        P.*(PARAM_DEFS[i].field) = x; g_params_dirty = true;
+        out.printf("OK %s = %.6g (not saved; SAVE to keep)\n", n, x); return;
+    }
+    if (C0 == "SAVE") { saveParams(); out.println("OK saved to NVS"); return; }
+    if (C0 == "LOAD") { loadParams(); g_params_dirty = true; out.println("OK loaded from NVS"); return; }
+    if (C0 == "DEFAULTS") { if (g_run) stopAll("defaults"); resetDefaults(); out.println("OK compiled-in defaults restored, NVS cleared"); return; }
+    if (C0 == "PARAMS") {
+        out.print("[");
+        for (int i = 0; i < N_PARAMS; ++i)
+            out.printf("%s{\"n\":\"%s\",\"v\":%.6g,\"d\":%.6g,\"lo\":%.6g,\"hi\":%.6g,\"g\":\"%s\",\"h\":\"%s\"}", i ? "," : "",
+                       PARAM_DEFS[i].name, P.*(PARAM_DEFS[i].field), PARAM_DEFS[i].def, PARAM_DEFS[i].lo, PARAM_DEFS[i].hi,
+                       PARAM_DEFS[i].group, PARAM_DEFS[i].help);
+        out.println("]"); return;
+    }
+    if (C0 == "NNW") { parseNnWeights(line.c_str() + 3, out); return; }
+    if (C0 == "NNGET") { for (int i = 0; i < 66; ++i) out.printf("%.6g%c", g_nn_flat[i], i == 65 ? '\n' : ' '); return; }
+    if (C0 == "TEL") {
+        char* a = arg(); bool on = a && String(a).equalsIgnoreCase("ON");
+        if (tel_flag) { *tel_flag = on; if (on) out.println(TEL_HEADER); out.printf("OK telemetry %s\n", on ? "on" : "off"); }
+        else out.println("ERR this link has no telemetry stream (use /tel)");
+        return;
+    }
+    if (C0 == "TELHDR") { out.println(TEL_HEADER); return; }
+    if (C0 == "CAL") {
+        char* a = arg(); if (!a) { out.println(HELP_TEXT); return; }
+        String s = String(a); s.toUpperCase();
+        char* b = arg(); char* c2 = arg();
+        float x = b ? atof(b) : 0;
+        if (s == "STOP") { stopAll("CAL STOP"); while (g_cal_req) delay(1); g_cal_req_state = CalState(); g_cal_req = true; out.println("OK"); return; }
+        if (s == "END") {  // finishes TICKS
+            if (C.type == Cal::TICKS) {
+                int64_t c[2]; readCounts(c[0], c[1]);
+                long long l = c[0] - C.c0[0], r = c[1] - C.c0[1];
+                out.printf("CAL TICKS result: left %lld right %lld per revolution\n", l, r);
+                CalState s2; s2.type = Cal::NONE; s2.has_sugg = true; s2.n_sugg = 1; strcpy(s2.sugg_name[0], "ticks_rev");
+                s2.sugg_val[0] = 0.5f * (fabsf((float)l) + fabsf((float)r));
+                out.printf("CAL suggestion: SET ticks_rev %.1f  (then CAL APPLY or SET it yourself, and SAVE)\n", s2.sugg_val[0]);
+                while (g_cal_req) delay(1);
+                g_cal_req_state = s2; g_cal_req = true; g_run = false;
+            } else out.println("ERR no CAL TICKS running");
+            return;
+        }
+        if (s == "APPLY") {
+            if (!C.has_sugg) { out.println("ERR no calibration result to apply"); return; }
+            for (int i = 0; i < C.n_sugg; ++i) {
+                int k = ParamFind(C.sugg_name[i]);
+                if (k >= 0) { P.*(PARAM_DEFS[k].field) = C.sugg_val[i]; out.printf("OK %s = %.6g\n", C.sugg_name[i], C.sugg_val[i]); }
+            }
+            C.has_sugg = false; C.n_sugg = 0; g_params_dirty = true;
+            out.println("Applied (not saved; SAVE to keep)"); return;
+        }
+        if (s == "DIST") {  // after CAL DRIVE: real distance D and rotation (deg, + = left)
+            if (!C.dticks[0] && !C.dticks[1]) { out.println("ERR run CAL DRIVE first"); return; }
+            float D = x, rot = c2 ? atof(c2) * fw::PI_F / 180.0f : 0;
+            float real_l = D - rot * P.track_w / 2, real_r = D + rot * P.track_w / 2;
+            float enc_l = C.dticks[0] * mPerTick(0), enc_r = C.dticks[1] * mPerTick(1);
+            C.n_sugg = 0;
+            addSugg("wscale_l", P.wscale_l * real_l / enc_l);
+            addSugg("wscale_r", P.wscale_r * real_r / enc_r);
+            out.printf("CAL DIST: ticks per metre L %.1f R %.1f; suggestions wscale_l %.4f wscale_r %.4f (CAL APPLY, SAVE)\n",
+                       C.dticks[0] / real_l, C.dticks[1] / real_r, C.sugg_val[0], C.sugg_val[1]);
+            return;
+        }
+        if (s == "TURNS") {  // after CAL SPIN: real number of turns
+            if (C.enc_rot <= 0 || x <= 0) { out.println("ERR run CAL SPIN first, then CAL TURNS <real_turns>"); return; }
+            float n_enc = C.enc_rot / (2 * fw::PI_F);
+            C.n_sugg = 0; addSugg("track_w", P.track_w * n_enc / x);
+            out.printf("CAL TURNS: effective track width %.4f m (was %.4f). CAL APPLY, SAVE.\n", C.sugg_val[0], P.track_w);
+            return;
+        }
+        Cal t = Cal::NONE; float a1 = x;
+        if (s == "TICKS") t = Cal::TICKS;
+        else if (s == "DIR") t = Cal::DIR;
+        else if (s == "DRIVE") { t = Cal::DRIVE; if (a1 <= 0) a1 = 1.0f; }
+        else if (s == "SPIN") { t = Cal::SPIN; if (a1 <= 0) a1 = 5; }
+        else if (s == "MAXSPEED") t = Cal::MAXSPEED;
+        else if (s == "FF") t = Cal::FF;
+        else if (s == "STEP") { t = Cal::STEP; if (a1 <= 0) a1 = P.cal_step; }
+        else if (s == "AUTOTUNE") { t = Cal::AUTOTUNE; if (a1 <= 0) a1 = P.cal_step; }
+        else if (s == "TOF") { t = Cal::TOF; }
+        if (t == Cal::NONE) { out.println("ERR unknown CAL"); return; }
+        if (t != Cal::TICKS && t != Cal::TOF && t != Cal::DIR && !batteryOk()) { out.printf("ERR battery %.2f V too low\n", (float)g_battery); return; }
+        float a2 = 0;
+        if (t == Cal::TOF) { a2 = x; a1 = c2 ? atof(c2) : 0; }  // CAL TOF [n] [true_mm]
+        if (startCal(t, a1, a2, out)) out.printf("OK CAL %s started\n", s.c_str());
+        return;
+    }
+    if (C0 == "WIFI") {
+        char* a = arg(); if (!a) { out.println("ERR WIFI AP | WIFI STA <ssid> <pass>"); return; }
+        String s = String(a); s.toUpperCase();
+        prefs.begin("robot", false);
+        if (s == "AP") { P.wifi_sta = 0; prefs.putFloat("wifi_sta", 0); out.println("OK access point after REBOOT"); }
+        else if (s == "STA") {
+            char* ss = arg(); char* pw = arg();
+            if (!ss) { out.println("ERR WIFI STA <ssid> <pass>"); prefs.end(); return; }
+            prefs.putString("ssid", ss); prefs.putString("pass", pw ? pw : "");
+            P.wifi_sta = 1; prefs.putFloat("wifi_sta", 1);
+            out.println("OK station mode after REBOOT (falls back to the access point if it cannot connect)");
+        }
+        prefs.end(); return;
+    }
+    if (C0 == "REBOOT") { stopAll("reboot"); out.println("OK rebooting"); delay(200); ESP.restart(); return; }
+    out.println("ERR unknown command (HELP)");
+}
+
+// Print target that collects into a String (HTTP responses)
+struct StrPrint : public Print {
+    String s;
+    size_t write(uint8_t c) override { s += (char)c; return 1; }
+    size_t write(const uint8_t* b, size_t n) override { s.concat((const char*)b, n); return n; }
+};
+
+// ============================================================================================ web
+static String jsonEscape(const String& in) {
+    String o; o.reserve(in.length() + 8);
+    for (size_t i = 0; i < in.length(); ++i) { char c = in[i]; if (c == '"' || c == '\\') o += '\\'; if (c == '\n') { o += "\\n"; continue; } if ((uint8_t)c >= 32) o += c; }
+    return o;
+}
+static void setupWeb() {
+    web.on("/", HTTP_GET, []() { web.send(200, "text/html", String(WEB_PAGE)); });
+    web.on("/cmd", HTTP_ANY, []() {
+        StrPrint sp; String c = web.hasArg("c") ? web.arg("c") : web.arg("plain");
+        handleCommand(c, sp, nullptr);
+        web.send(200, "text/plain", sp.s);
+    });
+    web.on("/params", HTTP_GET, []() { StrPrint sp; handleCommand("PARAMS", sp, nullptr); web.send(200, "application/json", sp.s); });
+    web.on("/tel", HTTP_GET, []() {
+        String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
+                   "\",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
+        web.send(200, "application/json", j);
+    });
+    web.on("/log", HTTP_GET, []() {
+        uint32_t since = web.hasArg("since") ? web.arg("since").toInt() : 0;
+        String j = "{\"seq\":" + String(g_log_seq) + ",\"lines\":[";
+        uint32_t first = g_log_seq > LOGN ? g_log_seq - LOGN : 0;
+        bool comma = false;
+        for (uint32_t s = (since > first ? since : first); s < g_log_seq; ++s) {
+            j += (comma ? ",\"" : "\"") + jsonEscape(g_log[s % LOGN]) + "\""; comma = true;
+        }
+        web.send(200, "application/json", j + "]}");
+    });
+    web.on("/nnw", HTTP_POST, []() { StrPrint sp; parseNnWeights(web.arg("plain").c_str(), sp); web.send(200, "text/plain", sp.s); });
+    web.begin();
+    tcpServer.begin();
+}
+static void setupWifi() {
+    prefs.begin("robot", true);
+    String ss = prefs.getString("ssid", ""), pw = prefs.getString("pass", "");
+    prefs.end();
+    bool sta_ok = false;
+    if (P.wifi_sta > 0.5f && ss.length()) {
+        WiFi.mode(WIFI_STA); WiFi.begin(ss.c_str(), pw.c_str());
+        for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);
+        sta_ok = WiFi.status() == WL_CONNECTED;
+        if (sta_ok) g_ip = WiFi.localIP().toString();
+    }
+    if (!sta_ok) {
+        uint8_t mac[6]; WiFi.macAddress(mac);
+        char ap[32]; snprintf(ap, sizeof ap, "STR-Robot-%02X%02X", mac[4], mac[5]);
+        WiFi.mode(WIFI_AP); WiFi.softAP(ap, "robot1234");
+        g_ip = "AP " + WiFi.softAPIP().toString();
+        Serial.printf("WiFi access point %s, password robot1234, http://%s\n", ap, WiFi.softAPIP().toString().c_str());
+    } else Serial.printf("WiFi connected to %s, http://%s\n", ss.c_str(), g_ip.c_str());
+    WiFi.setSleep(false);  // lower latency for the TCP/HTTP link
+}
+
+// ============================================================================================ setup / loop
+void setup() {
+    // Motors off before anything else (boot safety).
+    pinMode(PIN_MOTOR_RIGHT_DIR, OUTPUT); pinMode(PIN_MOTOR_RIGHT_PWM, OUTPUT);
+    pinMode(PIN_MOTOR_LEFT_DIR, OUTPUT); pinMode(PIN_MOTOR_LEFT_PWM, OUTPUT);
+    setMotors(0, 0);
+    pinMode(PIN_LED_LOWBAT, OUTPUT); digitalWrite(PIN_LED_LOWBAT, LOW);
+    Serial.begin(115200);
+    delay(50);
+    Serial.println("\nrobot_fw starting (motors stopped)");
+
+    g_msgQ = xQueueCreate(24, sizeof(Line));
+    g_telQ = xQueueCreate(16, sizeof(Line));
+    loadParams();
+
+    ESP32Encoder::useInternalWeakPullResistors = puType::up;  // as in Tom's firmware
+    encR.attachFullQuad(PIN_ENC_RIGHT_A, PIN_ENC_RIGHT_B);
+    encL.attachFullQuad(PIN_ENC_LEFT_A, PIN_ENC_LEFT_B);
+    encR.clearCount(); encL.clearCount();
+
+    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+    Wire.setClock(I2C_CLOCK_HZ);
+    oledOK = display.begin(OLED_ADDR, true);
+    if (oledOK) { display.clearDisplay(); display.setTextColor(SH110X_WHITE); display.setCursor(0, 0); display.print("robot_fw booting..."); display.display(); }
+    else Serial.println("WARNING: SH1106 OLED init failed; continuing without display.");
+    initTof();
+    g_battery = readBattery();
+
+    g_logic.nn = &g_nn; g_logic.pid = &g_pid; g_logic.lf = &g_lf;
+    applyParams(); g_params_dirty = false;
+
+    setupWifi();
+    setupWeb();
+
+    xTaskCreatePinnedToCore(wheelTask, "wheel", 4096, nullptr, 4, nullptr, 1);
+    xTaskCreatePinnedToCore(controlTask, "control", 12288, nullptr, 3, nullptr, 1);
+    Serial.println("Ready. Motors STOPPED. Send HELP.");
+}
+
+static void logLine(const char* s) {
+    g_log[g_log_seq % LOGN] = s; g_log_seq++;
+    Serial.println(s);
+    if (tcpClient && tcpClient.connected()) tcpClient.println(s);
+}
+
+void loop() {
+    // Commands: serial
+    static String serLine, tcpLine;
+    while (Serial.available()) {
+        char c = (char)Serial.read();
+        if (c == '\n' || c == '\r') { if (serLine.length()) { bool f = g_tel_serial; handleCommand(serLine, Serial, &f); g_tel_serial = f; } serLine = ""; }
+        else if (serLine.length() < 1200) serLine += c;
+    }
+    // Commands: TCP (one client at a time; a new client replaces the old one)
+    if (tcpServer.hasClient()) {
+        WiFiClient n = tcpServer.accept();
+        if (tcpClient) tcpClient.stop();
+        tcpClient = n; tcpClient.setNoDelay(true); g_tel_tcp = false;
+        tcpClient.println("robot_fw TCP link. HELP for commands.");
+    }
+    if (tcpClient && tcpClient.connected()) {
+        while (tcpClient.available()) {
+            char c = (char)tcpClient.read();
+            if (c == '\n' || c == '\r') { if (tcpLine.length()) { bool f = g_tel_tcp; handleCommand(tcpLine, tcpClient, &f); g_tel_tcp = f; } tcpLine = ""; }
+            else if (tcpLine.length() < 1200) tcpLine += c;
+        }
+    } else if (g_tel_tcp) {
+        g_tel_tcp = false;
+        if (g_run && g_mode == Mode::MANUAL) stopAll("TCP link closed");
+    }
+    web.handleClient();
+
+    // Messages and telemetry from the tasks
+    Line l;
+    while (xQueueReceive(g_msgQ, &l, 0) == pdTRUE) logLine(l.s);
+    while (xQueueReceive(g_telQ, &l, 0) == pdTRUE) {
+        g_last_tel = l.s;
+        if (g_tel_serial) Serial.println(l.s);
+        if (g_tel_tcp && tcpClient && tcpClient.connected()) tcpClient.println(l.s);
+    }
+
+    // Battery, 1 Hz
+    static uint32_t lastBat = 0;
+    if (millis() - lastBat > 1000) {
+        lastBat = millis();
+        g_battery = readBattery();
+        digitalWrite(PIN_LED_LOWBAT, g_battery < BATTERY_LOW_V ? HIGH : LOW);
+    }
+    delay(1);
+}

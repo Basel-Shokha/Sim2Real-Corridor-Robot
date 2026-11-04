@@ -1,0 +1,99 @@
+// params.h - every runtime-tunable value, in one table.
+//
+// Each entry has a short name (<= 15 chars: it is also the NVS key), a default (from config.h /
+// model_defaults.h, i.e. from robot_hardware.txt and the trained model files), a group for the web page,
+// and a one-line help. SET/GET work by name over serial, TCP and the web page; SAVE writes NVS; DEFAULTS
+// restores the compiled-in values (and erases NVS). Integers are stored as floats and rounded on use.
+#pragma once
+#include "config.h"
+#include "model_defaults.h"
+
+struct Params {
+    // --- wheels / drive train
+    float ticks_rev, wscale_l, wscale_r, wheel_diam, track_w, max_speed, pwm_limit;
+    float w_kp, w_ki, w_kd, ff_static, ff_gain, w_period_ms, speed_scale;
+    // --- logic shared by all controllers (Robot.hpp)
+    float emerg_on, emerg_m, scan_speed, scan_align, scan_resume, glitch_m, glitch_hold, tof_min, tof_max;
+    float link_to_s, model_vmax;
+    // --- PID controller
+    float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
+    // --- LineFit controller
+    float lf_kh, lf_kc, lf_window, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
+    float lf_parallel, lf_rms, lf_brake, lf_brake_m;
+    // --- calibration
+    float cal_speed, cal_turn, cal_step;
+    // --- system
+    float tel_div, oled_run_ms, wifi_sta;
+};
+
+struct ParamDef { const char* name; float Params::*field; float def; float lo, hi; const char* group; const char* help; };
+
+#define PD(n, d, lo, hi, g, h) {#n, &Params::n, (float)(d), (float)(lo), (float)(hi), g, h}
+static const ParamDef PARAM_DEFS[] = {
+    PD(ticks_rev,   DEF_TICKS_PER_REV, 1, 100000, "wheel", "encoder ticks per wheel revolution (CAL TICKS)"),
+    PD(wscale_l,    DEF_WHEEL_SCALE_L, 0.5, 1.5, "wheel", "left wheel distance scale (CAL DRIVE)"),
+    PD(wscale_r,    DEF_WHEEL_SCALE_R, 0.5, 1.5, "wheel", "right wheel distance scale (CAL DRIVE)"),
+    PD(wheel_diam,  WHEEL_DIAMETER_M, 0.01, 0.2, "wheel", "wheel diameter m"),
+    PD(track_w,     WHEEL_TRACK_M, 0.05, 0.3, "wheel", "effective track width m, odometry + scan + LineFit (CAL SPIN)"),
+    PD(max_speed,   DEF_MAX_SPEED_MPS, 0.05, 2, "wheel", "measured max wheel speed m/s (CAL MAXSPEED), info + manual clamp"),
+    PD(pwm_limit,   DEF_PWM_LIMIT, 0, PWM_MAX, "wheel", "wheel PID output clamp (PWM counts)"),
+    PD(w_kp,        DEF_WHEEL_KP, 0, 50, "wheel", "wheel PID Kp, PWM per (tick/50ms) error"),
+    PD(w_ki,        DEF_WHEEL_KI, 0, 10, "wheel", "wheel PID Ki, per 50 ms sample"),
+    PD(w_kd,        DEF_WHEEL_KD, 0, 50, "wheel", "wheel PID Kd, per 50 ms sample"),
+    PD(ff_static,   DEF_WHEEL_FF_STATIC, 0, PWM_MAX, "wheel", "feedforward: PWM to start moving, added in the target's direction"),
+    PD(ff_gain,     DEF_WHEEL_FF_GAIN, 0, 50, "wheel", "feedforward: PWM per (tick/50ms) of target"),
+    PD(w_period_ms, DEF_WHEEL_PID_PERIOD_MS, 5, 100, "wheel", "wheel PID period ms"),
+    PD(speed_scale, 1.0, 0, 1.5, "wheel", "multiplies controller wheel targets (use <1 for first runs)"),
+    PD(emerg_on,    1, 0, 1, "logic", "1 = emergency scan when the front ToF < emerg_m (as in the sim)"),
+    PD(emerg_m,     0.12, 0.02, 1, "logic", "emergency threshold m (front ToF reading)"),
+    PD(scan_speed,  0.20, 0.02, 1, "logic", "scan wheel speed m/s"),
+    PD(scan_align,  0.08, 0.01, 0.5, "logic", "scan align tolerance rad"),
+    PD(scan_resume, 0.15, 0, 1, "logic", "speed of the tick after a scan m/s"),
+    PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
+    PD(glitch_hold, DEF_GLITCH_MAX_HOLD_STEPS, 0, 50, "logic", "ToF glitch filter max hold ticks"),
+    PD(tof_min,     TOF_MIN_RANGE_M, 0, 1, "logic", "ToF readings clamped up to this m"),
+    PD(tof_max,     TOF_MAX_RANGE_M, 0.5, 4, "logic", "ToF max range m (also NN normalisation)"),
+    PD(link_to_s,   0.5, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long"),
+    PD(model_vmax,  0.45, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s"),
+    PD(pid_kp,      DEF_PID_KP, 0, 50, "pid", "Kp"),
+    PD(pid_ki,      DEF_PID_KI, 0, 50, "pid", "Ki"),
+    PD(pid_kd,      DEF_PID_KD, 0, 50, "pid", "Kd"),
+    PD(pid_base,    DEF_PID_BASE_SPEED_FRAC, 0, 1, "pid", "cruise speed fraction of model_vmax"),
+    PD(pid_clip,    DEF_PID_ERROR_CLIP_M, 0, 4, "pid", "error clip m"),
+    PD(pid_ilim,    DEF_PID_INTEGRAL_LIMIT, 0, 10, "pid", "integral limit m*s"),
+    PD(pid_dalpha,  DEF_PID_D_FILTER_ALPHA, 0, 1, "pid", "D low-pass alpha"),
+    PD(pid_slow,    DEF_PID_SLOWDOWN_FRAC, 0, 1, "pid", "slowdown when turning"),
+    PD(lf_kh,       DEF_LF_K_HEADING, 0, 20, "linefit", "k_heading"),
+    PD(lf_kc,       DEF_LF_K_CENTER, 0, 100, "linefit", "k_center"),
+    PD(lf_window,   DEF_LF_WINDOW, 8, 400, "linefit", "window (points)"),
+    PD(lf_base,     DEF_LF_BASE_SPEED_FRAC, 0, 1, "linefit", "cruise speed fraction"),
+    PD(lf_maxrange, DEF_LF_MAX_POINT_RANGE_M, 0.1, 4, "linefit", "max point range m"),
+    PD(lf_aim_deg,  DEF_LF_MAX_AIM_OFFSET_DEG, 0, 90, "linefit", "max aim offset deg"),
+    PD(lf_spread,   DEF_LF_MIN_FIT_SPREAD_M, 0, 2, "linefit", "min fit spread m"),
+    PD(lf_outlier,  DEF_LF_OUTLIER_M, 0, 1, "linefit", "outlier distance m"),
+    PD(lf_acq_turn, DEF_LF_ACQUIRE_TURN_SPEED, 0, 1, "linefit", "acquire turn speed m/s"),
+    PD(lf_parallel, DEF_LF_MAX_PARALLEL_DEG, 0, 90, "linefit", "max parallel deg"),
+    PD(lf_rms,      DEF_LF_MAX_FIT_RMS_M, 0, 1, "linefit", "max fit rms m"),
+    PD(lf_brake,    0.35, 0, 1, "linefit", "brake speed fraction (sim hard-coded 0.35)"),
+    PD(lf_brake_m,  0.04, 0, 1, "linefit", "brake margin m (sim hard-coded 0.04)"),
+    PD(cal_speed,   0.15, 0.02, 1, "cal", "CAL DRIVE speed m/s"),
+    PD(cal_turn,    0.15, 0.02, 1, "cal", "CAL SPIN wheel speed m/s"),
+    PD(cal_step,    0.20, 0.02, 1, "cal", "CAL STEP target m/s"),
+    PD(tel_div,     1, 1, 100, "sys", "telemetry every N control ticks"),
+    PD(oled_run_ms, 1000, 200, 10000, "sys", "OLED refresh while running ms (200 when idle)"),
+    PD(wifi_sta,    0, 0, 1, "sys", "0 = access point, 1 = join WIFI STA network (reboot)"),
+};
+#undef PD
+static const int N_PARAMS = sizeof(PARAM_DEFS) / sizeof(PARAM_DEFS[0]);
+
+static inline void ParamsSetDefaults(Params& p) {
+    for (int i = 0; i < N_PARAMS; ++i) p.*(PARAM_DEFS[i].field) = PARAM_DEFS[i].def;
+}
+static inline int ParamFind(const char* name) {
+    for (int i = 0; i < N_PARAMS; ++i) {
+        const char* a = PARAM_DEFS[i].name; const char* b = name;
+        while (*a && *b && *a == *b) { ++a; ++b; }
+        if (!*a && !*b) return i;
+    }
+    return -1;
+}

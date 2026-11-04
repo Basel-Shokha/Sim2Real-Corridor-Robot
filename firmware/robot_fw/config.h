@@ -22,6 +22,8 @@
 #define PIN_LED_LOWBAT               2  // MEASURED
 #define ENC_RIGHT_SIGN               -1  // MEASURED raw->forward-positive
 #define ENC_LEFT_SIGN                -1  // MEASURED
+#define MOTOR_RIGHT_SIGN             -1  // DERIVED forward cmd -> motors() sign
+#define MOTOR_LEFT_SIGN              -1  // DERIVED
 #define I2C_CLOCK_HZ                 400000
 #define OLED_ADDR                    0x3C
 #define TOF_ADDR_LEFT                0x30
@@ -45,17 +47,17 @@
 #define TOF_POSE_LEFT   0.09864f, 0.00812f, 45.00f
 
 // ---- Drive train defaults ----
-#define DEF_TICKS_PER_REV            1000f  // PLACEHOLDER
-#define DEF_WHEEL_SCALE_L            1f  // PLACEHOLDER
-#define DEF_WHEEL_SCALE_R            1f  // PLACEHOLDER
+#define DEF_TICKS_PER_REV            1000.0f  // PLACEHOLDER
+#define DEF_WHEEL_SCALE_L            1.0f  // PLACEHOLDER
+#define DEF_WHEEL_SCALE_R            1.0f  // PLACEHOLDER
 #define DEF_MAX_SPEED_MPS            0.45f  // PLACEHOLDER
 #define DEF_PWM_LIMIT                120  // MEASURED
 #define DEF_WHEEL_PID_PERIOD_MS      50
 #define DEF_WHEEL_KP                 0.4f
 #define DEF_WHEEL_KI                 0.001f
 #define DEF_WHEEL_KD                 0.05f
-#define DEF_WHEEL_FF_STATIC          35f  // PLACEHOLDER
-#define DEF_WHEEL_FF_GAIN            2f  // PLACEHOLDER
+#define DEF_WHEEL_FF_STATIC          35.0f  // PLACEHOLDER
+#define DEF_WHEEL_FF_GAIN            2.0f  // PLACEHOLDER
 
 // ---- ToF (VL53L1X) ----
 #define TOF_LONG_MODE                1
