@@ -31,6 +31,14 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 <div class="row">Left <input id="ml" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mlv">0</span></div>
 <div class="row">Right <input id="mr" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mrv">0</span></div>
 <div class="row"><button id="mzero">zero</button><span class="mut">Sent every 200 ms while MANUAL runs; the robot stops if it hears nothing for link_to_s.</span></div></section>
+<section><h2>Profile &amp; sensor test</h2>
+<div class="row"><button data-c="LOAD FINAL" id="pfinal">FINAL (drive)</button><button data-c="LOAD SENSORS" id="psens">SENSORS (motors off)</button></div>
+<div class="mut">SENSORS: every control tick (ToF data-ready) is recorded. With robot_link.py connected (WiFi or USB)
+the records stream to the PC; otherwise (also with only this page open) they go to the flash log. The summary gives
+reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value for the sim.</div>
+<div class="row"><button data-c="LOG SUMMARY">Summary</button><button data-c="LOG STATUS">Log status</button>
+<a href="/senslog.csv" download="senslog.csv"><button>Download log (CSV)</button></a>
+<button id="lclear">Clear log</button></div></section>
 <section><h2>Calibration</h2>
 <div class="row"><button data-c="CAL DIR">a0 Direction check</button><button data-c="CAL TICKS">a Ticks/rev (turn by hand)</button><button data-c="CAL END">a: done</button></div>
 <div class="row"><input id="cd" value="1.0" size="4"> m <button id="cdrive">b Drive</button> real <input id="cdr" size="4"> m rot <input id="cdrot" size="3" value="0">° <button id="cdist">b: result</button></div>
@@ -61,6 +69,7 @@ $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydow
 $('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
 $('cspin').onclick=()=>cmd('CAL SPIN '+$('cs').value);$('cturns').onclick=()=>cmd('CAL TURNS '+$('csr').value);
 $('ctof').onclick=()=>cmd('CAL TOF '+$('tn').value+' '+($('tt').value||0));
+$('lclear').onclick=()=>{if(confirm('Erase the sensor log in flash?'))cmd('LOG CLEAR');};
 $('defaults').onclick=async()=>{if(confirm('Restore all compiled-in defaults and erase saved values?')){await cmd('DEFAULTS');loadParams();}};
 ['ml','mr'].forEach(id=>$(id).oninput=()=>$(id+'v').textContent=$(id).value);
 $('mzero').onclick=()=>{$('ml').value=0;$('mr').value=0;$('mlv').textContent=0;$('mrv').textContent=0;};
@@ -72,10 +81,11 @@ $('reload').onclick=loadParams;
 $('nnup').onclick=async()=>{let t=$('nnw').value;const f=$('nnf').files[0];if(f)t=await f.text();
  const r=await fetch('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
 async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;
- $('hdr').textContent=`${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns}`;
+ $('pfinal').classList.toggle('on',j.profile==='FINAL');$('psens').classList.toggle('on',j.profile==='SENSORS');
+ $('hdr').textContent=`${j.profile==='SENSORS'?'SENSORS (motors off, log '+j.slog+') · ':''}${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns}`;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===j.mode));
  hdr=j.hdr.split(',').slice(1);const v=j.tel.split(',').slice(1);let h='';
- const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us'];
+ const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us','age_r_ms','age_f_ms','age_l_ms'];
  hdr.forEach((n,i)=>{if(show.includes(n))h+=`<span>${n}</span><span>${v[i]??''}</span>`;});$('tel').innerHTML=h;
  if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
 }catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}

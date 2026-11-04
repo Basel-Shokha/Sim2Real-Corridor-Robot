@@ -1228,7 +1228,9 @@ static void setupWeb() {
     web.on("/params", HTTP_GET, []() { StrPrint sp; handleCommand("PARAMS", sp, nullptr); web.send(200, "application/json", sp.s); });
     web.on("/tel", HTTP_GET, []() {
         String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
-                   "\",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
+                   "\",\"slog\":" + String((unsigned long)g_slog.count()) +
+                   ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
                    ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
         web.send(200, "application/json", j);
     });
