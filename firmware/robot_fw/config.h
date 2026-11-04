@@ -67,8 +67,8 @@
 // ---- ToF (VL53L1X) ----
 #define TOF_DISTANCE_MODE            0  // 0 short, 1 medium, 2 long
 #define TOF_TIMING_BUDGET_US         20000
-#define TOF_PERIOD_MS                20
+#define TOF_PERIOD_MS                38
 #define TOF_MAX_RANGE_M              1.300f
 #define TOF_MIN_RANGE_M              0.040f
 
-#define CONTROL_PERIOD_MS            20
+#define CONTROL_PERIOD_MS            38

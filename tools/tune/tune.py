@@ -37,7 +37,9 @@ def build(folder):
     exe = os.path.join(WORK, "bin", f"evalrun_{folder}")
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     src = os.path.join(ROOT, "tools", "tune", "evalrun.cpp")
-    deps = [src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")]
+    fw = os.path.join(ROOT, "firmware", "robot_fw")
+    deps = [src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")] \
+        + [os.path.join(fw, f) for f in os.listdir(fw) if f.endswith(".h")]
     if not os.path.exists(exe) or any(os.path.getmtime(d) > os.path.getmtime(exe) for d in deps):
         subprocess.run(["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{DEF[folder]}", "-I.", src, "-o", exe],
                        cwd=os.path.join(ROOT, folder), check=True)
@@ -130,7 +132,7 @@ def write_csv(name, header, rows):
 
 
 # ------------------------------------------------------------------------------------------------- 1 breakdown
-CAUSES = ["spawn", "scan", "width_step", "slant", "shift_bump", "gap_edge", "straight_wall"]
+CAUSES = ["spawn", "emergency", "curve", "width_step", "slant", "shift_bump", "gap_edge", "straight_wall"]
 
 
 def cmd_breakdown(trials=50):
@@ -152,11 +154,11 @@ def cmd_breakdown(trials=50):
 
 # ------------------------------------------------------------------------------------------------- models
 def pid_model(kp, ki, kd, base=1.0):
-    return f"controller pid\nkp {kp:.6g}\nki {ki:.6g}\nkd {kd:.6g}\nbase_speed_frac {base:.6g}\ntrack_width 0.12\n"
+    return f"controller pid\nkp {kp:.6g}\nki {ki:.6g}\nkd {kd:.6g}\nbase_speed_frac {base:.6g}\ntrack_width 0.1242\n"
 
 
 def lf_model(kh, kc, wm):
-    return f"controller linefit\nk_heading {kh:.6g}\nk_center {kc:.6g}\nwindow_m {wm:.6g}\ntrack_width 0.12\n"
+    return f"controller linefit\nk_heading {kh:.6g}\nk_center {kc:.6g}\nwindow_m {wm:.6g}\ntrack_width 0.1242\n"
 
 
 def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=(1, 2)):

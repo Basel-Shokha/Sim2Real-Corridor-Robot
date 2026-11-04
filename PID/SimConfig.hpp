@@ -110,6 +110,9 @@ struct SimConfig {
     float scan_resume_s = 0.05f;
     // Emergency manoeuvre (firmware/robot_fw/emergency.h): stop, reverse, steer away. error_params.txt keys.
     int emerg_on = 1;
+    // Random start pose (Spawn.hpp): wall clearance kept at the spawn, and the smallest |heading offset| as a
+    // fraction of the largest feasible one (so the start is never parallel to the walls).
+    float spawn_margin_m = 0.010f, spawn_heading_min_frac = 0.33f;
     float emerg_front_m = 0.12f, emerg_side_m = 0.075f, emerg_stop_s = 0.10f, emerg_back_speed = 0.08f;
     float emerg_turn_frac = 0.6f, emerg_back_m = 0.06f, emerg_turn_max_rad = 0.35f, emerg_max_s = 1.5f;
     float wall_noise_std_m = 0.010f;
@@ -330,6 +333,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_latency_jitter_s") ss >> config.tof_latency_jitter_s;
             else if (key == "scan_resume_s") ss >> config.scan_resume_s;
             else if (key == "emerg_on") ss >> config.emerg_on;
+            else if (key == "spawn_margin_m") ss >> config.spawn_margin_m;
+            else if (key == "spawn_heading_min_frac") ss >> config.spawn_heading_min_frac;
             else if (key == "emerg_front_m") ss >> config.emerg_front_m;
             else if (key == "emerg_side_m") ss >> config.emerg_side_m;
             else if (key == "emerg_stop_s") ss >> config.emerg_stop_s;

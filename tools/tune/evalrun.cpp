@@ -9,9 +9,10 @@
 //
 // Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
-// Causes: spawn | scan | width_step | slant | shift_bump | gap_edge | straight_wall
+// Causes: spawn | emergency | curve | width_step | slant | shift_bump | gap_edge | straight_wall
 #include "Robot.hpp"
 #include "Track.hpp"
+#include "Spawn.hpp"
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -51,9 +52,23 @@ static const char* Cause(const Robot& b, const SimConfig& cfg, const LoadedTrack
     const StraightGuide& g = t.guide;
     Vec2 u{std::cos(g.axis_angle), std::sin(g.axis_angle)};
     float along = (b.pos.x - t.spawn.x) * u.x + (b.pos.y - t.spawn.y) * u.y;
+    if (g.poly) along = g.At(b.pos, b.theta).s - g.At(t.spawn, t.spawn_heading).s;
     if (time_s < 4.0f && std::abs(along) < 0.4f) return "spawn";
-    if (b.state != RobotState::NAVIGATING) return "scan";
+    if (b.state != RobotState::NAVIGATING) return "emergency";
     int wi = HitWall(b, cfg, active);
+    if (g.poly && wi >= 0) {
+        // Centreline tracks: a crash where the centreline turns > 10 deg within +-0.2 m is a curve crash.
+        StraightGuide::Query q = g.At(b.pos, b.theta);
+        float best_a = 1e9f, best_b = 1e9f, ta = q.tangent, tb = q.tangent;
+        for (size_t i = 0; i + 1 < g.cpts.size(); ++i) {
+            float da = std::abs(g.cs[i] - (q.s - 0.2f)), db = std::abs(g.cs[i] - (q.s + 0.2f));
+            float tang = std::atan2(g.cpts[i + 1].y - g.cpts[i].y, g.cpts[i + 1].x - g.cpts[i].x);
+            if (da < best_a) { best_a = da; ta = tang; }
+            if (db < best_b) { best_b = db; tb = tang; }
+        }
+        if (std::abs(StraightGuide::WrapPi(tb - ta)) > 10.0f * PI_F / 180.0f) return "curve";
+        u = {std::cos(q.tangent), std::sin(q.tangent)};
+    }
     if (wi < 0) return "straight_wall";
     const Wall& w = t.walls[wi];
     auto sin_to_axis = [&](const Wall& x) {
@@ -89,7 +104,7 @@ static const char* Cause(const Robot& b, const SimConfig& cfg, const LoadedTrack
 
 int main(int argc, char** argv) {
     std::string set = "train", model, mults_s = "1,2";
-    int trials = 20; bool breakdown = false;
+    int trials = 20; bool breakdown = false; bool random_spawn = true;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--tracks" && i + 1 < argc) set = argv[++i];
@@ -97,6 +112,7 @@ int main(int argc, char** argv) {
         else if (a == "--mults" && i + 1 < argc) mults_s = argv[++i];
         else if (a == "--model" && i + 1 < argc) model = argv[++i];
         else if (a == "--breakdown") breakdown = true;
+        else if (a == "--fixed-spawn") random_spawn = false;
     }
     SimConfig base = LoadConfig("sim_config.txt");
     std::vector<std::string> names;
@@ -128,7 +144,11 @@ int main(int argc, char** argv) {
         auto active = PerturbTrack(t.walls, cfg.wall_noise_std_m, rng);
         Robot bot;
         bot.brain = brain;
-        bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
+        // Trial 0: the track file's spawn. Others: a random pose (Spawn.hpp), the same draw for every model.
+        Vec2 sp = Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading);
+        float sh = t.spawn_heading;
+        if (jb.trial > 0 && random_spawn) { std::mt19937 srng(777 + jb.trial * 31 + jb.t); RandomSpawn(t, cfg, active, srng, sp, sh); }
+        bot.Reset(sp, sh, cfg.tof_max_range_m);
         bot.SampleHardwareBias(cfg, rng);
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
         int steps = cfg.MaxSteps(), s = 0;

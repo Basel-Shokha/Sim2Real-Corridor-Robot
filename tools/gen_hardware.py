@@ -112,7 +112,11 @@ def sim_block(v, tags):
     poses = derive_tof_poses(v)
     t = lambda k: tags.get(k, "?")
     L = [BEGIN]
-    L.append(f"track_width_m {m('wheel_track_mm'):.4f}            # {t('wheel_track_mm')}")
+    # Kinematic track width = the MEASURED effective one (CAL SPIN) when present, else the wheel spacing.
+    if "track_w_effective_mm" in v:
+        L.append(f"track_width_m {m('track_w_effective_mm'):.4f}            # {t('track_w_effective_mm')} effective (CAL SPIN)")
+    else:
+        L.append(f"track_width_m {m('wheel_track_mm'):.4f}            # {t('wheel_track_mm')}")
     L.append(f"wheel_radius_m {m('wheel_diameter_mm')/2:.4f}           # {t('wheel_diameter_mm')}")
     L.append(f"max_linear_speed_mps {num(v,'max_speed_mps'):.3f}      # {t('max_speed_mps')}")
     L.append(f"chassis_front_m {m('body_front_mm'):.4f}          # {t('body_front_mm')} front edge ahead of the axle")

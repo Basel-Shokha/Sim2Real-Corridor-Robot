@@ -38,7 +38,52 @@ struct StraightGuide {
         float center_err = 0.0f;  // lateral - centre, metres
         float half_width = 0.0f;  // local robust half width, metres
         float heading_err = 0.0f; // robot heading minus track direction, wrapped to [-pi, pi]
+        float tangent = 0.0f;     // local track direction (rad): the axis, or the centreline tangent
     };
+
+    // Centreline mode (curved and narrow tracks, tools/gen_narrow_tracks.py): the track file lists the
+    // nominal centreline as "center x y half_width" lines. Then s = arc length of the nearest centreline
+    // point, the centre error is the signed distance from it (+ = left), the heading error is measured
+    // against the local tangent, and half_width is the nominal one (wall errors excluded by construction).
+    bool poly = false;
+    std::vector<Vec2> cpts;
+    std::vector<float> chw, cs;  // half width and arc length at each centreline point
+
+    void BuildPolyline(const std::vector<Vec2>& pts, const std::vector<float>& hw) {
+        if (pts.size() < 2) return;
+        cpts = pts; chw = hw; cs.assign(pts.size(), 0.0f);
+        for (size_t i = 1; i < pts.size(); ++i) cs[i] = cs[i - 1] + std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        poly = true; valid = true;
+        origin = pts[0];
+        axis_angle = std::atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        u = {std::cos(axis_angle), std::sin(axis_angle)};
+        n = {-u.y, u.x};
+    }
+
+    Query AtPolyline(Vec2 pos, float theta) const {
+        Query q;
+        float best = 1e30f;
+        for (size_t i = 0; i + 1 < cpts.size(); ++i) {
+            Vec2 a = cpts[i], d = cpts[i + 1] - cpts[i];
+            float L2 = d.x * d.x + d.y * d.y;
+            if (L2 < 1e-12f) continue;
+            float t = std::clamp(((pos.x - a.x) * d.x + (pos.y - a.y) * d.y) / L2, 0.0f, 1.0f);
+            float px = a.x + d.x * t - pos.x, py = a.y + d.y * t - pos.y;
+            float dist2 = px * px + py * py;
+            if (dist2 < best) {
+                best = dist2;
+                float L = std::sqrt(L2);
+                q.s = cs[i] + t * L;
+                q.tangent = std::atan2(d.y, d.x);
+                q.center_err = ((pos.x - a.x) * (-d.y) + (pos.y - a.y) * d.x) / L;  // + = left of the centreline
+                q.half_width = chw[i] + (chw[i + 1] - chw[i]) * t;
+            }
+        }
+        q.lateral = q.center_err;
+        q.heading_err = WrapPi(theta - q.tangent);
+        q.ok = best < 1e29f;
+        return q;
+    }
 
     static float WrapPi(float a) {
         while (a > PI_F) a -= 2.0f * PI_F;
@@ -151,6 +196,7 @@ struct StraightGuide {
     }
 
     Query At(Vec2 pos, float theta) const {
+        if (poly) return AtPolyline(pos, theta);
         Query q;
         if (!valid) return q;
         Vec2 r = pos - origin;
@@ -162,6 +208,7 @@ struct StraightGuide {
         q.center_err = q.lateral - center_lat[b];
         q.half_width = half_width[b];
         q.heading_err = WrapPi(theta - axis_angle);
+        q.tangent = axis_angle;
         q.ok = true;
         return q;
     }

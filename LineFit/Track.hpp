@@ -187,12 +187,31 @@ struct LoadedTrack {
     StraightGuide guide;  // ground-truth axis + robust centre, for the straight-track reward
 };
 
+// Optional nominal centreline of a track file: "center x y half_width" lines (tools/gen_narrow_tracks.py).
+inline bool LoadCenterline(const std::string& filepath, std::vector<Vec2>& pts, std::vector<float>& hw) {
+    std::ifstream f(filepath);
+    std::string line;
+    while (std::getline(f, line)) {
+        std::stringstream ss(line);
+        std::string tag;
+        if (!(ss >> tag) || tag != "center") continue;
+        Vec2 p; float h;
+        if (ss >> p.x >> p.y >> h) { pts.push_back(p); hw.push_back(h); }
+    }
+    return pts.size() >= 2;
+}
+
 inline LoadedTrack LoadNamedTrack(const std::string& name) {
     LoadedTrack t;
     t.name = name;
     t.walls = GenerateTrack(name, t.spawn, t.spawn_heading, &t.finish);
-    Vec2 finish_mid = (t.finish.segment.p1 + t.finish.segment.p2) * 0.5f;
-    t.guide.Build(t.walls, t.spawn, t.finish.has_finish, finish_mid);
+    std::vector<Vec2> cp; std::vector<float> hw;
+    if (LoadCenterline("tracks/" + name + ".track", cp, hw)) {
+        t.guide.BuildPolyline(cp, hw);  // curved / narrow tracks: reward along the nominal centreline
+    } else {
+        Vec2 finish_mid = (t.finish.segment.p1 + t.finish.segment.p2) * 0.5f;
+        t.guide.Build(t.walls, t.spawn, t.finish.has_finish, finish_mid);
+    }
     return t;
 }
 

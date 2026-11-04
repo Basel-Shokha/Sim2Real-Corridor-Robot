@@ -3,6 +3,7 @@
 #include "LineFitController.hpp"
 #include "Track.hpp"
 #include "Robot.hpp"
+#include "Spawn.hpp"
 #include "SimConfig.hpp"
 #include "GraphExportHelper.hpp"
 #include <iostream>
@@ -91,28 +92,15 @@ float EvaluateRobot(LineFitBrain& brain, const LoadedTrack& t, const SimConfig& 
     std::vector<Wall> active_track = PerturbTrack(t.walls, cfg.wall_noise_std_m, track_rng);
     const StraightGuide& guide = t.guide;
 
-    // Spawn: episode 0 is the track file's exact spawn; the others are randomized around the
-    // track axis so the brain has to recover from any starting rotation/offset, not memorize one.
-    Vec2 spawn_pos = t.spawn;
+    // Spawn: episode 0 is the track file's spawn; the others draw a random pose (Spawn.hpp): random lateral
+    // position, heading offset up to the largest the corridor width allows, never parallel, never in a wall.
+    Vec2 spawn_axle = Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading);
     float spawn_heading = t.spawn_heading;
-    if (episode > 0 && guide.valid) {
-        std::uniform_real_distribution<float> unit(-1.0f, 1.0f);
-        if (cfg.spawn_heading_random_deg > 0.0f) {
-            spawn_heading = guide.axis_angle + unit(track_rng) * cfg.spawn_heading_random_deg * (PI_F / 180.0f);
-        }
-        StraightGuide::Query q0 = guide.At(t.spawn, spawn_heading);
-        if (cfg.spawn_lateral_random_frac > 0.0f && q0.ok) {
-            const float TURN_RADIUS = Robot::TurnInPlaceRadius(cfg);  // farthest chassis/wheel point from the origin
-            float room = std::max(0.0f, q0.half_width - TURN_RADIUS);
-            // Move to the corridor centre, then offset randomly within the room to turn in place.
-            float shift = -q0.center_err + unit(track_rng) * cfg.spawn_lateral_random_frac * room;
-            spawn_pos = spawn_pos + guide.n * shift;
-        }
-    }
+    if (episode > 0) RandomSpawn(t, cfg, active_track, track_rng, spawn_axle, spawn_heading);
 
     Robot bot;
     bot.brain = brain;
-    bot.Reset(Robot::SpawnAxle(cfg, spawn_pos, spawn_heading), spawn_heading, cfg.tof_max_range_m);
+    bot.Reset(spawn_axle, spawn_heading, cfg.tof_max_range_m);
     bot.SampleHardwareBias(cfg, rng);  // a different "build" of the robot per episode
 
     float progress_score = 0.0f;         // metres along the axis, each weighted by parallel/centre quality
