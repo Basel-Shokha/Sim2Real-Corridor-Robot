@@ -15,6 +15,7 @@
 #include "Robot.hpp"
 #include "Track.hpp"
 #include "controllers.h"
+#include "wheel_pid.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -39,8 +40,14 @@ int main(int argc, char** argv) {
     const char* dump = nullptr;
     for (int i = 1; i + 1 < argc; ++i) if (!strcmp(argv[i], "--dump")) dump = argv[i + 1];
 
-    SimConfig cfg = LoadConfig("sim_config.txt");
-    cfg.encoder_model = 1;  // the firmware measures everything from the encoders
+    SimConfig cfg0 = LoadConfig("sim_config.txt");
+    cfg0.encoder_model = 1;  // the firmware measures everything from the encoders
+    int total_fail = 0;
+    // Pass 0: wheel_model simple. Pass 1: wheel_model pid, which also checks every wheel-PID tick (the
+    // simulator's inner loop) against a fresh firmware fw::WheelPid fed the same targets and measurements.
+    for (int pass = 0; pass < 2; ++pass) {
+    SimConfig cfg = cfg0;
+    cfg.wheel_model = pass;
     auto tracks = LoadTrackSet(cfg.train_tracks);
 
     Robot proto;
@@ -91,6 +98,14 @@ int main(int argc, char** argv) {
     logic.p.emergency_stop_threshold = proto.emergency_stop_threshold;
     logic.p.scan_track_width = proto.brain.hw.track_width;
 
+    // Firmware wheel PID, configured from the same values the firmware gets from robot_hardware.txt.
+    fw::WheelPidGains wg;
+    wg.kp = cfg.wheel_kp; wg.ki = cfg.wheel_ki; wg.kd = cfg.wheel_kd; wg.ff_static = cfg.wheel_ff_static;
+    wg.ff_gain = cfg.wheel_ff_gain; wg.pwm_limit = cfg.pwm_limit; wg.pwm_max = cfg.pwm_max;
+    float mpt = fw::MetersPerTick(2.0f * cfg.wheel_radius_m, cfg.enc_ticks_per_rev, 1.0f);  // firmware mPerTick
+    float k50 = cfg.wheel_pid_period_ms / 50.0f;
+    long pid_ticks = 0, pid_mismatch = 0;
+    static DriveSim::PidTrace tr[64];
     FILE* df = dump ? std::fopen(dump, "w") : nullptr;
     if (df) std::fprintf(df, "track,episode,tick,raw_r,raw_f,raw_l,enc_l,enc_r,sim_vl,sim_vr,fw_vl,fw_vr,sim_state,fw_state\n");
 
@@ -104,12 +119,33 @@ int main(int argc, char** argv) {
             bot.SampleHardwareBias(cfg, rng);
             logic.mode = MODE;
             logic.Reset();
+            fw::WheelPid fwpid[2];
+            float fw_target[2] = {0, 0};  // targets the firmware would send to its wheel task (previous tick)
+            bot.pid_trace = tr; bot.pid_trace_max = 64;
             ++episodes;
             const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
             for (int s = 0; s < 600; ++s) {
+                bot.pid_trace_n = 0;
                 bot.Step(walls, cfg, rng, fin);
+                // Wheel-PID ticks inside this Step ran on the targets chosen in this Step (the sim sets
+                // v_l/v_r, then runs the inner loop): compare after the outer logic below.
                 if (!bot.alive) break;  // the sim returns before the controller on a crash tick
                 logic.Step(bot.raw_dists, bot.enc_l, bot.enc_r);
+                if (cfg.wheel_model == 1) {
+                    fw_target[0] = fw::MpsToT50(logic.v_l, mpt);
+                    fw_target[1] = fw::MpsToT50(logic.v_r, mpt);
+                    for (int k = 0; k < bot.pid_trace_n; ++k) {
+                        for (int w = 0; w < 2; ++w) {
+                            int pwm = fwpid[w].Step(wg, true, fw_target[w], tr[k].meas[w], k50);
+                            ++pid_ticks;
+                            if (pwm != tr[k].pwm[w] || fw_target[w] != tr[k].target[w]) {
+                                if (pid_mismatch < 5) std::printf("PID MISMATCH %s ep%d tick%d wheel%d: sim pwm %d tgt %.4f, fw pwm %d tgt %.4f\n",
+                                    t.name.c_str(), ep, s, w, tr[k].pwm[w], tr[k].target[w], pwm, fw_target[w]);
+                                ++pid_mismatch;
+                            }
+                        }
+                    }
+                }
                 double e = std::max(std::abs((double)logic.v_l - bot.v_l), std::abs((double)logic.v_r - bot.v_r));
                 bool st_ok = (int)logic.state == (int)bot.state;
                 if (e > max_err) max_err = e;
@@ -129,7 +165,11 @@ int main(int argc, char** argv) {
         }
     }
     if (df) std::fclose(df);
+    std::printf("[wheel_model %s] ", cfg.wheel_model ? "pid" : "simple");
+    if (cfg.wheel_model) std::printf("wheel PID: %ld PID outputs compared, %ld mismatches. ", pid_ticks, pid_mismatch);
     std::printf("%s: %d episodes (%d with an emergency scan), %ld ticks, %ld mismatching ticks, max |dv| = %.3g m/s -> %s\n",
-                MODEL, episodes, scans, ticks, mismatches, max_err, mismatches == 0 ? "PASS" : "FAIL");
-    return mismatches == 0 ? 0 : 1;
+                MODEL, episodes, scans, ticks, mismatches, max_err, (mismatches == 0 && pid_mismatch == 0) ? "PASS" : "FAIL");
+    total_fail += (mismatches != 0) + (pid_mismatch != 0);
+    }  // pass
+    return total_fail == 0 ? 0 : 1;
 }

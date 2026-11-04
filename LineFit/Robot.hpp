@@ -62,6 +62,9 @@ struct Robot {
     bool scan_motion{false};  // the motion just executed was part of a scan turn
     // wheel_model pid: the inner loop (wheel PID + motors + encoders), and the per-run motor gains.
     DriveSim drive;
+    // Optional log of every wheel-PID tick (tools/equiv): set pid_trace / pid_trace_max, reset pid_trace_n.
+    DriveSim::PidTrace* pid_trace{nullptr};
+    int pid_trace_n{0}, pid_trace_max{0};
     float pack_scale{1.0f};
     float motor_mismatch[2]{1.0f, 1.0f};
     // Adapter so DriveSim can integrate this robot's pose in sub-steps.
@@ -395,7 +398,7 @@ struct Robot {
             float scale[2] = {wheel_scale_l, wheel_scale_r};
             float ground[2];
             PoseRef pr{pos, theta};
-            drive.Step(cfg, SIMULATION_DT, targets, gain, scale, pr, ground);
+            drive.Step(cfg, SIMULATION_DT, targets, gain, scale, pr, ground, pid_trace, &pid_trace_n, pid_trace_max);
             wheel_l = drive.w[0]; wheel_r = drive.w[1];
             last_eff_v_l = ground[0]; last_eff_v_r = ground[1];
             // The scan's rotation comes from the encoders (read at the start of the next Step).
