@@ -88,7 +88,11 @@ def workdir(folder, name, overrides=None, model_text=None):
     """overrides: {file: {key: value}}. Returns the prepared directory."""
     d = os.path.join(WORK, folder, name)
     if os.path.exists(d):
-        shutil.rmtree(d)
+        shutil.rmtree(d, ignore_errors=True)  # Windows: antivirus / indexer may hold a file open for a moment
+    k = 1
+    while os.path.exists(d):  # could not be removed: use a fresh directory instead of failing
+        d = os.path.join(WORK, folder, f"{name}_{k}")
+        k += 1
     os.makedirs(d)
     src = os.path.join(ROOT, folder)
     for f in os.listdir(src):
