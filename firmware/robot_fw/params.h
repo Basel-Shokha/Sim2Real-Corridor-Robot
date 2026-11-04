@@ -14,7 +14,7 @@ struct Params {
     float w_kp, w_ki, w_kd, ff_static, ff_gain, ff_static_rev, ff_gain_rev, w_period_ms, speed_scale;
     float tof_bias_r, tof_bias_f, tof_bias_l;
     // --- logic shared by all controllers (Robot.hpp)
-    float emerg_on, emerg_m, scan_speed, scan_align, scan_resume, scan_run_s, glitch_m, glitch_hold_s, tof_min, tof_max;
+    float emerg_on, emerg_m, emerg_side_m, emerg_stop_s, emerg_back_v, emerg_turn, emerg_back_m, emerg_rot, emerg_max_s, glitch_m, glitch_hold_s, tof_min, tof_max;
     float link_to_s, model_vmax, nn_in_range;
     // --- PID controller
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
@@ -48,12 +48,15 @@ static const ParamDef PARAM_DEFS[] = {
     PD(ff_gain_rev, -1, -1, 250, "wheel", "reverse feedforward PWM per (tick/period) (CAL FF REV); -1 = same as forward"),
     PD(w_period_ms, DEF_WHEEL_PID_PERIOD_MS, 5, 100, "wheel", "wheel PID period ms (changing it needs converted gains)"),
     PD(speed_scale, 1.0, 0, 1.5, "wheel", "multiplies controller wheel targets (use <1 for first runs)"),
-    PD(emerg_on,    1, 0, 1, "logic", "1 = emergency scan when the front ToF < emerg_m (as in the sim)"),
-    PD(emerg_m,     0.12, 0.02, 1, "logic", "emergency threshold m (front ToF reading)"),
-    PD(scan_speed,  0.20, 0.02, 1, "logic", "scan wheel speed m/s"),
-    PD(scan_align,  0.08, 0.01, 0.5, "logic", "scan align tolerance rad"),
-    PD(scan_resume, 0.15, 0, 1, "logic", "straight speed right after a scan m/s"),
-    PD(scan_run_s,  DEF_SCAN_RESUME_S, 0, 2, "logic", "... for this long s"),
+    PD(emerg_on,    DEF_EMERG_ON, 0, 1, "logic", "1 = emergency manoeuvre (stop, reverse, steer away; emergency.h, as in the sim)"),
+    PD(emerg_m,     DEF_EMERG_FRONT_M, 0.02, 1, "logic", "emergency trigger: front ToF below this m"),
+    PD(emerg_side_m, DEF_EMERG_SIDE_M, 0, 0.5, "logic", "emergency trigger: a 45 deg side ToF below this m (0 = off)"),
+    PD(emerg_stop_s, DEF_EMERG_STOP_S, 0, 2, "logic", "emergency: stand still this long s"),
+    PD(emerg_back_v, DEF_EMERG_BACK_SPEED, 0.01, 0.5, "logic", "emergency: reverse speed m/s"),
+    PD(emerg_turn,  DEF_EMERG_TURN_FRAC, 0, 2, "logic", "emergency: wheel speed difference while reversing, x reverse speed"),
+    PD(emerg_back_m, DEF_EMERG_BACK_M, 0, 0.5, "logic", "emergency: reverse at most this far m"),
+    PD(emerg_rot,   DEF_EMERG_TURN_MAX_RAD, 0, 1.5, "logic", "emergency: rotate at most this much rad while reversing"),
+    PD(emerg_max_s, DEF_EMERG_MAX_S, 0.1, 5, "logic", "emergency: reverse phase time limit s"),
     PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
     PD(glitch_hold_s, DEF_GLITCH_MAX_HOLD_S, 0, 2, "logic", "ToF glitch filter max hold s"),
     PD(tof_min,     TOF_MIN_RANGE_M, 0, 1, "logic", "ToF readings clamped up to this m"),

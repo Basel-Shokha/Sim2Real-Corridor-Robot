@@ -8,8 +8,7 @@
 //   NnCtrl      <- NN/Brain.hpp        NeuralBrain::Forward + the input normalisation in NN/Robot.hpp
 //   PidCtrl     <- PID/PidController.hpp  PidBrain::Control / ResetState
 //   LineFitCtrl <- LineFit/LineFitController.hpp  LineFitBrain (Observe, UpdateLines, Control, ...)
-//   RobotLogic  <- */Robot.hpp Robot::Step decision part (glitch filter, emergency scan state machine)
-//                  with encoder_model 1 (rotation of the scan measured from the encoders).
+//   RobotLogic  <- */Robot.hpp Robot::Step decision part (glitch filter, emergency manoeuvre from emergency.h)
 //
 // Conventions (same as the sim): sensor index 0 = RIGHT (-45 deg), 1 = FRONT, 2 = LEFT (+45 deg);
 // distances in metres; wheel speeds in m/s, forward positive; v_l = left wheel.
@@ -17,6 +16,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
+#include "emergency.h"
 
 namespace fw {
 
@@ -407,7 +407,7 @@ struct LineFitCtrl {
 
 // ===================================================================================== Robot logic
 enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5 };
-enum class RState : uint8_t { NAVIGATING = 0, SCAN_TURN_LEFT = 1, SCAN_TURN_RIGHT = 2, SCAN_ALIGN_BEST = 3 };
+enum class RState : uint8_t { NAVIGATING = 0, EMERG_STOP = 1, EMERG_REVERSE = 2 };  // = sim RobotState
 
 struct LogicParams {
     float dt = 0.05f;                    // SIMULATION_DT
@@ -415,13 +415,7 @@ struct LogicParams {
     float tof_min_range = 0.04f;
     float glitch_threshold_m = 0.3f;     // error_params.txt tof_glitch_threshold_m
     float glitch_max_hold_s = 0.15f;     // error_params.txt tof_glitch_max_hold_s (held for at most this long)
-    float emergency_stop_threshold = 0.12f;  // Robot::emergency_stop_threshold
-    int emergency_enabled = 1;           // 0 = never scan (the controller keeps driving)
-    float scan_speed = 0.20f;            // SCAN_ROTATION_SPEED
-    float align_tol_rad = 0.08f;
-    float resume_speed = 0.15f;          // forward speed right after the scan
-    float resume_s = 0.05f;              // ... for this long (error_params.txt scan_resume_s)
-    float scan_track_width = 0.12f;      // brain.hw.track_width (rotation from encoders)
+    emerg::Params emerg;                 // emergency manoeuvre (emergency.h, shared with the sim)
 };
 
 // One control tick = Robot::Step without the physics. Inputs: raw ToF (m) and the encoder speeds of the
@@ -436,18 +430,17 @@ struct RobotLogic {
     float dists[3] = {4, 4, 4}, last_valid[3] = {4, 4, 4};
     int hold[3] = {0, 0, 0};
     float v_l = 0, v_r = 0;
-    float resume_left = 0;
     RState state = RState::NAVIGATING;
-    float target_angle = 0, scan_rotation_accum = 0, left_recorded = 0, right_recorded = 0;
-    bool performed_scan = false, scan_motion = false;
+    emerg::Logic emergency;
+    bool performed_scan = false;  // an emergency manoeuvre happened in this run
     float nn_in[5] = {0, 0, 0, 0, 0};
     // Manual mode target (m/s)
     float manual_l = 0, manual_r = 0;
 
     void Reset() {
         for (int i = 0; i < 3; ++i) { dists[i] = p.tof_max_range; last_valid[i] = p.tof_max_range; hold[i] = 0; }
-        v_l = v_r = 0; resume_left = 0; state = RState::NAVIGATING; target_angle = 0; scan_rotation_accum = 0;
-        performed_scan = false; scan_motion = false;
+        v_l = v_r = 0; state = RState::NAVIGATING; performed_scan = false;
+        emergency.Reset();
         if (pid) pid->ResetState();
         if (lf) lf->ResetState();
     }
@@ -468,60 +461,21 @@ struct RobotLogic {
         if (mode == Mode::MANUAL) { v_l = manual_l; v_r = manual_r; return; }
         if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT) { v_l = v_r = 0; return; }
 
-        if (scan_motion) scan_rotation_accum += (enc_r - enc_l) / p.scan_track_width * p.dt;
         if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
 
-        const float S = p.scan_speed;
-        switch (state) {
-            case RState::NAVIGATING:
-                if (p.emergency_enabled && dists[1] < p.emergency_stop_threshold) {
-                    state = RState::SCAN_TURN_LEFT;
-                    scan_rotation_accum = 0.0f;
-                    target_angle = PI_F * 0.5f;
-                    performed_scan = true;
-                    v_l = -S; v_r = S;
-                    break;
-                }
-                if (resume_left > 1e-6f) {  // straight run-out after a scan
-                    resume_left -= p.dt;
-                    v_l = p.resume_speed; v_r = p.resume_speed;
-                    break;
-                }
-                if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
-                else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
-                else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
-                break;
-            case RState::SCAN_TURN_LEFT:
-                v_l = -S; v_r = S;
-                if (scan_rotation_accum >= target_angle) {
-                    left_recorded = dists[1];
-                    state = RState::SCAN_TURN_RIGHT;
-                    target_angle = -(PI_F * 0.5f);
-                }
-                break;
-            case RState::SCAN_TURN_RIGHT:
-                v_l = S; v_r = -S;
-                if (scan_rotation_accum <= target_angle) {
-                    right_recorded = dists[1];
-                    state = RState::SCAN_ALIGN_BEST;
-                    target_angle = (left_recorded > right_recorded) ? (PI_F * 0.5f) : -(PI_F * 0.5f);
-                }
-                break;
-            case RState::SCAN_ALIGN_BEST: {
-                float diff = target_angle - scan_rotation_accum;
-                if (fabsf(diff) < p.align_tol_rad) {
-                    state = RState::NAVIGATING;
-                    v_l = p.resume_speed; v_r = p.resume_speed;
-                    resume_left = p.resume_s - p.dt;
-                    if (mode == Mode::PID && pid) pid->ResetState();
-                } else {
-                    float dir = (diff > 0.0f) ? 1.0f : -1.0f;
-                    v_l = -dir * S; v_r = dir * S;
-                }
-                break;
-            }
+        // Emergency manoeuvre: stop, reverse, steer away (emergency.h; same code as */Robot.hpp).
+        emergency.p = p.emerg;
+        bool ended = false;
+        if (emergency.Step(dists, enc_l, enc_r, p.dt, v_l, v_r, ended)) {
+            performed_scan = true;
+            state = emergency.state == emerg::STOP ? RState::EMERG_STOP : RState::EMERG_REVERSE;
+            return;
         }
-        scan_motion = state != RState::NAVIGATING;
+        state = RState::NAVIGATING;
+        if (ended && mode == Mode::PID && pid) pid->ResetState();
+        if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
+        else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
+        else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
     }
 };
 

@@ -54,3 +54,12 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_GLITCH_THRESHOLD_M         0.3f
 #define DEF_GLITCH_MAX_HOLD_S          0.15f
 #define DEF_SCAN_RESUME_S              0.05f
+#define DEF_EMERG_ON                   1.0f
+#define DEF_EMERG_FRONT_M              0.12f
+#define DEF_EMERG_SIDE_M               0.075f
+#define DEF_EMERG_STOP_S               0.1f
+#define DEF_EMERG_BACK_SPEED           0.08f
+#define DEF_EMERG_TURN_FRAC            0.6f
+#define DEF_EMERG_BACK_M               0.06f
+#define DEF_EMERG_TURN_MAX_RAD         0.35f
+#define DEF_EMERG_MAX_S                1.5f

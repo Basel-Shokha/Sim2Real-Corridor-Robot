@@ -96,6 +96,13 @@ def main():
     hold_s = float(ep["tof_glitch_max_hold_s"]) if "tof_glitch_max_hold_s" in ep else int(ep.get("tof_glitch_max_hold_steps", "3")) * 0.05
     o.append(f"#define DEF_GLITCH_MAX_HOLD_S          {f(hold_s)}")
     o.append(f"#define DEF_SCAN_RESUME_S              {f(ep.get('scan_resume_s', '0.05'))}")
+    # Emergency manoeuvre (firmware/robot_fw/emergency.h): same keys and defaults as SimConfig.hpp.
+    for key, name, dflt in (("emerg_on", "EMERG_ON", "1"), ("emerg_front_m", "EMERG_FRONT_M", "0.12"),
+                            ("emerg_side_m", "EMERG_SIDE_M", "0.075"), ("emerg_stop_s", "EMERG_STOP_S", "0.10"),
+                            ("emerg_back_speed", "EMERG_BACK_SPEED", "0.08"), ("emerg_turn_frac", "EMERG_TURN_FRAC", "0.6"),
+                            ("emerg_back_m", "EMERG_BACK_M", "0.06"), ("emerg_turn_max_rad", "EMERG_TURN_MAX_RAD", "0.35"),
+                            ("emerg_max_s", "EMERG_MAX_S", "1.5")):
+        o.append(f"#define DEF_{name:<27}{f(ep.get(key, dflt))}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(o) + "\n")
     print("wrote", os.path.relpath(OUT, ROOT))

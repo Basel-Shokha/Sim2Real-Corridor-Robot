@@ -108,6 +108,10 @@ struct SimConfig {
     // After the emergency scan the robot drives straight at 0.15 m/s for this long before the controller
     // takes over again (was exactly one 50 ms tick).
     float scan_resume_s = 0.05f;
+    // Emergency manoeuvre (firmware/robot_fw/emergency.h): stop, reverse, steer away. error_params.txt keys.
+    int emerg_on = 1;
+    float emerg_front_m = 0.12f, emerg_side_m = 0.075f, emerg_stop_s = 0.10f, emerg_back_speed = 0.08f;
+    float emerg_turn_frac = 0.6f, emerg_back_m = 0.06f, emerg_turn_max_rad = 0.35f, emerg_max_s = 1.5f;
     float wall_noise_std_m = 0.010f;
 
     // --- ToF sensor model selection -----------------------------------------------------------
@@ -330,6 +334,15 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_latency_s") ss >> config.tof_latency_s;
             else if (key == "tof_latency_jitter_s") ss >> config.tof_latency_jitter_s;
             else if (key == "scan_resume_s") ss >> config.scan_resume_s;
+            else if (key == "emerg_on") ss >> config.emerg_on;
+            else if (key == "emerg_front_m") ss >> config.emerg_front_m;
+            else if (key == "emerg_side_m") ss >> config.emerg_side_m;
+            else if (key == "emerg_stop_s") ss >> config.emerg_stop_s;
+            else if (key == "emerg_back_speed") ss >> config.emerg_back_speed;
+            else if (key == "emerg_turn_frac") ss >> config.emerg_turn_frac;
+            else if (key == "emerg_back_m") ss >> config.emerg_back_m;
+            else if (key == "emerg_turn_max_rad") ss >> config.emerg_turn_max_rad;
+            else if (key == "emerg_max_s") ss >> config.emerg_max_s;
             else if (key == "max_episode_s") ss >> config.max_episode_s;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }

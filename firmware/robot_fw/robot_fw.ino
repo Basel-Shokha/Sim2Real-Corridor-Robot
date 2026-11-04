@@ -2,7 +2,7 @@
   robot_fw - on-board firmware for the Straight_Wall_Project robot (ESP32-WROOM-32D, See-Sys CS-ROB-10).
 
   Everything runs on the robot: ToF sensing, the outer controller (NN, PID, LineFit or MANUAL), the same
-  emergency scan as the simulator, and a wheel-speed PID per wheel. Parameters are tuned over WiFi (web page
+  emergency manoeuvre (stop, reverse, steer away) as the simulator, and a wheel-speed PID per wheel. Parameters are tuned over WiFi (web page
   or TCP) or USB serial with ONE command set, and persist in NVS.
 
   Tasks (all on core 1; WiFi runs on core 0):
@@ -245,13 +245,14 @@ static void applyParams() {  // controlTask only
     lp.dt = TOF_PERIOD_MS / 1000.0f;  // nominal; each Step gets the measured period
     lp.tof_max_range = P.tof_max; lp.tof_min_range = P.tof_min;
     lp.glitch_threshold_m = P.glitch_m; lp.glitch_max_hold_s = P.glitch_hold_s;
-    lp.emergency_stop_threshold = P.emerg_m; lp.emergency_enabled = P.emerg_on > 0.5f;
-    lp.scan_speed = P.scan_speed; lp.align_tol_rad = P.scan_align; lp.resume_speed = P.scan_resume; lp.resume_s = P.scan_run_s;
-    lp.scan_track_width = P.track_w;
+    lp.emerg.enabled = P.emerg_on > 0.5f; lp.emerg.front_m = P.emerg_m; lp.emerg.side_m = P.emerg_side_m;
+    lp.emerg.stop_s = P.emerg_stop_s; lp.emerg.back_speed = P.emerg_back_v; lp.emerg.turn_frac = P.emerg_turn;
+    lp.emerg.back_m = P.emerg_back_m; lp.emerg.turn_max_rad = P.emerg_rot; lp.emerg.max_s = P.emerg_max_s;
+    lp.emerg.track_w = P.track_w;
 }
 // Version of the saved-parameter format. Bump it whenever a parameter changes UNITS or meaning, so values saved
 // by an older build are not misread. 2 = wheel PID in ticks per 10 ms (was per 50 ms), seconds-based logic.
-static const int PARAMS_VERSION = 2;
+static const int PARAMS_VERSION = 3;  // 3 = emergency manoeuvre params replace the scan params
 static void loadParams() {
     ParamsSetDefaults(P);
     prefs.begin("robot", true);

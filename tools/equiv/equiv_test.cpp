@@ -111,9 +111,11 @@ int main(int argc, char** argv) {
     logic.p.tof_min_range = cfg.tof_min_range_m;
     logic.p.glitch_threshold_m = cfg.tof_glitch_threshold_m;
     logic.p.glitch_max_hold_s = cfg.GlitchHoldSteps() * SIMULATION_DT;
-    logic.p.resume_s = cfg.scan_resume_s;
-    logic.p.emergency_stop_threshold = proto.emergency_stop_threshold;
-    logic.p.scan_track_width = proto.brain.hw.track_width;
+    logic.p.emerg.enabled = cfg.emerg_on; logic.p.emerg.front_m = cfg.emerg_front_m; logic.p.emerg.side_m = cfg.emerg_side_m;
+    logic.p.emerg.stop_s = cfg.emerg_stop_s; logic.p.emerg.back_speed = cfg.emerg_back_speed;
+    logic.p.emerg.turn_frac = cfg.emerg_turn_frac; logic.p.emerg.back_m = cfg.emerg_back_m;
+    logic.p.emerg.turn_max_rad = cfg.emerg_turn_max_rad; logic.p.emerg.max_s = cfg.emerg_max_s;
+    logic.p.emerg.track_w = proto.brain.hw.track_width;
 
     // Firmware wheel PID, configured from the same values the firmware gets from robot_hardware.txt.
     fw::WheelPidGains wg;
@@ -184,7 +186,7 @@ int main(int argc, char** argv) {
     if (df) std::fclose(df);
     std::printf("[wheel_model %s] ", cfg.wheel_model ? "pid" : "simple");
     if (cfg.wheel_model) std::printf("wheel PID: %ld PID outputs compared, %ld mismatches. ", pid_ticks, pid_mismatch);
-    std::printf("%s: %d episodes (%d with an emergency scan), %ld ticks, %ld mismatching ticks, max |dv| = %.3g m/s -> %s\n",
+    std::printf("%s: %d episodes (%d with an emergency manoeuvre), %ld ticks, %ld mismatching ticks, max |dv| = %.3g m/s -> %s\n",
                 MODEL, episodes, scans, ticks, mismatches, max_err, (mismatches == 0 && pid_mismatch == 0) ? "PASS" : "FAIL");
     total_fail += (mismatches != 0) + (pid_mismatch != 0);
     }  // pass

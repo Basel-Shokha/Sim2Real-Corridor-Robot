@@ -2,6 +2,7 @@
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "MotorModel.hpp"
+#include "../firmware/robot_fw/emergency.h"
 #include "PidController.hpp"
 #include <vector>
 #include <algorithm>
@@ -11,9 +12,8 @@
 
 enum class RobotState {
     NAVIGATING,
-    SCAN_TURN_LEFT,
-    SCAN_TURN_RIGHT,
-    SCAN_ALIGN_BEST
+    EMERG_STOP,     // emergency: standing still (firmware/robot_fw/emergency.h)
+    EMERG_REVERSE   // emergency: reversing, nose turning away from the closer wall
 };
 
 struct Robot {
@@ -28,6 +28,7 @@ struct Robot {
     float fitness{0.0f};
 
     float emergency_stop_threshold{0.12f};
+    emerg::Logic emergency;  // shared with the firmware
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
     bool finished{false};
@@ -103,6 +104,7 @@ struct Robot {
         fitness = 0.0f;
         state = RobotState::NAVIGATING;
         performed_scan = false;
+        emergency.Reset();
         scan_trigger_dist = 0.0f;
         finished = false;
         last_raw_center_dist = tof_max_range;
@@ -357,75 +359,29 @@ struct Robot {
                 scan_rotation_accum += (enc_r - enc_l) / brain.hw.track_width * SIMULATION_DT;
         }
 
-        const float SCAN_ROTATION_SPEED = 0.20f;
+        // Emergency manoeuvre (firmware/robot_fw/emergency.h, the SAME code as on the robot): stop, then
+        // reverse while turning the nose away from the closer wall. Replaces the spin-in-place scan, which
+        // needs a 313 mm wide corridor; the real ones are 200-250 mm.
+        emergency.p.enabled = cfg.emerg_on; emergency.p.front_m = cfg.emerg_front_m; emergency.p.side_m = cfg.emerg_side_m;
+        emergency.p.stop_s = cfg.emerg_stop_s; emergency.p.back_speed = cfg.emerg_back_speed;
+        emergency.p.turn_frac = cfg.emerg_turn_frac; emergency.p.back_m = cfg.emerg_back_m;
+        emergency.p.turn_max_rad = cfg.emerg_turn_max_rad; emergency.p.max_s = cfg.emerg_max_s;
+        emergency.p.track_w = brain.hw.track_width;
+        bool emerg_ended = false;
+        bool emerg_active = emergency.Step(dists, enc_l, enc_r, SIMULATION_DT, v_l, v_r, emerg_ended);
+        if (emerg_ended) {
+            brain.ResetState();  // the error history from before the manoeuvre no longer applies
+        }
+        if (emerg_active) {
+            performed_scan = true;
+            state = emergency.state == emerg::STOP ? RobotState::EMERG_STOP : RobotState::EMERG_REVERSE;
+        } else {
+            state = RobotState::NAVIGATING;
 
-        switch (state) {
-            case RobotState::NAVIGATING: {
-                if (dists[1] < emergency_stop_threshold) {
-                    state = RobotState::SCAN_TURN_LEFT;
-                    start_heading = theta;
-                    scan_rotation_accum = 0.0f;
-                    target_angle = PI_F * 0.5f;
-                    performed_scan = true;
-                    scan_trigger_dist = dists[1];
-                    v_l = -SCAN_ROTATION_SPEED;
-                    v_r =  SCAN_ROTATION_SPEED;
-                    break;
-                }
-                // Still in the straight run-out after a scan (scan_resume_s, in seconds).
-                if (resume_left > 1e-6f) {
-                    resume_left -= SIMULATION_DT;
-                    v_l = 0.15f;
-                    v_r = 0.15f;
-                    break;
-                }
-
-                // PID in control. It steers from the two side ToF readings only; the wheel encoders
-                // are not inputs here, so encoder noise does not reach this controller (wheel slip and
-                // the per-run wheel scale error still act on the motion below).
-                brain.Control(dists, SIMULATION_DT, v_l, v_r);
-                break;
-            }
-
-            case RobotState::SCAN_TURN_LEFT: {
-                v_l = -SCAN_ROTATION_SPEED;
-                v_r =  SCAN_ROTATION_SPEED;
-                if (scan_rotation_accum >= target_angle) {
-                    left_recorded_dist = dists[1];
-                    state = RobotState::SCAN_TURN_RIGHT;
-                    target_angle = -(PI_F * 0.5f);
-                }
-                break;
-            }
-
-            case RobotState::SCAN_TURN_RIGHT: {
-                v_l =  SCAN_ROTATION_SPEED;
-                v_r = -SCAN_ROTATION_SPEED;
-                if (scan_rotation_accum <= target_angle) {
-                    right_recorded_dist = dists[1];
-                    state = RobotState::SCAN_ALIGN_BEST;
-                    target_angle = (left_recorded_dist > right_recorded_dist)
-                                   ? (PI_F * 0.5f)
-                                   : -(PI_F * 0.5f);
-                }
-                break;
-            }
-
-            case RobotState::SCAN_ALIGN_BEST: {
-                float diff = target_angle - scan_rotation_accum;
-                if (std::abs(diff) < 0.08f) {
-                    state = RobotState::NAVIGATING;
-                    brain.ResetState();  // the error history from before the scan no longer applies
-                    v_l = 0.15f;
-                    v_r = 0.15f;
-                    resume_left = cfg.scan_resume_s - SIMULATION_DT;  // this tick is part of the run-out
-                } else {
-                    float dir = (diff > 0.0f) ? 1.0f : -1.0f;
-                    v_l = -dir * SCAN_ROTATION_SPEED;
-                    v_r =  dir * SCAN_ROTATION_SPEED;
-                }
-                break;
-            }
+            // PID in control. It steers from the two side ToF readings only; the wheel encoders
+            // are not inputs here, so encoder noise does not reach this controller (wheel slip and
+            // the per-run wheel scale error still act on the motion below).
+            brain.Control(dists, SIMULATION_DT, v_l, v_r);
         }
 
         // Differential kinematic integration with slip
