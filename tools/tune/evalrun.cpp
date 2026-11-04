@@ -159,7 +159,8 @@ int main(int argc, char** argv) {
             // Quality while navigating: distance from the corridor centre, and how fast the steering changes.
             StraightGuide::Query q = t.guide.At(bot.pos, bot.theta);
             float turn = 0.5f * (bot.v_r - bot.v_l);
-            if (q.ok && bot.state == RobotState::NAVIGATING) { csum += std::abs(q.center_err); jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n; }
+            if (q.ok && bot.state == RobotState::NAVIGATING) { csum += std::min(std::abs(q.center_err), q.half_width);  // a guide glitch cannot explode it
+                 jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n; }
             prev_turn = turn;
         }
         Res& r = res[j];

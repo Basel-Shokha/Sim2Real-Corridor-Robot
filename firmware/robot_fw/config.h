@@ -56,8 +56,8 @@
 // Wheel PID gains for 10 ms, converted from the *_50ms values in robot_hardware.txt
 #define DEF_WHEEL_KP                 2.0f  // = 0.4 per tick/50ms
 #define DEF_WHEEL_KI                 0.001f
-#define DEF_WHEEL_KD                 5.0f  // = 0.2 per 50 ms sample
-#define DEF_WHEEL_FF_STATIC          20.0f  // TUNED
+#define DEF_WHEEL_KD                 1.25f  // = 0.05 per 50 ms sample
+#define DEF_WHEEL_FF_STATIC          20.0f  // MEASURED
 #define DEF_WHEEL_FF_GAIN            2.785f  // = 0.557 per tick/50ms
 #define DEF_TRACK_W_M                0.1242f  // MEASURED (effective, odometry)
 #define DEF_TOF_BIAS_RIGHT_M         0.0000f  // PLACEHOLDER

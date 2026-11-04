@@ -34,17 +34,38 @@ EXE = ".exe" if os.name == "nt" else ""  # g++ on Windows appends .exe; the up-t
 THREADS = os.environ.get("OMP_NUM_THREADS", str(os.cpu_count() or 4))
 
 
+def _src_hash(paths, extra=""):
+    """Content hash of the sources (not modification times: OneDrive / git checkouts change those freely)."""
+    import hashlib
+    h = hashlib.sha1(extra.encode())
+    for p in sorted(paths):
+        h.update(p.encode()); h.update(open(p, "rb").read())
+    return h.hexdigest()
+
+
+def _build_if_changed(exe, srcs, cmd, cwd):
+    stamp = exe + ".srchash"
+    want = _src_hash(srcs, " ".join(cmd))
+    if os.path.exists(exe) and os.path.exists(stamp) and open(stamp).read() == want:
+        return exe
+    subprocess.run(cmd, cwd=cwd, check=True)
+    open(stamp, "w").write(want)
+    return exe
+
+
+def _deps(folder, main_src):
+    fw = os.path.join(ROOT, "firmware", "robot_fw")
+    return [main_src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")] \
+        + [os.path.join(fw, f) for f in os.listdir(fw) if f.endswith(".h")]
+
+
 def build(folder):
+    """evalrun for this controller folder, rebuilt whenever any source CONTENT changed (built once per run otherwise)."""
     exe = os.path.join(WORK, "bin", f"evalrun_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     src = os.path.join(ROOT, "tools", "tune", "evalrun.cpp")
-    fw = os.path.join(ROOT, "firmware", "robot_fw")
-    deps = [src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")] \
-        + [os.path.join(fw, f) for f in os.listdir(fw) if f.endswith(".h")]
-    if not os.path.exists(exe) or any(os.path.getmtime(d) > os.path.getmtime(exe) for d in deps):
-        subprocess.run(["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{DEF[folder]}", "-I.", src, "-o", exe],
-                       cwd=os.path.join(ROOT, folder), check=True)
-    return exe
+    return _build_if_changed(exe, _deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{DEF[folder]}", "-I.", src, "-o", exe],
+                             os.path.join(ROOT, folder))
 
 
 def set_key(path, key, value):
@@ -257,9 +278,9 @@ def plot_heat(name, out, X, Y, xl, yl, title, xi=0, yi=1):
 def build_train(folder):
     exe = os.path.join(WORK, "bin", f"train_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
-    subprocess.run(["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "tools", "tune", "xlsx_stub"),
-                    "train.cpp", "-o", exe], cwd=os.path.join(ROOT, folder), check=True)
-    return exe
+    src = os.path.join(ROOT, folder, "train.cpp")
+    return _build_if_changed(exe, _deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "tools", "tune", "xlsx_stub"),
+                             "train.cpp", "-o", exe], os.path.join(ROOT, folder))
 
 
 def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None):
