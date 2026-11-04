@@ -38,11 +38,15 @@ struct TickRec { float raw[3], enc_l, enc_r, v_l, v_r; int state; };
 
 int main(int argc, char** argv) {
     const char* dump = nullptr;
+    // --replay RUNLOG.csv OUT.csv: feed a real run's logged inputs (firmware run log, LOG GET) to the logic configured
+    // from THIS folder's sim files and write what the simulation would have commanded (tools/analyze_run.py).
+    const char* replay_in = nullptr; const char* replay_out = nullptr;
     float lf_window_m = -1.0f; bool lf_fallback = false;  // LineFit variants to exercise (--lf-window-m X, --lf-fallback)
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--dump") && i + 1 < argc) dump = argv[i + 1];
         else if (!strcmp(argv[i], "--lf-window-m") && i + 1 < argc) lf_window_m = (float)atof(argv[i + 1]);
         else if (!strcmp(argv[i], "--lf-fallback")) lf_fallback = true;
+        else if (!strcmp(argv[i], "--replay") && i + 2 < argc) { replay_in = argv[i + 1]; replay_out = argv[i + 2]; }
     }
 
     SimConfig cfg0 = LoadConfig("sim_config.txt");
@@ -118,6 +122,42 @@ int main(int argc, char** argv) {
     logic.p.emerg.track_w = proto.brain.hw.track_width;
     logic.p.steer.enabled = cfg.steer_smooth; logic.p.steer.turn_tau_s = cfg.steer_tau_s;
     logic.p.steer.turn_accel = cfg.steer_turn_accel; logic.p.steer.lin_accel = cfg.steer_lin_accel;
+
+    if (replay_in) {
+        FILE* fi = std::fopen(replay_in, "r");
+        FILE* fo = std::fopen(replay_out, "w");
+        if (!fi || !fo) { std::fprintf(stderr, "cannot open %s / %s\n", replay_in, replay_out); return 2; }
+        char line[4096];
+        std::vector<std::string> hdr;
+        auto split = [](const char* l) { std::vector<std::string> v; std::string c; for (const char* q = l; *q && *q != '\n' && *q != '\r'; ++q) { if (*q == ',') { v.push_back(c); c.clear(); } else c += *q; } v.push_back(c); return v; };
+        if (!std::fgets(line, sizeof line, fi)) return 2;
+        hdr = split(line);
+        auto col = [&](const char* n) { for (size_t i = 0; i < hdr.size(); ++i) if (hdr[i] == n) return (int)i; return -1; };
+        int ci[9] = {col("in_r_m"), col("in_f_m"), col("in_l_m"), col("enc_l_in"), col("enc_r_in"), col("dt_s"), col("out_l"), col("out_r"), col("state")};
+        int crun = col("run"), cmode = col("mode");
+        for (int k = 0; k < 9; ++k) if (ci[k] < 0) { std::fprintf(stderr, "%s: not a firmware run log (missing columns)\n", replay_in); return 2; }
+        std::fprintf(fo, "run,i,sim_l,sim_r,sim_state,robot_l,robot_r,robot_state,match\n");
+        long n = 0, bad = 0, skipped = 0; int last_run = -1; long i_run = 0; double maxd = 0;
+        while (std::fgets(line, sizeof line, fi)) {
+            auto v = split(line);
+            if ((int)v.size() < (int)hdr.size()) continue;
+            if (cmode >= 0 && std::atoi(v[cmode].c_str()) != (int)MODE) { ++skipped; continue; }  // other controller
+            int run = crun >= 0 ? std::atoi(v[crun].c_str()) : 0;
+            if (run != last_run) { logic.mode = MODE; logic.Reset(); last_run = run; i_run = 0; }
+            float raw[3] = {std::strtof(v[ci[0]].c_str(), nullptr), std::strtof(v[ci[1]].c_str(), nullptr), std::strtof(v[ci[2]].c_str(), nullptr)};
+            logic.Step(raw, std::strtof(v[ci[3]].c_str(), nullptr), std::strtof(v[ci[4]].c_str(), nullptr), std::strtof(v[ci[5]].c_str(), nullptr));
+            float rl = std::strtof(v[ci[6]].c_str(), nullptr), rr = std::strtof(v[ci[7]].c_str(), nullptr);
+            int rs = std::atoi(v[ci[8]].c_str());
+            double d = std::max(std::abs((double)logic.v_l - rl), std::abs((double)logic.v_r - rr));
+            bool ok = d < 1e-6 && rs == (int)logic.state;
+            maxd = std::max(maxd, d); bad += !ok; ++n;
+            std::fprintf(fo, "%d,%ld,%.9g,%.9g,%d,%.9g,%.9g,%d,%d\n", run, i_run++, logic.v_l, logic.v_r, (int)logic.state, rl, rr, rs, ok);
+        }
+        std::fclose(fi); std::fclose(fo);
+        std::printf("REPLAY %s: %ld ticks, %ld differ from the sim decision (max |dv| %.3g m/s), %ld rows of another mode skipped\n",
+                    MODEL, n, bad, maxd, skipped);
+        return 0;
+    }
 
     // Firmware wheel PID, configured from the same values the firmware gets from robot_hardware.txt.
     fw::WheelPidGains wg;
