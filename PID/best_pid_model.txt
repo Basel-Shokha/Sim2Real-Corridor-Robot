@@ -1,6 +1,7 @@
 controller pid
-kp 0.91534
-ki 0.0187652
-kd 0.0001
+kp 0.634723
+ki 0.00821661
+kd 0.228742
 base_speed_frac 1
-track_width 0.12
+error_clip_m 0.08
+track_width 0.1242
