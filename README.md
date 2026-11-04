@@ -16,6 +16,24 @@ All three are trained by the same genetic algorithm (`train.cpp`) on the same 12
 same reward, and tested by the same noise sweep (`benchmark.cpp`), so the comparison is like for like.
 Each folder is self-contained: build and run it from inside that folder.
 
+## Real robot (Nov 2026)
+
+- **[`robot_hardware.txt`](robot_hardware.txt)** is the single source of truth for pins, geometry, sensor poses,
+  drive train and ToF settings (each value tagged MEASURED / DATASHEET / DERIVED / PLACEHOLDER / ASSUMED).
+  `python tools/gen_hardware.py` writes every folder's `sim_config.txt` hardware block, `firmware/robot_fw/config.h`
+  and the embedded copy in `robot_hardware_builder.html` (which loads and saves that file).
+- The sim now uses the real outline (180 x 140 mm, rotating about an axle 40 mm from the rear), sensor rays
+  starting at each sensor, a 4 cm ToF minimum range, real-encoder / motor-lag / ToF-latency models.
+  **[docs/hardware_audit.md](docs/hardware_audit.md)** lists every change and the benchmark of the existing models
+  on the new geometry. In short: geometry alone is fine for NN and PID (2 of the 12 tracks are narrower
+  than the robot's 31 cm turning circle), but a one-tick ToF latency breaks the current NN model.
+- **[firmware/](firmware/README.md)**: ESP32 firmware running NN, PID, LineFit and MANUAL on the robot, tunable over
+  WiFi / TCP / serial, with calibration routines. `tools/equiv/run_equiv.sh` proves the firmware's controllers
+  match the simulator's bit for bit. `tools/robot_link.py` logs telemetry and `tools/log_to_replay.py` turns
+  a real run into the same HTML replay as a simulated one.
+
+The tables below are from BEFORE the real geometry (the small 10 x 8 cm model).
+
 ## Collision includes the wheels
 
 The robot's wheels (12 cm between centres, about 1.5 cm wide) stick out past the 8 cm chassis. The simulator

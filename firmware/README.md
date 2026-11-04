@@ -1,0 +1,160 @@
+# robot_fw: on-board firmware
+
+Everything runs on the ESP32: ToF sensing, the outer controller (**NN**, **PID**, **LineFit** or **MANUAL**),
+the simulator's emergency scan, and a speed PID per wheel. Tuning works over WiFi (web page or TCP) or USB serial,
+with one command set, and needs no reflash. `tom_reference/` holds Tom's original sketch, which this firmware is
+based on.
+
+| File | What |
+|---|---|
+| `robot_fw/robot_fw.ino` | tasks, hardware access, commands, WiFi/web/TCP, calibration, OLED, telemetry |
+| `robot_fw/controllers.h` | NN / PID / LineFit / scan logic, a 1:1 port of the sim (also compiled into the equivalence test) |
+| `robot_fw/params.h` | every tunable value: name, default, range, help |
+| `robot_fw/config.h` | **generated** from `robot_hardware.txt` by `tools/gen_hardware.py` |
+| `robot_fw/model_defaults.h` | **generated** from the trained model files by `tools/gen_fw_models.py` |
+| `robot_fw/webpage.h` | the tuning page |
+| `robot_fw/calib_types.h` | calibration state |
+
+## 1. Build and upload (Arduino IDE 2.x)
+
+1. **Boards Manager**: install *esp32 by Espressif Systems* **3.3.x** (Tom's binary used 3.3.11).
+2. **Library Manager**: install the same libraries Tom's sketch uses:
+   - **ESP32Encoder** (Kevin Harrington / madhephaestus)
+   - **VL53L1X** by **Pololu** (*not* the SparkFun one, which has a different API)
+   - **Adafruit SH110X** (pulls in **Adafruit GFX** and **Adafruit BusIO**)
+
+   `ArduPID` is **not** needed any more: the wheel PID is now ~20 lines in `wheelTask`, because a feedforward
+   term replaces Tom's PWM deadband (see below). WiFi, WebServer and Preferences come with the ESP32 core.
+3. Open `firmware/robot_fw/robot_fw.ino`. Board **ESP32 Dev Module**, port **COM3**, defaults for everything
+   else (partition scheme "Default 4MB with spiffs" is fine).
+4. Upload. Open the Serial Monitor at **115200** baud, line ending **Newline**. You should see the ToF sensors
+   come up at 0x30/0x31/0x32, the WiFi access point name, then `Ready. Motors STOPPED.`
+
+> This firmware was checked on a PC (the controller code is compiled and tested bit-for-bit against the
+> simulator, and the sketch compiles against stand-in Arduino headers with `-Wall -Wextra`), but it could
+> **not** be compiled against the real ESP32 core in this environment (no download access). If the IDE
+> reports an error, it is most likely a library-version detail: send me the message.
+
+After changing `robot_hardware.txt` or a trained model file, regenerate the headers and re-upload:
+
+```bash
+python tools/gen_hardware.py
+```
+
+```bash
+python tools/gen_fw_models.py
+```
+
+Values you tune at runtime are saved in NVS and **override** the compiled-in defaults until you send `DEFAULTS`.
+
+## 2. Connecting
+
+- **WiFi (default: access point)**: join `STR-Robot-XXXX`, password `robot1234`, open <http://192.168.4.1>.
+  To join your own network instead: `WIFI STA <ssid> <password>` then `REBOOT` (it falls back to the access
+  point if it cannot connect within 10 s). The IP is on the OLED.
+- **USB serial**: 115200 baud, same commands.
+- **TCP**, port 3333: same commands plus telemetry streaming; used by the PC script:
+
+```bash
+python tools/robot_link.py --host 192.168.4.1
+```
+
+```bash
+python tools/robot_link.py --port COM3
+```
+
+Log a run straight to CSV, then make a replay of it in the same viewer as the simulator:
+
+```bash
+python tools/robot_link.py --host 192.168.4.1 --log run1.csv --cmd "MODE PID" --cmd START --duration 20
+```
+
+```bash
+python tools/log_to_replay.py run1.csv
+```
+
+## 3. Commands (serial, TCP and the web page all accept these)
+
+```
+HELP | STATUS | MODE NN|PID|LF|MANUAL | START [FORCE] | STOP | M <v_l> <v_r> | HB
+GET [name] | SET <name> <value> | SAVE | LOAD | DEFAULTS | PARAMS
+NNW <66 numbers or a pasted best_robot_model.txt> | NNGET
+TEL ON|OFF | TELHDR
+CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>
+CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP
+WIFI AP | WIFI STA <ssid> <password> | REBOOT
+```
+
+- **Positive = forward everywhere**: wheel targets, speeds, encoder counts, telemetry and the OLED. The board's
+  raw encoder sign and motor sign are applied in one place each (`readCounts()`, `setMotors()`), from
+  `enc_*_sign` / `motor_*_sign` in `robot_hardware.txt`.
+- `SET` applies at once; `SAVE` keeps it after a reboot; `DEFAULTS` restores the compiled-in values (generated
+  from `robot_hardware.txt` and the model files) and erases NVS (WiFi credentials are kept).
+- `speed_scale` (default 1.0) multiplies every controller's wheel targets: **start with `SET speed_scale 0.5`**.
+- `emerg_on 0` disables the emergency scan; `emerg_m` is its front-ToF threshold (sim: 0.12 m).
+
+### Safety
+
+- Motors are off at boot, on `STOP`, on mode change, and on any calibration abort.
+- **MANUAL** mode is remote-driven: the robot stops if no command or `HB` arrives for `link_to_s` (0.5 s).
+  The web page and `robot_link.py` send heartbeats while MANUAL runs; closing the TCP link also stops it.
+- `START` is refused below 6.6 V (the low-battery LED on GPIO2 lights too). `START FORCE` overrides it (bench
+  tests only).
+- **Sign fault**: if a wheel turns opposite to its command for 0.5 s, the motors stop and the log says so.
+
+## 4. Telemetry (one line per control tick, `TEL ON`)
+
+`t_ms, tick, mode, state, run, tof_r_mm, tof_f_mm, tof_l_mm` (raw sensor readings) `, st_r, st_f, st_l`
+(VL53L1X range status, 0 = valid) `, filt_r_mm, filt_f_mm, filt_l_mm` (what the controller saw: invalid ->
+4000, min/max clamp, glitch filter) `, fresh` (bit mask of sensors with a new sample this tick) `, ticks_l,
+ticks_r, vel_l, vel_r` (m/s) `, cmd_l, cmd_r` (wheel targets m/s) `, pwm_l, pwm_r, bat, odo_x, odo_y, odo_th,
+c0..c15, compute_us, period_us`.
+
+Controller internals `c0..c15`: **NN** the 5 normalised inputs; **PID** error, integral, filtered D, turn;
+**LineFit** axis, walls seen, centre error, brake flag, then each fitted line as `ok, cx, cy, dx, dy, spread`
+(left, right) in the odometry frame.
+
+## 5. Loop timing (tasks.txt C4)
+
+- Control loop: **20 Hz** (`control_period_ms`), the simulator's `SIMULATION_DT`.
+- ToF: long distance mode, **33 ms** timing budget (the minimum ST allows in long mode), free-running every
+  **50 ms**. The control tick takes the newest sample of each sensor; telemetry `fresh` shows which ones are new.
+- Wheel PID: 50 ms by default (`w_period_ms`, any 5-100 ms works; gains are in Tom's per-50 ms units).
+- **Measure the real rate**: `STATUS` prints the control period (last and max), the compute time per tick and
+  the number of overruns (> 1.5x period). Telemetry has `compute_us` and `period_us` per tick. The OLED redraw
+  (~25 ms of I2C at 400 kHz) runs in the control task so the bus has one owner; while running it is limited to
+  once per `oled_run_ms` (1 s) so it costs one long tick per second at most. Check `period_us` in a log.
+
+## 6. Wheel speed control
+
+`pwm = ff_static*sign(target) + ff_gain*target + Kp*e + Ki*sum(e) + Kd*de` (all in ticks per 50 ms).
+Tom's deadband (any |PWM| < 35 forced to 0) made small targets chatter on/off. Now a zero target gives zero PWM
+and a non-zero target always gets at least `ff_static` (the PWM at which the wheel starts turning), plus
+`ff_gain` per tick/50ms. Both come from `CAL FF`; `CAL STEP` / `CAL AUTOTUNE` then tune Kp/Ki/Kd.
+
+## 7. Calibration, in this order
+
+Each one prints its result and, where it computes a parameter, a suggestion: `CAL APPLY` uses it, `SAVE`
+keeps it. Copy the final values into `robot_hardware.txt` (change the tag to MEASURED) and regenerate, so the
+sim uses them too.
+
+| # | Command | Robot | What you do | Gives |
+|---|---|---|---|---|
+| 0 | `CAL DIR` | wheels in the air | watch | each wheel's motor and encoder sign agree (else fix `motor_*_sign`) |
+| 1 | `CAL TICKS` ... `CAL END` | motors off | turn each wheel exactly one revolution by hand (mark the tyre) | `ticks_rev` (a) |
+| 2 | `CAL MAXSPEED` | wheels in the air | watch | `max_speed` per wheel at full PWM for 1 s (d) |
+| 3 | `CAL FF` | wheels in the air | watch | `ff_static`, `ff_gain` from a PWM sweep (replaces the deadband) |
+| 4 | `CAL STEP [m/s]`, `CAL AUTOTUNE` | wheels in the air, then on the floor | watch | rise time / overshoot / tau63; auto-tune minimises rise time without overshoot (e). **tau63 is the sim's `motor_tau_s`** |
+| 5 | `CAL DRIVE 1.0` then `CAL DIST <m> [rot]` | floor, straight line | measure the real distance and the end rotation | `wscale_l`, `wscale_r`, ticks/m (b) |
+| 6 | `CAL SPIN 5` then `CAL TURNS <real>` | floor | count the real turns (mark the floor) | effective `track_w` (c) |
+| 7 | `CAL TOF 300 <mm>` at 50/100/200/400/800 mm, plus `robot_link.py --log` + `tofstats` | facing a flat wall | measure each distance from the sensor face | bias, noise, dropout -> `error_params.txt` (f, tasks.txt D2) |
+
+Why this order: ticks/rev is needed before anything is in metres; feedforward before PID tuning; a tuned wheel
+loop before driving tests; wheel scales before the spin (the spin's rotation comes from both wheels' distances).
+
+## 8. First real runs
+
+1. Calibrate (above), `SAVE`, update `robot_hardware.txt` + `error_params.txt`, regenerate, benchmark the sim.
+2. `SET speed_scale 0.5`, `MODE PID`, place the robot in a wide corridor, `START`, with `robot_link.py --log`.
+3. `python tools/log_to_replay.py run.csv` and compare with `make replay` on a similar sim track.
+4. Then NN and LineFit. Raise `speed_scale` step by step.

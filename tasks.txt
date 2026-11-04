@@ -26,7 +26,7 @@ A. LineFit (Tom's feedback)
 [ ] A4. Replay: draw only the points actually used by the current fit (the last `window`),
         not the whole history, so the fitted line and its points can be compared by eye.
 
-[ ] A5. Firmware export for LineFit (linefit_controller.h), like pid_gains.h / weights.h.
+[x] A5. Firmware export for LineFit (linefit_controller.h), like pid_gains.h / weights.h.
         Needs odometry + point buffer + line fit in C, not just gains.
 
 ============================================================
@@ -50,17 +50,22 @@ B. Neural network (Tom's feedback)
 ============================================================
 C. Simulator fidelity (report "known gaps")
 ============================================================
-[ ] C1. Encoder model: encoder should report command * wheel_scale + noise (sees a weak motor,
+[x] C1. Encoder model: encoder should report command * wheel_scale + noise (sees a weak motor,
         not slip). Today it reports command + noise. One-line fix; retrain AFTER real measurements.
+        Done: encoder_model 1 in error_params.txt (scan rotation from encoders too). Not retrained yet.
 
-[ ] C2. Motor dynamics: add first-order lag / acceleration limit so wheels don't reach the
+[~] C2. Motor dynamics: add first-order lag / acceleration limit so wheels don't reach the
         commanded speed instantly.
+        Done: motor_tau_s / motor_max_accel_mps2. Value 0.10 s is a PLACEHOLDER until CAL STEP measures it.
 
 [ ] C3. ToF model: compare model 0 (nearest hit in cone) vs model 1 (strongest-return histogram)
         against real measurements of a wall at an angle. Keep whichever matches.
 
-[ ] C4. Control / sensor rate: confirm the real loop rate on the ESP and the VL53L1X timing budget
+[~] C4. Control / sensor rate: confirm the real loop rate on the ESP and the VL53L1X timing budget
         (sim assumes 20 Hz; the sensor can do up to 50 Hz). Affects LineFit's window (see A1).
+        Chosen: 20 Hz control, ToF long mode 33 ms budget / 50 ms period; sim tof_delay_steps 1.
+        Still to do: read STATUS / period_us on the robot. The NN breaks with a 1-tick ToF delay
+        (docs/hardware_audit.md): retrain with it, or sync the control tick to ToF data-ready.
 
 [ ] C5. Held-out test tracks: generate 6-8 NEW straight tracks (tools/gen_straight_tracks.py) never
         used in training, and benchmark all three controllers on them.
@@ -68,8 +73,9 @@ C. Simulator fidelity (report "known gaps")
 ============================================================
 D. Real robot (when the platform arrives - not before Wed 14/10 afternoon)
 ============================================================
-[ ] D1. Ask Tom / measure: wheel width, chassis size, exact ToF model and ROI, ESP loop rate.
+[~] D1. Ask Tom / measure: wheel width, chassis size, exact ToF model and ROI, ESP loop rate.
         Update sim_config.txt (robot_hardware_builder.html) and error_params.txt.
+        Geometry, pins, sensor poses done (robot_hardware.txt). Left: ticks/rev, max speed, ToF ROI check.
 
 [ ] D2. Calibrate ToF: hundreds of readings at known distances (5/10/20/40/80 cm) and angles.
         mean - true = bias, std = noise, also dropout rate. Put into error_params.txt.
@@ -77,8 +83,9 @@ D. Real robot (when the platform arrives - not before Wed 14/10 afternoon)
 [ ] D3. Calibrate encoders: drive a known distance many times (straight + spin in place).
         Get per-wheel scale, left/right mismatch, noise.
 
-[ ] D4. ESP logging: every control tick log time, 3 ToF, encoder ticks L/R, motor commands.
+[x] D4. ESP logging: every control tick log time, 3 ToF, encoder ticks L/R, motor commands.
         Convert to the replay format and view next to a simulated run on the same track.
+        Done: firmware telemetry (TEL ON), tools/robot_link.py --log, tools/log_to_replay.py.
 
 [ ] D5. Retrain all controllers with the measured values (slightly wider noise than measured),
         then first real runs at reduced speed (pid_base_speed_frac < 1).

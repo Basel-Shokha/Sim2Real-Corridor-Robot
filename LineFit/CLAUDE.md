@@ -156,3 +156,16 @@ then drive the whole track parallel to the walls and centred between them, witho
   (`spawn_heading_random_deg`, `spawn_lateral_random_frac`). All of these keys are in `error_params.txt`.
 - `tools/gen_straight_tracks.py` regenerates the seven `tracks/straight_*.track` files (long tracks; varied widths, spawn headings
   and mixed-width sections).
+
+## Real robot hardware (Nov 2026)
+
+- Hardware values come from `../robot_hardware.txt` (the single source). Do not edit the generated block of
+  `sim_config.txt` by hand: run `python tools/gen_hardware.py` from the repo root.
+- The robot origin is the drive-axle midpoint (rotation centre); the outline is `chassis_front_m` /
+  `chassis_rear_m` around it; each ToF ray starts at its sensor's pose. Sensor index 0 = right (-45 deg),
+  1 = front, 2 = left (+45 deg), angles CCW, +y = left.
+- `error_params.txt` has the real-robot timing models: `encoder_model`, `motor_tau_s`, `motor_max_accel_mps2`,
+  `tof_delay_steps`, `spawn_at_body_center`. Their defaults in `SimConfig.hpp` reproduce the old behaviour.
+- `firmware/robot_fw/controllers.h` is a 1:1 port of the controllers; `tools/equiv/run_equiv.sh` must keep
+  passing after any change to Robot.hpp / Brain.hpp / PidController.hpp / LineFitController.hpp.
+- See `docs/hardware_audit.md` for the audit and benchmark.
