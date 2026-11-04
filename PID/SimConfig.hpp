@@ -31,6 +31,15 @@ struct SimConfig {
     float wheel_length_m = 0.04f;
     float wheel_width_m = 0.015f;
     float chassis_collision_radius_m = 0.065f;
+    // Body outline relative to the robot origin = the drive-axle midpoint (rotation centre).
+    // <= 0 means "not given": the legacy split (60% of chassis_length_m ahead, 40% behind) is used.
+    float chassis_front_m = -1.0f;
+    float chassis_rear_m = -1.0f;
+    float caster_x_m = 0.0f;          // drawn only: a passive ball inside the outline never touches a wall
+    float caster_diameter_m = 0.0f;
+    // Rates. The sim steps at SIMULATION_DT; these document the hardware and are checked against it.
+    float tof_period_s = 0.05f;
+    float control_period_s = 0.05f;
     SensorMount sensors[3] = {
         {0.0f, 0.0f, -45.0f}, // Sensor 0: Left
         {0.0f, 0.0f,   0.0f}, // Sensor 1: Center
@@ -39,6 +48,22 @@ struct SimConfig {
 
     // Noise & Physics
     float tof_max_range_m = 4.0f;
+    float tof_min_range_m = 0.03f;   // readings are clamped up to this (VL53L1X: ranging starts at 4 cm)
+    // --- Actuator / sensor timing (tasks.txt C1, C2, C4). Defaults = legacy behaviour. ------------
+    // motor_tau_s: first-order lag of each wheel (closed-loop wheel PID + motor), 0 = instant.
+    // motor_max_accel_mps2: wheel acceleration limit, 0 = none.
+    // encoder_model: 0 = encoder reports the COMMAND + noise (legacy);
+    //                1 = encoder reports the wheel's real speed (lag + per-run wheel scale) + noise.
+    //                    It still cannot see slip. The scan turn then also measures its rotation from
+    //                    the encoders, exactly as the firmware must.
+    // tof_delay_steps: the controller sees the ToF reading taken this many control ticks ago.
+    float motor_tau_s = 0.0f;
+    float motor_max_accel_mps2 = 0.0f;
+    int encoder_model = 0;
+    int tof_delay_steps = 0;
+    // spawn_at_body_center: 1 = a track's spawn point is where the CENTRE OF THE BODY OUTLINE goes
+    // (the axle is placed behind it), 0 = the spawn point is the robot origin (legacy).
+    int spawn_at_body_center = 0;
     float tof_noise_std_m = 0.008f;
     float tof_noise_pct_of_range = 0.01f; // fraction of measured distance (0.01 = 1%)
     float tof_dropout_rate = 0.02f;
@@ -184,6 +209,16 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "wheel_length_m") ss >> config.wheel_length_m;
             else if (key == "wheel_width_m") ss >> config.wheel_width_m;
             else if (key == "chassis_collision_radius_m") ss >> config.chassis_collision_radius_m;
+            else if (key == "chassis_front_m") ss >> config.chassis_front_m;
+            else if (key == "chassis_rear_m") ss >> config.chassis_rear_m;
+            else if (key == "caster_x_m") ss >> config.caster_x_m;
+            else if (key == "caster_diameter_m") ss >> config.caster_diameter_m;
+            else if (key == "tof_period_s") ss >> config.tof_period_s;
+            else if (key == "control_period_s") ss >> config.control_period_s;
+            // ToF hardware keys may live in sim_config.txt (generated from robot_hardware.txt).
+            else if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
+            else if (key == "tof_min_range_m") ss >> config.tof_min_range_m;
+            else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "sensor_0_pose") ss >> config.sensors[0].x_m >> config.sensors[0].y_m >> config.sensors[0].angle_deg;
             else if (key == "sensor_1_pose") ss >> config.sensors[1].x_m >> config.sensors[1].y_m >> config.sensors[1].angle_deg;
             else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
@@ -210,6 +245,12 @@ inline SimConfig LoadConfig(const std::string& path) {
             ss >> key;
             if (key == "tof_max_range_m") ss >> config.tof_max_range_m;
             else if (key == "tof_noise_std_m") ss >> config.tof_noise_std_m;
+            else if (key == "tof_min_range_m") ss >> config.tof_min_range_m;
+            else if (key == "motor_tau_s") ss >> config.motor_tau_s;
+            else if (key == "motor_max_accel_mps2") ss >> config.motor_max_accel_mps2;
+            else if (key == "encoder_model") ss >> config.encoder_model;
+            else if (key == "tof_delay_steps") ss >> config.tof_delay_steps;
+            else if (key == "spawn_at_body_center") ss >> config.spawn_at_body_center;
             else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;
             else if (key == "tof_dropout_rate") ss >> config.tof_dropout_rate;
             else if (key == "wheel_slip_coefficient") ss >> config.wheel_slip_coefficient;
@@ -270,6 +311,10 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "pid_d_filter_alpha") ss >> config.pid_d_filter_alpha;
             else if (key == "pid_slowdown_frac") ss >> config.pid_slowdown_frac;
         }
+    }
+    if (std::abs(config.control_period_s - 0.05f) > 1e-4f) {
+        std::cout << "Warning: control_period_s " << config.control_period_s
+                  << " differs from SIMULATION_DT (0.05 s); the sim still steps at 0.05 s.\n";
     }
     {
         const float d2r = 3.14159265f / 180.0f;

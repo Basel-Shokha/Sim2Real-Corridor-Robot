@@ -112,7 +112,7 @@ float EvaluateRobot(NeuralBrain& brain, const LoadedTrack& t, const SimConfig& c
 
     Robot bot;
     bot.brain = brain;
-    bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+    bot.Reset(Robot::SpawnAxle(cfg, spawn_pos, spawn_heading), spawn_heading, cfg.tof_max_range_m);
     bot.SampleHardwareBias(cfg, rng);  // a different "build" of the robot per episode
 
     float progress_score = 0.0f;         // metres along the axis, each weighted by parallel/centre quality

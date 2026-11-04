@@ -170,20 +170,9 @@ int main(int argc, char** argv) {
     if (!loaded) std::cout << "Warning: no model loaded, recording the untrained controller.\n";
 
     std::mt19937 rng(a.seed);
-    bot.Reset(t.spawn, t.spawn_heading, cfg.tof_max_range_m);
+    bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
     bot.SampleHardwareBias(cfg, rng);
     const Wall* finish = t.finish.has_finish ? &t.finish.segment : nullptr;
-
-    // Encoder model for the telemetry: a real encoder counts wheel rotation, so it sees the commanded
-    // speed scaled by this robot's motor mismatch, plus the configured encoder noise. It does not see
-    // slip (the wheel turns, the robot does not move); the ground speed is recorded separately.
-    std::mt19937 enc_rng(a.seed ^ 0x5eedu);
-    auto encoder = [&](float v, float scale) {
-        float sigma = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(v);
-        float e = v * scale;
-        if (sigma > 0.0f) { std::normal_distribution<float> n(0.0f, sigma); e += n(enc_rng); }
-        return e;
-    };
 
     std::ostringstream ticks;
     std::string outcome = "TIMED OUT";
@@ -213,7 +202,9 @@ int main(int argc, char** argv) {
             ticks << "," << (hit ? Num(sx + std::cos(ang) * bot.dists[i]) : "null") << ","
                   << (hit ? Num(sy + std::sin(ang) * bot.dists[i]) : "null");
         }
-        ticks << "," << Num(encoder(bot.v_l, bot.wheel_scale_l)) << "," << Num(encoder(bot.v_r, bot.wheel_scale_r))
+        // Encoder column = what the controller saw this tick (Robot::enc_l/enc_r: the motion of the
+        // tick before, as the encoder model reports it).
+        ticks << "," << Num(bot.enc_l) << "," << Num(bot.enc_r)
               << "," << Num(bot.last_eff_v_l) << "," << Num(bot.last_eff_v_r) << "," << Num(head_err) << ","
               << Num(centre_err) << "," << Num(clearance);
         WriteLines(ticks, bot.brain, pos.x, pos.y, theta);
@@ -240,6 +231,10 @@ int main(int argc, char** argv) {
     data << "\"robot\":{\"chassis_length\":" << Num(cfg.chassis_length_m) << ",\"chassis_width\":" << Num(cfg.chassis_width_m)
          << ",\"track_width\":" << Num(cfg.track_width_m) << ",\"wheel_length\":" << Num(cfg.wheel_length_m)
          << ",\"wheel_width\":" << Num(cfg.wheel_width_m) << ",\"wheel_offset\":" << Num(cfg.wheel_offset_from_center_m)
+         << ",\"chassis_front\":" << Num(Robot::ChassisFront(cfg)) << ",\"chassis_rear\":" << Num(Robot::ChassisRear(cfg))
+         << ",\"caster_x\":" << Num(cfg.caster_x_m) << ",\"caster_d\":" << Num(cfg.caster_diameter_m)
+         << ",\"sensor_pos\":[[" << Num(cfg.sensors[0].x_m) << "," << Num(cfg.sensors[0].y_m) << "],[" << Num(cfg.sensors[1].x_m) << ","
+         << Num(cfg.sensors[1].y_m) << "],[" << Num(cfg.sensors[2].x_m) << "," << Num(cfg.sensors[2].y_m) << "]]"
          << ",\"max_range\":" << Num(cfg.tof_max_range_m) << ",\"max_speed\":" << Num(cfg.max_linear_speed_mps) << ",\"sensor_angles\":[" << Num(cfg.sensors[0].angle_deg) << ","
          << Num(cfg.sensors[1].angle_deg) << "," << Num(cfg.sensors[2].angle_deg) << "]},";
     data << "\"walls\":[";

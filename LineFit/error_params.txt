@@ -1,7 +1,6 @@
 tof_noise_std_m 0.008
 tof_dropout_rate 0.02
 tof_glitch_threshold_m 0.3
-tof_max_range_m 4.0
 encoder_noise_base 0.005
 encoder_noise_speed_coeff 0.02
 wheel_slip_coefficient 0.02
@@ -24,7 +23,7 @@ tof_rays 3
 # ToF field of view. Datasheet DIAGONAL FoV of the square receiver; the horizontal cone is derived as
 # tan(h/2) = tan(diag/2)/sqrt(2) (27 -> 19.27 deg, half-angle 9.64 deg). VL53L1X full ROI = 27,
 # 8x8 ROI = 20, 4x4 ROI = 15. Set tof_fov_horizontal_deg (full angle) > 0 to override the derivation.
-tof_fov_diagonal_deg 27
+# tof_fov_diagonal_deg is hardware: it comes from robot_hardware.txt via sim_config.txt.
 tof_fov_horizontal_deg 0
 
 # Signal model coefficients; ignored when tof_signal_model is 0.
@@ -59,3 +58,20 @@ wobble_omega_deadband 0.4
 # track axis (+-deg) and lateral offset (fraction of the room left to turn in place).
 spawn_heading_random_deg 80.0
 spawn_lateral_random_frac 0.5
+
+# --- Real-robot timing / actuator model (robot audit, tasks.txt C1, C2, C4) ---------------------
+# encoder_model 0 = encoder reports the command + noise (legacy, what the existing models were trained with)
+#               1 = encoder reports the real wheel speed (motor lag + per-run wheel scale, not slip) + noise,
+#                   and the scan turn measures its rotation from the encoders (as the firmware does).
+encoder_model 1
+# Wheel response to a speed command (closed wheel-PID loop + motor). PLACEHOLDER until the
+# step test (calibration e) measures it: tau = time to reach 63% of a step.
+motor_tau_s 0.10
+motor_max_accel_mps2 0
+# The controller sees the ToF reading this many 50 ms ticks old. DERIVED: the robot reads the newest
+# sample of a free-running sensor (33 ms budget, 50 ms period, asynchronous to the control tick), whose
+# centre of exposure is on average budget/2 + period/2 = 41 ms old, i.e. ~1 tick.
+tof_delay_steps 1
+# Spawn point = centre of the body outline (the real robot rotates about an axle 40 mm from its rear,
+# so placing the axle at the spawn point would put the nose 14 cm ahead of it).
+spawn_at_body_center 1

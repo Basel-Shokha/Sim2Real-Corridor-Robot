@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
 
     Robot bot;
     bot.brain = NeuralBrain(config);
-    bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+    bot.Reset(Robot::SpawnAxle(config, spawn_pos, spawn_heading), spawn_heading, config.tof_max_range_m);
     bot.SampleHardwareBias(config, rng);
 
     if (bot.brain.Load(model_path)) {
@@ -243,7 +243,7 @@ int main(int argc, char** argv) {
             ExportRunMotorVelocity(current_track, full_run_records);
             ExportRunSensorReadings(current_track, full_run_records);
         }
-        bot.Reset(spawn_pos, spawn_heading, config.tof_max_range_m);
+        bot.Reset(Robot::SpawnAxle(config, spawn_pos, spawn_heading), spawn_heading, config.tof_max_range_m);
         bot.SampleHardwareBias(config, rng);  // each run is a freshly built robot
         trail.clear();
         elapsed_time = 0.0f;

@@ -257,5 +257,5 @@ inline float SampleToFSensorAtMount(Vec2 robot_pos, float robot_theta, const Sen
 
     // The datasheet minimum ranging distance is 4 cm; below it the sensor still detects a target
     // but does not measure it accurately. The 3 cm floor here is the pre-existing clamp, left as is.
-    return std::clamp(reading, 0.03f, cfg.tof_max_range_m);
+    return std::clamp(reading, cfg.tof_min_range_m, cfg.tof_max_range_m);
 }

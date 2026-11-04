@@ -166,7 +166,7 @@ int main() {
 
                 Robot bot;
                 bot.brain = brain;
-                bot.Reset(t.spawn, t.spawn_heading, cfg.tof_max_range_m);
+                bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
                 bot.SampleHardwareBias(cfg, trial_rng);
 
                 int steps_run = 0;

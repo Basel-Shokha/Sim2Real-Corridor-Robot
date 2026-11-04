@@ -69,7 +69,7 @@ static EpisodeOut RunEpisode(const NeuralBrain& brain, const LoadedTrack& t, con
 
     Robot bot;
     bot.brain = brain;
-    bot.Reset(t.spawn, t.spawn_heading, cfg.tof_max_range_m);
+    bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
     bot.SampleHardwareBias(cfg, rng);
 
     EpisodeOut out;
@@ -197,7 +197,7 @@ static int CmdConservatism(const Args& a, SimConfig cfg, const std::vector<Loade
 
             Robot bot;
             bot.brain = brain;
-            bot.Reset(t.spawn, t.spawn_heading, drive.tof_max_range_m);
+            bot.Reset(Robot::SpawnAxle(drive, t.spawn, t.spawn_heading), t.spawn_heading, drive.tof_max_range_m);
             bot.SampleHardwareBias(drive, rng);
 
             for (int s = 0; s < drive.max_episode_steps; ++s) {

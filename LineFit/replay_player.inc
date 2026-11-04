@@ -89,8 +89,12 @@ const R = /*__REPLAY_DATA__*/null;
 const T = R.ticks, N = T.length, M = R.meta, RB = R.robot;
 const COL = ['--s0','--s1','--s2'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 const STATES = ['Navigating','Scan: turn left','Scan: turn right','Scan: align'];
-// Sensor names follow the visualizer (screen y points down, so a negative mount angle looks left).
-const NAMES = RB.sensor_angles.map(a => Math.abs(a) < 1 ? 'Front' : (a < 0 ? 'Left' : 'Right'));
+// The view is drawn y-UP (math frame: +y is the robot's left, angles counter-clockwise), so it is not
+// mirrored: a positive mount angle looks left, exactly like on the real robot.
+const NAMES = RB.sensor_angles.map(a => Math.abs(a) < 1 ? 'Front' : (a > 0 ? 'Left' : 'Right'));
+const FRONT = RB.chassis_front !== undefined ? RB.chassis_front : 0.6 * RB.chassis_length;
+const REAR = RB.chassis_rear !== undefined ? RB.chassis_rear : 0.4 * RB.chassis_length;
+const SPOS = RB.sensor_pos || [[0,0],[0,0],[0,0]];
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 
@@ -125,9 +129,9 @@ const viewR = () => innerWidth - (innerWidth > 900 && !$('graphs').classList.con
 const viewW = () => viewR() - viewL();
 const viewC = () => (viewL() + viewR()) / 2;
 const sx = x => (x - cam.x) * cam.z + viewC();
-const sy = y => (y - cam.y) * cam.z + innerHeight/2;
+const sy = y => innerHeight/2 - (y - cam.y) * cam.z;
 const wx = px => (px - viewC()) / cam.z + cam.x;
-const wy = py => (py - innerHeight/2) / cam.z + cam.y;
+const wy = py => cam.y - (py - innerHeight/2) / cam.z;
 
 function resize() {
   $('layers').style.top = ($('info').getBoundingClientRect().bottom + 10) + 'px';
@@ -144,18 +148,22 @@ function drawGrid() {
   const step = cam.z > 300 ? 0.1 : cam.z > 60 ? 0.5 : 1;
   ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1; ctx.beginPath();
   for (let x = Math.floor(wx(0)/step)*step; x < wx(innerWidth); x += step) { ctx.moveTo(sx(x),0); ctx.lineTo(sx(x),innerHeight); }
-  for (let y = Math.floor(wy(0)/step)*step; y < wy(innerHeight); y += step) { ctx.moveTo(0,sy(y)); ctx.lineTo(innerWidth,sy(y)); }
+  for (let y = Math.floor(wy(innerHeight)/step)*step; y < wy(0); y += step) { ctx.moveTo(0,sy(y)); ctx.lineTo(innerWidth,sy(y)); }
   ctx.stroke();
 }
 
 function drawRobot(x, y, th, alpha) {
   ctx.save();
-  ctx.translate(sx(x), sy(y)); ctx.rotate(th); ctx.scale(cam.z, cam.z); ctx.globalAlpha = alpha;
-  const L = RB.chassis_length, Wd = RB.chassis_width;
-  ctx.fillStyle = '#2563eb'; ctx.fillRect(-0.4*L, -Wd/2, L, Wd);
+  // y-up: rotate by -theta, then flip y (a math-frame robot drawn on a y-down canvas).
+  ctx.translate(sx(x), sy(y)); ctx.rotate(-th); ctx.scale(cam.z, -cam.z); ctx.globalAlpha = alpha;
+  const L = FRONT + REAR, Wd = RB.chassis_width;
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(-REAR, -Wd/2, L, Wd);
   ctx.fillStyle = '#9ca3af';
   for (const s of [-1, 1]) ctx.fillRect(-RB.wheel_offset - RB.wheel_length/2, s*RB.track_width/2 - RB.wheel_width/2, RB.wheel_length, RB.wheel_width);
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0.45*L, 0, Wd*0.12, 0, 7); ctx.fill();
+  if (RB.caster_d) { ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(RB.caster_x, 0, RB.caster_d/2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, Wd*0.05, 0, 7); ctx.fill();  // axle midpoint = pose
+  ctx.fillStyle = '#facc15';
+  for (let s = 0; s < 3; s++) { ctx.beginPath(); ctx.arc(SPOS[s][0], SPOS[s][1], 0.005, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 
@@ -191,10 +199,13 @@ function draw() {
   for (let s = 0; s < 3; s++) {
     const h = hit(r, s);
     const a = pth + RB.sensor_angles[s] * Math.PI / 180;
-    const end = h || [px + Math.cos(a) * 0.5, py + Math.sin(a) * 0.5];
+    // Each ray starts at its own sensor, not at the robot origin.
+    const ox = px + Math.cos(pth) * SPOS[s][0] - Math.sin(pth) * SPOS[s][1];
+    const oy = py + Math.sin(pth) * SPOS[s][0] + Math.cos(pth) * SPOS[s][1];
+    const end = h || [ox + Math.cos(a) * 0.5, oy + Math.sin(a) * 0.5];
     if (on('L_rays')) {
       ctx.setLineDash(h ? [] : [4,4]);
-      line(px, py, end[0], end[1], COL[s] + (h ? 'cc' : '55'), 1.5);
+      line(ox, oy, end[0], end[1], COL[s] + (h ? 'cc' : '55'), 1.5);
       ctx.setLineDash([]);
     }
     if (h) {
@@ -264,7 +275,7 @@ cv.addEventListener('wheel', e => {
   e.preventDefault();
   const x = wx(e.clientX), y = wy(e.clientY);
   cam.z = Math.max(5, Math.min(5000, cam.z * Math.pow(1.0015, -e.deltaY)));
-  if (!on('L_follow')) { cam.x = x - (e.clientX - viewC()) / cam.z; cam.y = y - (e.clientY - innerHeight/2) / cam.z; }
+  if (!on('L_follow')) { cam.x = x - (e.clientX - viewC()) / cam.z; cam.y = y + (e.clientY - innerHeight/2) / cam.z; }
   draw();
 }, { passive:false });
 let drag = null;
@@ -272,7 +283,7 @@ cv.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY, cx:
 cv.addEventListener('pointermove', e => {
   if (drag) {
     $('L_follow').checked = false;
-    cam.x = drag.cx - (e.clientX - drag.x) / cam.z; cam.y = drag.cy - (e.clientY - drag.y) / cam.z; draw();
+    cam.x = drag.cx - (e.clientX - drag.x) / cam.z; cam.y = drag.cy + (e.clientY - drag.y) / cam.z; draw();
     return;
   }
   // Hover: the nearest sensor dot shows when and what it read.

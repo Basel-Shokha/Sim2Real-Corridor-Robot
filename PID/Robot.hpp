@@ -46,6 +46,20 @@ struct Robot {
     float last_eff_v_l{0.0f};
     float last_eff_v_r{0.0f};
 
+    // Real wheel speeds (motor output before slip and wheel scale); equal to the command unless
+    // motor_tau_s / motor_max_accel_mps2 model a lag (tasks.txt C2).
+    float wheel_l{0.0f};
+    float wheel_r{0.0f};
+    // This tick's encoder readings (m/s) for the motion of the last tick: what the controllers see.
+    float enc_l{0.0f};
+    float enc_r{0.0f};
+    // Raw (unfiltered, possibly delayed) ToF readings of this tick, for logging / equivalence tests.
+    float raw_dists[3]{4.0f, 4.0f, 4.0f};
+    static constexpr int TOF_HIST = 4;
+    float tof_hist[TOF_HIST][3]{};
+    int tof_hist_n{0};
+    bool scan_motion{false};  // the motion just executed was part of a scan turn
+
     // Per-run systematic error: fixed for a whole episode, so the robot must cope with a machine
     // that is consistently wrong rather than noisily wrong. All neutral until SampleHardwareBias.
     float sensor_angle_bias_deg[3]{0.0f, 0.0f, 0.0f};
@@ -77,6 +91,11 @@ struct Robot {
         for (float& b : sensor_angle_bias_deg) b = 0.0f;
         wheel_scale_l = 1.0f;
         wheel_scale_r = 1.0f;
+        wheel_l = wheel_r = 0.0f;
+        enc_l = enc_r = 0.0f;
+        for (float& d : raw_dists) d = tof_max_range;
+        tof_hist_n = 0;
+        scan_motion = false;
         brain.ResetState();
     }
 
@@ -101,6 +120,46 @@ struct Robot {
         }
     }
 
+    // Robot origin (axle midpoint) for a track spawn point. With spawn_at_body_center the spawn
+    // point is the centre of the body outline, so a robot whose axle sits near the rear is not
+    // spawned with its nose in the wall.
+    static Vec2 SpawnAxle(const SimConfig& cfg, Vec2 spawn, float heading) {
+        if (!cfg.spawn_at_body_center) return spawn;
+        float cx = 0.5f * (ChassisFront(cfg) - ChassisRear(cfg));  // body centre, ahead of the axle
+        return {spawn.x - std::cos(heading) * cx, spawn.y - std::sin(heading) * cx};
+    }
+
+    static float ChassisFront(const SimConfig& cfg) {
+        return cfg.chassis_front_m > 0.0f ? cfg.chassis_front_m : 0.6f * cfg.chassis_length_m;
+    }
+    static float ChassisRear(const SimConfig& cfg) {
+        return cfg.chassis_rear_m > 0.0f ? cfg.chassis_rear_m : 0.4f * cfg.chassis_length_m;
+    }
+
+    // ToF latency (tasks.txt C4): returns the reading taken tof_delay_steps ticks ago.
+    float DelayedToF(int i, float fresh, const SimConfig& cfg) {
+        int delay = std::clamp(cfg.tof_delay_steps, 0, TOF_HIST - 1);
+        if (delay == 0) return fresh;
+        if (i == 0) {  // shift once per tick
+            for (int k = TOF_HIST - 1; k > 0; --k)
+                for (int j = 0; j < 3; ++j) tof_hist[k][j] = tof_hist[k - 1][j];
+            tof_hist_n = std::min(tof_hist_n + 1, TOF_HIST);
+        }
+        tof_hist[0][i] = fresh;
+        int k = std::min(delay, tof_hist_n - 1);
+        return tof_hist[k][i];
+    }
+
+    // First-order lag + acceleration limit of one wheel (tasks.txt C2). Off = instant.
+    static float MotorResponse(float wheel, float cmd, const SimConfig& cfg, float dt) {
+        float next = cfg.motor_tau_s > 0.0f ? wheel + (cmd - wheel) * (1.0f - std::exp(-dt / cfg.motor_tau_s)) : cmd;
+        if (cfg.motor_max_accel_mps2 > 0.0f) {
+            float dv = cfg.motor_max_accel_mps2 * dt;
+            next = std::clamp(next, wheel - dv, wheel + dv);
+        }
+        return next;
+    }
+
     // Segment-segment intersection using the same parametric cross-product form as CastSingleRay.
     static bool SegmentsIntersect(Vec2 a1, Vec2 a2, Vec2 b1, Vec2 b2) {
         float rx = a2.x - a1.x, ry = a2.y - a1.y;
@@ -113,11 +172,11 @@ struct Robot {
         return t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f;
     }
 
-    // Rectangular chassis footprint, aligned with the visualizer's DrawRectanglePro origin
-    // {0.4 * length, 0.5 * width}: local x spans [-0.4L (rear), +0.6L (front)], y spans [-W/2, W/2].
+    // Rectangular body outline around the origin (axle midpoint): local x spans
+    // [-chassis_rear_m, +chassis_front_m], y spans [-W/2, W/2].
     void ChassisCorners(const SimConfig& cfg, Vec2 corners[4]) const {
-        float rear = -0.4f * cfg.chassis_length_m;
-        float front = 0.6f * cfg.chassis_length_m;
+        float rear = -ChassisRear(cfg);
+        float front = ChassisFront(cfg);
         float half_w = 0.5f * cfg.chassis_width_m;
         const float local[4][2] = {{front, -half_w}, {front, half_w}, {rear, half_w}, {rear, -half_w}};
 
@@ -155,9 +214,9 @@ struct Robot {
     // Distance from the robot origin to the farthest point of the footprint (chassis or wheels):
     // the radius it sweeps when turning in place.
     static float TurnInPlaceRadius(const SimConfig& cfg) {
-        float r = std::max(std::hypot(0.6f * cfg.chassis_length_m, 0.5f * cfg.chassis_width_m),
-                           std::hypot(0.4f * cfg.chassis_length_m, 0.5f * cfg.chassis_width_m));
-        float wx = cfg.wheel_offset_from_center_m + 0.5f * cfg.wheel_length_m;
+        float r = std::max(std::hypot(ChassisFront(cfg), 0.5f * cfg.chassis_width_m),
+                           std::hypot(ChassisRear(cfg), 0.5f * cfg.chassis_width_m));
+        float wx = std::abs(cfg.wheel_offset_from_center_m) + 0.5f * cfg.wheel_length_m;
         float wy = 0.5f * cfg.track_width_m + 0.5f * cfg.wheel_width_m;
         return std::max(r, std::hypot(wx, wy));
     }
@@ -183,7 +242,8 @@ struct Robot {
         for (int i = 0; i < 3; ++i) {
             SensorMount mount = cfg.sensors[i];
             mount.angle_deg += sensor_angle_bias_deg[i];  // this build's mounting error
-            float raw_dist = SampleToFSensorAtMount(pos, theta, mount, track, cfg, rng);
+            float raw_dist = DelayedToF(i, SampleToFSensorAtMount(pos, theta, mount, track, cfg, rng), cfg);
+            raw_dists[i] = raw_dist;
             if (i == 1) {
                 last_raw_center_dist = raw_dist;
             }
@@ -210,6 +270,23 @@ struct Robot {
 
         prev_v_l = v_l;
         prev_v_r = v_r;
+
+        // Encoders: the motion of the last tick, as the controllers see it (m/s). encoder_model 0
+        // reports the command + noise (legacy); 1 reports the wheel's real speed (lag and per-run
+        // wheel scale included, slip not) + noise, which is what a wheel encoder measures (C1).
+        {
+            float base_l = cfg.encoder_model == 1 ? wheel_l * wheel_scale_l : v_l;
+            float base_r = cfg.encoder_model == 1 ? wheel_r * wheel_scale_r : v_r;
+            float sigma_l = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(base_l);
+            float sigma_r = cfg.encoder_noise_base + cfg.encoder_noise_speed_coeff * std::abs(base_r);
+            enc_l = base_l;
+            enc_r = base_r;
+            if (sigma_l > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_l); enc_l += n(rng); }
+            if (sigma_r > 0.0f) { std::normal_distribution<float> n(0.0f, sigma_r); enc_r += n(rng); }
+            // With real encoders the scan measures its rotation from them, like the firmware.
+            if (cfg.encoder_model == 1 && scan_motion)
+                scan_rotation_accum += (enc_r - enc_l) / brain.hw.track_width * SIMULATION_DT;
+        }
 
         const float SCAN_ROTATION_SPEED = 0.20f;
 
@@ -275,26 +352,30 @@ struct Robot {
         }
 
         // Differential kinematic integration with slip
-        float accel_l = std::abs(v_l - prev_v_l) / SIMULATION_DT;
-        float accel_r = std::abs(v_r - prev_v_r) / SIMULATION_DT;
+        float prev_wheel_l = wheel_l, prev_wheel_r = wheel_r;
+        wheel_l = MotorResponse(wheel_l, v_l, cfg, SIMULATION_DT);
+        wheel_r = MotorResponse(wheel_r, v_r, cfg, SIMULATION_DT);
+        float accel_l = std::abs(wheel_l - prev_wheel_l) / SIMULATION_DT;
+        float accel_r = std::abs(wheel_r - prev_wheel_r) / SIMULATION_DT;
         float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
         float slip_factor_r = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_r);
 
         // The wheels do not deliver what was commanded: mismatched wheels/motors and a sagging
         // pack scale each side. The encoder inputs above still report the commanded value, which is
         // the point -- the robot cannot see this error, it can only be robust to it.
-        float v_eff_l = v_l * slip_factor_l * wheel_scale_l;
-        float v_eff_r = v_r * slip_factor_r * wheel_scale_r;
+        float v_eff_l = wheel_l * slip_factor_l * wheel_scale_l;
+        float v_eff_r = wheel_r * slip_factor_r * wheel_scale_r;
         last_eff_v_l = v_eff_l;
         last_eff_v_r = v_eff_r;
 
         float v = (v_eff_l + v_eff_r) * 0.5f;
-        float omega = (v_eff_r - v_eff_l) / brain.hw.track_width;
+        float omega = (v_eff_r - v_eff_l) / cfg.track_width_m;  // physics: the real track width
 
         pos.x += v * std::cos(theta) * SIMULATION_DT;
         pos.y += v * std::sin(theta) * SIMULATION_DT;
         theta += omega * SIMULATION_DT;
-        if (state != RobotState::NAVIGATING) scan_rotation_accum += omega * SIMULATION_DT;
+        if (cfg.encoder_model != 1 && state != RobotState::NAVIGATING) scan_rotation_accum += omega * SIMULATION_DT;
+        scan_motion = state != RobotState::NAVIGATING;
         // Keep theta in (-pi, pi] like a real IMU, so sim and firmware agree on what a heading is.
         while (theta > PI_F) theta -= 2.0f * PI_F;
         while (theta <= -PI_F) theta += 2.0f * PI_F;

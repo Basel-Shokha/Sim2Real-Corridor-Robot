@@ -83,7 +83,7 @@ float EvaluateRobot(NeuralBrain& brain, const std::vector<Wall>& track, const Ve
 
     Robot bot;
     bot.brain = brain;
-    bot.Reset(spawn_pos, spawn_heading, cfg.tof_max_range_m);
+    bot.Reset(Robot::SpawnAxle(cfg, spawn_pos, spawn_heading), spawn_heading, cfg.tof_max_range_m);
     bot.SampleHardwareBias(cfg, rng);  // a different "build" of the robot per episode
 
     // Four-term fitness: progress, action change, wall-approach rate, crash.
