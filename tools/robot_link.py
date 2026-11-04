@@ -7,7 +7,9 @@ and stream its telemetry to a CSV log.
   python tools/robot_link.py --host 192.168.4.1 --log run1.csv --cmd "MODE NN" --cmd START --duration 20
   python tools/robot_link.py tofstats f200.csv:200 f400.csv:400   # ToF bias/noise/dropout -> error_params.txt
 
-Interactive: type any firmware command (HELP lists them). Extra local commands:
+Interactive: type any firmware command (HELP lists them). The robot's output is printed above your input
+line, so typing is never mixed with incoming lines. If the link drops (WiFi reset), it reconnects by itself and
+keeps logging to the same file. Extra local commands:
   :log FILE   start logging telemetry to FILE (sends TEL ON)      :nolog   stop logging
   :quit       leave (sends STOP first)
 Telemetry lines start with "T,", the header with "H,". Everything else is printed.
@@ -16,6 +18,7 @@ Serial needs pyserial (pip install pyserial); WiFi needs nothing extra.
 import argparse
 import csv
 import math
+import os
 import socket
 import sys
 import threading
@@ -23,31 +26,83 @@ import time
 
 
 class Link:
-    def __init__(self, port=None, host=None, tcp_port=3333, baud=115200):
+    """Serial or TCP link that survives drops: any send/receive error closes the connection and reconnects with
+    back-off (0.5 s .. 5 s). on_reconnect() is called after every successful reconnect (to re-enable telemetry).
+    The robot keeps running while the PC reconnects (only MANUAL mode stops on link loss, by design)."""
+
+    def __init__(self, port=None, host=None, tcp_port=3333, baud=115200, say=print):
+        self.port, self.host, self.tcp_port, self.baud, self.say = port, host, tcp_port, baud, say
         self.sock = self.ser = None
-        if host:
-            self.sock = socket.create_connection((host, tcp_port), timeout=5)
+        self.buf = b""
+        self.on_reconnect = None
+        self.lock = threading.Lock()
+        self._open()
+
+    def _open(self):
+        if self.host:
+            self.sock = socket.create_connection((self.host, self.tcp_port), timeout=5)
             self.sock.settimeout(0.2)
         else:
             import serial  # pyserial
-            self.ser = serial.Serial(port, baud, timeout=0.2)
+            self.ser = serial.Serial(self.port, self.baud, timeout=0.2)
             time.sleep(0.3)
         self.buf = b""
 
+    def _close(self):
+        for c in (self.sock, self.ser):
+            try:
+                if c: c.close()
+            except Exception:
+                pass
+        self.sock = self.ser = None
+
+    def reconnect(self, why):
+        with self.lock:
+            self._close()
+            self.say(f"[link lost: {why}; reconnecting...]")
+            delay = 0.5
+            while True:
+                try:
+                    self._open()
+                    break
+                except Exception as e:  # OSError, serial.SerialException
+                    self.say(f"[reconnect failed: {e}; retry in {delay:.1f} s]")
+                    time.sleep(delay)
+                    delay = min(5.0, delay * 2)
+            self.say("[reconnected]")
+        if self.on_reconnect:
+            self.on_reconnect()
+
     def send(self, line):
         data = (line.strip() + "\n").encode()
-        if self.sock:
-            self.sock.sendall(data)
-        else:
-            self.ser.write(data)
+        for _ in range(3):
+            try:
+                if self.sock:
+                    self.sock.sendall(data)
+                else:
+                    self.ser.write(data)
+                return True
+            except Exception as e:
+                self.reconnect(e)
+        return False
 
     def lines(self):
-        """Yields complete lines as they arrive (blocks up to the timeout, then yields None)."""
+        """Yields complete lines as they arrive (None on a quiet timeout). Reconnects on errors."""
         while True:
             try:
-                chunk = self.sock.recv(4096) if self.sock else self.ser.read(4096)
-            except socket.timeout:
-                chunk = b""
+                if self.sock:
+                    try:
+                        chunk = self.sock.recv(4096)
+                    except socket.timeout:
+                        chunk = b""
+                    else:
+                        if chunk == b"":
+                            raise ConnectionResetError("closed by the robot")
+                else:
+                    chunk = self.ser.read(4096)
+            except Exception as e:  # ConnectionResetError (WinError 10054), SerialException, ...
+                self.reconnect(e)
+                continue
             if chunk:
                 self.buf += chunk
             while b"\n" in self.buf:
@@ -57,41 +112,135 @@ class Link:
                 yield None
 
 
+class Console:
+    """Keeps the line you are typing separate from the robot's output. Incoming lines are printed ABOVE the
+    prompt and the prompt + your unfinished line are redrawn under them, so output never splices into what you
+    type (before: 'CAL SPIN 5CAL TOF 300 200'). Uses msvcrt on Windows, termios on Linux/macOS; falls back
+    to plain input() when stdin is not a terminal."""
+    PROMPT = "> "
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.buf = ""
+        self.tty = sys.stdin.isatty()
+        self.win = os.name == "nt"
+        if self.win:
+            os.system("")  # enables ANSI escape handling in the Windows console
+
+    def print(self, text):
+        with self.lock:
+            if not self.tty:
+                print(text, flush=True)
+                return
+            sys.stdout.write("\r\x1b[2K" + text + "\n" + self.PROMPT + self.buf)
+            sys.stdout.flush()
+
+    def _redraw(self):
+        sys.stdout.write("\r\x1b[2K" + self.PROMPT + self.buf)
+        sys.stdout.flush()
+
+    def lines(self):
+        """Yields each line the user enters."""
+        if not self.tty:
+            for ln in sys.stdin:
+                yield ln.rstrip("\r\n")
+            return
+        if self.win:
+            import msvcrt
+            with self.lock:
+                self._redraw()
+            while True:
+                if not msvcrt.kbhit():
+                    time.sleep(0.02)
+                    continue
+                ch = msvcrt.getwch()
+                with self.lock:
+                    if ch in ("\r", "\n"):
+                        line, self.buf = self.buf, ""
+                        sys.stdout.write("\r\x1b[2K" + self.PROMPT + line + "\n" + self.PROMPT)
+                        sys.stdout.flush()
+                    elif ch == "\x08":
+                        self.buf = self.buf[:-1]; self._redraw(); continue
+                    elif ch == "\x03":
+                        raise KeyboardInterrupt
+                    elif ch in ("\x00", "\xe0"):
+                        msvcrt.getwch(); continue  # arrow / function keys: ignored
+                    else:
+                        self.buf += ch; self._redraw(); continue
+                yield line
+        else:
+            import termios, tty, select
+            fd = sys.stdin.fileno()
+            old = termios.tcgetattr(fd)
+            try:
+                tty.setcbreak(fd)
+                with self.lock:
+                    self._redraw()
+                while True:
+                    r, _, _ = select.select([sys.stdin], [], [], 0.05)
+                    if not r:
+                        continue
+                    ch = sys.stdin.read(1)
+                    with self.lock:
+                        if ch in ("\r", "\n"):
+                            line, self.buf = self.buf, ""
+                            sys.stdout.write("\r\x1b[2K" + self.PROMPT + line + "\n" + self.PROMPT)
+                            sys.stdout.flush()
+                        elif ch in ("\x7f", "\x08"):
+                            self.buf = self.buf[:-1]; self._redraw(); continue
+                        elif ch == "\x04":
+                            return
+                        else:
+                            self.buf += ch; self._redraw(); continue
+                    yield line
+            finally:
+                termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
 class Logger:
     def __init__(self):
         self.f = None
         self.lock = threading.Lock()
         self.rows = 0
+        self.header_written = False
 
-    def open(self, path):
+    def open(self, path, say=print):
         with self.lock:
-            self.close_nolock()
+            self.close_nolock(say)
             self.f = open(path, "w", newline="")
             self.rows = 0
-            print(f"[logging telemetry to {path}]")
+            self.header_written = False
+            say(f"[logging telemetry to {path}]")
 
-    def close_nolock(self):
+    def close_nolock(self, say=print):
         if self.f:
             self.f.close()
-            print(f"[log closed, {self.rows} rows]")
+            say(f"[log closed, {self.rows} rows]")
         self.f = None
 
-    def close(self):
+    def close(self, say=print):
         with self.lock:
-            self.close_nolock()
+            self.close_nolock(say)
+
+    @property
+    def active(self):
+        return self.f is not None
 
     def write(self, line):
         with self.lock:
             if not self.f:
                 return
             if line.startswith("H,"):
-                self.f.write(line[2:] + "\n")
+                if not self.header_written:  # after a reconnect TEL ON prints the header again: write it once
+                    self.f.write(line[2:] + "\n")
+                    self.header_written = True
             elif line.startswith("T,"):
                 self.f.write(line[2:] + "\n")
+                self.f.flush()
                 self.rows += 1
 
 
-def reader(link, logger, stop, quiet_tel=True):
+def reader(link, logger, stop, say, quiet_tel=True):
     for ln in link.lines():
         if stop.is_set():
             return
@@ -100,21 +249,24 @@ def reader(link, logger, stop, quiet_tel=True):
         if ln.startswith(("T,", "H,")):
             logger.write(ln)
             if not quiet_tel:
-                print(ln)
+                say(ln)
         else:
-            print(ln)
+            say(ln)
 
 
 def run_link(a):
-    link = Link(port=a.port, host=a.host, tcp_port=a.tcp_port)
+    con = Console()
+    link = Link(port=a.port, host=a.host, tcp_port=a.tcp_port, say=con.print)
     logger = Logger()
     stop = threading.Event()
-    th = threading.Thread(target=reader, args=(link, logger, stop, not a.show_tel), daemon=True)
+    hb = threading.Event()
+    # After a reconnect the robot has a fresh connection: re-enable telemetry if we are logging.
+    link.on_reconnect = lambda: link.send("TEL ON") if logger.active else None
+    th = threading.Thread(target=reader, args=(link, logger, stop, con.print, not a.show_tel), daemon=True)
     th.start()
     if a.log:
-        logger.open(a.log)
+        logger.open(a.log, con.print)
         link.send("TEL ON")
-    hb = threading.Event()
 
     def heartbeat():  # keeps a MANUAL run alive while this script is connected
         while not stop.is_set():
@@ -135,18 +287,20 @@ def run_link(a):
                 link.send("STOP")
                 time.sleep(0.5)
             return
-        print("Connected. HELP lists the commands; :log FILE, :nolog, :quit.")
-        for line in sys.stdin:
+        con.print("Connected. HELP lists the commands; :log FILE, :nolog, :quit.")
+        for line in con.lines():
             s = line.strip()
+            if not s:
+                continue
             if s == ":quit":
                 break
             if s.startswith(":log "):
-                logger.open(s[5:].strip())
+                logger.open(s[5:].strip(), con.print)
                 link.send("TEL ON")
                 continue
             if s == ":nolog":
                 link.send("TEL OFF")
-                logger.close()
+                logger.close(con.print)
                 continue
             if s.upper().startswith("MODE MANUAL"):
                 hb.set()
@@ -159,10 +313,10 @@ def run_link(a):
         try:
             link.send("STOP")
             time.sleep(0.3)
-        except OSError:
+        except Exception:
             pass
         stop.set()
-        logger.close()
+        logger.close(con.print)
 
 
 def tofstats(pairs):
