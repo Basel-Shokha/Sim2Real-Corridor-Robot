@@ -78,6 +78,7 @@ struct SimConfig {
     //     1 = "pid": the firmware's wheel PID (wheel_pid.h) drives a DC-motor model in sim_substeps
     //     sub-steps, encoders quantised to enc_ticks_per_rev. Hardware values come from sim_config.txt.
     int wheel_model = 0;
+    float speed_scale = 1.0f;          // multiplies every wheel target (firmware speed_scale); 1 = as commanded
     int sim_substeps = 10;
     float battery_v = 7.4f;            // pack voltage in the sim (motor speed scales with V / motor_nominal_v)
     float motor_mismatch_std = 0.0f;   // per-run, per-wheel motor gain error (the PID can correct it)
@@ -311,6 +312,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "spawn_at_body_center") ss >> config.spawn_at_body_center;
             else if (key == "wheel_model") { std::string m; ss >> m; config.wheel_model = (m == "pid" || m == "1") ? 1 : 0; }
             else if (key == "sim_substeps") ss >> config.sim_substeps;
+            else if (key == "speed_scale") ss >> config.speed_scale;
             else if (key == "battery_v") ss >> config.battery_v;
             else if (key == "motor_mismatch_std") ss >> config.motor_mismatch_std;
             else if (key == "tof_noise_pct_of_range") ss >> config.tof_noise_pct_of_range;

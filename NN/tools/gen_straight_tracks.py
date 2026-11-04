@@ -117,6 +117,10 @@ def build(name, comment, sections, spawn_heading, spawn_lat=0.0, errors=1.0, see
 # able to spin in keep at least FEASIBLE_FREE free after inward wall errors.
 FEASIBLE_W = 0.34
 FEASIBLE_FREE = 0.33
+# A rotated spawn is FAIR when the outline clears the walls by >= 3 cm (3 sigma of the per-run wall jitter at 1x
+# noise): otherwise the random wall offset, not the controller, decides whether the robot hits at t = 0.
+# For spawns rotated 60-80 deg that needs a 0.38 m section (reach of the front corners ~0.156 m + 3 cm per side).
+FAIR_SPAWN_W = 0.38
 
 TRACKS = [
     # The original versions of the two tracks that were narrower than the turning circle, kept for comparison.
@@ -126,23 +130,34 @@ TRACKS = [
      [(4.0, 0.30, 0.0), (4.0, 0.50, 0.0), (4.0, 0.26, 0.0), (4.0, 0.60, 0.0), (4.0, 0.36, 0.0)],
      -60.0, 0.0, 1.0, 5),
     # Widened to the minimum feasible width (same seed, same errors otherwise).
-    ("straight_long_narrow", "20 m, 0.34 m wide (minimum feasible for the real robot), start rotated +70 deg",
+    ("straight_long_narrow_034", "20 m, 0.34 m wide (minimum feasible), start rotated +70 deg (spawn clearance 1.6 cm: unfair)",
      [(20.0, FEASIBLE_W, 0.0)], 70.0, 0.0, 1.0, 1, FEASIBLE_FREE),
+    ("straight_long_narrow", "20 m, 0.38 m wide (fair spawn for the real robot), start rotated +70 deg",
+     [(20.0, FAIR_SPAWN_W, 0.0)], 70.0, 0.0, 1.0, 1, FEASIBLE_FREE),
     ("straight_long_wide", "22 m, 0.60 m wide, start rotated -80 deg and 12 cm off-centre",
      [(22.0, 0.60, 0.0)], -80.0, 0.12, 1.0, 2),
     ("straight_long_medium", "18 m, 0.40 m wide, start +45 deg, 8 cm off-centre, heavy wall errors",
      [(18.0, 0.40, 0.0)], 45.0, -0.08, 1.8, 3),
     ("straight_long_errors", "25 m, 0.34 m wide, start -30 deg, very heavy wall errors",
      [(25.0, 0.34, 0.0)], -30.0, 0.03, 2.4, 4),
-    ("straight_mixed_widths", "20 m, five 4 m sections 0.34/0.50/0.34/0.60/0.36 m (narrow ones widened to the minimum feasible), start -60 deg",
+    ("straight_mixed_widths_034", "20 m, five 4 m sections 0.34/0.50/0.34/0.60/0.36 m, start -60 deg (spawn clearance 1.4 cm: unfair)",
      [(4.0, FEASIBLE_W, 0.0), (4.0, 0.50, 0.0), (4.0, FEASIBLE_W, 0.0), (4.0, 0.60, 0.0), (4.0, 0.36, 0.0)],
      -60.0, 0.0, 1.0, 5, FEASIBLE_FREE),
-    ("straight_mixed_offset", "21 m, sections of different width AND shifted centre, start +80 deg",
+    ("straight_mixed_widths", "20 m, five 4 m sections 0.38/0.50/0.34/0.60/0.36 m (spawn section fair, the rest feasible), start -60 deg",
+     [(4.0, FAIR_SPAWN_W, 0.0), (4.0, 0.50, 0.0), (4.0, FEASIBLE_W, 0.0), (4.0, 0.60, 0.0), (4.0, 0.36, 0.0)],
+     -60.0, 0.0, 1.0, 5, FEASIBLE_FREE),
+    ("straight_mixed_offset_old", "21 m, sections of different width AND shifted centre, start +80 deg (0.30 / 0.28 m sections: no room for a scan turn)",
      [(4.0, 0.36, 0.0), (4.0, 0.50, 0.08), (4.0, 0.30, -0.05), (5.0, 0.56, 0.0), (4.0, 0.28, 0.04)],
      80.0, 0.0, 1.0, 6),
-    ("straight_width_ladder", "21 m, seven 3 m sections stepping 0.26->0.62->0.28 m, start +15 deg",
+    ("straight_mixed_offset", "21 m, sections of different width AND shifted centre, start +80 deg (0.30/0.28 widened to 0.34, spawn section 0.38)",
+     [(4.0, FAIR_SPAWN_W, 0.0), (4.0, 0.50, 0.08), (4.0, FEASIBLE_W, -0.05), (5.0, 0.56, 0.0), (4.0, FEASIBLE_W, 0.04)],
+     80.0, 0.0, 1.0, 6, FEASIBLE_FREE),
+    ("straight_width_ladder_old", "21 m, seven 3 m sections stepping 0.26->0.62->0.28 m, start +15 deg (0.26/0.28/0.32 m: no room for a scan turn)",
      [(3.0, 0.26, 0.0), (3.0, 0.32, 0.0), (3.0, 0.42, 0.0), (3.0, 0.52, 0.0), (3.0, 0.62, 0.0),
       (3.0, 0.40, 0.0), (3.0, 0.28, 0.0)], 15.0, 0.0, 1.2, 7),
+    ("straight_width_ladder", "21 m, seven 3 m sections stepping 0.34->0.62->0.34 m (narrow ones widened to the minimum feasible), start +15 deg",
+     [(3.0, FEASIBLE_W, 0.0), (3.0, FEASIBLE_W, 0.0), (3.0, 0.42, 0.0), (3.0, 0.52, 0.0), (3.0, 0.62, 0.0),
+      (3.0, 0.40, 0.0), (3.0, FEASIBLE_W, 0.0)], 15.0, 0.0, 1.2, 7, FEASIBLE_FREE),
 ]
 
 # Held-out tracks (tasks.txt C5): NEVER listed in train_tracks; only `benchmark --heldout` uses them.
@@ -150,8 +165,10 @@ TRACKS = [
 HELDOUT = [
     ("heldout_01", "18 m, 0.40 m wide, start +60 deg",
      [(18.0, 0.40, 0.0)], 60.0, 0.0, 1.2, 101, FEASIBLE_FREE),
-    ("heldout_02", "20 m, 0.45 m wide, start -75 deg, heavy wall errors",
+    ("heldout_02_old", "20 m, 0.45 m wide, start -75 deg 5 cm off-centre, heavy wall errors (spawn clearance 1.8 cm: unfair)",
      [(20.0, 0.45, 0.0)], -75.0, -0.05, 2.0, 102, FEASIBLE_FREE),
+    ("heldout_02", "20 m, 0.45 m wide, start -75 deg centred, heavy wall errors",
+     [(20.0, 0.45, 0.0)], -75.0, 0.0, 2.0, 102, FEASIBLE_FREE),
     ("heldout_03", "19 m, sections 0.36/0.55/0.40/0.34 m, start +35 deg",
      [(5.0, 0.36, 0.0), (5.0, 0.55, 0.0), (5.0, 0.40, 0.0), (4.0, FEASIBLE_W, 0.0)], 35.0, 0.0, 1.0, 103, FEASIBLE_FREE),
     ("heldout_04", "21 m, shifted sections 0.42/0.36(+6 cm)/0.50(-8 cm)/0.38, start -45 deg",

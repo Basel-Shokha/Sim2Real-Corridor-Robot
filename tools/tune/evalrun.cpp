@@ -1,0 +1,157 @@
+// evalrun.cpp - crash-rate evaluation with crash-cause breakdown (tuning, sweeps, per-track analysis).
+//
+// Same episode setup as benchmark.cpp (seeds 2000 + trial, the same noise-multiplier scaling), but parallel
+// (OpenMP), with a choice of track set and a model file, and for every crash a cause read from the geometry of
+// the wall that was hit. Built once per controller folder and run INSIDE a directory that holds the config files
+// (sim_config.txt, error_params.txt, *_params.txt, tracks/); see tools/tune/tune.py.
+//
+//   evalrun --tracks train|heldout|all|a,b,c --trials N --mults 1,2 --model FILE [--breakdown]
+//
+// Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>
+//                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
+// Causes: spawn | scan | width_step | slant | shift_bump | gap_edge | straight_wall
+#include "Robot.hpp"
+#include "Track.hpp"
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+#include <omp.h>
+
+#if defined(CTRL_NN)
+using BrainT = NeuralBrain;
+#elif defined(CTRL_PID)
+using BrainT = PidBrain;
+#elif defined(CTRL_LINEFIT)
+using BrainT = LineFitBrain;
+#else
+#error define CTRL_NN, CTRL_PID or CTRL_LINEFIT
+#endif
+
+static SimConfig Scaled(SimConfig cfg, float M) {  // identical to benchmark.cpp
+    cfg.tof_noise_std_m *= M; cfg.tof_noise_pct_of_range *= M; cfg.tof_dropout_rate *= M;
+    cfg.wheel_slip_coefficient *= M; cfg.encoder_noise_base *= M; cfg.encoder_noise_speed_coeff *= M;
+    cfg.wall_noise_std_m *= M; cfg.sensor_angle_bias_std_deg *= M; cfg.wheel_scale_bias_std *= M;
+    cfg.max_speed_bias_std *= M;
+    return cfg;
+}
+
+// Index of the first wall the footprint touches (walls are in the same order before and after PerturbTrack).
+static int HitWall(const Robot& b, const SimConfig& cfg, const std::vector<Wall>& walls) {
+    Vec2 parts[3][4];
+    b.ChassisCorners(cfg, parts[0]); b.WheelCorners(cfg, 0, parts[1]); b.WheelCorners(cfg, 1, parts[2]);
+    for (size_t i = 0; i < walls.size(); ++i)
+        for (auto& c : parts) if (Robot::ChassisTouchesSegment(c, walls[i])) return (int)i;
+    return -1;
+}
+
+static const char* Cause(const Robot& b, const SimConfig& cfg, const LoadedTrack& t, const std::vector<Wall>& active,
+                         float time_s) {
+    const StraightGuide& g = t.guide;
+    Vec2 u{std::cos(g.axis_angle), std::sin(g.axis_angle)};
+    float along = (b.pos.x - t.spawn.x) * u.x + (b.pos.y - t.spawn.y) * u.y;
+    if (time_s < 4.0f && std::abs(along) < 0.4f) return "spawn";
+    if (b.state != RobotState::NAVIGATING) return "scan";
+    int wi = HitWall(b, cfg, active);
+    if (wi < 0) return "straight_wall";
+    const Wall& w = t.walls[wi];
+    auto sin_to_axis = [&](const Wall& x) {
+        float dx = x.p2.x - x.p1.x, dy = x.p2.y - x.p1.y, L = std::hypot(dx, dy);
+        return L > 1e-6f ? std::abs((dx * u.y - dy * u.x) / L) : 0.0f;
+    };
+    // A step wall (across the track) at or within 0.25 m (along the axis) of the crash point.
+    for (const Wall& x : t.walls) {
+        if (sin_to_axis(x) < 0.7f) continue;
+        Vec2 m{0.5f * (x.p1.x + x.p2.x), 0.5f * (x.p1.y + x.p2.y)};
+        float s = (m.x - t.spawn.x) * u.x + (m.y - t.spawn.y) * u.y;
+        if (std::abs(s - along) < 0.25f) return "width_step";
+    }
+    // Gap: the robot is at a free wall end (no other wall starts within 1 cm of it).
+    Vec2 corners[4]; b.ChassisCorners(cfg, corners);
+    for (Vec2 e : {w.p1, w.p2}) {
+        bool near = false;
+        for (Vec2 c : corners) near = near || std::hypot(c.x - e.x, c.y - e.y) < 0.05f;
+        if (!near) continue;
+        bool joined = false;
+        for (size_t j = 0; j < t.walls.size() && !joined; ++j) {
+            if ((int)j == wi) continue;
+            for (Vec2 f : {t.walls[j].p1, t.walls[j].p2}) joined = joined || std::hypot(f.x - e.x, f.y - e.y) < 0.01f;
+        }
+        if (!joined) return "gap_edge";
+    }
+    if (sin_to_axis(w) > 0.02f) return "slant";  // more than ~1.1 deg off the axis
+    Vec2 mid{0.5f * (w.p1.x + w.p2.x), 0.5f * (w.p1.y + w.p2.y)};
+    StraightGuide::Query q = g.At(mid, g.axis_angle);
+    if (q.ok && std::abs(std::abs(q.center_err) - q.half_width) > 0.01f) return "shift_bump";
+    return "straight_wall";
+}
+
+int main(int argc, char** argv) {
+    std::string set = "train", model, mults_s = "1,2";
+    int trials = 20; bool breakdown = false;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--tracks" && i + 1 < argc) set = argv[++i];
+        else if (a == "--trials" && i + 1 < argc) trials = std::atoi(argv[++i]);
+        else if (a == "--mults" && i + 1 < argc) mults_s = argv[++i];
+        else if (a == "--model" && i + 1 < argc) model = argv[++i];
+        else if (a == "--breakdown") breakdown = true;
+    }
+    SimConfig base = LoadConfig("sim_config.txt");
+    std::vector<std::string> names;
+    if (set == "train") names = base.train_tracks;
+    else if (set == "heldout") names = base.heldout_tracks;
+    else if (set == "all") { names = base.train_tracks; names.insert(names.end(), base.heldout_tracks.begin(), base.heldout_tracks.end()); }
+    else names = SplitTrackList(set);
+    std::vector<LoadedTrack> tracks = LoadTrackSet(names);
+    std::vector<float> mults;
+    for (auto& m : SplitTrackList(mults_s)) mults.push_back(std::stof(m));
+
+    BrainT brain(base);
+    if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
+
+    struct Job { int t, m, trial; };
+    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; };
+    std::vector<Job> jobs;
+    for (int ti = 0; ti < (int)tracks.size(); ++ti)
+        for (int mi = 0; mi < (int)mults.size(); ++mi)
+            for (int k = 0; k < trials; ++k) jobs.push_back({ti, mi, k});
+    std::vector<Res> res(jobs.size());
+
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int j = 0; j < (int)jobs.size(); ++j) {
+        const Job& jb = jobs[j];
+        const LoadedTrack& t = tracks[jb.t];
+        SimConfig cfg = Scaled(base, mults[jb.m]);
+        std::mt19937 rng(2000 + jb.trial);
+        auto active = PerturbTrack(t.walls, cfg.wall_noise_std_m, rng);
+        Robot bot;
+        bot.brain = brain;
+        bot.Reset(Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading), t.spawn_heading, cfg.tof_max_range_m);
+        bot.SampleHardwareBias(cfg, rng);
+        const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
+        int steps = cfg.MaxSteps(), s = 0;
+        for (; s < steps; ++s) {
+            bot.Step(active, cfg, rng, fin);
+            if (!bot.alive || bot.finished) break;
+        }
+        Res& r = res[j];
+        r.time = (s + 1) * SIMULATION_DT;
+        if (!bot.alive) { r.crash = true; r.cause = Cause(bot, cfg, t, active, r.time); }
+        else if (bot.finished) r.finish = true;
+    }
+
+    for (int ti = 0; ti < (int)tracks.size(); ++ti)
+        for (int mi = 0; mi < (int)mults.size(); ++mi) {
+            int c = 0, f = 0; double tt = 0; std::map<std::string, int> causes;
+            for (size_t j = 0; j < jobs.size(); ++j) {
+                if (jobs[j].t != ti || jobs[j].m != mi) continue;
+                if (res[j].crash) { ++c; causes[res[j].cause]++; }
+                if (res[j].finish) { ++f; tt += res[j].time; }
+            }
+            std::printf("R,%s,%g,%d,%d,%d,%.2f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0);
+            if (breakdown) for (auto& kv : causes) std::printf("C,%s,%g,%s,%d\n", tracks[ti].name.c_str(), mults[mi], kv.first.c_str(), kv.second);
+        }
+    return 0;
+}

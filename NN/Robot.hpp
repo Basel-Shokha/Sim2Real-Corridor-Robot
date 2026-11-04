@@ -437,7 +437,8 @@ struct Robot {
         // Differential kinematic integration with slip
         if (cfg.wheel_model == 1) {
             // Inner loop: firmware wheel PID -> PWM -> DC motor, in sub-steps; pose integrated inside.
-            float targets[2] = {v_l, v_r};
+            // speed_scale scales the wheel targets after the controller, exactly like the firmware's speed_scale.
+            float targets[2] = {v_l * cfg.speed_scale, v_r * cfg.speed_scale};
             float base_gain = cfg.battery_v / cfg.motor_nominal_v * pack_scale;
             float gain[2] = {base_gain * motor_mismatch[0], base_gain * motor_mismatch[1]};
             float scale[2] = {wheel_scale_l, wheel_scale_r};
@@ -449,8 +450,8 @@ struct Robot {
             // The scan's rotation comes from the encoders (read at the start of the next Step).
         } else {
             float prev_wheel_l = wheel_l, prev_wheel_r = wheel_r;
-            wheel_l = MotorResponse(wheel_l, v_l, cfg, SIMULATION_DT);
-            wheel_r = MotorResponse(wheel_r, v_r, cfg, SIMULATION_DT);
+            wheel_l = MotorResponse(wheel_l, v_l * cfg.speed_scale, cfg, SIMULATION_DT);
+            wheel_r = MotorResponse(wheel_r, v_r * cfg.speed_scale, cfg, SIMULATION_DT);
             float accel_l = std::abs(wheel_l - prev_wheel_l) / SIMULATION_DT;
             float accel_r = std::abs(wheel_r - prev_wheel_r) / SIMULATION_DT;
             float slip_factor_l = 1.0f - std::min(0.15f, cfg.wheel_slip_coefficient * accel_l);
