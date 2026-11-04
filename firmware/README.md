@@ -132,6 +132,11 @@ Tom's deadband (any |PWM| < 35 forced to 0) made small targets chatter on/off. N
 and a non-zero target always gets at least `ff_static` (the PWM at which the wheel starts turning), plus
 `ff_gain` per tick/50ms. Both come from `CAL FF`; `CAL STEP` / `CAL AUTOTUNE` then tune Kp/Ki/Kd.
 
+The PID itself lives in `wheel_pid.h`, which the simulator includes too (`wheel_model pid`), so a gain that
+works in the sim is the same code on the robot. To get gains before touching the robot: record CAL MAXSPEED,
+CAL FF and CAL STEP with `robot_link.py --log`, fit the motor (`python tools/fit_motor.py cal_*.csv`), then
+`sh tools/wheelsim/run.sh tune` proposes Kp/Ki/Kd, the feedforward and whether `pwm_limit` is high enough.
+
 ## 7. Calibration, in this order
 
 Each one prints its result and, where it computes a parameter, a suggestion: `CAL APPLY` uses it, `SAVE`

@@ -165,4 +165,5 @@ then drive the whole track parallel to the walls and centred between them, witho
   `tof_delay_steps`, `spawn_at_body_center`. Their defaults in `SimConfig.hpp` reproduce the old behaviour.
 - `firmware/robot_fw/controllers.h` is a 1:1 port of the controllers; `tools/equiv/run_equiv.sh` must keep
   passing after any change to Robot.hpp / Brain.hpp / PidController.hpp / LineFitController.hpp.
+- `wheel_model pid` (MotorModel.hpp) runs the firmware wheel PID (`../firmware/robot_fw/wheel_pid.h`, included, not copied) on a DC-motor model; keep MotorModel.hpp identical in the three folders.
 - See `docs/hardware_audit.md` for the audit and benchmark.

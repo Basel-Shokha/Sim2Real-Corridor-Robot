@@ -32,6 +32,20 @@ Each folder is self-contained: build and run it from inside that folder.
   match the simulator's bit for bit. `tools/robot_link.py` logs telemetry and `tools/log_to_replay.py` turns
   a real run into the same HTML replay as a simulated one.
 
+**Two control loops.** On the robot the outer controller only chooses wheel speeds; a per-wheel speed PID
+(firmware `wheel_pid.h`) turns them into PWM:
+
+```
+ToF + encoders ─► NN / PID / LineFit (20 Hz) ─► wheel speeds ─► wheel PID + feedforward (50 ms) ─► PWM ─► motor
+      ▲                                                                ▲                                   │
+      └──────────────────────── encoder ticks ◄────────────────────────┴───────────── wheel ◄─────────────┘
+```
+
+`wheel_model pid` in `error_params.txt` simulates that inner loop with the firmware's own PID code and a fitted
+DC-motor model (`MotorModel.hpp`; `tools/fit_motor.py`, `tools/wheelsim`); `wheel_model simple` (default until
+the motor is fitted) keeps the old first-order lag. See
+[docs/hardware_audit.md, section 6](docs/hardware_audit.md#6-two-control-loops-wheel_model-pid).
+
 The tables below are from BEFORE the real geometry (the small 10 x 8 cm model).
 
 ## Collision includes the wheels

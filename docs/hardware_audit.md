@@ -135,6 +135,80 @@ and scan states: **bit-identical for NN, PID and LineFit (0 mismatching ticks in
 including emergency scans)**. On the ESP32 itself, `tanhf`/`atan2f` may differ from the PC in the last bit;
 the logic is otherwise the same code.
 
+## 6. Two control loops (wheel_model pid)
+
+```
+ ToF x3 ─┐    OUTER LOOP, 20 Hz (controllers.h = sim)            INNER LOOP, per wheel, 50 ms (wheel_pid.h)
+         ├──► NN / PID / LineFit + emergency scan ──► v_l, v_r ──► ticks/50ms ─► PID + feedforward ─► PWM ±pwm_limit
+ encoders┘          (m/s targets)                                       ▲                              │
+     ▲                                                                  │ measured ticks/50ms           ▼
+     └──────────────── encoder speeds (m/s, last 50 ms) ◄── quantised encoder ticks ◄── wheel ◄── DC motor
+                                                                                       (k, static PWM, tau, battery)
+```
+
+The outer controller only chooses wheel **speeds**. On the robot, each wheel's speed PID turns them into PWM.
+The motor then turns the wheel, and the encoders report what actually happened. With `wheel_model simple` the
+sim replaces the whole inner loop by a first-order lag (`motor_tau_s`). With `wheel_model pid`
+(`NN|PID|LineFit/MotorModel.hpp`, identical in the three folders) it runs:
+
+- **The firmware's own wheel PID**: `firmware/robot_fw/wheel_pid.h` is included by the sim, the firmware, the
+  equivalence test and the tuner, so the code is the same file, not a copy. It runs every
+  `wheel_pid_period_ms` inside `sim_substeps` (10) physics sub-steps per 50 ms tick.
+- **A DC-motor model per wheel**: steady speed `k*(|pwm| - static)*V/V_nominal` (0 below `static`: stiction),
+  first-order with `tau`. The pack voltage is `battery_v`. Per run, the pack variation and a per-wheel
+  `motor_mismatch_std` scale the motor (the PID can correct both until it hits the clamp).
+- **Quantised encoders** (`enc_ticks_per_rev`): the PID and the outer controller see tick counts, exactly as
+  the firmware does. No Gaussian encoder noise is added in this mode. Slip and `wheel_scale` (diameter error)
+  act on the ground speed only, which the encoders cannot see.
+
+**Equivalence**: `tools/equiv/run_equiv.sh` now also runs every controller with `wheel_model pid`. It replays
+each sim wheel-PID tick into a fresh firmware `fw::WheelPid`, including the m/s → ticks/50ms conversion:
+0 mismatches in 24 000–43 000 PID outputs per controller. The outer loop also matches bit for bit with
+quantised encoders.
+
+**Fitting and tuning**:
+- `tools/fit_motor.py` fits k, static PWM and tau per wheel from CAL MAXSPEED / CAL FF / CAL STEP telemetry.
+  It plots fit and residuals, and writes `robot_hardware.txt` (MEASURED). On synthetic logs from a known motor
+  it recovers k and static exactly and tau within 2 %.
+- `sh tools/wheelsim/run.sh tune` searches Kp/Ki/Kd with feedforward from the model. It uses the firmware
+  CAL AUTOTUNE objective (`fw::StepCost`), averaged over nominal battery, 6.6 V and ±10 % motor mismatch
+  (on the nominal step alone the optimum is pure feedforward, which misses on a flat battery). It also checks
+  the PWM clamp.
+
+**With the PLACEHOLDER motor (k 0.00318, static 35, tau 0.08 s), `wheelsim tune` reports:**
+- `pwm_limit 120` gives at most **0.27 m/s** per wheel at 7.4 V (0.24 m/s at 6.6 V). The outer models ask for
+  up to **0.45 m/s**, so it is **not enough**. It recommends **`pwm_limit 210`** (0.45 m/s + 10 % headroom at
+  6.6 V). This conclusion is only as good as the placeholder `k`: rerun it after `fit_motor.py`.
+- Tom's gains with the placeholder feedforward (`ff_gain 2.0`) overshoot a 0.20 m/s step by 36 % and settle
+  35 % high. The motor model implies `ff_gain ≈ 0.89`, so the two placeholders disagree.
+- Tuned: Kp 0.65, Ki 0.001, Kd 0.21, ff 35 / 0.89. Rise 50 ms with 1.8 % overshoot. At 6.6 V it settles 7 % low:
+  the objective weights steady-state error lightly, as the firmware's does.
+
+**Benchmark, existing models (not retrained), all 12 tracks, crash % at noise 0× / 0.5× / 1× / 2×:**
+
+| Inner loop | NN | PID | LineFit |
+|---|---|---|---|
+| `simple` (committed default, = section 3 variant D) | 50.0 / 43.8 / 46.2 / 62.0 | 16.7 / 18.2 / 20.8 / 26.8 | 16.7 / 20.5 / 26.2 / 35.0 |
+| `pid`, placeholders (Tom's gains, ff 35/2.0, clamp 120) | 49.0 / 44.5 / 48.0 / 55.2 | 55.2 / 56.0 / 57.2 / 61.8 | 91.3 / 90.0 / 87.7 / 83.7 |
+| `pid`, clamp 120 → 210 only | 91.8 / 91.7 / 93.7 / 91.5 | 30.0 / 32.3 / 33.3 / 40.3 | 69.2 / 71.0 / 72.5 / 76.0 |
+| `pid`, tuned gains only (clamp 120) | 50.8 / 43.3 / 45.8 / 53.0 | 25.7 / 28.8 / 31.2 / 43.2 | 37.8 / 39.3 / 40.7 / 46.7 |
+| `pid`, tuned gains + clamp 210 (`wheelsim tune`) | 47.8 / 47.2 / 49.3 / 58.8 | 16.7 / 17.0 / 18.3 / 26.2 | 21.7 / 29.5 / 32.8 / 39.3 |
+
+Reading it:
+- **A badly tuned inner loop is worse for the robot than any noise level.** With the placeholder gains
+  (feedforward 2.25x too strong for this motor), PID crashes 57 % and LineFit 88 % at 1x. Mean finishing time
+  goes from ~33 s to ~48 s: the wheels overshoot every target, and at clamp 120 they cannot exceed 0.27 m/s, so a
+  turn while cruising saturates both wheels and the turn is lost. Lifting the clamp without fixing the gains makes
+  the NN much worse (94 %): bigger overshoot.
+- **With a tuned inner loop and enough PWM headroom, PID matches the `simple` model** (18.3 % vs 20.8 % at 1x).
+  LineFit is 6.6 pp worse (its odometry now sees quantised, lagging encoders). The NN is about the same; it is
+  limited by the ToF latency (section 3).
+- So the order on the robot is: **fit the motor, tune the wheel PID, fix `pwm_limit`, then judge the outer
+  controllers**. A "PID crashes" result on the real robot with untuned wheels says little about the PID
+  steering law.
+- At 0× noise the rates are not exact multiples of 1/12 in `pid` mode: `motor_mismatch_std` (5 %) is a per-run
+  draw and the benchmark's noise multiplier does not scale it.
+
 ## 5. Assumptions (all of them)
 
 1. **Motor sign** (`motor_*_sign -1`) is derived, not measured: Tom's direct-acting PID on raw counts was stable
@@ -162,3 +236,20 @@ the logic is otherwise the same code.
     non-linear near the rails; 6.6 V is mid-range, so this is fine for a threshold).
 15. Datasheet facts (FoV, min range, timing-budget limits) are from memory: st.com was not reachable.
 16. The raylib visualizer still draws y-down (mirrored, as before); the HTML replay is now y-up and not mirrored.
+17. **wheel_model pid assumptions** (section 6):
+    - The motor is first-order with a linear speed above a static PWM and no back-EMF / load dependence. The
+      ground does not load the motor (load torque is folded into k and static, so the fit must be done on the
+      floor for driving values; wheels-in-air fits will overestimate k).
+    - Battery voltage scales k linearly; the sim battery is constant during a run (no sag under load).
+    - The wheel PID runs in phase with the 20 Hz control tick (on the robot the two tasks are asynchronous);
+      targets apply at the next PID tick.
+    - Encoders are ideal counters (quantisation only, no Gaussian noise, no missed counts).
+    - The firmware's ticks->m/s conversion is perfectly calibrated (`wscale` = 1); the per-run `wheel_scale`
+      is the residual calibration / diameter error the encoders cannot see.
+    - The fitter treats each telemetry row as the 50 ms mean speed under the PWM logged in that row; the real
+      firmware's wheel and control tasks are not phase-locked, so up to one PID period of misalignment
+      ends up in tau.
+    - The tuner's robustness set (nominal, 6.6 V, ±10 % mismatch) and its 10 % headroom for the pwm_limit
+      recommendation are choices.
+    - Placeholder motor values (k 0.00318, static 35, tau 0.08 s, 7.4 V nominal) are invented so that
+      full PWM gives ~0.7 m/s; `wheel_model simple` stays the default until they are fitted.
