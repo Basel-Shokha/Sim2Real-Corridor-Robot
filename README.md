@@ -46,6 +46,23 @@ DC-motor model (`MotorModel.hpp`; `tools/fit_motor.py`, `tools/wheelsim`); `whee
 the motor is fitted) keeps the old first-order lag. See
 [docs/hardware_audit.md, section 6](docs/hardware_audit.md#6-two-control-loops-wheel_model-pid).
 
+## Current results: the real robot in simulation (Nov 2026)
+
+Real geometry, measured motor + firmware wheel PID (0.156 m/s), ToF short mode with the outer controller on
+ToF data-ready (20 ms, 12 ms reading age), ToF noise 2 mm (measured). Crash %, 50 runs per track per noise level.
+Models retrained for this configuration where that helped (docs/hardware_audit.md section 9).
+
+| Noise | NN train | NN held-out | PID train | PID held-out | LineFit train | LineFit held-out |
+|---|---|---|---|---|---|---|
+| 0× | 0.0 | 0.0 | 0.0 | 0.0 | 5.7 | 0.0 |
+| 0.5× | 0.2 | 0.0 | 0.2 | 0.0 | 8.5 | 0.2 |
+| 1× | **2.5** | **0.2** | **1.8** | **0.2** | **8.3** | **1.5** |
+| 2× | 12.7 | 3.8 | 8.5 | 3.0 | 17.0 | 6.0 |
+
+Training set = the 12 straight tracks (`straight_long_narrow` and `straight_mixed_widths` widened to 0.34 m, the
+real robot's turning circle + margin; originals kept as `*_old`). Held-out = 8 new tracks never trained on
+(`heldout_01..08`, `benchmark --heldout`). A run takes ~100 s at the real speed (35 s at the old 0.45 m/s).
+
 The tables below are from BEFORE the real geometry (the small 10 x 8 cm model).
 
 ## Collision includes the wheels

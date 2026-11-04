@@ -209,6 +209,249 @@ Reading it:
 - At 0× noise the rates are not exact multiples of 1/12 in `pid` mode: `motor_mismatch_std` (5 %) is a per-run
   draw and the benchmark's noise multiplier does not scale it.
 
+## 7. ToF short mode, data-ready control, 10 ms wheel PID (Nov 2026)
+
+**What changed** (firmware and sim, values in `robot_hardware.txt` / `error_params.txt`):
+
+| | Before | Now | Source |
+|---|---|---|---|
+| ToF distance mode | long, 4 m | **short, 1.3 m**; farther = "no return" (like a dropout) | ST ULD API (`VL53L1X_SetDistanceMode`: "Short mode max distance is limited to 1.3 m but better ambient immunity") |
+| Timing budget | 33 ms | **20 ms** | Pololu VL53L1X README: minimum 20 ms in short mode, 33 ms in medium/long. ST ULD also lists 15 ms |
+| Inter-measurement period | 50 ms | **20 ms** (back-to-back) | ST ULD: inter-measurement must be >= the budget |
+| Outer controller | fixed 50 ms clock | **runs when all three sensors have a fresh sample** (polled data-ready, GPIO1 not wired); dt = measured period, ~20 ms | |
+| ToF reading age | 1 tick (50 ms) | **12 ms + 0–4 ms** (`tof_latency_s`, `tof_latency_jitter_s`): budget/2 exposure centre + ~2 ms polling/read-out, + phase spread of 3 free-running sensors. The rays are cast from the interpolated past pose | DERIVED / ASSUMED |
+| Wheel PID | 50 ms, ticks/50 ms | **10 ms, ticks/10 ms**, gains converted (below) | |
+| Sim step | 50 ms constant | `SIMULATION_DT` = `control_period_s` (20 ms) | |
+
+The datasheet itself (DS12385) could not be opened here (st.com and the other PDF mirrors are blocked by the
+network policy). The two facts above come from ST's own driver header, vendored in SparkFun's library
+(`src/st_src/vl53l1x_class.h`, lines 325–348), and from Pololu's README. **No datasheet table number is
+verified.** Short-mode noise is not given in either source, so the noise defaults (8 mm / 1 % / 2 % dropout) are
+unchanged until calibration f measures them.
+
+**Everything that assumed 50 ms is now in seconds:**
+- **Episode length**: `max_episode_s 120`.
+- **ToF glitch hold**: `tof_glitch_max_hold_s 0.15`, was 3 ticks.
+- **Post-scan run-out**: `scan_resume_s 0.05`, was 1 tick.
+- **PID D-filter**: alpha is defined per 50 ms and converted, `alpha_dt = 1-(1-alpha)^(dt/0.05)`.
+- **LineFit**:
+  - window `window_s`: old files' `window` points are read as `window*0.05/2`, so 45.7 points = 1.14 s;
+  - the corridor-width EMA is 20 % per 50 ms;
+  - wall-change detection looks at 0.15 s of points.
+- **Training reward**:
+  - action-change and approach penalties are integrated over time and normalised to 50 ms;
+  - the approach deadband scales with the 1/dt noise floor;
+  - the wobble penalty counts reversals and is unchanged.
+- **NN inputs**:
+  - encoder speeds are m/s, which is period-free;
+  - ToF normalisation is now a model property (`input_range` trailer in the model file). Files without it were trained with 4 m.
+
+The firmware port (`controllers.h`) takes the measured dt every tick. The equivalence test passes at 20 ms
+control / 10 ms wheel PID: 0 mismatches over ~55 000 control ticks and ~195 000 PID outputs per controller.
+
+**Wheel PID gains, 50 ms → 10 ms** (`wheel_pid.h ConvertGains`, r = 10/50 = 0.2). Speeds in ticks/10 ms are r
+times speeds in ticks/50 ms, so for the same continuous-time controller:
+- Kp → Kp/r (0.4 → 2.0);
+- Ki unchanged (0.001): r times more samples, each error r times smaller;
+- Kd → Kd/r² (0.05 → 1.25): each sample's error change is r² smaller;
+- ff_gain → ff_gain/r (2.0 → 10.0);
+- ff_static unchanged (35 PWM).
+
+
+
+**Tracks.**
+- `straight_long_narrow` (0.26 m) and the 0.30/0.26 m sections of `straight_mixed_widths` are widened to
+  **0.34 m**: the 313 mm turning circle + 2 × 12.5 mm for wall errors, with inward errors clamped to keep 0.33 m
+  free. Originals kept as `*_old` (whose spawn now overlaps a wall with the real outline).
+- **8 new held-out tracks** `heldout_01..08` (new seeds, 18–22 m, 0.34–0.58 m, spawns −75°…+80°, offsets,
+  heavy errors, ladders) are listed only in `heldout_tracks`. Training never sees them; `benchmark --heldout`
+  runs them.
+- A spin check at every spawn confirms the spawns are clear and that the widened tracks allow a full turn in place.
+
+## 8. Real-robot calibration (2026-11-04) and what it changed
+
+Source: `calib/calib_terminal_output_2026-11-04.txt` (terminal output of the CAL commands). `calib/cal1.csv` is
+23 s of the robot standing still (no CAL data in it).
+
+| Value | Before | Measured | Notes |
+|---|---|---|---|
+| encoder ticks / rev | 1000 (placeholder) | **8291.5** | left 8290 / right 8293 |
+| max wheel speed (PWM 255, wheels up) | 0.45 m/s (model) | **0.156 / 0.157 m/s** | heavy gearbox. The models assumed 0.45 |
+| feedforward | 35 / 2.0 (placeholder) | **start PWM 20, 0.557 PWM per tick/50ms** | 3 forward sweeps: 0.546 / 0.549 / 0.557 |
+| `pwm_limit` | 120 | **255** | 120 capped the robot at 0.072 m/s |
+| CAL DRIVE 1 m | – | encoders L 1.0037 / R 1.0009 m | `wscale` kept 1.0 (0.4 % / 0.1 %) |
+| front ToF | 8 mm noise | **std 1.7 mm, bias +7 mm** at 200 mm | sim noise 2 mm; the firmware subtracts the bias. Side sensors re-levelled, not measured yet |
+| track width (spin) | 0.120 | 0.1232–0.1255 | **untrusted**, see 2c below |
+
+**Motor model** (`tools/fit_motor.py --terminal`, plot `calib/fit_motor_terminal.png`):
+- **Steady state** (4 forward sweeps, wheels up): speed = k·(PWM − offset), k = 0.000613 / 0.000618 (m/s)/PWM,
+  offset 3.2 / 3.8 PWM. The rms residual is 0.5 mm/s. The line predicts 0.154 / 0.155 m/s at PWM 255
+  (measured 0.156 / 0.157).
+- **Breakaway**: from rest a wheel needs PWM ~20 to start (stiction). Once it moves, the line holds down to ~4.
+  The sim now models both: `motor_breakaway_*` and `motor_static_*`.
+- **Time constant**: tau = 36 / 40 ms, from the CAL STEP `S,` lines. That step was saturated at PWM 120 (see 2a),
+  so it was an open-loop motor step, which is exactly what fits tau. The step settled at 0.0716 m/s, on the
+  steady-state line.
+- **Not measured**: the reverse direction, and anything under floor load.
+
+**Wheel PID gains.** Your values are per 50 ms (0.4 / 0.001 / 0.05, ff 0.557). `robot_hardware.txt` keeps them as
+`*_50ms`, and the generator converts them for the 10 ms PID: Kp 2.0, Ki 0.001, Kd 1.25, ff_gain 2.785 per tick/10ms.
+
+The sim with the measured motor predicts the following for a 0.08 m/s step with these defaults: rise 40 ms,
+**9 % overshoot, steady state 8 % fast**. `ff_static 20` is the breakaway PWM, but a moving wheel needs only ~4,
+so the feedforward overdrives, and Ki = 0.001 corrects that very slowly. Your measured step could not show
+this, because it ran at the clamp. `wheelsim tune` proposes Kp 10.2, Ki 0.001, Kd 5.2, ff 3.8 / 2.77
+(rise 20–30 ms, ≤ 2.7 % overshoot, on target). **Check with `CAL STEP 0.08` before changing anything.**
+
+**Battery headroom.** At the 6.6 V low-battery threshold the wheels reach only 0.127 m/s, so a model trained at
+0.156 m/s will saturate the wheels as the pack drains (`wheelsim tune`, clamp check).
+
+### Bugs found on the robot
+
+**2a CAL AUTOTUNE: flat cost, garbage gains, CAL APPLY "no result".**
+- **Cause**: the step target `cal_step` 0.20 m/s (586 ticks/50ms) is above the robot's maximum. With
+  `pwm_limit 120` the wheels saturated at 211 ticks/50ms (0.072 m/s), so no trial reached 90 %: rise = −1,
+  overshoot 0, cost = 2 + 0.5 × (1 − 211/586) = 2.32 per wheel = 4.64 for every candidate. Measurement noise
+  decided the "best" (kp 0.24). AUTOTUNE then applied it directly instead of producing a suggestion, so CAL APPLY
+  had nothing.
+- **Second cause**: the suggestion list. A new CAL inherited the previous suggestions, and the 4-slot list
+  silently dropped new ones once full. That is why your output repeats old `ticks_rev` / `max_speed`
+  suggestions.
+- **Fix**:
+  - `cal_step` / `cal_speed` / `cal_turn` default to 50 / 50 / 40 % of `max_speed`, and STEP / AUTOTUNE targets
+    are clamped to 70 %.
+  - A trial that never reaches 90 %, or spends > 10 % of the time at the clamp, is invalid; a new best must be
+    1 % better.
+  - AUTOTUNE restores the starting gains and leaves `w_kp/w_ki/w_kd` as CAL APPLY suggestions; if no trial is
+    valid it says so and changes nothing.
+  - A new CAL starts with an empty suggestion list, and a suggestion for the same parameter replaces the old one.
+  - CAL STEP warns when it ran at the clamp.
+- The sim reproduces the original failure exactly: `wheelsim tune --step 0.2` gives rise −1, cost 4.2 for every gain set.
+
+**2b TCP ConnectionResetError (WinError 10054) while or after the motors run, no reboot.**
+- **Cause, from the code; not reproduced on the hardware**:
+  - Every line went out with `WiFiClient::println()`: two `send()` calls per line (text, then CRLF), each its
+    own TCP segment (NoDelay on). Telemetry plus calibration messages made bursts of tiny segments.
+  - When lwIP runs out of buffers, `send()` fails (ENOMEM / EAGAIN). That is more likely while the motors run,
+    when WiFi retransmissions keep segments queued (motor noise, current draw).
+  - Arduino-ESP32's `WiFiClient::write()` then calls `stop()` for any errno except EAGAIN. Closing a socket with
+    unread input sends a RST: the PC sees 10054.
+  - The robot itself keeps running, which matches "no reboot, unsaved params survive".
+- **Not the cause**: WiFi power save (the robot is an access point; station mode already calls `setSleep(false)`).
+  The TCP task is not starved either: `loop()` is serviced between the 1 ms polling sleeps.
+- **Fix**:
+  - All TCP output (responses, messages, telemetry) goes into one 8 KB buffer, sent with
+    `send(MSG_DONTWAIT)` in ≤ 1400-byte chunks from `loop()`.
+  - A full lwIP buffer means "try again next loop"; telemetry is dropped first if the buffer fills; the socket
+    is only closed on a real error.
+  - `STATUS` shows buffered / dropped bytes, send errors and the last errno.
+- **robot_link.py** now reconnects by itself with back-off, re-enables telemetry, and keeps logging to the same
+  file (tested against a fake robot sending RST twice).
+
+**2c CAL SPIN asymmetric (L −140407 vs R 80837 ticks for "5 turns").**
+- **Not the turn computation**: (dR − dL)/track is the rotation for any motion, and it agrees with the reported
+  5.00 turns.
+- **Cause**: the command. `cal_turn` 0.15 m/s was above the 0.072 m/s that `pwm_limit 120` allowed, so both
+  wheels sat at ±120 PWM, open loop, with no symmetry control.
+  - Open loop, the speeds are set by how the driver runs the motor in each direction. Tom's scheme drives one
+    direction with the motor braked during the PWM off-time (DIR HIGH + inverted PWM, slow decay) and the other
+    with it coasting (DIR LOW + PWM, fast decay). At light load the coasting direction runs faster for the same
+    duty.
+  - Every FF sweep you ran was forward (DIR HIGH): both wheels matched within 1 tick/50ms. In the spin the
+    left wheel ran backward (DIR LOW) and went 1.74× farther: the robot circled around a point 16 mm right of the
+    axle instead of spinning in place.
+  - This decay-mode explanation fits the data but is **a hypothesis until `CAL FF REV` measures the reverse curve**.
+- **Fix**:
+  - SPIN runs at 40 % of `max_speed` and actively holds dL + dR = 0.
+  - It reports the asymmetry and the share of time at the PWM clamp, and marks the result UNTRUSTED above
+    5 % / 10 %.
+  - DRIVE reports clamp time too.
+  - New `CAL FF REV` (reverse sweep) and `ff_static_rev` / `ff_gain_rev` give direction-dependent feedforward
+    in `wheel_pid.h`.
+- **track_w 0.1232 stays untrusted until a SPIN reports OK.**
+
+**2d Commands glued together ("CAL SPIN 5CAL TOF 300 200").**
+- **Cause, PC side**: robot_link printed incoming lines from another thread while you typed, so the screen mixed
+  both. Your transcript shows `CAL DIST 1.0 0` pushed right by leftover spaces.
+- **Cause, robot side**: `atof("5CAL")` is 5, so a glued line would silently run `CAL SPIN 5` and drop the rest.
+- **Fix**:
+  - robot_link's console prints incoming lines above the prompt and redraws your unfinished line (msvcrt on
+    Windows, termios elsewhere).
+  - The firmware parses numbers strictly and rejects extra arguments ("two commands on one line?").
+
+## 9. Benchmarks at the new timing and the real speed, retraining
+
+All runs: 50 trials per track per noise level, crash % at noise 0× / 0.5× / 1× / 2×. Training set = the 12 tracks
+(the two widened ones included). Held-out = `heldout_01..08`, never trained on.
+
+**a) Existing models at the new timing** (20 ms data-ready control, ToF short mode with 12 ms latency, model speed
+0.45 m/s, simple motor, ToF noise 8 mm). They are off-distribution here, which is expected:
+
+| | training | held-out |
+|---|---|---|
+| NN | 0.0 / 0.3 / 2.8 / 15.3 | 0.0 / 0.0 / 0.2 / 7.2 |
+| PID | 0.0 / 1.2 / 5.3 / 13.7 | 0.0 / 0.0 / 0.2 / 4.0 |
+| LineFit | 5.3 / 10.0 / 11.8 / 18.8 | 0.0 / 0.2 / 0.5 / 5.2 |
+
+Compared with the 50 ms / one-tick-latency model of section 3 (NN 46 % at 1×), the NN is fine again: a 12 ms
+reading age is far less than a whole 50 ms tick.
+
+**b) Control-period sweep** (PID and LineFit need no retraining). Training tracks, ToF period = control period,
+latency = period/2 + 2 ms. 10 ms is hypothetical: the VL53L1X needs ≥ 20 ms in short mode.
+
+| period | PID 0× / 0.5× / 1× / 2× | LineFit 0× / 0.5× / 1× / 2× |
+|---|---|---|
+| 10 ms | 0.0 / 0.3 / 4.8 / 12.3 | 8.3 / 7.8 / 10.5 / 18.8 |
+| **20 ms** | 0.0 / 1.2 / 5.3 / 13.7 | 5.3 / 10.0 / 11.8 / 18.8 |
+| 33 ms | 0.0 / 0.8 / 6.0 / 14.2 | 9.3 / 6.3 / 9.2 / 18.0 |
+| 50 ms | 0.0 / 2.3 / 6.8 / 15.2 | 6.2 / 6.2 / 9.7 / 25.2 |
+
+PID improves steadily with a faster loop (6.8 → 4.8 % at 1×). LineFit shows no clear trend: its failures are on
+tracks with steps and heavy wall errors, not timing.
+
+**c) Real speed.** Same models, model speed 0.156 m/s with the measured motor + wheel PID (`wheel_model pid`),
+ToF noise 2 mm, versus 0.45 m/s with the simple motor (everything else identical):
+
+| | training, 0.45 → 0.156 m/s (1×) | held-out, 0.45 → 0.156 m/s (1×) | mean finish time |
+|---|---|---|---|
+| NN | 2.7 → 2.7 % | 0.2 → 0.2 % | 35 s → 100 s |
+| PID | 5.3 → 1.8 % | 0.2 → 0.2 % | 35 s → 102 s |
+| LineFit | 12.7 → **24.2 %** | 1.0 → **24.0 %** | 40 s → 94 s |
+
+At the slower speed NN and PID are as safe or safer. LineFit collapses: its window is in seconds, and the trained
+1.14 s held ~51 cm of wall at 0.45 m/s but only ~18 cm at 0.156 m/s. Its crashes are on the stepped tracks
+(`straight_mixed_offset` 48/50, `heldout_04` 50/50). This is tasks.txt A1: the window should be in metres of
+travel.
+
+**d) Retrained at the real robot** (0.156 m/s, `wheel_model pid` with the measured motor, 20 ms data-ready, 12 ms +
+0–4 ms ToF latency, 2 mm ToF noise, 240 s episodes, widened tracks). Warm start from the previous models, 4
+threads, same reward. **Training time: PID 100 generations 24 min, LineFit 60 generations 45 min, NN 300
+generations 70 min.**
+
+| | training 0× / 0.5× / 1× / 2× | held-out 0× / 0.5× / 1× / 2× | |
+|---|---|---|---|
+| NN before | 0.0 / 0.7 / 2.7 / 13.5 | 0.0 / 0.0 / 0.2 / 2.8 | |
+| **NN retrained** | 0.0 / 0.2 / **2.5** / 12.7 | 0.0 / 0.0 / **0.2** / 3.8 | **installed** |
+| **PID before** | 0.0 / 0.2 / **1.8** / 8.5 | 0.0 / 0.0 / **0.2** / 3.0 | **kept** |
+| PID retrained | 0.0 / 0.2 / 2.3 / 13.8 | 0.0 / 0.0 / 0.2 / 4.0 | `best_pid_model_realspeed_retrained.txt` |
+| LineFit before | 18.8 / 19.8 / 24.2 / 36.0 | 19.2 / 23.5 / 24.0 / 40.5 | |
+| **LineFit retrained** | 5.7 / 8.5 / **8.3** / 17.0 | 0.0 / 0.2 / **1.5** / 6.0 | **installed** |
+
+- **LineFit** recovers: its window grew to 2.93 s (~46 cm at 0.156 m/s, close to the ~51 cm it had at 0.45 m/s).
+  Training rediscovered "a window in metres". The remaining crashes are mostly the heavy-error and stepped
+  tracks at 0× (5.7 %).
+- **NN**: small gain on the training tracks; held-out equal at 1×, slightly worse at 2×.
+- **PID**: training lowered Kp (0.92 → 0.44) and raised Ki (0.019 → 0.076). This scores better on the fitness
+  (progress, centring, finishing fast), but crashes more at 2× noise, so the existing gains stay.
+- **Fitness is not crash rate**: a retrain can score higher and crash more. The installed models were chosen by
+  this benchmark, not by fitness.
+- The held-out tracks are easier than the training set (wider on average, fewer steps). Their numbers say the
+  models are not overfitted to the 12 training tracks; they do not say the robot is safer than the training
+  numbers.
+
+The firmware's compiled-in defaults (`model_defaults.h`) now hold the installed models. Sim and firmware still
+match bit for bit (equivalence test).
+
 ## 5. Assumptions (all of them)
 
 1. **Motor sign** (`motor_*_sign -1`) is derived, not measured: Tom's direct-acting PID on raw counts was stable
@@ -253,3 +496,33 @@ Reading it:
       recommendation are choices.
     - Placeholder motor values (k 0.00318, static 35, tau 0.08 s, 7.4 V nominal) are invented so that
       full PWM gives ~0.7 m/s; `wheel_model simple` stays the default until they are fitted.
+18. **Timing / short mode (section 7)**:
+    - Short-mode max range 1.3 m and the 20 ms minimum budget come from ST's ULD header and Pololu's README; the
+      DS12385 table numbers were not verified.
+    - Short-mode noise is unknown.
+    - Each ToF reading's age is modelled as 12 ms + uniform 0–4 ms (until the SENSORS profile measures it).
+    - The three sensors run back to back at budget = period = 20 ms; ST only requires period >= budget.
+    - The PID D-filter alpha and the LineFit EMA keep their 50 ms meaning and are converted.
+    - The reward penalties are normalised to 50 ms.
+    - A 10 ms control period appears only in the sweep (the sensor cannot do it).
+19. **Tracks**: 0.34 m = 313 mm turning circle + 2 × 12.5 mm for wall errors (inward errors clamped to 0.33 m free).
+    The held-out tracks are new seeds of the same generator, so same style, never trained on.
+20. **Calibration (section 8)**:
+    - The motor model is fitted on forward sweeps with the wheels up; floor load and the reverse direction are
+      unmeasured.
+    - tau comes from one saturated step.
+    - motor_nominal_v = 8.05 V is the battery reading of the same session, not necessarily during the sweeps.
+    - wscale kept 1.0 (the measured 0.9963 / 0.9991 were not applied, as you asked).
+    - track_w 0.1232 is untrusted.
+    - ff_static 20 kept as the default although the sim predicts it overdrives a moving wheel.
+21. **Bug causes (section 8)**:
+    - 2b (TCP resets) is inferred from the code (WiFiClient::write closing the socket on send errors), not
+      reproduced on the robot.
+    - 2c's direction asymmetry (decay mode) is a hypothesis until CAL FF REV measures the reverse curve.
+22. **Real speed (section 9)**:
+    - max_linear_speed 0.156 m/s as requested. With the 6.6 V low-battery threshold the wheels reach only
+      0.127 m/s, so the controllers can ask for more than a draining pack delivers.
+    - Motor mismatch per run is 2 % (assumed).
+    - Episodes are 240 s.
+    - Retraining was budget-limited (PID 100, LineFit 60, NN 300 generations, warm start), not run to convergence.
+    - Models were installed per controller by benchmark crash rate at 1×, not by training fitness.
