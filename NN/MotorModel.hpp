@@ -28,6 +28,8 @@ struct DriveSim {
     fw::WheelPid pid[2];
     int pwm[2] = {0, 0};
     float pid_timer = 0.0f;           // time until the next wheel PID tick, s
+    bool raw_mode = false;            // calibration: drive raw_pwm directly, no PID (firmware raw_mode)
+    int raw_pwm[2] = {0, 0};
 
     void Reset() { *this = DriveSim(); }
 
@@ -74,7 +76,8 @@ struct DriveSim {
             long long t = Ticks(i, c);
             float meas = (float)(t - tick_prev_pid[i]) / k50;
             tick_prev_pid[i] = t;
-            pwm[i] = pid[i].Step(g, true, target_t50[i], meas, k50);
+            if (raw_mode) { pid[i].Reset(); pwm[i] = raw_pwm[i]; }
+            else pwm[i] = pid[i].Step(g, true, target_t50[i], meas, k50);
             tr.target[i] = target_t50[i]; tr.meas[i] = meas; tr.pwm[i] = pwm[i];
         }
         return tr;
