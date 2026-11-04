@@ -20,7 +20,8 @@ struct Params {
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
     // --- LineFit controller
     float lf_kh, lf_kc, lf_window_s, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
-    float lf_parallel, lf_rms, lf_brake, lf_brake_m;
+    float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m;
+    float lf_fallback, lf_fb_qlo, lf_fb_qhi, lf_fb_kp, lf_fb_ki, lf_fb_kd, lf_fb_base;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
     // --- system
@@ -84,6 +85,14 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lf_rms,      DEF_LF_MAX_FIT_RMS_M, 0, 1, "linefit", "max fit rms m"),
     PD(lf_brake,    0.35, 0, 1, "linefit", "brake speed fraction (sim hard-coded 0.35)"),
     PD(lf_brake_m,  0.04, 0, 1, "linefit", "brake margin m (sim hard-coded 0.04)"),
+    PD(lf_window_m, DEF_LF_WINDOW_M, 0, 3, "linefit", "window in METRES of wall driven (0 = use lf_window_s)"),
+    PD(lf_fallback, DEF_LF_FALLBACK, 0, 1, "linefit", "1 = PID steering when the wall fit is poor (tasks.txt A2)"),
+    PD(lf_fb_qlo,   DEF_LF_FB_Q_LOW, 0, 1, "linefit", "fallback: switch to PID below this fit quality"),
+    PD(lf_fb_qhi,   DEF_LF_FB_Q_HIGH, 0, 1, "linefit", "fallback: back to LineFit above this fit quality"),
+    PD(lf_fb_kp,    DEF_LF_FB_KP, 0, 50, "linefit", "fallback PID Kp"),
+    PD(lf_fb_ki,    DEF_LF_FB_KI, 0, 50, "linefit", "fallback PID Ki"),
+    PD(lf_fb_kd,    DEF_LF_FB_KD, 0, 50, "linefit", "fallback PID Kd"),
+    PD(lf_fb_base,  DEF_LF_FB_BASE_FRAC, 0, 1, "linefit", "fallback cruise fraction"),
     // Calibration speeds well inside what the wheels can do (the PID needs headroom; at the clamp it is open loop).
     PD(cal_speed,   0.5 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL DRIVE speed m/s (keep < 70 % of max_speed)"),
     PD(cal_turn,    0.4 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL SPIN wheel speed m/s (keep < 70 % of max_speed)"),

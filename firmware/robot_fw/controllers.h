@@ -121,10 +121,18 @@ struct Line2 {
 
 struct LineFitCtrl {
     static const int CAP = 400;  // max window (the sim clamps the window to [8, 400])
-    struct Pt { float x, y; int seq; };
+    struct Pt { float x, y; int seq; float s; };  // s = odometry distance driven when the point was seen
 
     // Trained (best_linefit_model.txt)
     float k_heading = 0.30f, k_center = 3.0f, window_s = 1.0f;  // window in seconds of wall points
+    float window_m = 0.0f;  // > 0: window in METRES driven instead (LineFitController.hpp)
+    // Fit-quality fallback to the PID law (tasks.txt A2), same as LineFitController.hpp
+    bool fallback_enabled = false;
+    float fb_q_low = 0.3f, fb_q_high = 0.5f;
+    PidCtrl fb_pid;          // the fallback steering law (its gains are set by the owner)
+    bool in_fallback = false;
+    float quality = 0.0f;
+    float path_s = 0.0f;
     // Shaping (linefit_params.txt); the ones the sim hard-codes are listed too, so they are tunable here.
     float max_speed = 0.45f, track_width = 0.12f;
     float base_speed_frac = 1.0f, max_point_range_m = 1.0f, max_aim_offset_rad = 0.35f;
@@ -159,6 +167,7 @@ struct LineFitCtrl {
     void ResetState() {
         ox = oy = oth = 0; cloud_n = 0; next_seq = 0; axis_known = false; axis = 0; corridor_half = 0;
         left_line = right_line = Line2(); walls_seen = 0; acquire_dir_set = false;
+        path_s = 0; fb_pid.ResetState(); in_fallback = false; quality = 0;
     }
     static float Wrap(float a) {
         while (a > PI_F) a -= 2.0f * PI_F;
@@ -233,6 +242,7 @@ struct LineFitCtrl {
         ox += v * cosf(oth) * dt;
         oy += v * sinf(oth) * dt;
         oth = Wrap(oth + w * dt);
+        path_s += fabsf(v) * dt;
         for (int i = 0; i < 3; ++i) {
             if (i == center_idx) continue;
             if (d[i] > max_point_range_m) continue;
@@ -241,13 +251,18 @@ struct LineFitCtrl {
             float sy = oy + sinf(oth) * m.x_m + cosf(oth) * m.y_m;
             float a = oth + m.angle_deg * (PI_F / 180.0f);
             if (cloud_n == CAP) { memmove(cloud, cloud + 1, sizeof(Pt) * (CAP - 1)); --cloud_n; }
-            cloud[cloud_n++] = {sx + cosf(a) * d[i], sy + sinf(a) * d[i], next_seq++};
+            cloud[cloud_n++] = {sx + cosf(a) * d[i], sy + sinf(a) * d[i], next_seq++, path_s};
         }
-        int cap = clampv((int)lroundf(window_s * 2.0f / dt), 8, 400);
-        if (cloud_n > cap) {
-            int drop = cloud_n - cap;
-            memmove(cloud, cloud + drop, sizeof(Pt) * cap);
-            cloud_n = cap;
+        int drop = 0;
+        if (window_m > 0.0f) {  // the last window_m metres driven (cloud is in time order)
+            while (drop < cloud_n && path_s - cloud[drop].s > window_m) ++drop;
+        } else {
+            int cap = clampv((int)lroundf(window_s * 2.0f / dt), 8, 400);
+            if (cloud_n > cap) drop = cloud_n - cap;
+        }
+        if (drop > 0) {
+            memmove(cloud, cloud + drop, sizeof(Pt) * (cloud_n - drop));
+            cloud_n -= drop;
         }
         UpdateLines();
     }
@@ -302,8 +317,21 @@ struct LineFitCtrl {
         walls_seen = (Lf.ok ? 1 : 0) + (Rf.ok ? 1 : 0);
     }
 
+    float LineQuality(const Line2& L) const {
+        if (!L.ok) return 0.0f;
+        float cover = clampv(L.spread / (2.0f * min_fit_spread_m), 0.0f, 1.0f);
+        float straight = clampv(1.0f - L.rms / max_fit_rms_m, 0.0f, 1.0f);
+        return cover * straight;
+    }
     void Control(const float d[3], float& v_l, float& v_r) {
         const float max_v = max_speed;
+        quality = maxv(LineQuality(left_line), LineQuality(right_line));
+        if (fallback_enabled) {
+            bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
+            if (want && !in_fallback) fb_pid.ResetState();
+            in_fallback = want;
+            if (in_fallback) { fb_pid.Control(d, dt_, v_l, v_r); return; }
+        }
         if (!axis_known) {
             if (!acquire_dir_set) {
                 float left_d = d[left_angle_deg > right_angle_deg ? 0 : 2];

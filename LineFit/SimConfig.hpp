@@ -187,6 +187,10 @@ struct SimConfig {
     float lf_acquire_turn_speed_mps = 0.12f;// wheel speed while turning in place to find the walls
     float lf_max_parallel_deg = 20.0f;      // two fitted lines further apart than this are not both side walls
     float lf_max_fit_rms_m = 0.02f;         // a wall line whose points scatter more than this is rejected
+    // Fit-quality fallback to the PID law (tasks.txt A2), see LineFitController.hpp.
+    int lf_fallback = 0;
+    float lf_fb_q_low = 0.3f, lf_fb_q_high = 0.5f;
+    float lf_fb_kp = 0.91534f, lf_fb_ki = 0.0187652f, lf_fb_kd = 0.0001f, lf_fb_base_frac = 1.0f;
 };
 
 // Splits "a, b,c" into {"a","b","c"} (whitespace trimmed, empty entries dropped).
@@ -381,6 +385,13 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "lf_acquire_turn_speed_mps") ss >> config.lf_acquire_turn_speed_mps;
             else if (key == "lf_max_parallel_deg") ss >> config.lf_max_parallel_deg;
             else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
+            else if (key == "lf_fallback") ss >> config.lf_fallback;
+            else if (key == "lf_fb_q_low") ss >> config.lf_fb_q_low;
+            else if (key == "lf_fb_q_high") ss >> config.lf_fb_q_high;
+            else if (key == "lf_fb_kp") ss >> config.lf_fb_kp;
+            else if (key == "lf_fb_ki") ss >> config.lf_fb_ki;
+            else if (key == "lf_fb_kd") ss >> config.lf_fb_kd;
+            else if (key == "lf_fb_base_frac") ss >> config.lf_fb_base_frac;
         }
     }
     // The sim steps at the control period (the ToF period on the robot).

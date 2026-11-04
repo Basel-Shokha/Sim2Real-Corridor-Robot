@@ -32,6 +32,14 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_LF_K_HEADING                 0.355428f
 #define DEF_LF_K_CENTER                  6.26772f
 #define DEF_LF_WINDOW_S                  2.9265f
+#define DEF_LF_WINDOW_M                  0.0f
+#define DEF_LF_FALLBACK                  0.0f
+#define DEF_LF_FB_Q_LOW                  0.3f
+#define DEF_LF_FB_Q_HIGH                 0.5f
+#define DEF_LF_FB_KP                     0.91534f
+#define DEF_LF_FB_KI                     0.0187652f
+#define DEF_LF_FB_KD                     0.0001f
+#define DEF_LF_FB_BASE_FRAC              1.0f
 #define DEF_LF_TRACK_WIDTH               0.12f
 #define DEF_LF_BASE_SPEED_FRAC           1.0f
 #define DEF_LF_MAX_POINT_RANGE_M         1.0f

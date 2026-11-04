@@ -237,6 +237,10 @@ static void applyParams() {  // controlTask only
     g_lf.min_fit_spread_m = P.lf_spread; g_lf.outlier_m = P.lf_outlier; g_lf.acquire_turn_speed = P.lf_acq_turn;
     g_lf.max_parallel_deg = P.lf_parallel; g_lf.max_fit_rms_m = P.lf_rms;
     g_lf.brake_frac = P.lf_brake; g_lf.brake_margin_m = P.lf_brake_m;
+    g_lf.window_m = P.lf_window_m;
+    g_lf.fallback_enabled = P.lf_fallback > 0.5f; g_lf.fb_q_low = P.lf_fb_qlo; g_lf.fb_q_high = P.lf_fb_qhi;
+    g_lf.fb_pid = g_pid;  // same shaping as the PID controller (clip, integral limit, D filter, slowdown, mounts)
+    g_lf.fb_pid.kp = P.lf_fb_kp; g_lf.fb_pid.ki = P.lf_fb_ki; g_lf.fb_pid.kd = P.lf_fb_kd; g_lf.fb_pid.base_speed_frac = P.lf_fb_base;
     fw::LogicParams& lp = g_logic.p;
     lp.dt = TOF_PERIOD_MS / 1000.0f;  // nominal; each Step gets the measured period
     lp.tof_max_range = P.tof_max; lp.tof_min_range = P.tof_min;

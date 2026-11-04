@@ -38,7 +38,12 @@ struct TickRec { float raw[3], enc_l, enc_r, v_l, v_r; int state; };
 
 int main(int argc, char** argv) {
     const char* dump = nullptr;
-    for (int i = 1; i + 1 < argc; ++i) if (!strcmp(argv[i], "--dump")) dump = argv[i + 1];
+    float lf_window_m = -1.0f; bool lf_fallback = false;  // LineFit variants to exercise (--lf-window-m X, --lf-fallback)
+    for (int i = 1; i < argc; ++i) {
+        if (!strcmp(argv[i], "--dump") && i + 1 < argc) dump = argv[i + 1];
+        else if (!strcmp(argv[i], "--lf-window-m") && i + 1 < argc) lf_window_m = (float)atof(argv[i + 1]);
+        else if (!strcmp(argv[i], "--lf-fallback")) lf_fallback = true;
+    }
 
     SimConfig cfg0 = LoadConfig("sim_config.txt");
     cfg0.encoder_model = 1;  // the firmware measures everything from the encoders
@@ -53,6 +58,12 @@ int main(int argc, char** argv) {
     Robot proto;
     proto.brain = decltype(proto.brain)(cfg);
     if (!proto.brain.Load(MODEL)) { std::fprintf(stderr, "cannot load %s\n", MODEL); return 2; }
+#if defined(CTRL_LINEFIT)
+    if (lf_window_m > 0) proto.brain.window_m = lf_window_m;
+    if (lf_fallback) proto.brain.fallback_enabled = true;
+#else
+    (void)lf_window_m; (void)lf_fallback;
+#endif
 
     // ---- Firmware side, configured from the same files ----
     fw::Mount m[3];
@@ -86,6 +97,11 @@ int main(int argc, char** argv) {
         lf.outlier_m = b.outlier_m; lf.acquire_turn_speed = b.acquire_turn_speed;
         lf.max_parallel_deg = b.max_parallel_deg; lf.max_fit_rms_m = b.max_fit_rms_m;
         lf.brake_frac = b.brake_frac; lf.brake_margin_m = b.brake_margin_m;
+        lf.window_m = b.window_m; lf.fallback_enabled = b.fallback_enabled;
+        lf.fb_q_low = b.fb_q_low; lf.fb_q_high = b.fb_q_high;
+        lf.fb_pid.max_speed = b.hw.max_linear_speed; lf.fb_pid.kp = b.fb_kp; lf.fb_pid.ki = b.fb_ki; lf.fb_pid.kd = b.fb_kd;
+        lf.fb_pid.base_speed_frac = b.fb_base; lf.fb_pid.error_clip_m = b.fb_clip; lf.fb_pid.integral_limit = b.fb_ilim;
+        lf.fb_pid.d_filter_alpha = b.fb_alpha; lf.fb_pid.slowdown_frac = b.fb_slow; lf.fb_pid.SetMounts(m);
     }
 #endif
     fw::RobotLogic logic;

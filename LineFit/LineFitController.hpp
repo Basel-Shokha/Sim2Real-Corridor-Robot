@@ -68,6 +68,8 @@ struct LineFitBrain {
     float k_center = 3.0f;    // aim offset (radians) per metre of centre error, before clipping
     float window_s = 1.0f;    // seconds of wall points kept for the fit (2 side sensors -> 2 points per tick).
                               // Old model files store "window" in points at 50 ms: window_s = window * 0.05 / 2.
+    float window_m = 0.0f;    // > 0: keep the points seen over the last window_m METRES driven instead
+                              // (tasks.txt A1: the same stretch of wall at any speed); window_s is then unused.
 
     // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
     float base_speed_frac = 1.0f;
@@ -82,12 +84,27 @@ struct LineFitBrain {
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
 
+    // --- Fit quality + PID fallback (tasks.txt A2; linefit_params.txt lf_fallback*) ----------------------
+    // Quality of a line = coverage (spread / (2 * min_fit_spread_m), max 1) x straightness (1 - rms / max_fit_rms_m);
+    // the fit quality is the better of the two walls (one good wall gives the direction). Below fb_q_low the
+    // robot steers with the PID law (exactly firmware PidCtrl / PidBrain) until the quality is back above
+    // fb_q_high; with no line at all (start) it uses the PID instead of turning in place to search.
+    bool fallback_enabled = false;
+    float fb_q_low = 0.3f, fb_q_high = 0.5f;
+    float fb_kp = 0.91534f, fb_ki = 0.0187652f, fb_kd = 0.0001f, fb_base = 1.0f;
+    float fb_clip = 0.30f, fb_ilim = 0.50f, fb_alpha = 0.30f, fb_slow = 0.50f;
+    int fb_left_idx = 2, fb_right_idx = 0;
+    float fb_integral = 0.0f, fb_prev_err = 0.0f, fb_d = 0.0f;
+    bool fb_has_prev = false, in_fallback = false;
+    float quality = 0.0f;
+
     SensorMount mounts[3];
 
     // --- Runtime state (odometry frame) --------------------------------------------------------------
     float ox = 0.0f, oy = 0.0f, oth = 0.0f;  // odometry pose
     float last_v_l = 0.0f, last_v_r = 0.0f;  // encoder reading of the last tick (what was driven)
-    struct Pt { float x, y; int seq; };
+    struct Pt { float x, y; int seq; float s; };  // s = odometry distance driven when the point was seen
+    float path_s = 0.0f;                     // odometry distance driven (|v| integrated)
     int next_seq = 0;
     std::deque<Pt> cloud;
     bool axis_known = false;
@@ -124,6 +141,14 @@ struct LineFitBrain {
         outlier_m = cfg.lf_outlier_m;
         acquire_turn_speed = cfg.lf_acquire_turn_speed_mps;
         max_parallel_deg = cfg.lf_max_parallel_deg;
+        fallback_enabled = cfg.lf_fallback != 0;
+        fb_q_low = cfg.lf_fb_q_low; fb_q_high = cfg.lf_fb_q_high;
+        fb_kp = cfg.lf_fb_kp; fb_ki = cfg.lf_fb_ki; fb_kd = cfg.lf_fb_kd; fb_base = cfg.lf_fb_base_frac;
+        fb_left_idx = 0; fb_right_idx = 0;  // as PidBrain: largest mount angle looks left
+        for (int i = 1; i < 3; ++i) {
+            if (cfg.sensors[i].angle_deg > cfg.sensors[fb_left_idx].angle_deg) fb_left_idx = i;
+            if (cfg.sensors[i].angle_deg < cfg.sensors[fb_right_idx].angle_deg) fb_right_idx = i;
+        }
         InitRandom(seed);
     }
 
@@ -144,6 +169,8 @@ struct LineFitBrain {
         last_v_l = last_v_r = 0.0f;
         cloud.clear();
         next_seq = 0;
+        path_s = 0.0f;
+        fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; in_fallback = false; quality = 0.0f;
         axis_known = false;
         axis = 0.0f;
         corridor_half = 0.0f;
@@ -243,6 +270,7 @@ struct LineFitBrain {
         ox += v * std::cos(oth) * dt;
         oy += v * std::sin(oth) * dt;
         oth = Wrap(oth + w * dt);
+        path_s += std::abs(v) * dt;
 
         for (int i = 0; i < 3; ++i) {
             // Side sensors only. The centre sensor looks down the corridor, so its points land on
@@ -254,10 +282,17 @@ struct LineFitBrain {
             float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
             float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
             float a = oth + m.angle_deg * (PI_F / 180.0f);
-            cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++});
+            cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++, path_s});
         }
-        size_t cap = (size_t)std::clamp((int)std::lround(window_s * 2.0f / dt), 8, 400);
-        while (cloud.size() > cap) cloud.pop_front();
+        if (window_m > 0.0f) {
+            // Points from the last window_m metres driven (at most 400: turning in place adds points without
+            // driving, so a count cap is still needed).
+            while (!cloud.empty() && path_s - cloud.front().s > window_m) cloud.pop_front();
+            while (cloud.size() > 400) cloud.pop_front();
+        } else {
+            size_t cap = (size_t)std::clamp((int)std::lround(window_s * 2.0f / dt), 8, 400);
+            while (cloud.size() > cap) cloud.pop_front();
+        }
 
         UpdateLines();
     }
@@ -320,9 +355,40 @@ struct LineFitBrain {
         walls_seen = (Lf.ok ? 1 : 0) + (Rf.ok ? 1 : 0);
     }
 
+    float LineQuality(const Line2& L) const {
+        if (!L.ok) return 0.0f;
+        float cover = std::clamp(L.spread / (2.0f * min_fit_spread_m), 0.0f, 1.0f);
+        float straight = std::clamp(1.0f - L.rms / max_fit_rms_m, 0.0f, 1.0f);
+        return cover * straight;
+    }
+    // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains.
+    void FallbackPid(const float d[3], float dt, float& v_l, float& v_r) {
+        const float max_v = hw.max_linear_speed;
+        float err = std::clamp(d[fb_left_idx] - d[fb_right_idx], -fb_clip, fb_clip);
+        fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
+        float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
+        float a = 1.0f - std::pow(1.0f - std::clamp(fb_alpha, 0.0f, 1.0f), dt / 0.05f);
+        fb_d = a * raw_d + (1.0f - a) * fb_d;
+        fb_prev_err = err;
+        fb_has_prev = true;
+        float turn = std::clamp(fb_kp * err + fb_ki * fb_integral + fb_kd * fb_d, -max_v, max_v);
+        float sf = std::clamp(fb_slow, 0.0f, 1.0f);
+        float base = fb_base * max_v * (1.0f - sf * std::abs(turn) / max_v);
+        v_l = std::clamp(base - turn, -max_v, max_v);
+        v_r = std::clamp(base + turn, -max_v, max_v);
+    }
+
     // NAVIGATING only: choose the wheel speeds.
     void Control(const float dists[3], float& v_l, float& v_r) {
         const float max_v = hw.max_linear_speed;
+
+        quality = std::max(LineQuality(left_line), LineQuality(right_line));
+        if (fallback_enabled) {
+            bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
+            if (want && !in_fallback) { fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; }
+            in_fallback = want;
+            if (in_fallback) { FallbackPid(dists, dt_, v_l, v_r); return; }
+        }
 
         if (!axis_known) {
             // Nothing fitted yet: turn in place toward the more open side to sweep the walls.
@@ -421,7 +487,10 @@ struct LineFitBrain {
         int forced = pick(rng);
         if (forced == 0 || chance(rng) < 0.5f) k_heading = std::clamp(k_heading * std::exp(step(rng)), K_MIN, 20.0f);
         if (forced == 1 || chance(rng) < 0.5f) k_center = std::clamp(k_center * std::exp(step(rng)), K_MIN, 100.0f);
-        if (forced == 2 || chance(rng) < 0.5f) window_s = std::clamp(window_s * std::exp(step(rng)), 0.2f, 10.0f);
+        if (forced == 2 || chance(rng) < 0.5f) {
+            if (window_m > 0.0f) window_m = std::clamp(window_m * std::exp(step(rng)), 0.05f, 3.0f);
+            else window_s = std::clamp(window_s * std::exp(step(rng)), 0.2f, 10.0f);
+        }
     }
 
     bool Save(const std::string& filename) const {
@@ -430,7 +499,8 @@ struct LineFitBrain {
         f << "controller linefit\n";
         f << "k_heading " << k_heading << "\n";
         f << "k_center " << k_center << "\n";
-        f << "window_s " << window_s << "\n";
+        if (window_m > 0.0f) f << "window_m " << window_m << "\n";
+        else f << "window_s " << window_s << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -449,6 +519,7 @@ struct LineFitBrain {
             if (key == "k_heading") { k_heading = v; a = true; }
             else if (key == "k_center") { k_center = v; b = true; }
             else if (key == "window_s") { window_s = v; c = true; }
+            else if (key == "window_m") { window_m = v; c = true; }
             else if (key == "window") { window_s = v * 0.05f / 2.0f; c = true; }  // legacy: points at 50 ms
             else if (key == "track_width") hw.track_width = v;
         }

@@ -77,8 +77,13 @@ def main():
     o.append("")
     o.append("// LineFit/best_linefit_model.txt + LineFit/linefit_params.txt")
     # window_s in seconds; legacy files store "window" in points at 50 ms (2 side points per tick)
-    window_s = float(lm["window_s"]) if "window_s" in lm else float(lm["window"]) * 0.05 / 2
-    for k, v in [("K_HEADING", lm["k_heading"]), ("K_CENTER", lm["k_center"]), ("WINDOW_S", round(window_s, 6)),
+    window_s = float(lm["window_s"]) if "window_s" in lm else float(lm["window"]) * 0.05 / 2 if "window" in lm else 1.0
+    window_m = float(lm.get("window_m", "0"))
+    for k, v in [("K_HEADING", lm["k_heading"]), ("K_CENTER", lm["k_center"]), ("WINDOW_S", round(window_s, 6)), ("WINDOW_M", window_m),
+                 ("FALLBACK", lp.get("lf_fallback", "0")), ("FB_Q_LOW", lp.get("lf_fb_q_low", "0.3")),
+                 ("FB_Q_HIGH", lp.get("lf_fb_q_high", "0.5")), ("FB_KP", lp.get("lf_fb_kp", "0.91534")),
+                 ("FB_KI", lp.get("lf_fb_ki", "0.0187652")), ("FB_KD", lp.get("lf_fb_kd", "0.0001")),
+                 ("FB_BASE_FRAC", lp.get("lf_fb_base_frac", "1.0")),
                  ("TRACK_WIDTH", lm.get("track_width", "0.12")),
                  ("BASE_SPEED_FRAC", lp.get("lf_base_speed_frac", "1.0")), ("MAX_POINT_RANGE_M", lp.get("lf_max_point_range_m", "1.0")),
                  ("MAX_AIM_OFFSET_DEG", lp.get("lf_max_aim_offset_deg", "20")), ("MIN_FIT_SPREAD_M", lp.get("lf_min_fit_spread_m", "0.12")),

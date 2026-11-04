@@ -17,3 +17,15 @@ lf_acquire_turn_speed_mps 0.12
 lf_max_parallel_deg 20
 # A wall line whose points scatter more than this (metres, rms) is rejected: a wall is straight.
 lf_max_fit_rms_m 0.02
+
+# Fit-quality fallback (tasks.txt A2). 1 = steer with the PID law when the wall fit is poor (quality < lf_fb_q_low,
+# back above lf_fb_q_high) and instead of the turn-in-place wall search at the start. Quality of a line =
+# min(1, spread / (2 * lf_min_fit_spread_m)) * (1 - rms / lf_max_fit_rms_m); the better wall counts.
+lf_fallback 0
+lf_fb_q_low 0.3
+lf_fb_q_high 0.5
+# Fallback PID gains (default: PID/best_pid_model.txt), cruise fraction of max_linear_speed_mps.
+lf_fb_kp 0.91534
+lf_fb_ki 0.0187652
+lf_fb_kd 0.0001
+lf_fb_base_frac 1.0
