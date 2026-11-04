@@ -1,0 +1,1 @@
+NN: training wall time 30.5 min on 4 CPU threads (10 chunks of 180 s)
