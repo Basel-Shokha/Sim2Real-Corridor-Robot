@@ -70,7 +70,7 @@ def main():
     o.append("")
     o.append("// PID/best_pid_model.txt + PID/pid_params.txt")
     for k, v in [("KP", pm["kp"]), ("KI", pm["ki"]), ("KD", pm["kd"]), ("BASE_SPEED_FRAC", pid_base),
-                 ("ERROR_CLIP_M", pp.get("pid_error_clip_m", "0.3")), ("INTEGRAL_LIMIT", pp.get("pid_integral_limit", "0.5")),
+                 ("ERROR_CLIP_M", pm.get("error_clip_m", pp.get("pid_error_clip_m", "0.3"))), ("INTEGRAL_LIMIT", pp.get("pid_integral_limit", "0.5")),
                  ("D_FILTER_ALPHA", pp.get("pid_d_filter_alpha", "0.3")), ("SLOWDOWN_FRAC", pp.get("pid_slowdown_frac", "0.5")),
                  ("TRACK_WIDTH", pm.get("track_width", "0.12"))]:
         o.append(f"#define DEF_PID_{k:24s} {f(v)}")

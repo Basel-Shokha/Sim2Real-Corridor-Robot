@@ -6,7 +6,7 @@
 # the default. Lower it for the first tests on the real robot; the trained gains still apply.
 pid_base_speed_frac 1.0
 # 1 = training also chooses the cruise speed (a 4th parameter); 0 = use the value above.
-pid_train_base_speed 0
+pid_train_base_speed 1   # narrow corridors: the cruise speed is searched / trained (curves need < max speed)
 
 # The error (left - right, metres) is clipped to +-this, so a gap in one wall cannot cause a violent turn.
 pid_error_clip_m 0.30

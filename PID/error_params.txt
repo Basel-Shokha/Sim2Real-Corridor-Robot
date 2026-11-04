@@ -1,9 +1,9 @@
 # MEASURED 2026-11-04: front ToF std 1.7 mm at 200 mm (one distance; side sensors not yet measured).
 tof_noise_std_m 0.002
 tof_dropout_rate 0.02
-tof_glitch_threshold_m 0.3
+tof_glitch_threshold_m 0.12   # narrow corridors: side readings are 0.08-0.2 m, a gap or opening reads > 0.3 m
 # A high reading is held at most this long (was 3 ticks of 50 ms).
-tof_glitch_max_hold_s 0.15
+tof_glitch_max_hold_s 2.0     # hold a far side reading this long: a 5-12 cm wall gap passes in ~1-2 s at 0.06-0.1 m/s
 # After an emergency scan, drive straight this long before the controller takes over (was one 50 ms tick).
 scan_resume_s 0.05
 encoder_noise_base 0.005

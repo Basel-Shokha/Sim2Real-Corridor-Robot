@@ -153,8 +153,9 @@ def cmd_breakdown(trials=50):
 
 
 # ------------------------------------------------------------------------------------------------- models
-def pid_model(kp, ki, kd, base=1.0):
-    return f"controller pid\nkp {kp:.6g}\nki {ki:.6g}\nkd {kd:.6g}\nbase_speed_frac {base:.6g}\ntrack_width 0.1242\n"
+def pid_model(kp, ki, kd, base=1.0, clip=None):
+    c = f"error_clip_m {clip:.6g}\n" if clip is not None else ""
+    return f"controller pid\nkp {kp:.6g}\nki {ki:.6g}\nkd {kd:.6g}\nbase_speed_frac {base:.6g}\n{c}track_width 0.1242\n"
 
 
 def lf_model(kh, kc, wm):

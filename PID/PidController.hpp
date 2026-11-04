@@ -171,6 +171,7 @@ struct PidBrain {
         f << "ki " << ki << "\n";
         f << "kd " << kd << "\n";
         f << "base_speed_frac " << base_speed_frac << "\n";
+        f << "error_clip_m " << error_clip_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -201,6 +202,7 @@ struct PidBrain {
             else if (key == "kd") { kd = v; got_kd = true; }
             else if (key == "base_speed_frac") file_base = v;
             else if (key == "track_width") hw.track_width = v;
+            else if (key == "error_clip_m") error_clip_m = v;  // optional: overrides pid_params.txt (narrow-corridor models)
         }
         if (!got_kp || !got_ki || !got_kd) {
             std::cerr << "Load: " << filename << " is missing kp, ki or kd.\n";
