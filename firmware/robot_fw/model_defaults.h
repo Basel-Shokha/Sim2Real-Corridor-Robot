@@ -49,6 +49,7 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_LF_ACQUIRE_TURN_SPEED        0.12f
 #define DEF_LF_MAX_PARALLEL_DEG          20.0f
 #define DEF_LF_MAX_FIT_RMS_M             0.02f
+#define DEF_LF_CONE_HALF_DEG             9.6348f
 
 // NN/error_params.txt (identical in all folders): ToF glitch filter used by every controller
 #define DEF_GLITCH_THRESHOLD_M         0.12f

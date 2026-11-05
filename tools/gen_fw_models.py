@@ -9,6 +9,7 @@ Sources (read-only):
 
 Run: python tools/gen_fw_models.py
 """
+import math
 import os
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -88,7 +89,10 @@ def main():
                  ("BASE_SPEED_FRAC", lp.get("lf_base_speed_frac", "1.0")), ("MAX_POINT_RANGE_M", lp.get("lf_max_point_range_m", "1.0")),
                  ("MAX_AIM_OFFSET_DEG", lp.get("lf_max_aim_offset_deg", "20")), ("MIN_FIT_SPREAD_M", lp.get("lf_min_fit_spread_m", "0.12")),
                  ("OUTLIER_M", lp.get("lf_outlier_m", "0.03")), ("ACQUIRE_TURN_SPEED", lp.get("lf_acquire_turn_speed_mps", "0.12")),
-                 ("MAX_PARALLEL_DEG", lp.get("lf_max_parallel_deg", "20")), ("MAX_FIT_RMS_M", lp.get("lf_max_fit_rms_m", "0.02"))]:
+                 ("MAX_PARALLEL_DEG", lp.get("lf_max_parallel_deg", "20")), ("MAX_FIT_RMS_M", lp.get("lf_max_fit_rms_m", "0.02")),
+                 # ToF cone half angle for LineFit's point placement: the horizontal half FoV (as SimConfig derives it)
+                 ("CONE_HALF_DEG", (lambda d: f"{math.degrees(math.atan(math.tan(math.radians(d / 2)) / math.sqrt(2))):.4f}")(
+                     float(ep.get("tof_fov_diagonal_deg", "27").split()[0])) if lp.get("lf_cone_correct", "1") != "0" else "0")]:
         o.append(f"#define DEF_LF_{k:25s} {f(v)}")
     o.append("")
     o.append("// NN/error_params.txt (identical in all folders): ToF glitch filter used by every controller")

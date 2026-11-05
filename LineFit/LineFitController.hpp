@@ -80,6 +80,12 @@ struct LineFitBrain {
     float acquire_turn_speed = 0.12f;   // wheel speed (m/s) while turning in place to find the walls
     float max_parallel_deg = 20.0f;     // two fitted lines further apart than this are not both walls
     float max_fit_rms_m = 0.02f;        // a line whose points scatter more than this is rejected
+    // ToF cone correction. The sensor reports the NEAREST return inside its cone (half angle cone_half_rad), not the
+    // distance along its axis. Against a wall at an angle the nearest return comes from the ray closest to the wall
+    // normal, so placing the point on the axis puts it in the wrong spot, and by an amount that depends on the
+    // robot's heading: the fitted line tilted with the heading (3-4 deg, correlation ~0.6). With the wall direction
+    // known (the axis), the point is placed along the direction the return came from. 0 = off (axis placement).
+    float cone_half_rad = 0.0f;
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
@@ -104,6 +110,9 @@ struct LineFitBrain {
     float ox = 0.0f, oy = 0.0f, oth = 0.0f;  // odometry pose
     float last_v_l = 0.0f, last_v_r = 0.0f;  // encoder reading of the last tick (what was driven)
     struct Pt { float x, y; int seq; float s; };  // s = odometry distance driven when the point was seen
+    // Diagnostics (simulator only, not in the firmware port): the points each line was fitted from this tick,
+    // in the odometry frame. record.cpp draws them; tools/linefit_tilt measures them.
+    std::vector<Pt> used_l, used_r;
     float path_s = 0.0f;                     // odometry distance driven (|v| integrated)
     int next_seq = 0;
     std::deque<Pt> cloud;
@@ -134,6 +143,7 @@ struct LineFitBrain {
             if (std::abs(cfg.sensors[i].angle_deg) < std::abs(cfg.sensors[center_idx].angle_deg)) center_idx = i;
         }
         max_fit_rms_m = cfg.lf_max_fit_rms_m;
+        cone_half_rad = cfg.lf_cone_correct ? cfg.tof_cone_half_angle_rad : 0.0f;
         base_speed_frac = cfg.lf_base_speed_frac;
         max_point_range_m = cfg.lf_max_point_range_m;
         max_aim_offset_rad = cfg.lf_max_aim_offset_deg * (PI_F / 180.0f);
@@ -175,6 +185,7 @@ struct LineFitBrain {
         axis = 0.0f;
         corridor_half = 0.0f;
         left_line = right_line = Line2{};
+        used_l.clear(); used_r.clear();
         walls_seen = 0;
         acquire_dir_set = false;
     }
@@ -210,14 +221,16 @@ struct LineFitBrain {
     }
 
     // Fit, drop the points far from the first fit (a bump, a gap, a slanted piece), fit again.
-    Line2 RobustFit(const std::vector<Pt>& pts) const {
+    // used (optional): the points the final fit was computed from (for the replay / diagnostics only).
+    Line2 RobustFit(const std::vector<Pt>& pts, std::vector<Pt>* used = nullptr) const {
         Line2 L = Fit(pts);
+        if (used) *used = pts;
         if (!L.ok) return L;
         std::vector<Pt> kept;
         for (const auto& p : pts) {
             if (std::abs(L.SignedDist(p.x, p.y)) <= outlier_m + 2.0f * L.rms) kept.push_back(p);
         }
-        if ((int)kept.size() >= 4 && kept.size() < pts.size()) L = Fit(kept);
+        if ((int)kept.size() >= 4 && kept.size() < pts.size()) { L = Fit(kept); if (used) *used = kept; }
         // A wall is straight: points scattered more than max_fit_rms_m around the line are not one wall.
         L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
         return L;
@@ -261,6 +274,16 @@ struct LineFitBrain {
         return std::abs(Wrap(a - toward)) <= 0.5f * PI_F ? Wrap(a) : Wrap(a + PI_F);
     }
 
+    // Direction (odometry frame) along which a side reading is placed: the sensor axis, or, once the wall direction
+    // is known, the direction inside the cone that is closest to the wall normal (where the nearest return is).
+    float PointDirection(float sensor_axis, bool left_side) const {
+        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
+        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);  // from the robot toward that wall
+        float diff = Wrap(normal - sensor_axis);
+        if (std::abs(diff) <= cone_half_rad) return normal;
+        return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
+    }
+
     // Every tick, in every robot state: integrate the encoders and add this tick's wall points.
     // enc_l/enc_r: what the wheel encoders report for the motion just finished (m/s).
     void Observe(const float dists[3], float enc_l, float enc_r, float dt) {
@@ -281,7 +304,7 @@ struct LineFitBrain {
             const SensorMount& m = mounts[i];
             float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
             float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
-            float a = oth + m.angle_deg * (PI_F / 180.0f);
+            float a = PointDirection(oth + m.angle_deg * (PI_F / 180.0f), m.angle_deg > 0.0f);
             cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++, path_s});
         }
         if (window_m > 0.0f) {
@@ -310,8 +333,8 @@ struct LineFitBrain {
             for (const auto& p : pts) {
                 ((p.x - ox) * nx + (p.y - oy) * ny > 0.0f ? lp : rp).push_back(p);
             }
-            Lf = RobustFit(lp);
-            Rf = RobustFit(rp);
+            Lf = RobustFit(lp, &used_l);
+            Rf = RobustFit(rp, &used_r);
 
             float new_axis;
             if (Lf.ok && Rf.ok && std::abs(Lf.SignedDist(Rf.cx, Rf.cy)) < 0.05f
@@ -320,8 +343,9 @@ struct LineFitBrain {
                 // one wall, fitted from all its points.
                 std::vector<Pt> all = lp;
                 all.insert(all.end(), rp.begin(), rp.end());
-                Lf = RobustFit(all);
+                Lf = RobustFit(all, &used_l);
                 Rf = Line2{};
+                used_r.clear();
             }
             if (Lf.ok && Rf.ok) {
                 float al = AlignTo(std::atan2(Lf.dy, Lf.dx), guess);

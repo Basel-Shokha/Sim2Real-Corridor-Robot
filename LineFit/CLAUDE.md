@@ -16,7 +16,8 @@ differences are listed first.
   `lf_min_fit_spread_m`, rms <= `lf_max_fit_rms_m`. Both sides collinear -> one wall. Two lines more than
   `lf_max_parallel_deg` apart -> keep the longer. Forward direction = the one closer to the previous axis
   (initially the robot heading; spawns are within +-80 deg so this is always right). Two iterations per tick.
-- `Control()`: before any line, turn in place toward the more open side. Then aim = axis +
+- `Observe()` places each side point along the direction its NEAREST return came from inside the ToF cone (`lf_cone_correct`, `PointDirection`), not along the sensor axis: the axis placement tilted the lines with the heading.
+- `Control()`: before any line, the PID fallback law (no turn in place). Then aim = axis +
   clamp(k_center * centre_err, +-lf_max_aim_offset_deg), turn = k_heading * (aim - heading), forward speed
   scaled by cos^2(heading - axis). One wall: hold the last two-wall half width from it.
 - Trained: `k_heading`, `k_center`, `window` (model `best_linefit_model.txt`, `controller linefit`).
