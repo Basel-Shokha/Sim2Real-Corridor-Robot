@@ -1,6 +1,6 @@
 # Starts a training run on a Kaggle CPU notebook (manual: Actions tab -> "Kaggle training" -> Run workflow).
-# Needs repository secrets: KAGGLE_USERNAME, plus EITHER KAGGLE_API_TOKEN (Kaggle's newer single API token,
-# Settings -> API -> Generate New Token) OR KAGGLE_KEY (the key from an older kaggle.json).
+# Needs repository secrets KAGGLE_USERNAME and KAGGLE_TOKEN: either Kaggle's newer API token (Settings -> API ->
+# Generate New Token) or the 32-character key from an older kaggle.json; the workflow tells them apart.
 # The notebook itself pushes results to the branch kaggle-results; see kaggle/train_kernel.py for its GH_TOKEN.
 name: Kaggle training
 on:
@@ -25,14 +25,13 @@ jobs:
       - name: Which secrets are set (values are never printed)
         env:
           U: ${{ secrets.KAGGLE_USERNAME }}
-          K: ${{ secrets.KAGGLE_KEY }}
-          T: ${{ secrets.KAGGLE_API_TOKEN }}
+          T: ${{ secrets.KAGGLE_TOKEN }}
         run: |
-          for n in U:KAGGLE_USERNAME K:KAGGLE_KEY T:KAGGLE_API_TOKEN; do
+          for n in U:KAGGLE_USERNAME T:KAGGLE_TOKEN; do
             v=${n%%:*}; if [ -n "${!v}" ]; then echo "${n#*:}: set"; else echo "${n#*:}: MISSING"; fi
           done
           if [ -z "$U" ]; then echo "::error::Repository secret KAGGLE_USERNAME is missing"; exit 1; fi
-          if [ -z "$K$T" ]; then echo "::error::Set KAGGLE_API_TOKEN (or KAGGLE_KEY) as a repository secret"; exit 1; fi
+          if [ -z "$T" ]; then echo "::error::Repository secret KAGGLE_TOKEN is missing"; exit 1; fi
       - name: Fill in the notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -42,11 +41,10 @@ jobs:
       - name: Push and run it on Kaggle
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          TOKEN: ${{ secrets.KAGGLE_TOKEN }}
         run: |
-          # The CLI uses whichever credential is set; an empty variable must not shadow the other one.
-          [ -z "$KAGGLE_API_TOKEN" ] && unset KAGGLE_API_TOKEN
-          [ -z "$KAGGLE_KEY" ] && unset KAGGLE_KEY
+          # A legacy kaggle.json key is 32 hex characters (KAGGLE_KEY); anything else is a new API token.
+          if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; echo "credential: legacy key";
+          else export KAGGLE_API_TOKEN="$TOKEN"; echo "credential: API token"; fi
           kaggle kernels push -p kaggle
           echo "Started. Status: kaggle kernels status ${KAGGLE_USERNAME}/str-robot-training (or the Kaggle website)."
