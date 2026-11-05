@@ -189,6 +189,38 @@ def analyse(rows, run, args, sim_cfg, err_cfg, outdir, tools):
     row("wheel tracking |target - measured| (mean)", f"{st.mean(trk) / 2:.3f} m/s", "-", st.mean(trk) / 2 > 0.03)
     rep += ["", f"Wheel loop lag (commanded speed -> measured speed): {wheel_lag * 1000:.0f} ms (corr {wheel_c:.2f}).", ""]
 
+    # ---- 2b. where the response time goes: controller -> smoothing -> wheel targets -> wheels (new logs only)
+    if "ctrl_raw_l" in R[0]:
+        raw_t = [0.5 * (f(r, "ctrl_raw_r") - f(r, "ctrl_raw_l")) for r in R]
+        out_t = [0.5 * (f(r, "out_r") - f(r, "out_l")) for r in R]
+        meas_t = [0.5 * (f(r, "vel_r") - f(r, "vel_l")) for r in R]
+        gap = [abs(a_ - b_) for a_, b_ in zip(raw_t, out_t)]
+        held = sum(1 for g_ in gap if g_ > 0.01) / len(gap)
+        lag_s, c_s = xcorr_lag(raw_t, out_t, st.mean(per))
+        lag_w, c_w = xcorr_lag(out_t, meas_t, st.mean(per))
+        worst = max(range(len(gap)), key=lambda i: gap[i])
+        rep += ["## 2b. Steering response, stage by stage", "",
+                "Turn = (right - left) / 2 wheel speed, m/s. 'wants' = the controller's own output, 'gets' = after the",
+                "output smoothing (steer_smooth.h), 'does' = measured by the encoders.", "",
+                f"- smoothing delay (wants -> gets): **{lag_s * 1000:.0f} ms** (corr {c_s:+.2f}); the smoothing held the turn "
+                f"more than 0.01 m/s away from what the controller wanted in **{held * 100:.0f} %** of the ticks; worst "
+                f"{gap[worst]:.3f} m/s at t = {(f(R[worst], 't_ms') - f(R[0], 't_ms')) / 1000:.2f} s",
+                f"- wheels (gets -> does): **{lag_w * 1000:.0f} ms** (corr {c_w:+.2f})",
+                f"- smoothing settings: steer_tau_s {err_cfg.get('steer_tau_s', '?')}, steer_turn_accel "
+                f"{err_cfg.get('steer_turn_accel', '?')} m/s per s, steer_max_step {err_cfg.get('steer_max_step', '?')} m/s per "
+                "tick (full left -> full right turn needs 2 x 0.156 / max_step ticks)", ""]
+        if held > 0.3:
+            warn.append(f"steering smoothing held the controller back in {held * 100:.0f} % of the ticks "
+                        f"(delay {lag_s * 1000:.0f} ms): the robot reacts late. Try SET steer_step 0.03 and SET steer_turn_acc 1.5 (or steer_on 0) and compare")
+        # per-tick table of the biggest disagreements, for the md report
+        top = sorted(range(len(gap)), key=lambda i: -gap[i])[:8]
+        rep += ["| t s | ToF R / F / L mm | wants turn | gets turn | does turn |", "|---|---|---|---|---|"]
+        for i in sorted(top):
+            r = R[i]
+            rep.append(f"| {(f(r, 't_ms') - f(R[0], 't_ms')) / 1000:.2f} | {f(r, 'in_r_m') * 1000:.0f} / {f(r, 'in_f_m') * 1000:.0f} / "
+                       f"{f(r, 'in_l_m') * 1000:.0f} | {raw_t[i]:+.3f} | {out_t[i]:+.3f} | {meas_t[i]:+.3f} |")
+        rep.append("")
+
     # ---- 3. reaction delay
     lag1, c1 = xcorr_lag(err, turn_cmd, st.mean(per))
     lag2, c2 = xcorr_lag(turn_cmd, turn_meas, st.mean(per))
