@@ -85,6 +85,7 @@ static WiFiClient tcpClient;
 static WiFiServer stopServer(81);
 static WiFiClient stopCli[4];
 static uint32_t stopCliT[4] = {0, 0, 0, 0};
+static void stopTask(void*);  // below loop()
 static String g_ip = "-";
 
 // ---- TCP output (bug fix 2026-11-04: the link reset while/after the motors ran) -------------------------
@@ -1414,7 +1415,7 @@ static void setupWeb() {
         String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
                    "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
                    "\",\"slog\":" + String((unsigned long)g_slog.count()) +
-                   ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
                    ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
         web.send(200, "application/json", j);
     });
@@ -1527,6 +1528,7 @@ void setup() {
 
     xTaskCreatePinnedToCore(wheelTask, "wheel", 4096, nullptr, 4, nullptr, 1);
     xTaskCreatePinnedToCore(controlTask, "control", 12288, nullptr, 3, nullptr, 1);
+    xTaskCreatePinnedToCore(stopTask, "stop", 4096, nullptr, 2, nullptr, 0);
     Serial.println("Ready. Motors STOPPED. Send HELP.");
 }
 
@@ -1557,9 +1559,13 @@ static void serviceStopPort() {
         }
     }
 }
+// Runs on core 0, apart from loop() (flash writes, the port-80 web server) and the control / wheel tasks on core 1,
+// so nothing on the robot can delay a STOP that reached port 81 by more than ~5 ms.
+static void stopTask(void*) {
+    for (;;) { serviceStopPort(); vTaskDelay(pdMS_TO_TICKS(5)); }
+}
 
 void loop() {
-    serviceStopPort();
     // Commands: serial
     static String serLine, tcpLine;
     while (Serial.available()) {
@@ -1586,7 +1592,6 @@ void loop() {
         if (g_run && g_mode == Mode::MANUAL) stopAll("TCP link closed");
     }
     web.handleClient();
-    serviceStopPort();
 
     // Messages and telemetry from the tasks
     Line l;
@@ -1599,10 +1604,8 @@ void loop() {
     }
     serviceSensorRecords();
     serviceRunRecords();
-    serviceStopPort();
     serviceRunGet();
     serviceLogGet();
-    serviceStopPort();
     tcpFlush();
 
     // Battery, 1 Hz

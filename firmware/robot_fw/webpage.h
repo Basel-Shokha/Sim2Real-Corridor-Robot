@@ -68,8 +68,14 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>cmd('MODE '+b.dat
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
 $('start').onclick=()=>cmd('START');
 // STOP: port 81 (never queued behind other requests, see robot_fw.ino) three times, plus the normal /cmd path.
-function estop(){[0,150,400].forEach(d=>setTimeout(()=>fetch('http://'+location.hostname+':81/stop',{mode:'no-cors',cache:'no-store'}).catch(()=>{}),d));
- cmd('STOP').catch(()=>{});addLog('> STOP sent');}
+// The answer from port 81 is shown: "STOP acknowledged in N ms" = the robot stopped its motors at that moment.
+// No answer = the robot did not get it (WiFi) -- use the robot's power switch.
+let stopAck=0;
+function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> STOP sent');
+ [0,150,400,900].forEach(d=>setTimeout(()=>{if(ok)return;fetch('http://'+location.hostname+':81/stop',{cache:'no-store'})
+  .then(r=>r.text()).then(()=>{if(!ok&&id===stopAck){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms');}}).catch(()=>{});},d));
+ setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);
+ cmd('STOP').catch(()=>{});}
 $('stop').onpointerdown=e=>{e.preventDefault();estop();};$('stop').onclick=e=>e.preventDefault();
 document.addEventListener('keydown',e=>{const t=e.target.tagName;if((e.key===' '||e.key==='Escape')&&t!=='INPUT'&&t!=='TEXTAREA'){e.preventDefault();estop();}});
 $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
@@ -89,7 +95,7 @@ $('nnup').onclick=async()=>{let t=$('nnw').value;const f=$('nnf').files[0];if(f)
  const r=await fetch('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
 async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;
  $('pfinal').classList.toggle('on',j.profile==='FINAL');$('psens').classList.toggle('on',j.profile==='SENSORS');
- $('hdr').textContent=`${j.profile==='SENSORS'?'SENSORS (motors off, log '+j.slog+') · ':''}${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns}`;
+ $('hdr').textContent=`${j.profile==='SENSORS'?'SENSORS (motors off, log '+j.slog+') · ':''}${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns} · fw ${j.fw||'OLD (no port-81 STOP)'}`;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===j.mode));
  hdr=j.hdr.split(',').slice(1);const v=j.tel.split(',').slice(1);let h='';
  const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us','age_r_ms','age_f_ms','age_l_ms'];
