@@ -41,6 +41,22 @@ jobs:
         run: |
           sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/; s/str-robot-training/${{ github.event.inputs.notebook }}/; s/STR robot training/${{ github.event.inputs.notebook }}/" kaggle/kernel-metadata.json
           sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/" kaggle/train_kernel.py
+      - name: Upload the code as a private Kaggle dataset (the notebook needs no GitHub token to get it)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          TOKEN: ${{ secrets.KAGGLE_TOKEN }}
+        run: |
+          if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
+          mkdir -p ds && git archive --format=tar.gz -o ds/repo.tar.gz HEAD
+          printf '{"title":"str-robot-src","id":"%s/str-robot-src","licenses":[{"name":"other"}]}' "$KAGGLE_USERNAME" > ds/dataset-metadata.json
+          if kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" >/dev/null 2>&1; then
+            kaggle datasets version -p ds -m "code ${GITHUB_SHA::7}"
+          else
+            kaggle datasets create -p ds
+          fi
+          for i in $(seq 1 30); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null); echo "dataset: $s"; [ "$s" = "ready" ] && break; sleep 10; done
+          sed -i "s#\"dataset_sources\": \[\]#\"dataset_sources\": [\"$KAGGLE_USERNAME/str-robot-src\"]#" kaggle/kernel-metadata.json
+          cat kaggle/kernel-metadata.json
       - name: Push and run it on Kaggle
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}

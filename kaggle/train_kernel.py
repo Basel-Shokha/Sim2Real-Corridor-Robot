@@ -36,8 +36,19 @@ except Exception as e:  # no secret attached: train anyway, but results stay in 
 
 SECRET = token
 url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
-sh(["git", "clone", "--depth", "50", url, "repo"])
-os.chdir("repo")
+# The workflow uploads the code as the private dataset str-robot-src (no GitHub token needed to read it).
+import glob
+src = glob.glob("/kaggle/input/*/repo.tar.gz") + glob.glob("/kaggle/input/**/repo.tar.gz", recursive=True)
+if src:
+    os.makedirs("repo", exist_ok=True)
+    sh(["tar", "-xzf", src[0], "-C", "repo"])
+    os.chdir("repo")
+    sh("git init -q && git add -A && git -c user.name=kaggle -c user.email=kaggle@users.noreply.github.com commit -qm 'code from the dataset'", check=False)
+    if token:
+        sh(["git", "remote", "add", "origin", url], check=False)
+else:
+    sh(["git", "clone", "--depth", "50", url, "repo"])
+    os.chdir("repo")
 sh("git config user.name 'Kaggle training' && git config user.email 'kaggle-training@users.noreply.github.com'")
 # Continue on kaggle-results if it exists (previous runs), else start it from main.
 if sh(f"git ls-remote --exit-code --heads origin {BRANCH}", check=False).returncode == 0:
