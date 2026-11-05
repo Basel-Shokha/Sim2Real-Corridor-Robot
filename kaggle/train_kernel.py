@@ -40,7 +40,20 @@ url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"ht
 # The workflow uploads the code as the private dataset str-robot-src (no GitHub token needed to read it).
 import glob
 src = glob.glob("/kaggle/input/*/repo.tar.gz") + glob.glob("/kaggle/input/**/repo.tar.gz", recursive=True)
-if src:
+# Kaggle may also unpack the archive itself: then the code is a folder holding tools/train.py.
+tree = [os.path.dirname(os.path.dirname(t)) for t in glob.glob("/kaggle/input/**/tools/train.py", recursive=True)]
+sh("find /kaggle/input -maxdepth 3 | head -20", check=False)
+if not src and tree:
+    import shutil
+    shutil.copytree(tree[0], "repo")
+    os.chdir("repo")
+    sh("git init -q && git add -A && git -c user.name=kaggle -c user.email=kaggle@users.noreply.github.com commit -qm 'code from the dataset'", check=False)
+    if token:
+        sh(["git", "remote", "add", "origin", url], check=False)
+elif not src and not token:
+    sys.exit("The code dataset str-robot-src is not attached / not ready, and there is no GH_TOKEN to clone the private "
+             "repository. Start the run again from the workflow (it waits for the dataset now).")
+elif src:
     os.makedirs("repo", exist_ok=True)
     sh(["tar", "-xzf", src[0], "-C", "repo"])
     os.chdir("repo")

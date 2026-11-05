@@ -18,6 +18,11 @@ on:
       notebook:
         description: "Kaggle notebook name (a different name runs in parallel with the others)"
         default: "str-robot-training"
+# Runs one at a time: two launches would upload the shared code dataset at the same moment, and a notebook started
+# while its dataset version is still processing gets no code (that crashed both runs on 5 Nov).
+concurrency:
+  group: kaggle-dataset
+  cancel-in-progress: false
 jobs:
   push-kernel:
     runs-on: ubuntu-latest
@@ -57,7 +62,10 @@ jobs:
           else
             kaggle datasets create -p ds
           fi
-          for i in $(seq 1 30); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null || true); echo "dataset: $s"; [ "$s" = "ready" ] && break; sleep 10; done  # status fails while the new dataset is processing
+          sleep 20  # the status of the PREVIOUS version still reads "ready" right after the upload
+          ok=0; for i in $(seq 1 60); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null || true); echo "dataset: $s"; [ "$s" = "ready" ] && { ok=1; break; }; sleep 10; done  # status fails while the new dataset is processing
+          [ $ok = 1 ] || { echo "::error::The code dataset is not ready after 10 min; start the workflow again"; exit 1; }
+          sleep 30  # let the new version settle before the notebook attaches it
           sed -i "s#\"dataset_sources\": \[\]#\"dataset_sources\": [\"$KAGGLE_USERNAME/str-robot-src\"]#" kaggle/kernel-metadata.json
           cat kaggle/kernel-metadata.json
       - name: Push and run it on Kaggle
