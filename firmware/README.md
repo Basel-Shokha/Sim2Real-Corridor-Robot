@@ -51,9 +51,12 @@ Values you tune at runtime are saved in NVS and **override** the compiled-in def
 
 ## 2. Connecting
 
-- **WiFi (default: access point)**: join `STR-Robot-XXXX`, password `robot1234`, open <http://192.168.4.1>.
-  To join your own network instead: `WIFI STA <ssid> <password>` then `REBOOT` (it falls back to the access
-  point if it cannot connect within 10 s). The IP is on the OLED.
+- **WiFi (default: the PC's hotspot `A`, password `00000000`)**: turn on the PC's mobile hotspot with that name and
+  password on **2.4 GHz** (the ESP32 has no 5 GHz). The robot joins it by itself at every boot and rejoins after a drop;
+  open <http://robot.local> or the IP shown on the OLED / USB serial / the hotspot's device list. While the hotspot is
+  not there, the robot ALSO opens its own access point `STR-Robot-XXXX` (password `robot1234`, <http://192.168.4.1>)
+  and keeps trying; the web page log says when it joins. Other network: `WIFI STA <ssid> <password>` + `REBOOT`;
+  own access point only: `WIFI AP` + `REBOOT`. (Defaults in `config.h`: `WIFI_DEFAULT_SSID` / `WIFI_DEFAULT_PASS`.)
 - **USB serial**: 115200 baud, same commands.
 - **TCP**, port 3333: same commands plus telemetry streaming; used by the PC script:
 
@@ -74,6 +77,31 @@ python tools/robot_link.py --host 192.168.4.1 --log run1.csv --cmd "MODE PID" --
 ```bash
 python tools/log_to_replay.py run1.csv
 ```
+
+## 2b. Logs of every run (auto-download) and the sim comparison
+
+Every control tick of every run (about 25 per second) is stored in the robot's flash, whether the WiFi works or not:
+raw ToF readings, the controller's inputs, its own output (`ctrl_raw_l/r`), the wheel targets after smoothing,
+measured wheel speeds, PWM, odometry, reading ages. A one-run download adds readable controller columns:
+- **PID**: `pid_err_LminusR_m, pid_integral, pid_deriv, pid_turn_mps`
+- **LineFit**: `lf_axis_rad, lf_walls_seen, lf_centre_err_m, lf_brake`
+- **NN**: `nn_in_r, nn_in_f, nn_in_l, nn_in_enc_l, nn_in_enc_r` (its 5 inputs) and `nn_out_l, nn_out_r` (its outputs)
+
+One log = START until STOP, or until **CUT LOG** (button or key **C**): CUT saves the log so far and starts a new
+one while the robot keeps driving. With "auto-download" ticked (default) the page saves the finished log as
+`robot_run<N>_<mode>_<time>.csv` after STOP and after CUT. **Download last log** gets the newest one any time,
+also after a STOP that did not get through (the log is in flash). Up to ~4.5 min of driving is kept (oldest dropped).
+
+What would the simulator have done with the same readings?
+
+```bash
+python tools/analyze_run.py
+```
+
+(no argument: the newest `robot_run*.csv` in Downloads). It writes `<log>_analysis/run<N>.md`: what the robot saw
+and did, timing vs the sim, reaction delays, the **replay** (`run<N>_simdecisions.csv`: per tick the sim
+controller's decision on the robot's exact readings next to the robot's; 0 differences = same controller and
+parameters) and a **sim twin** (the same controller driving a simulated corridor from the same start).
 
 ## 3. Commands (serial, TCP and the web page all accept these)
 

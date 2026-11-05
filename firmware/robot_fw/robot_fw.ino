@@ -28,6 +28,7 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <ESP32Encoder.h>
 #include <VL53L1X.h>
@@ -905,6 +906,7 @@ static void controlTask(void*) {
             for (int k = 0; k < 4; ++k) r.c[k] = g_cterms[k];
             r.pwm[0] = (int16_t)ws.pwm[0]; r.pwm[1] = (int16_t)ws.pwm[1]; r.fresh = g_tofs.fresh; r.speed_scale = P.speed_scale;
             r.odo[0] = g_odo[0]; r.odo[1] = g_odo[1]; r.odo[2] = g_odo[2];
+            r.raw[0] = g_logic.raw_l; r.raw[1] = g_logic.raw_r;
             if (xQueueSend(g_runQ, &r, 0) != pdTRUE) g_run_dropped++;
         }
 
@@ -956,7 +958,7 @@ static const char* TEL_HEADER =
 // ============================================================================================ commands
 // One command set for Serial, TCP (port 3333) and the web page (/cmd?c=...). Output goes to `out`.
 static const char* HELP_TEXT =
-    "HELP | STATUS | MODE NN|PID|LF|MANUAL | START [FORCE] | STOP | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
+    "HELP | STATUS | MODE NN|PID|LF|MANUAL | START [FORCE] | STOP | CUT (new log segment, keeps driving) | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
     "GET [name] | SET <name> <value> | SAVE | LOAD | DEFAULTS | PARAMS (json)\n"
     "NNW <66 numbers or a pasted best_robot_model.txt> | NNGET\n"
     "TEL ON|OFF (this link) | TELHDR\n"
@@ -1191,6 +1193,17 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         else if (s == "IDLE") g_mode = Mode::IDLE; else { out.println("ERR unknown mode"); return; }
         out.printf("OK mode %s\n", modeName(g_mode)); return;
     }
+    // CUT (or LOG CUT): end the current log segment and start a new one WITHOUT stopping (the run goes on). The web
+    // page then downloads the finished segment. Each segment is one "run" number in the flash run log.
+    if (C0 == "CUT" || up == "LOG CUT") {
+        if (!g_run) { out.println("ERR no run active (the log of the last run is complete: download it)"); return; }
+        uint16_t ended = g_run_id;
+        g_run_id = g_run_id + 1;
+        prefs.begin("robot", false); prefs.putUInt("runid", g_run_id); prefs.end();
+        out.printf("OK CUT log %u ended, log %u continues\n", (unsigned)ended, (unsigned)g_run_id);
+        msg("log cut: run %u ended, run %u continues", (unsigned)ended, (unsigned)g_run_id);
+        return;
+    }
     if (C0 == "START" && g_profile == Profile::SENSORS) { out.println("ERR profile SENSORS: motors disabled (LOAD FINAL to drive)"); return; }
     if (C0 == "START") {
         char* a = arg(); bool force = a && String(a).equalsIgnoreCase("FORCE");
@@ -1415,7 +1428,7 @@ static void setupWeb() {
         String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
                    "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
                    "\",\"slog\":" + String((unsigned long)g_slog.count()) +
-                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
                    ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
         web.send(200, "application/json", j);
     });
@@ -1429,14 +1442,35 @@ static void setupWeb() {
         }
         web.send(200, "application/json", j + "]}");
     });
-    web.on("/runlog.csv", HTTP_GET, []() {  // the FINAL run log as CSV
-        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
-        web.send(200, "text/csv", String(RUN_HEADER) + "\n");
+    // The FINAL run log as CSV. /runlog.csv = everything in flash; /runlog.csv?run=N = only run (log segment) N, with
+    // readable controller columns added; ?run=last = the newest segment that has records. Download file name:
+    // robot_run<N>_<mode>.csv. Streams in chunks; blocks loop() meanwhile (control, wheels and STOP on port 81 go on).
+    web.on("/runlog.csv", HTTP_GET, []() {
+        long want = -1;
+        if (web.hasArg("run")) want = web.arg("run") == "last" ? -2 : web.arg("run").toInt();
         File f = g_rlog.openRead();
-        String chunk; char b[400]; RunRec r;
-        for (uint32_t i = 0; f && i < g_rlog.count(); ++i) {
+        RunRec r; const uint32_t n = g_rlog.count();
+        int mode = 0;
+        if (want == -2) {  // newest segment: the run number of the newest record
+            want = -1;
+            if (f && n && g_rlog.read(f, n - 1, r)) want = r.run;
+        }
+        if (want >= 0) for (uint32_t i = 0; f && i < n; ++i) if (g_rlog.read(f, i, r) && r.run == want) { mode = r.mode; break; }
+        String name = want >= 0 ? String("robot_run") + String(want) + "_" + modeName((Mode)mode) + ".csv" : String("robot_runlog_all.csv");
+        web.sendHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
+        web.sendHeader("Access-Control-Allow-Origin", "*");
+        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        String head = String(RUN_HEADER);
+        const char* named = want >= 0 ? RunNamedHeader(mode) : "";
+        if (*named) { head += ","; head += named; }
+        web.send(200, "text/csv", head + "\n");
+        String chunk; char b[480]; uint32_t rows = 0;
+        for (uint32_t i = 0; f && i < n; ++i) {
             if (!g_rlog.read(f, i, r)) break;
-            RunRow(b, sizeof b, r); chunk += b; chunk += '\n';
+            if (want >= 0 && r.run != want) continue;
+            int k = RunRow(b, sizeof b, r);
+            if (want >= 0 && k > 0 && k < (int)sizeof b) RunNamedRow(b + k, sizeof b - k, r, P.model_vmax);
+            chunk += b; chunk += '\n'; ++rows;
             if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
         }
         if (chunk.length()) web.sendContent(chunk);
@@ -1463,24 +1497,53 @@ static void setupWeb() {
     stopServer.begin(); stopServer.setNoDelay(true);
 }
 static void setupWifi() {
-    prefs.begin("robot", true);
-    String ss = prefs.getString("ssid", ""), pw = prefs.getString("pass", "");
+    // Default network (config.h, e.g. the PC hotspot "A"): set once on the first boot of this firmware, so a robot
+    // that was in access-point mode before joins the hotspot now. WIFI STA / WIFI AP change it afterwards.
+    prefs.begin("robot", false);
+    if (prefs.getUInt("wifi_v", 0) < 2) {
+        prefs.putString("ssid", WIFI_DEFAULT_SSID); prefs.putString("pass", WIFI_DEFAULT_PASS);
+        prefs.putFloat("wifi_sta", 1); prefs.putUInt("wifi_v", 2); P.wifi_sta = 1;
+    }
+    String ss = prefs.getString("ssid", WIFI_DEFAULT_SSID), pw = prefs.getString("pass", WIFI_DEFAULT_PASS);
     prefs.end();
     bool sta_ok = false;
+    WiFi.persistent(false);
+    WiFi.setAutoReconnect(true);
     if (P.wifi_sta > 0.5f && ss.length()) {
         WiFi.mode(WIFI_STA); WiFi.begin(ss.c_str(), pw.c_str());
-        for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);
+        for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);  // up to 10 s
         sta_ok = WiFi.status() == WL_CONNECTED;
         if (sta_ok) g_ip = WiFi.localIP().toString();
     }
     if (!sta_ok) {
         uint8_t mac[6]; WiFi.macAddress(mac);
         char ap[32]; snprintf(ap, sizeof ap, "STR-Robot-%02X%02X", mac[4], mac[5]);
-        WiFi.mode(WIFI_AP); WiFi.softAP(ap, "robot1234");
+        if (P.wifi_sta > 0.5f && ss.length()) {
+            // Hotspot not there (yet): own access point AND keep trying to join it (loop() reports when it does).
+            WiFi.mode(WIFI_AP_STA); WiFi.softAP(ap, "robot1234"); WiFi.begin(ss.c_str(), pw.c_str());
+            Serial.printf("WiFi: %s not found yet, still trying. Meanwhile access point %s (password robot1234), http://%s\n",
+                          ss.c_str(), ap, WiFi.softAPIP().toString().c_str());
+        } else {
+            WiFi.mode(WIFI_AP); WiFi.softAP(ap, "robot1234");
+            Serial.printf("WiFi access point %s, password robot1234, http://%s\n", ap, WiFi.softAPIP().toString().c_str());
+        }
         g_ip = "AP " + WiFi.softAPIP().toString();
-        Serial.printf("WiFi access point %s, password robot1234, http://%s\n", ap, WiFi.softAPIP().toString().c_str());
-    } else Serial.printf("WiFi connected to %s, http://%s\n", ss.c_str(), g_ip.c_str());
+    } else Serial.printf("WiFi connected to %s, http://%s  (or http://robot.local)\n", ss.c_str(), g_ip.c_str());
     WiFi.setSleep(false);  // lower latency for the TCP/HTTP link
+    if (MDNS.begin("robot")) MDNS.addService("http", "tcp", 80);  // http://robot.local (PCs with mDNS / Bonjour)
+}
+// Called once a second: notices when the robot joins (or loses) the hotspot after boot and says where it is.
+static void checkWifi() {
+    static bool was = false;
+    bool now = WiFi.status() == WL_CONNECTED;
+    if (now && !was) {
+        g_ip = WiFi.localIP().toString();
+        msg("WiFi joined %s: http://%s (or http://robot.local)", WiFi.SSID().c_str(), g_ip.c_str());
+    } else if (!now && was) {
+        msg("WiFi: hotspot lost, reconnecting");
+        g_ip = (WiFi.getMode() & WIFI_AP) ? "AP " + WiFi.softAPIP().toString() : String("-");
+    }
+    was = now;
 }
 
 // ============================================================================================ setup / loop
@@ -1496,7 +1559,7 @@ void setup() {
 
     g_msgQ = xQueueCreate(24, sizeof(Line));
     g_recQ = xQueueCreate(128, sizeof(SensRec));
-    g_runQ = xQueueCreate(64, sizeof(RunRec));
+    g_runQ = xQueueCreate(256, sizeof(RunRec));  // ~10 s of ticks: a log download during a run blocks loop()
     if (!g_rlog.begin()) Serial.println("WARNING: LittleFS not available: runs cannot be logged to flash");
     if (!g_slog.begin()) Serial.println("WARNING: LittleFS not available: the SENSORS profile cannot store offline logs");
     prefs.begin("robot", true);
@@ -1613,6 +1676,7 @@ void loop() {
     if (millis() - lastBat > 1000) {
         lastBat = millis();
         g_battery = readBattery();
+        checkWifi();
         digitalWrite(PIN_LED_LOWBAT, g_battery < BATTERY_LOW_V ? HIGH : LOW);
     }
     delay(1);

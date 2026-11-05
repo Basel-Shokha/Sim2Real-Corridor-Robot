@@ -24,6 +24,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 <header><b>Robot</b>
 <button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MANUAL">Manual</button>
 <button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
+<button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><button id="dlast" title="Download the newest log segment">Download last log</button><label class="mut"><input type="checkbox" id="autodl" checked> auto-download on STOP / CUT</label>
 <span id="hdr" class="mut"></span></header>
 <main>
 <section><h2>Live controller</h2><div class="kv" id="live"></div>
@@ -39,7 +40,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 the records stream to the PC; otherwise (also with only this page open) they go to the flash log. The summary gives
 reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value for the sim.</div>
 <div class="row"><button data-c="LOG SUMMARY">Summary</button><button data-c="LOG STATUS">Log status</button>
-<a href="/senslog.csv" download="senslog.csv"><button>Download sensor log (CSV)</button></a><a href="/runlog.csv" download="runlog.csv"><button>Download run log (CSV)</button></a>
+<a href="/senslog.csv" download="senslog.csv"><button>Download sensor log (CSV)</button></a><a href="/runlog.csv" download="runlog_all.csv"><button>Download ALL runs (CSV)</button></a>
 <button id="lclear">Clear log</button></div></section>
 <section><h2>Calibration</h2>
 <div class="row"><button data-c="CAL DIR">a0 Direction check</button><button data-c="CAL TICKS">a Ticks/rev (turn by hand)</button><button data-c="CAL END">a: done</button></div>
@@ -61,23 +62,32 @@ reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value 
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let mode='',run=0,logseq=0,hdr=[];
+let mode='',run=0,runid=0,logseq=0,hdr=[];
 async function cmd(c){const r=await fetch('/cmd?c='+encodeURIComponent(c));const t=await r.text();addLog('> '+c+'\n'+t.trim());return t;}
 function addLog(t){const l=$('log');l.textContent+=t+'\n';l.scrollTop=1e9;}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>cmd('MODE '+b.dataset.m));
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
 $('start').onclick=()=>cmd('START');
+// Logs: every control tick of a run is in the robot's flash (independent of WiFi). One "run" = START .. STOP, or
+// up to a CUT. dl(n) saves segment n as robot_run<n>_<mode>_<time>.csv (readable controller columns included).
+function dl(n){const a=document.createElement('a');const t=new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
+ a.href='/runlog.csv?run='+n;a.download=`robot_run${n}_${mode}_${t}.csv`;document.body.appendChild(a);a.click();a.remove();
+ addLog('> downloading log of run '+n);}
+$('dlast').onclick=()=>dl('last');
+async function cut(){const t=await cmd('CUT');const m=t.match(/CUT log (\d+) ended/);if(m&&$('autodl').checked)setTimeout(()=>dl(m[1]),300);}
+$('cut').onclick=cut;
 // STOP: port 81 (never queued behind other requests, see robot_fw.ino) three times, plus the normal /cmd path.
 // The answer from port 81 is shown: "STOP acknowledged in N ms" = the robot stopped its motors at that moment.
 // No answer = the robot did not get it (WiFi) -- use the robot's power switch.
 let stopAck=0;
 function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> STOP sent');
+ const wasRun=run,rid=runid;if(wasRun&&$('autodl').checked)setTimeout(()=>dl(rid),1500);
  [0,150,400,900].forEach(d=>setTimeout(()=>{if(ok)return;fetch('http://'+location.hostname+':81/stop',{cache:'no-store'})
   .then(r=>r.text()).then(()=>{if(!ok&&id===stopAck){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms');}}).catch(()=>{});},d));
  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);
  cmd('STOP').catch(()=>{});}
 $('stop').onpointerdown=e=>{e.preventDefault();estop();};$('stop').onclick=e=>e.preventDefault();
-document.addEventListener('keydown',e=>{const t=e.target.tagName;if((e.key===' '||e.key==='Escape')&&t!=='INPUT'&&t!=='TEXTAREA'){e.preventDefault();estop();}});
+document.addEventListener('keydown',e=>{const t=e.target.tagName;if(t==='TEXTAREA'||(t==='INPUT'&&!['checkbox','range','file','button'].includes(e.target.type)))return;if(e.key===' '||e.key==='Escape'){e.preventDefault();estop();}else if(e.key==='c'||e.key==='C'){e.preventDefault();cut();}});
 $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
 $('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
 $('cspin').onclick=()=>cmd('CAL SPIN '+$('cs').value);$('cturns').onclick=()=>cmd('CAL TURNS '+$('csr').value);
@@ -93,7 +103,7 @@ async function loadParams(){const ps=await (await fetch('/params')).json();const
 $('reload').onclick=loadParams;
 $('nnup').onclick=async()=>{let t=$('nnw').value;const f=$('nnf').files[0];if(f)t=await f.text();
  const r=await fetch('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
-async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;
+async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;runid=j.runid;
  $('pfinal').classList.toggle('on',j.profile==='FINAL');$('psens').classList.toggle('on',j.profile==='SENSORS');
  $('hdr').textContent=`${j.profile==='SENSORS'?'SENSORS (motors off, log '+j.slog+') · ':''}${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns} · fw ${j.fw||'OLD (no port-81 STOP)'}`;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===j.mode));

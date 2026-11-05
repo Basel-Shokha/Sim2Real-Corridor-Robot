@@ -30,6 +30,10 @@
 #define TOF_ADDR_FRONT               0x31
 #define TOF_ADDR_RIGHT               0x32
 #define BATTERY_DIVIDER              2.44f
+// WiFi: the robot joins this network (e.g. the PC's mobile hotspot, 2.4 GHz) by default. While it is not reachable
+// the robot also opens its own access point STR-Robot-XXXX (password robot1234) and keeps trying to join.
+#define WIFI_DEFAULT_SSID            "A"
+#define WIFI_DEFAULT_PASS            "00000000"
 #define BATTERY_LOW_V                6.6f
 #define PWM_BITS                     8
 #define PWM_MAX                      255

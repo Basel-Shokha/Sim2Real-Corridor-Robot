@@ -8,4 +8,4 @@
 struct WebServer { WebServer(int) {} void on(const char*, int, std::function<void()>) {} void on(const char*, std::function<void()>) {}
   void begin() {} void handleClient() {} void send(int, const char*, const String& = String()) {} void sendContent(const String&) {}
   void setContentLength(size_t) {} bool hasArg(const char*) { return false; } String arg(const char*) { return ""; }
-  void sendHeader(const char*, const char*) {} void onNotFound(std::function<void()>) {} };
+  void sendHeader(const String&, const String&, bool = false) {} void onNotFound(std::function<void()>) {} };

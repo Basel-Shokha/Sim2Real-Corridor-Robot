@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """analyze_run.py - why did the real run fail? One command on a firmware run log (LOG GET in FINAL -> runlog_*.csv).
 
+    python tools/analyze_run.py          # no argument: the newest robot_run*.csv the web page saved in ~/Downloads
+
     python tools/analyze_run.py runlog_20261104_201500.csv [--width 0.22] [--run N] [--noise 1]
 
 For every run in the log (or --run N) it writes <log>_analysis/run<N>.md + run<N>.png and prints a summary:
@@ -300,12 +302,21 @@ def plot(run, mode, R, Tw, sim_turn, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("log")
+    ap.add_argument("log", nargs="?", help="run log CSV (default: the newest robot_run*.csv / runlog*.csv in ~/Downloads)")
     ap.add_argument("--width", type=float, default=0.22, help="corridor width of the real run, m (for the sim twin)")
     ap.add_argument("--run", default=None)
     ap.add_argument("--noise", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1)
     a = ap.parse_args()
+    if not a.log:  # newest log the web page downloaded
+        import glob
+        dl = os.path.join(os.path.expanduser("~"), "Downloads")
+        cands = glob.glob(os.path.join(dl, "robot_run*.csv")) + glob.glob(os.path.join(dl, "runlog*.csv"))
+        if not cands:
+            sys.exit(f"no robot_run*.csv in {dl}: give the log file as an argument")
+        a.log = max(cands, key=os.path.getmtime)
+        print("newest log:", a.log)
+    a.log = os.path.abspath(a.log)  # the replay runs inside the controller folder: relative paths would break
     rows = load(a.log)
     outdir = os.path.splitext(a.log)[0] + "_analysis"
     os.makedirs(outdir, exist_ok=True)

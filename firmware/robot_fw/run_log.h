@@ -29,8 +29,9 @@ struct __attribute__((packed)) RunRec {
     uint16_t age_10us[3]; // reading age at consume time (data-ready seen -> tick), 10 us units
     float speed_scale;    // targets sent to the wheels = cmd * speed_scale
     float odo[3];         // odometry x, y, theta
+    float raw[2];         // the controller's own output (m/s) before output smoothing and NoReverse
 };
-static_assert(sizeof(RunRec) == 92, "RunRec layout: 92 bytes per record");
+static_assert(sizeof(RunRec) == 100, "RunRec layout: 100 bytes per record");
 
 // Generic ring buffer of fixed-size records in one LittleFS file (header: magic, capacity, head, count).
 template <typename R, uint32_t CAP, uint32_t MAGIC_>
@@ -94,22 +95,44 @@ private:
     }
 };
 
-// 7000 records x 92 B = 644 KB (+ the SENSORS log's 600 KB: fits the default 1.5 MB SPIFFS/LittleFS partition).
+// 7000 records x 100 B = 700 KB (+ the SENSORS log's 600 KB: fits the default 1.5 MB SPIFFS/LittleFS partition).
 // ~4.6 min of runs at the measured ~26 Hz control rate; the oldest records are overwritten.
-typedef RingLog<RunRec, 7000, 0x314C5552u /* "RUL1" */> RunLog;
+typedef RingLog<RunRec, 7000, 0x324C5552u /* "RUL2": 100-byte records */> RunLog;
 
 // CSV of one record. Column names match the telemetry where the meaning is the same (tools/log_to_replay.py and
 // tools/analyze_run.py read both); in_*_m / enc_*_in / dt_s are the exact float inputs (printed with %.9g).
 static const char* RUN_HEADER =
     "t_ms,run,mode,state,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,fresh,in_r_m,in_f_m,in_l_m,enc_l_in,enc_r_in,dt_s,"
-    "out_l,out_r,speed_scale,cmd_l,cmd_r,vel_l,vel_r,pwm_l,pwm_r,c0,c1,c2,c3,age_r_ms,age_f_ms,age_l_ms,odo_x,odo_y,odo_th";
+    "out_l,out_r,speed_scale,cmd_l,cmd_r,vel_l,vel_r,pwm_l,pwm_r,c0,c1,c2,c3,age_r_ms,age_f_ms,age_l_ms,odo_x,odo_y,odo_th,"
+    "ctrl_raw_l,ctrl_raw_r";
+// Extra, readable columns for a one-run download (/runlog.csv?run=N), by the run's mode (fw::Mode: 1 NN, 2 PID, 3 LF).
+// NN: its 5 inputs and 2 outputs (tanh, -1..1); PID / LineFit: c0..c3 under their names.
+static inline const char* RunNamedHeader(int mode) {
+    switch (mode) {
+        case 1: return "nn_in_r,nn_in_f,nn_in_l,nn_in_enc_l,nn_in_enc_r,nn_out_l,nn_out_r";
+        case 2: return "pid_err_LminusR_m,pid_integral,pid_deriv,pid_turn_mps";
+        case 3: return "lf_axis_rad,lf_walls_seen,lf_centre_err_m,lf_brake";
+        default: return "";
+    }
+}
+static inline int RunNamedRow(char* b, size_t n, const RunRec& r, float nn_max_speed) {
+    switch (r.mode) {
+        case 1: {
+            float ms = nn_max_speed > 0 ? nn_max_speed : 1;
+            return snprintf(b, n, ",%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f", r.c[0], r.c[1], r.c[2], r.c[3],
+                            (r.enc[1] / ms + 1.0f) * 0.5f, r.raw[0] / ms, r.raw[1] / ms);
+        }
+        case 2: case 3: return snprintf(b, n, ",%.6g,%.6g,%.6g,%.6g", r.c[0], r.c[1], r.c[2], r.c[3]);
+        default: return snprintf(b, n, "%s", "");
+    }
+}
 static inline int RunRow(char* b, size_t n, const RunRec& r) {
     return snprintf(b, n,
                     "%.3f,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.4g,%.5f,%.5f,%.5f,%.5f,%d,%d,"
-                    "%.6g,%.6g,%.6g,%.6g,%.2f,%.2f,%.2f,%.4f,%.4f,%.4f",
+                    "%.6g,%.6g,%.6g,%.6g,%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.5f,%.5f",
                     r.t_us / 1000.0, r.run, r.mode, r.state, r.mm[0], r.mm[1], r.mm[2], r.st[0], r.st[1], r.st[2], r.fresh,
                     r.in_m[0], r.in_m[1], r.in_m[2], r.enc[0], r.enc[1], r.dt, r.cmd[0], r.cmd[1], r.speed_scale,
                     r.cmd[0] * r.speed_scale, r.cmd[1] * r.speed_scale, r.enc[0], r.enc[1], r.pwm[0], r.pwm[1],
                     r.c[0], r.c[1], r.c[2], r.c[3], r.age_10us[0] / 100.0, r.age_10us[1] / 100.0, r.age_10us[2] / 100.0,
-                    r.odo[0], r.odo[1], r.odo[2]);
+                    r.odo[0], r.odo[1], r.odo[2], r.raw[0], r.raw[1]);
 }

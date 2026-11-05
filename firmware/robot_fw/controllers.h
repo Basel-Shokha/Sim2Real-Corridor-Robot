@@ -438,6 +438,8 @@ struct RobotLogic {
     smooth::Filter steer;
     bool performed_scan = false;  // an emergency manoeuvre happened in this run
     float nn_in[5] = {0, 0, 0, 0, 0};
+    // The controller's own output this tick (m/s), before the output smoothing and NoReverse (= v_l / v_r otherwise).
+    float raw_l = 0, raw_r = 0;
     // Manual mode target (m/s)
     float manual_l = 0, manual_r = 0;
 
@@ -463,8 +465,8 @@ struct RobotLogic {
                 dists[i] = raw; last_valid[i] = raw; hold[i] = 0;
             }
         }
-        if (mode == Mode::MANUAL) { v_l = manual_l; v_r = manual_r; return; }
-        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT) { v_l = v_r = 0; return; }
+        if (mode == Mode::MANUAL) { v_l = raw_l = manual_l; v_r = raw_r = manual_r; return; }
+        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT) { v_l = v_r = raw_l = raw_r = 0; return; }
 
         if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
 
@@ -474,6 +476,7 @@ struct RobotLogic {
         if (emergency.Step(dists, enc_l, enc_r, p.dt, v_l, v_r, ended)) {
             performed_scan = true;
             state = emergency.state == emerg::STOP ? RState::EMERG_STOP : RState::EMERG_REVERSE;
+            raw_l = v_l; raw_r = v_r;
             return;
         }
         state = RState::NAVIGATING;
@@ -482,6 +485,7 @@ struct RobotLogic {
         if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
         else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
         else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
+        raw_l = v_l; raw_r = v_r;
         steer.p = p.steer;
         steer.Apply(v_l, v_r, p.dt);
         emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h, same as */Robot.hpp)
