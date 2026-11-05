@@ -6,6 +6,9 @@ name: Kaggle training
 on:
   workflow_dispatch:
     inputs:
+      account:
+        description: "Kaggle account: 1 = secrets KAGGLE_USERNAME / KAGGLE_TOKEN, 2 = KAGGLE_USERNAME_2 / KAGGLE_TOKEN_2"
+        default: "1"
       hours:
         description: "Training hours (Kaggle CPU sessions stop at 12 h; keep ~1 h for benchmark + export)"
         default: "8"
@@ -21,7 +24,7 @@ on:
 # Runs one at a time: two launches would upload the shared code dataset at the same moment, and a notebook started
 # while its dataset version is still processing gets no code (that crashed both runs on 5 Nov).
 concurrency:
-  group: kaggle-dataset
+  group: kaggle-dataset-${{ github.event.inputs.account }}
   cancel-in-progress: false
 jobs:
   push-kernel:
@@ -35,24 +38,24 @@ jobs:
         run: pip install --quiet kaggle six  # some kaggle releases import six without declaring it
       - name: Which secrets are set (values are never printed)
         env:
-          U: ${{ secrets.KAGGLE_USERNAME }}
-          T: ${{ secrets.KAGGLE_TOKEN }}
+          U: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
+          T: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_TOKEN_2' || 'KAGGLE_TOKEN'] }}
         run: |
           for n in U:KAGGLE_USERNAME T:KAGGLE_TOKEN; do
             v=${n%%:*}; if [ -n "${!v}" ]; then echo "${n#*:}: set"; else echo "${n#*:}: MISSING"; fi
           done
-          if [ -z "$U" ]; then echo "::error::Repository secret KAGGLE_USERNAME is missing"; exit 1; fi
-          if [ -z "$T" ]; then echo "::error::Repository secret KAGGLE_TOKEN is missing"; exit 1; fi
+          if [ -z "$U" ]; then echo "::error::Repository secret KAGGLE_USERNAME (account 1) or KAGGLE_USERNAME_2 (account 2) is missing"; exit 1; fi
+          if [ -z "$T" ]; then echo "::error::Repository secret KAGGLE_TOKEN (account 1) or KAGGLE_TOKEN_2 (account 2) is missing"; exit 1; fi
       - name: Fill in the notebook
         env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
         run: |
           sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/; s/str-robot-training/${{ github.event.inputs.notebook }}/; s/STR robot training/${{ github.event.inputs.notebook }}/" kaggle/kernel-metadata.json
           sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/; s/__STOP__/${{ github.event.inputs.stop_below }}/g" kaggle/train_kernel.py
       - name: Upload the code as a private Kaggle dataset (the notebook needs no GitHub token to get it)
         env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          TOKEN: ${{ secrets.KAGGLE_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
+          TOKEN: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_TOKEN_2' || 'KAGGLE_TOKEN'] }}
         run: |
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
           mkdir -p ds && git archive --format=tar.gz -o ds/repo.tar.gz HEAD
@@ -70,8 +73,8 @@ jobs:
           cat kaggle/kernel-metadata.json
       - name: Push and run it on Kaggle
         env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          TOKEN: ${{ secrets.KAGGLE_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
+          TOKEN: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_TOKEN_2' || 'KAGGLE_TOKEN'] }}
         run: |
           # A legacy kaggle.json key is 32 hex characters (KAGGLE_KEY); anything else is a new API token.
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; echo "credential: legacy key";

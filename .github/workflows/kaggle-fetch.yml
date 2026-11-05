@@ -5,6 +5,9 @@ name: Kaggle fetch results
 on:
   workflow_dispatch:
     inputs:
+      account:
+        description: "Kaggle account: 1 = secrets KAGGLE_USERNAME / KAGGLE_TOKEN, 2 = KAGGLE_USERNAME_2 / KAGGLE_TOKEN_2"
+        default: "1"
       notebook:
         description: "Kaggle notebook name to fetch"
         default: "str-robot-training"
@@ -23,8 +26,8 @@ jobs:
       - run: pip install --quiet kaggle six
       - name: Download the notebook output
         env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          TOKEN: ${{ secrets.KAGGLE_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
+          TOKEN: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_TOKEN_2' || 'KAGGLE_TOKEN'] }}
         run: |
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
           kaggle kernels status "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" | tee status.txt
