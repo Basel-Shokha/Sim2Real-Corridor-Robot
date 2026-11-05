@@ -193,9 +193,10 @@ def train_nn(a):
         text0, r0 = imitation_start(d, a)  # writes d/<model file>
         resume = cur
         hist.append((-1, text0, r0))  # the warm start itself competes for the final choice
+    run_seed = int(time.time()) % 100000  # new GA seeds every run: a resumed loop repeated the identical work on Kaggle
     for k in range(a.chunks):
         p = subprocess.run([exe, "--seconds", str(chunk_s), "--resume", resume, "--out", "ga.txt", "--quiet",
-                            "--seed", str(11 + k)], cwd=d, capture_output=True, text=True,
+                            "--seed", str(11 + k + 1000 * run_seed)], cwd=d, capture_output=True, text=True,
                            env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
         if not os.path.exists(os.path.join(d, "ga.txt")):
             print(p.stdout[-2000:], p.stderr[-2000:])
