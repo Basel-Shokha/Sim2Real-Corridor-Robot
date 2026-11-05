@@ -28,6 +28,15 @@ jobs:
         run: |
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
           kaggle kernels status "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" | tee status.txt
+          if grep -qi "error" status.txt; then  # crashed: download its log and print the end of it
+            kaggle kernels output "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" -p out || true
+            for f in out/*.log; do [ -f "$f" ] && python3 -c "import json,sys
+          for l in open(sys.argv[1]):
+              l=l.strip().lstrip(',')
+              try: print(json.loads(l)['data'],end='')
+              except Exception: pass" "$f" | tail -60; done
+            echo "::error::The Kaggle run FAILED (log above)"; exit 1
+          fi
           if ! grep -qi "complete" status.txt; then echo "::error::The Kaggle run has not finished yet"; exit 1; fi
           kaggle kernels output "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" -p out
           find out -maxdepth 3 | head -50
