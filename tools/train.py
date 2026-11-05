@@ -273,6 +273,8 @@ def main():
     ap.add_argument("--minutes", type=float, default=40, help="NN: training budget")
     ap.add_argument("--chunks", type=int, default=10, help="NN: checkpoints scored by crash rate")
     ap.add_argument("--git", action="store_true", help="loop: commit and push after every controller")
+    ap.add_argument("--only", default="PID,LineFit,NN", help="loop: controllers to train, comma separated")
+    ap.add_argument("--hours", type=float, default=0, help="loop: stop after this many hours (0 = until Ctrl+C)")
     ap.add_argument("--resume", action="store_true", help="continue from the committed model (no grid, no fresh start); "
                     "the model file is only replaced if the crash rate improves")
     a = ap.parse_args()
@@ -283,9 +285,14 @@ def main():
         resume_ga("LineFit", a, 10) if a.resume else train_linefit(a)
     elif w == "loop":  # until Ctrl+C / kill: PID, LineFit, NN in turn, each resumed from the current best
         a.resume = True
-        while True:
-            for c in ("PID", "LineFit", "NN"):
-                print(f"===== loop: {c} =====", flush=True)
+        t_end = time.time() + a.hours * 3600 if a.hours > 0 else float("inf")
+        ctrls = [c.strip() for c in a.only.split(",") if c.strip()]
+        while time.time() < t_end:
+            for c in ctrls:
+                if time.time() >= t_end:  # --hours: do not start another controller after the deadline
+                    break
+                print(f"===== loop: {c} ({(t_end - time.time()) / 3600:.1f} h left) =====" if a.hours > 0
+                      else f"===== loop: {c} =====", flush=True)
                 if c == "NN":
                     train_nn(a)
                 else:

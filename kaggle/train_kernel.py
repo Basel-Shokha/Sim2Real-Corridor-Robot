@@ -1,0 +1,54 @@
+# train_kernel.py - runs ON KAGGLE (a CPU "script" notebook), started by .github/workflows/kaggle-train.yml.
+#
+# Clones the repository, trains with tools/train.py loop for TRAIN_HOURS hours (each controller resumed from the
+# committed model, a result kept only if its crash rate improved), and pushes every improvement to the branch
+# kaggle-results (never to main). Merge or cherry-pick from that branch yourself.
+#
+# Kaggle setup (once): Add-ons -> Secrets -> GH_TOKEN = a GitHub fine-grained token with "Contents: read and write"
+# on this repository; attach it to this notebook. Internet must be on (needs a phone-verified Kaggle account).
+import os
+import subprocess
+import sys
+
+REPO = "Basel-Shokha/Simulation-To-Real-Life"
+HOURS = "__HOURS__"          # filled in by the workflow
+ONLY = "__ONLY__"            # controllers, e.g. PID,LineFit
+BRANCH = "kaggle-results"
+
+
+def sh(cmd, check=True, **kw):
+    print("+", cmd if isinstance(cmd, str) else " ".join(cmd), flush=True)
+    return subprocess.run(cmd, shell=isinstance(cmd, str), check=check, **kw)
+
+
+try:
+    from kaggle_secrets import UserSecretsClient
+    token = UserSecretsClient().get_secret("GH_TOKEN")
+except Exception as e:  # no secret attached: train anyway, but results stay in this notebook's output only
+    print("GH_TOKEN secret not available, results will NOT be pushed:", e)
+    token = None
+
+url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
+sh(["git", "clone", "--depth", "50", url, "repo"])
+os.chdir("repo")
+sh("git config user.name 'Kaggle training' && git config user.email 'kaggle-training@users.noreply.github.com'")
+# Continue on kaggle-results if it exists (previous runs), else start it from main.
+if sh(f"git ls-remote --exit-code --heads origin {BRANCH}", check=False).returncode == 0:
+    sh(f"git fetch -q origin {BRANCH} && git checkout -q -B {BRANCH} origin/{BRANCH} && git merge -q --no-edit origin/main", check=False)
+else:
+    sh(f"git checkout -q -b {BRANCH}")
+if token:
+    sh(f"git push -q -u origin {BRANCH}", check=False)
+sh("nproc; g++ --version | head -1; python3 --version", check=False)
+cmd = [sys.executable, "tools/train.py", "loop", "--hours", HOURS, "--only", ONLY]
+if token:
+    cmd.append("--git")
+sh(cmd, check=False)
+sh([sys.executable, "tools/train.py", "bench", "all", "--trials", "30"], check=False)
+sh([sys.executable, "tools/train.py", "export"], check=False)
+if token:
+    sh("git add -A PID LineFit NN docs/results firmware/robot_fw/model_defaults.h && "
+       "git commit -qm 'Kaggle run: benchmark + firmware export' && git push -q", check=False)
+# Copy the results into the notebook output too (downloadable from Kaggle even without the token).
+sh("mkdir -p /kaggle/working/results && cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt "
+   "NN/best_robot_model.txt /kaggle/working/results/", check=False)

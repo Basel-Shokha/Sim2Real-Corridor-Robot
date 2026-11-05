@@ -1,0 +1,36 @@
+# Starts a training run on a Kaggle CPU notebook (manual: Actions tab -> "Kaggle training" -> Run workflow).
+# Needs repository secrets KAGGLE_USERNAME and KAGGLE_KEY (Kaggle -> Settings -> API -> Create New Token).
+# The notebook itself pushes results to the branch kaggle-results; see kaggle/train_kernel.py for its GH_TOKEN.
+name: Kaggle training
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Training hours (Kaggle CPU sessions stop at 12 h; keep ~1 h for benchmark + export)"
+        default: "8"
+      only:
+        description: "Controllers to train (comma separated)"
+        default: "PID,LineFit"
+jobs:
+  push-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Kaggle CLI
+        run: pip install --quiet kaggle
+      - name: Fill in the notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/" kaggle/kernel-metadata.json
+          sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/" kaggle/train_kernel.py
+      - name: Push and run it on Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          kaggle kernels push -p kaggle
+          echo "Started. Status: kaggle kernels status ${KAGGLE_USERNAME}/str-robot-training (or the Kaggle website)."
