@@ -54,7 +54,7 @@ jobs:
           else
             kaggle datasets create -p ds
           fi
-          for i in $(seq 1 30); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null); echo "dataset: $s"; [ "$s" = "ready" ] && break; sleep 10; done
+          for i in $(seq 1 30); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null || true); echo "dataset: $s"; [ "$s" = "ready" ] && break; sleep 10; done  # status fails while the new dataset is processing
           sed -i "s#\"dataset_sources\": \[\]#\"dataset_sources\": [\"$KAGGLE_USERNAME/str-robot-src\"]#" kaggle/kernel-metadata.json
           cat kaggle/kernel-metadata.json
       - name: Push and run it on Kaggle
