@@ -89,6 +89,20 @@ static WiFiClient stopCli[4];
 static uint32_t stopCliT[4] = {0, 0, 0, 0};
 static void stopTask(void*);  // below loop()
 static String g_ip = "-";
+static String g_wifi_ss, g_wifi_pw;          // the network the robot tries to join (empty = own access point only)
+static volatile uint8_t g_wifi_reason = 0;   // last station disconnect reason (ESP-IDF code), 0 = none yet
+static const char* wifiReasonText(uint8_t r) {
+    switch (r) {
+        case 0: return "none yet";
+        case 201: return "NO_AP_FOUND: network not visible (hotspot off, 5 GHz only, or name wrong)";
+        case 202: return "AUTH_FAIL: wrong password";
+        case 2: case 15: case 204: return "handshake failed (wrong password or WPA3-only hotspot: set WPA2)";
+        case 203: return "ASSOC_FAIL: hotspot refused the robot (full? 8 devices max on Windows)";
+        case 8: return "left (robot side)";
+        case 200: return "beacon timeout (signal lost)";
+        default: return "other";
+    }
+}
 
 // ---- TCP output (bug fix 2026-11-04: the link reset while/after the motors ran) -------------------------
 // Before: every line went out through WiFiClient::println(), i.e. two send() calls per line (text, then
@@ -965,7 +979,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI AP | WIFI STA <ssid> <password> | REBOOT\n"
+    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1395,6 +1409,27 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
     if (C0 == "WIFI") {
         char* a = arg(); if (!a) { out.println("ERR WIFI AP | WIFI STA <ssid> <pass>"); return; }
         String s = String(a); s.toUpperCase();
+        if (s == "STATUS") {
+            out.printf("WiFi: target %s, %s, ip %s, last disconnect reason %u (%s)\n", g_wifi_ss.length() ? g_wifi_ss.c_str() : "(own access point only)",
+                       WiFi.status() == WL_CONNECTED ? "CONNECTED" : "not connected", g_ip.c_str(), (unsigned)g_wifi_reason,
+                       wifiReasonText(g_wifi_reason));
+            return;
+        }
+        if (s == "SCAN") {  // blocks ~2-4 s
+            if (!(WiFi.getMode() & WIFI_STA)) WiFi.mode(WIFI_AP_STA);
+            int n = WiFi.scanNetworks();
+            out.printf("WiFi scan: %d networks (2.4 GHz only - the ESP32 cannot see 5 GHz)\n", n);
+            for (int i = 0; i < n; ++i)
+                out.printf("  %-24s ch %2d  %4d dBm%s\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i),
+                           WiFi.SSID(i) == g_wifi_ss ? "   <- the one it tries to join" : "");
+            if (g_wifi_ss.length()) {
+                bool seen = false;
+                for (int i = 0; i < n; ++i) if (WiFi.SSID(i) == g_wifi_ss) seen = true;
+                if (!seen) out.printf("'%s' is NOT visible: hotspot off, on 5 GHz, or another name. Windows: Mobile hotspot -> Edit -> Band 2.4 GHz.\n", g_wifi_ss.c_str());
+            }
+            WiFi.scanDelete();
+            return;
+        }
         prefs.begin("robot", false);
         if (s == "AP") { P.wifi_sta = 0; prefs.putFloat("wifi_sta", 0); out.println("OK access point after REBOOT"); }
         else if (s == "STA") {
@@ -1508,6 +1543,9 @@ static void setupWifi() {
     String ss = prefs.getString("ssid", WIFI_DEFAULT_SSID), pw = prefs.getString("pass", WIFI_DEFAULT_PASS);
     prefs.end();
     bool sta_ok = false;
+    g_wifi_ss = (P.wifi_sta > 0.5f) ? ss : String(""); g_wifi_pw = pw;
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { g_wifi_reason = info.wifi_sta_disconnected.reason; },
+                 ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.persistent(false);
     WiFi.setAutoReconnect(true);
     if (P.wifi_sta > 0.5f && ss.length()) {
@@ -1541,10 +1579,20 @@ static void checkWifi() {
         g_ip = WiFi.localIP().toString();
         msg("WiFi joined %s: http://%s (or http://robot.local)", WiFi.SSID().c_str(), g_ip.c_str());
     } else if (!now && was) {
-        msg("WiFi: hotspot lost, reconnecting");
+        msg("WiFi: hotspot lost (%s), reconnecting", wifiReasonText(g_wifi_reason));
         g_ip = (WiFi.getMode() & WIFI_AP) ? "AP " + WiFi.softAPIP().toString() : String("-");
     }
     was = now;
+    // Not joined: try again every 15 s, and say why the last attempt failed (web page log, serial, WIFI STATUS).
+    static uint32_t last_try = millis();
+    if (!now && g_wifi_ss.length() && millis() - last_try > 15000) {
+        last_try = millis();
+        msg("WiFi: not joined to %s yet (last reason: %s); trying again. WIFI SCAN lists what the robot sees.",
+            g_wifi_ss.c_str(), wifiReasonText(g_wifi_reason));
+        if (!(WiFi.getMode() & WIFI_STA)) WiFi.mode(WIFI_AP_STA);
+        WiFi.disconnect(false);
+        WiFi.begin(g_wifi_ss.c_str(), g_wifi_pw.c_str());
+    }
 }
 
 // ============================================================================================ setup / loop
