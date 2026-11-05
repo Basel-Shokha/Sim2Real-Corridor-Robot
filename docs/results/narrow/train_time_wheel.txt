@@ -1,1 +1,1 @@
-wheel: training wall time 1.2 min on 8 CPU threads
+wheel: training wall time 1.5 min on 8 CPU threads

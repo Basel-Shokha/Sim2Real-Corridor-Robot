@@ -1,1 +1,1 @@
-LineFit: training wall time 7.4 min on 4 CPU threads (grid 0.9 min, GA 11 checkpoints)
+LineFit: training wall time 12.5 min on 8 CPU threads (grid 3.0 min, GA 7 checkpoints)
