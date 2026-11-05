@@ -16,8 +16,14 @@ ONLY = "__ONLY__"            # controllers, e.g. PID,LineFit
 BRANCH = "kaggle-results"
 
 
+SECRET = None  # set below; never printed
+
+
 def sh(cmd, check=True, **kw):
-    print("+", cmd if isinstance(cmd, str) else " ".join(cmd), flush=True)
+    text = cmd if isinstance(cmd, str) else " ".join(cmd)
+    if SECRET:
+        text = text.replace(SECRET, "***")  # the token is part of the clone URL: never put it in the log
+    print("+", text, flush=True)
     return subprocess.run(cmd, shell=isinstance(cmd, str), check=check, **kw)
 
 
@@ -28,6 +34,7 @@ except Exception as e:  # no secret attached: train anyway, but results stay in 
     print("GH_TOKEN secret not available, results will NOT be pushed:", e)
     token = None
 
+SECRET = token
 url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
 sh(["git", "clone", "--depth", "50", url, "repo"])
 os.chdir("repo")
