@@ -103,6 +103,12 @@ and did, timing vs the sim, reaction delays, the **replay** (`run<N>_simdecision
 controller's decision on the robot's exact readings next to the robot's; 0 differences = same controller and
 parameters) and a **sim twin** (the same controller driving a simulated corridor from the same start).
 
+**Slow / late steering?** Section 2b of the report splits the response into stages: what the controller wanted
+(`ctrl_raw`), what the output smoothing let through (`out`), what the wheels did (`vel`), with the delay of each
+stage and the worst moments as a table. The smoothing (`steer_step` 0.01 m/s per tick, `steer_turn_acc` 0.6 m/s per s,
+`steer_tau_s` 0.1 s) needs ~1.2 s for a full left-to-right turn; if 2b shows it holding the controller back, try
+`SET steer_step 0.03` + `SET steer_turn_acc 1.5` (or `SET steer_on 0`) and compare the next log.
+
 ## 3. Commands (serial, TCP and the web page all accept these)
 
 ```
