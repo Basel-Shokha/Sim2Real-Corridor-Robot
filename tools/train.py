@@ -303,6 +303,8 @@ def main():
     ap.add_argument("--scratch", action="store_true", help="NN: start the GA from random weights (no imitation warm start)")
     ap.add_argument("--only", default="PID,LineFit,NN", help="loop: controllers to train, comma separated")
     ap.add_argument("--hours", type=float, default=0, help="loop: stop after this many hours (0 = until Ctrl+C)")
+    ap.add_argument("--stop-below", type=float, default=0, help="loop: stop once every trained controller's crash %% at 1x "
+                    "noise (training + held-out, --fine runs per track) is below this; 0 = off")
     ap.add_argument("--resume", action="store_true", help="continue from the committed model (no grid, no fresh start); "
                     "the model file is only replaced if the crash rate improves")
     a = ap.parse_args()
@@ -315,7 +317,8 @@ def main():
         a.resume = True
         t_end = time.time() + a.hours * 3600 if a.hours > 0 else float("inf")
         ctrls = [c.strip() for c in a.only.split(",") if c.strip()]
-        while time.time() < t_end:
+        done = False
+        while time.time() < t_end and not done:
             for c in ctrls:
                 if time.time() >= t_end:  # --hours: do not start another controller after the deadline
                     break
@@ -329,6 +332,12 @@ def main():
                     subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow")], cwd=ROOT)
                     subprocess.run(["git", "commit", "-qm", f"train loop: {c} checkpoint (kept only if the crash rate improved)"], cwd=ROOT)
                     subprocess.run(["git", "push", "-q"], cwd=ROOT)
+            if a.stop_below > 0:  # good enough? (re-measured on the saved models, the numbers used everywhere else)
+                crash = {c: current(c, a.fine)[1]["all_1"] for c in ctrls}
+                print("crash % at 1x: " + ", ".join(f"{c} {v:.1f}" for c, v in crash.items()), flush=True)
+                if all(v < a.stop_below for v in crash.values()):
+                    print(f"all below {a.stop_below} %: stopping", flush=True)
+                    done = True
     elif w == "wheel":
         train_wheel(a)
     elif w == "nn":

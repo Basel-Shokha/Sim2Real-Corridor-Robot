@@ -13,6 +13,7 @@ import sys
 REPO = "Basel-Shokha/Simulation-To-Real-Life"
 HOURS = "__HOURS__"          # filled in by the workflow
 ONLY = "__ONLY__"            # controllers, e.g. PID,LineFit
+STOP = "__STOP__"            # stop once crash % at 1x is below this (0 = run all hours)
 BRANCH = "kaggle-results"
 
 
@@ -58,7 +59,7 @@ else:
 if token:
     sh(f"git push -q -u origin {BRANCH}", check=False)
 sh("nproc; g++ --version | head -1; python3 --version", check=False)
-cmd = [sys.executable, "tools/train.py", "loop", "--hours", HOURS, "--only", ONLY]
+cmd = [sys.executable, "tools/train.py", "loop", "--hours", HOURS, "--only", ONLY, "--stop-below", "__STOP__"]
 if token:
     cmd.append("--git")
 sh(cmd, check=False)

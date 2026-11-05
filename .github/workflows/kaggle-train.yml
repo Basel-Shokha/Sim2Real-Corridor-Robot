@@ -12,6 +12,9 @@ on:
       only:
         description: "Controllers to train (comma separated)"
         default: "PID,LineFit"
+      stop_below:
+        description: "Stop early once every trained controller crashes less than this % at 1x noise (0 = off)"
+        default: "1"
       notebook:
         description: "Kaggle notebook name (a different name runs in parallel with the others)"
         default: "str-robot-training"
@@ -40,7 +43,7 @@ jobs:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
           sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/; s/str-robot-training/${{ github.event.inputs.notebook }}/; s/STR robot training/${{ github.event.inputs.notebook }}/" kaggle/kernel-metadata.json
-          sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/" kaggle/train_kernel.py
+          sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/; s/__STOP__/${{ github.event.inputs.stop_below }}/g" kaggle/train_kernel.py
       - name: Upload the code as a private Kaggle dataset (the notebook needs no GitHub token to get it)
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
