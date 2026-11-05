@@ -21,7 +21,7 @@ struct Params {
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
     // --- LineFit controller
     float lf_kh, lf_kc, lf_window_s, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
-    float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m;
+    float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m, lf_cone_deg;
     float lf_fallback, lf_fb_qlo, lf_fb_qhi, lf_fb_kp, lf_fb_ki, lf_fb_kd, lf_fb_base;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
@@ -92,6 +92,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lf_acq_turn, DEF_LF_ACQUIRE_TURN_SPEED, 0, 1, "linefit", "acquire turn speed m/s"),
     PD(lf_parallel, DEF_LF_MAX_PARALLEL_DEG, 0, 90, "linefit", "max parallel deg"),
     PD(lf_rms,      DEF_LF_MAX_FIT_RMS_M, 0, 1, "linefit", "max fit rms m"),
+    PD(lf_cone_deg, DEF_LF_CONE_HALF_DEG, 0, 30, "linefit", "ToF cone half angle for wall-point placement deg (0 = along the sensor axis)"),
     PD(lf_brake,    0.35, 0, 1, "linefit", "brake speed fraction (sim hard-coded 0.35)"),
     PD(lf_brake_m,  0.04, 0, 1, "linefit", "brake margin m (sim hard-coded 0.04)"),
     PD(lf_window_m, DEF_LF_WINDOW_M, 0, 3, "linefit", "window in METRES of wall driven (0 = use lf_window_s)"),

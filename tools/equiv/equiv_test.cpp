@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
         lf.base_speed_frac = b.base_speed_frac; lf.max_point_range_m = b.max_point_range_m;
         lf.max_aim_offset_rad = b.max_aim_offset_rad; lf.min_fit_spread_m = b.min_fit_spread_m;
         lf.outlier_m = b.outlier_m; lf.acquire_turn_speed = b.acquire_turn_speed;
-        lf.max_parallel_deg = b.max_parallel_deg; lf.max_fit_rms_m = b.max_fit_rms_m;
+        lf.max_parallel_deg = b.max_parallel_deg; lf.max_fit_rms_m = b.max_fit_rms_m; lf.cone_half_rad = b.cone_half_rad;
         lf.brake_frac = b.brake_frac; lf.brake_margin_m = b.brake_margin_m;
         lf.window_m = b.window_m; lf.fallback_enabled = b.fallback_enabled;
         lf.fb_q_low = b.fb_q_low; lf.fb_q_high = b.fb_q_high;

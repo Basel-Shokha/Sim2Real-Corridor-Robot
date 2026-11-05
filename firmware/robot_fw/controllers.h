@@ -139,6 +139,7 @@ struct LineFitCtrl {
     float base_speed_frac = 1.0f, max_point_range_m = 1.0f, max_aim_offset_rad = 0.35f;
     float min_fit_spread_m = 0.12f, outlier_m = 0.03f, acquire_turn_speed = 0.12f, max_parallel_deg = 20.0f;
     float max_fit_rms_m = 0.02f, brake_frac = 0.35f, brake_margin_m = 0.04f;
+    float cone_half_rad = 0.0f;  // ToF cone correction (= LineFitController.hpp PointDirection); 0 = off
     int center_idx = 1;
     Mount mounts[3];
     float left_angle_deg = -45.0f, right_angle_deg = 45.0f;  // hw.left/right_angle_deg = sensors[0]/[2]
@@ -236,6 +237,13 @@ struct LineFitCtrl {
         return fabsf(Wrap(a - toward)) <= 0.5f * PI_F ? Wrap(a) : Wrap(a + PI_F);
     }
 
+    float PointDirection(float sensor_axis, bool left_side) const {
+        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
+        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);
+        float diff = Wrap(normal - sensor_axis);
+        if (fabsf(diff) <= cone_half_rad) return normal;
+        return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
+    }
     void Observe(const float d[3], float enc_l, float enc_r, float dt) {
         dt_ = dt;
         float v = 0.5f * (enc_l + enc_r);
@@ -250,7 +258,7 @@ struct LineFitCtrl {
             const Mount& m = mounts[i];
             float sx = ox + cosf(oth) * m.x_m - sinf(oth) * m.y_m;
             float sy = oy + sinf(oth) * m.x_m + cosf(oth) * m.y_m;
-            float a = oth + m.angle_deg * (PI_F / 180.0f);
+            float a = PointDirection(oth + m.angle_deg * (PI_F / 180.0f), m.angle_deg > 0.0f);
             if (cloud_n == CAP) { memmove(cloud, cloud + 1, sizeof(Pt) * (CAP - 1)); --cloud_n; }
             cloud[cloud_n++] = {sx + cosf(a) * d[i], sy + sinf(a) * d[i], next_seq++, path_s};
         }

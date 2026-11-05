@@ -80,6 +80,12 @@ struct LineFitBrain {
     float acquire_turn_speed = 0.12f;   // wheel speed (m/s) while turning in place to find the walls
     float max_parallel_deg = 20.0f;     // two fitted lines further apart than this are not both walls
     float max_fit_rms_m = 0.02f;        // a line whose points scatter more than this is rejected
+    // ToF cone correction. The sensor reports the NEAREST return inside its cone (half angle cone_half_rad), not the
+    // distance along its axis. Against a wall at an angle the nearest return comes from the ray closest to the wall
+    // normal, so placing the point on the axis puts it in the wrong spot, and by an amount that depends on the
+    // robot's heading: the fitted line tilted with the heading (3-4 deg, correlation ~0.6). With the wall direction
+    // known (the axis), the point is placed along the direction the return came from. 0 = off (axis placement).
+    float cone_half_rad = 0.0f;
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
@@ -134,6 +140,7 @@ struct LineFitBrain {
             if (std::abs(cfg.sensors[i].angle_deg) < std::abs(cfg.sensors[center_idx].angle_deg)) center_idx = i;
         }
         max_fit_rms_m = cfg.lf_max_fit_rms_m;
+        cone_half_rad = cfg.lf_cone_correct ? cfg.tof_cone_half_angle_rad : 0.0f;
         base_speed_frac = cfg.lf_base_speed_frac;
         max_point_range_m = cfg.lf_max_point_range_m;
         max_aim_offset_rad = cfg.lf_max_aim_offset_deg * (PI_F / 180.0f);
@@ -261,6 +268,16 @@ struct LineFitBrain {
         return std::abs(Wrap(a - toward)) <= 0.5f * PI_F ? Wrap(a) : Wrap(a + PI_F);
     }
 
+    // Direction (odometry frame) along which a side reading is placed: the sensor axis, or, once the wall direction
+    // is known, the direction inside the cone that is closest to the wall normal (where the nearest return is).
+    float PointDirection(float sensor_axis, bool left_side) const {
+        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
+        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);  // from the robot toward that wall
+        float diff = Wrap(normal - sensor_axis);
+        if (std::abs(diff) <= cone_half_rad) return normal;
+        return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
+    }
+
     // Every tick, in every robot state: integrate the encoders and add this tick's wall points.
     // enc_l/enc_r: what the wheel encoders report for the motion just finished (m/s).
     void Observe(const float dists[3], float enc_l, float enc_r, float dt) {
@@ -281,7 +298,7 @@ struct LineFitBrain {
             const SensorMount& m = mounts[i];
             float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
             float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
-            float a = oth + m.angle_deg * (PI_F / 180.0f);
+            float a = PointDirection(oth + m.angle_deg * (PI_F / 180.0f), m.angle_deg > 0.0f);
             cloud.push_back({sx + std::cos(a) * dists[i], sy + std::sin(a) * dists[i], next_seq++, path_s});
         }
         if (window_m > 0.0f) {

@@ -198,7 +198,8 @@ struct SimConfig {
     float lf_outlier_m = 0.03f;             // points this far from a first fit are dropped before the refit
     float lf_acquire_turn_speed_mps = 0.12f;// wheel speed while turning in place to find the walls
     float lf_max_parallel_deg = 20.0f;      // two fitted lines further apart than this are not both side walls
-    float lf_max_fit_rms_m = 0.02f;         // a wall line whose points scatter more than this is rejected
+    float lf_max_fit_rms_m = 0.02f;
+    int lf_cone_correct = 1;                // 1 = place each wall point where the ToF cone's nearest return came from         // a wall line whose points scatter more than this is rejected
     // Fit-quality fallback to the PID law (tasks.txt A2), see LineFitController.hpp.
     int lf_fallback = 0;
     float lf_fb_q_low = 0.3f, lf_fb_q_high = 0.5f;
@@ -414,6 +415,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "lf_acquire_turn_speed_mps") ss >> config.lf_acquire_turn_speed_mps;
             else if (key == "lf_max_parallel_deg") ss >> config.lf_max_parallel_deg;
             else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
+            else if (key == "lf_cone_correct") ss >> config.lf_cone_correct;
             else if (key == "lf_fallback") ss >> config.lf_fallback;
             else if (key == "lf_fb_q_low") ss >> config.lf_fb_q_low;
             else if (key == "lf_fb_q_high") ss >> config.lf_fb_q_high;
