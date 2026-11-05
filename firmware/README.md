@@ -95,7 +95,12 @@ REACT [v_mps] [threshold_mm]
 - `SET` applies at once; `SAVE` keeps it after a reboot; `DEFAULTS` restores the compiled-in values (generated
   from `robot_hardware.txt` and the model files) and erases NVS (WiFi credentials are kept).
 - `speed_scale` (default 1.0) multiplies every controller's wheel targets: **start with `SET speed_scale 0.5`**.
-- `emerg_on 0` disables the emergency manoeuvre (below). `emerg_m` / `emerg_side_m` are its front / side ToF triggers.
+- **The emergency manoeuvre is OFF by default** (`emerg_on 0`, Nov 2026: it reversed). In NN / PID / LineFit the robot
+  **never drives backwards**: if a controller asks for a negative forward speed, both wheels are raised until it is 0
+  (`emerg::NoReverse`, also in the sim): it keeps only the steering, it does not back up. `emerg_on 1` would bring the reversing back.
+- **STOP**: the web page's STOP button and the Space / Esc keys also send a request to port 81 (`http://192.168.4.1:81/`),
+  which stops the motors on any request without waiting behind the page's other requests on port 80.
+- `emerg_m` / `emerg_side_m` are its front / side ToF triggers.
 - **No turning in place anywhere** (Nov 2026): the old emergency scan (spin +-90 deg) and LineFit's wall search (spin
   until a wall is found) need a 313 mm wide corridor; the real ones are 200-250 mm. Both are gone.
 

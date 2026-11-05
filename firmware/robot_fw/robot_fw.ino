@@ -78,6 +78,13 @@ static bool oledOK = false;
 static WebServer web(80);
 static WiFiServer tcpServer(3333);
 static WiFiClient tcpClient;
+// STOP fast path, port 81: ANY request to http://<robot>:81/ stops the motors (the web page's STOP button and the
+// Space / Esc keys send one, besides /cmd?c=STOP). Why: the WebServer on port 80 serves one connection at a time and
+// keeps waiting (up to 5 s) on a connection the browser opened but has not sent a request on yet (browsers open such
+// spare connections), so a STOP queued behind it arrived seconds late. This one keeps 4 connections and never waits.
+static WiFiServer stopServer(81);
+static WiFiClient stopCli[4];
+static uint32_t stopCliT[4] = {0, 0, 0, 0};
 static String g_ip = "-";
 
 // ---- TCP output (bug fix 2026-11-04: the link reset while/after the motors ran) -------------------------
@@ -1452,6 +1459,7 @@ static void setupWeb() {
     web.on("/nnw", HTTP_POST, []() { StrPrint sp; parseNnWeights(web.arg("plain").c_str(), sp); web.send(200, "text/plain", sp.s); });
     web.begin();
     tcpServer.begin();
+    stopServer.begin(); stopServer.setNoDelay(true);
 }
 static void setupWifi() {
     prefs.begin("robot", true);
@@ -1528,7 +1536,30 @@ static void logLine(const char* s) {
     tcpQueueLine(s, false);
 }
 
+static void serviceStopPort() {
+    while (stopServer.hasClient()) {
+        WiFiClient n = stopServer.accept();
+        int k = -1;
+        for (int i = 0; i < 4 && k < 0; ++i) if (!stopCli[i] || !stopCli[i].connected()) k = i;
+        if (k < 0) { k = 0; for (int i = 1; i < 4; ++i) if (stopCliT[i] < stopCliT[k]) k = i; stopCli[k].stop(); }
+        stopCli[k] = n; stopCli[k].setNoDelay(true); stopCliT[k] = millis();
+    }
+    for (int i = 0; i < 4; ++i) {
+        if (!stopCli[i]) continue;
+        if (stopCli[i].available()) {  // a request arrived: stop first, then answer
+            stopAll("STOP (port 81)");
+            while (stopCli[i].available()) stopCli[i].read();
+            stopCli[i].print("HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: text/plain\r\n"
+                             "Connection: close\r\n\r\nOK STOPPED\n");
+            stopCli[i].stop();
+        } else if (millis() - stopCliT[i] > 3000) {
+            stopCli[i].stop();  // opened but silent: drop it
+        }
+    }
+}
+
 void loop() {
+    serviceStopPort();
     // Commands: serial
     static String serLine, tcpLine;
     while (Serial.available()) {
@@ -1555,6 +1586,7 @@ void loop() {
         if (g_run && g_mode == Mode::MANUAL) stopAll("TCP link closed");
     }
     web.handleClient();
+    serviceStopPort();
 
     // Messages and telemetry from the tasks
     Line l;
@@ -1567,8 +1599,10 @@ void loop() {
     }
     serviceSensorRecords();
     serviceRunRecords();
+    serviceStopPort();
     serviceRunGet();
     serviceLogGet();
+    serviceStopPort();
     tcpFlush();
 
     // Battery, 1 Hz

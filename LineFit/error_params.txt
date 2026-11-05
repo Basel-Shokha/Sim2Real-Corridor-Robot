@@ -103,7 +103,7 @@ motor_mismatch_std 0.02
 # Narrow corridors (Nov 2026): random start pose (Spawn.hpp) and emergency manoeuvre (firmware/robot_fw/emergency.h)
 spawn_margin_m 0.020          # wall clearance kept at the start pose
 spawn_heading_min_frac 0.33   # ASSUMED |heading offset| >= this x the largest feasible one (never parallel)
-emerg_on 1
+emerg_on 0                    # OFF (Nov 2026): the manoeuvre reverses; the robot must never drive backwards
 emerg_front_m 0.12            # ASSUMED trigger: front ToF below this
 emerg_side_m 0.085            # ASSUMED trigger: a side ToF below this (+1 cm per side on request; centred in 20 cm ~0.127, body parallel touching ~0.085)
 emerg_stop_s 0.10

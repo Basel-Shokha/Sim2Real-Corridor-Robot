@@ -23,7 +23,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 </style></head><body>
 <header><b>Robot</b>
 <button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MANUAL">Manual</button>
-<button id="start">START</button><button class="stop" id="stop">STOP</button>
+<button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
 <span id="hdr" class="mut"></span></header>
 <main>
 <section><h2>Live controller</h2><div class="kv" id="live"></div>
@@ -66,7 +66,12 @@ async function cmd(c){const r=await fetch('/cmd?c='+encodeURIComponent(c));const
 function addLog(t){const l=$('log');l.textContent+=t+'\n';l.scrollTop=1e9;}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>cmd('MODE '+b.dataset.m));
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
-$('start').onclick=()=>cmd('START');$('stop').onclick=()=>cmd('STOP');
+$('start').onclick=()=>cmd('START');
+// STOP: port 81 (never queued behind other requests, see robot_fw.ino) three times, plus the normal /cmd path.
+function estop(){[0,150,400].forEach(d=>setTimeout(()=>fetch('http://'+location.hostname+':81/stop',{mode:'no-cors',cache:'no-store'}).catch(()=>{}),d));
+ cmd('STOP').catch(()=>{});addLog('> STOP sent');}
+$('stop').onpointerdown=e=>{e.preventDefault();estop();};$('stop').onclick=e=>e.preventDefault();
+document.addEventListener('keydown',e=>{const t=e.target.tagName;if((e.key===' '||e.key==='Escape')&&t!=='INPUT'&&t!=='TEXTAREA'){e.preventDefault();estop();}});
 $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
 $('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
 $('cspin').onclick=()=>cmd('CAL SPIN '+$('cs').value);$('cturns').onclick=()=>cmd('CAL TURNS '+$('csr').value);

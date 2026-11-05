@@ -395,6 +395,7 @@ struct Robot {
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
             steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.steer_max_step;
             steer.Apply(v_l, v_r, SIMULATION_DT);
+            emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h)
         }
 
         // Differential kinematic integration with slip

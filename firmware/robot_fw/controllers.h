@@ -468,7 +468,7 @@ struct RobotLogic {
 
         if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
 
-        // Emergency manoeuvre: stop, reverse, steer away (emergency.h; same code as */Robot.hpp).
+        // Emergency manoeuvre (emergency.h; same code as */Robot.hpp). OFF by default (emerg_on 0): it reversed.
         emergency.p = p.emerg;
         bool ended = false;
         if (emergency.Step(dists, enc_l, enc_r, p.dt, v_l, v_r, ended)) {
@@ -484,6 +484,7 @@ struct RobotLogic {
         else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
         steer.p = p.steer;
         steer.Apply(v_l, v_r, p.dt);
+        emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h, same as */Robot.hpp)
     }
 };
 

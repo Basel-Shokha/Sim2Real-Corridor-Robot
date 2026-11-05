@@ -22,6 +22,15 @@
 
 namespace emerg {
 
+// NEVER REVERSE (Nov 2026): the robot must never drive backwards in an autonomous mode. If a controller asks for
+// a negative forward speed (mean of the two wheels < 0; the NN can do that), both wheels are raised by the same
+// amount so the forward speed is 0 and the steering (wheel difference) is kept. One wheel may still turn
+// backwards in a sharp turn; the body does not move backwards.
+inline void NoReverse(float& v_l, float& v_r) {
+    float m = 0.5f * (v_l + v_r);
+    if (m < 0.0f) { v_l -= m; v_r -= m; }
+}
+
 enum State { NAV = 0, STOP = 1, REVERSE = 2 };
 
 struct Params {
