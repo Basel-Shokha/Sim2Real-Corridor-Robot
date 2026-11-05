@@ -1,0 +1,359 @@
+[{"stream_name":"stdout","time":4.430832814,"data":"+ git clone --depth 50 https://x-access-token:***@github.com/Basel-Shokha/Simulation-To-Real-Life.git repo\n"}
+,{"stream_name":"stderr","time":4.476515079,"data":"Cloning into 'repo'...\n"}
+,{"stream_name":"stdout","time":9.783462598,"data":"+ git config user.name 'Kaggle training' \u0026\u0026 git config user.email 'kaggle-training@users.noreply.github.com'\n"}
+,{"stream_name":"stdout","time":9.790929482,"data":"+ git ls-remote --exit-code --heads origin kaggle-results\n"}
+,{"stream_name":"stdout","time":10.510024448,"data":"+ git checkout -q -b kaggle-results\n"}
+,{"stream_name":"stdout","time":10.644663236,"data":"+ git push -q -u origin kaggle-results\n"}
+,{"stream_name":"stderr","time":11.130340437,"data":"remote: Write access to repository not granted.\n"}
+,{"stream_name":"stderr","time":11.130375894,"data":"fatal: unable to access 'https://github.com/Basel-Shokha/Simulation-To-Real-Life.git/': The requested URL returned error: 403\n"}
+,{"stream_name":"stdout","time":11.13255533,"data":"+ nproc; g++ --version | head -1; python3 --version\n"}
+,{"stream_name":"stdout","time":11.137473199,"data":"4\n"}
+,{"stream_name":"stdout","time":11.15946955,"data":"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\n"}
+,{"stream_name":"stdout","time":11.161186843,"data":"Python 3.13.18\n"}
+,{"stream_name":"stdout","time":11.161741338,"data":"+ /usr/bin/python3 tools/train.py loop --hours 8 --only NN --git\n"}
+,{"stream_name":"stdout","time":11.280235587,"data":"===== loop: NN (8.0 h left) =====\n"}
+,{"stream_name":"stdout","time":279.320614164,"data":"NN committed model: 1x 3.9 % 2x 20.6 % (train 1x 4.7, held-out 1x 0.0), centre 6.6 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":279.320669785,"data":"  NN chunk 1/10 (4.5 min): 1x 7.8 % 2x 19.4 % (train 1x 9.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":532.713451686,"data":"  NN chunk 2/10 (8.7 min): 1x 6.7 % 2x 19.4 % (train 1x 8.0, held-out 1x 0.0), centre 7.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":783.8052268,"data":"  NN chunk 3/10 (12.9 min): 1x 5.6 % 2x 21.7 % (train 1x 6.7, held-out 1x 0.0), centre 7.4 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":1030.879524071,"data":"  NN chunk 4/10 (17.0 min): 1x 2.8 % 2x 21.1 % (train 1x 3.3, held-out 1x 0.0), centre 7.3 mm, steering change 0.015 m/s/s\n"}
+,{"stream_name":"stdout","time":1277.644161125,"data":"  NN chunk 5/10 (21.1 min): 1x 6.7 % 2x 18.9 % (train 1x 8.0, held-out 1x 0.0), centre 6.8 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":1526.459853616,"data":"  NN chunk 6/10 (25.3 min): 1x 3.3 % 2x 20.6 % (train 1x 4.0, held-out 1x 0.0), centre 6.6 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":1783.444051521,"data":"  NN chunk 7/10 (29.5 min): 1x 3.3 % 2x 19.4 % (train 1x 4.0, held-out 1x 0.0), centre 6.8 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":2034.647337279,"data":"  NN chunk 8/10 (33.7 min): 1x 0.6 % 2x 19.4 % (train 1x 0.7, held-out 1x 0.0), centre 7.5 mm, steering change 0.015 m/s/s\n"}
+,{"stream_name":"stdout","time":2288.121507762,"data":"  NN chunk 9/10 (37.9 min): 1x 1.1 % 2x 20.6 % (train 1x 1.3, held-out 1x 0.0), centre 8.0 mm, steering change 0.013 m/s/s\n"}
+,{"stream_name":"stdout","time":2534.017825931,"data":"  NN chunk 10/10 (42.0 min): 1x 2.8 % 2x 18.9 % (train 1x 3.3, held-out 1x 0.0), centre 7.1 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stderr","time":2534.051548885,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":2534.051585549,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":2534.051627076,"data":"\n"}
+,{"stream_name":"stderr","time":2534.051695201,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":2534.051698316,"data":"\n"}
+,{"stream_name":"stderr","time":2534.05170624,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":2534.051709023,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":2534.051711952,"data":"\n"}
+,{"stream_name":"stdout","time":2534.051957638,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":2534.051974251,"data":"NN (chunk 8): IMPROVED 1x 3.9 % 2x 20.6 % (train 1x 4.7, held-out 1x 0.0), centre 6.6 mm, steering change 0.016 m/s/s -\u003e 1x 0.6 % 2x 19.4 % (train 1x 0.7, held-out 1x 0.0), centre 7.5 mm, steering change 0.015 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":2534.051990272,"data":"NN: training wall time 42.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":2534.051995326,"data":"===== loop: NN (7.3 h left) =====\n"}
+,{"stream_name":"stdout","time":2787.118815827,"data":"NN committed model: 1x 0.6 % 2x 19.4 % (train 1x 0.7, held-out 1x 0.0), centre 7.5 mm, steering change 0.015 m/s/s\n"}
+,{"stream_name":"stdout","time":2787.118863838,"data":"  NN chunk 1/10 (4.2 min): 1x 4.4 % 2x 18.9 % (train 1x 5.3, held-out 1x 0.0), centre 7.6 mm, steering change 0.013 m/s/s\n"}
+,{"stream_name":"stdout","time":3031.994056659,"data":"  NN chunk 2/10 (8.3 min): 1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 8.9 mm, steering change 0.013 m/s/s\n"}
+,{"stream_name":"stdout","time":3283.75227829,"data":"  NN chunk 3/10 (12.5 min): 1x 5.0 % 2x 18.9 % (train 1x 6.0, held-out 1x 0.0), centre 8.4 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":3537.374350271,"data":"  NN chunk 4/10 (16.7 min): 1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":3785.317388788,"data":"  NN chunk 5/10 (20.9 min): 1x 6.7 % 2x 17.8 % (train 1x 8.0, held-out 1x 0.0), centre 8.3 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":4033.950909572,"data":"  NN chunk 6/10 (25.0 min): 1x 2.2 % 2x 19.4 % (train 1x 2.7, held-out 1x 0.0), centre 8.1 mm, steering change 0.015 m/s/s\n"}
+,{"stream_name":"stdout","time":4282.210714793,"data":"  NN chunk 7/10 (29.1 min): 1x 1.1 % 2x 20.0 % (train 1x 1.3, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":4537.562227262,"data":"  NN chunk 8/10 (33.4 min): 1x 1.1 % 2x 18.9 % (train 1x 1.3, held-out 1x 0.0), centre 8.7 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":4789.201678746,"data":"  NN chunk 9/10 (37.6 min): 1x 0.0 % 2x 21.1 % (train 1x 0.0, held-out 1x 0.0), centre 8.8 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":5035.299130911,"data":"  NN chunk 10/10 (41.7 min): 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stderr","time":5035.321763297,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":5035.321798249,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":5035.321805899,"data":"\n"}
+,{"stream_name":"stderr","time":5035.321811055,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":5035.321816422,"data":"\n"}
+,{"stream_name":"stderr","time":5035.321821526,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":5035.321825067,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":5035.3218404,"data":"\n"}
+,{"stream_name":"stdout","time":5035.322032862,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":5035.322050395,"data":"NN (chunk 10): IMPROVED 1x 0.6 % 2x 19.4 % (train 1x 0.7, held-out 1x 0.0), centre 7.5 mm, steering change 0.015 m/s/s -\u003e 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":5035.322064061,"data":"NN: training wall time 41.7 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":5035.322068858,"data":"===== loop: NN (6.6 h left) =====\n"}
+,{"stream_name":"stdout","time":5288.490339073,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":5288.490398215,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":5531.94365315,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":5776.59742462,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":6021.363307437,"data":"  NN chunk 4/10 (16.4 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":6267.510474868,"data":"  NN chunk 5/10 (20.5 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":6513.130370238,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":6758.403300073,"data":"  NN chunk 7/10 (28.7 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":7004.180458647,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":7249.785105223,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":7496.043168756,"data":"  NN chunk 10/10 (41.0 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stderr","time":7496.072888493,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":7496.072923516,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":7496.072930198,"data":"\n"}
+,{"stream_name":"stderr","time":7496.072935345,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":7496.072940221,"data":"\n"}
+,{"stream_name":"stderr","time":7496.072945021,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":7496.072949783,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":7496.072953167,"data":"\n"}
+,{"stream_name":"stdout","time":7496.074374857,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":7496.07441157,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":7496.074450794,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":7496.07445568,"data":"===== loop: NN (5.9 h left) =====\n"}
+,{"stream_name":"stdout","time":7749.788838299,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":7749.788898931,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":7995.142538501,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":8239.160308992,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":8484.02994754,"data":"  NN chunk 4/10 (16.5 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":8729.86042042,"data":"  NN chunk 5/10 (20.6 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":8973.922784658,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":9220.378024711,"data":"  NN chunk 7/10 (28.7 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":9463.701477849,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":9708.797026739,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":9954.064440917,"data":"  NN chunk 10/10 (41.0 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":9954.080922589,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":9954.080958915,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":9954.083590754,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":9954.083642997,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":9954.083649835,"data":"\n"}
+,{"stream_name":"stderr","time":9954.083654838,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":9954.083658296,"data":"\n"}
+,{"stream_name":"stderr","time":9954.083661292,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":9954.083664598,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":9954.083668703,"data":"\n"}
+,{"stream_name":"stdout","time":9954.084360849,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":9954.084385973,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":9954.084394702,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":9954.084417455,"data":"===== loop: NN (5.2 h left) =====\n"}
+,{"stream_name":"stdout","time":10207.88708471,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":10207.887133783,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":10452.646849162,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":10697.47974867,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":10943.450082847,"data":"  NN chunk 4/10 (16.5 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":11188.116527662,"data":"  NN chunk 5/10 (20.6 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":11431.898645627,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":11675.402475217,"data":"  NN chunk 7/10 (28.7 min): 1x 10.6 % 2x 36.7 % (train 1x 12.7, held-out 1x 0.0), centre 19.4 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":11920.192801523,"data":"  NN chunk 8/10 (32.8 min): 1x 2.8 % 2x 25.0 % (train 1x 3.3, held-out 1x 0.0), centre 15.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":12166.19738674,"data":"  NN chunk 9/10 (36.9 min): 1x 4.4 % 2x 22.8 % (train 1x 5.3, held-out 1x 0.0), centre 13.3 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":12410.444410148,"data":"  NN chunk 10/10 (40.9 min): 1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 14.9 mm, steering change 0.013 m/s/s\n"}
+,{"stream_name":"stderr","time":12410.466737154,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":12410.466770123,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":12410.466777604,"data":"\n"}
+,{"stream_name":"stderr","time":12410.466783057,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":12410.466788168,"data":"\n"}
+,{"stream_name":"stderr","time":12410.466792885,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":12410.466798039,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":12410.466803904,"data":"\n"}
+,{"stream_name":"stdout","time":12410.46697604,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":12410.466987217,"data":"NN (chunk 10): no improvement (1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 14.9 mm, steering change 0.013 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":12410.466996099,"data":"NN: training wall time 40.9 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":12410.467001649,"data":"===== loop: NN (4.6 h left) =====\n"}
+,{"stream_name":"stdout","time":12663.94443992,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":12663.944491582,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":12907.323418193,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":13151.085261422,"data":"  NN chunk 3/10 (12.3 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":13395.571890885,"data":"  NN chunk 4/10 (16.4 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":13639.086696597,"data":"  NN chunk 5/10 (20.5 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":13885.148771884,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":14131.429531389,"data":"  NN chunk 7/10 (28.7 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":14376.607487481,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":14621.485314949,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":14866.657630022,"data":"  NN chunk 10/10 (40.9 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stderr","time":14866.679816619,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":14866.679848857,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":14866.679853173,"data":"\n"}
+,{"stream_name":"stderr","time":14866.679868871,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":14866.679874713,"data":"\n"}
+,{"stream_name":"stderr","time":14866.679879724,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":14866.679884741,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":14866.679889745,"data":"\n"}
+,{"stream_name":"stdout","time":14866.680140326,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":14866.680156077,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":14866.680163938,"data":"NN: training wall time 40.9 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":14866.680168786,"data":"===== loop: NN (3.9 h left) =====\n"}
+,{"stream_name":"stdout","time":15119.101930072,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":15119.101977876,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":15362.192264799,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":15607.000455451,"data":"  NN chunk 3/10 (12.3 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":15852.881365097,"data":"  NN chunk 4/10 (16.4 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":16096.602209654,"data":"  NN chunk 5/10 (20.5 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":16341.250829069,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":16587.388883811,"data":"  NN chunk 7/10 (28.7 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":16832.644241618,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":17078.114489634,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":17321.593368594,"data":"  NN chunk 10/10 (40.9 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":17321.611440666,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":17321.611481839,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":17321.614419109,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":17321.614456047,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":17321.614462517,"data":"\n"}
+,{"stream_name":"stderr","time":17321.614467196,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":17321.614472083,"data":"\n"}
+,{"stream_name":"stderr","time":17321.614476481,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":17321.614481733,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":17321.614486987,"data":"\n"}
+,{"stream_name":"stdout","time":17321.614873578,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":17321.61490008,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":17321.614908552,"data":"NN: training wall time 40.9 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":17321.614913808,"data":"===== loop: NN (3.2 h left) =====\n"}
+,{"stream_name":"stdout","time":17576.093082537,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":17576.093127871,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":17820.282529764,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":18064.594108194,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":18309.253975212,"data":"  NN chunk 4/10 (16.5 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":18555.248252437,"data":"  NN chunk 5/10 (20.6 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":18800.55165627,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":19046.779822114,"data":"  NN chunk 7/10 (28.8 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":19291.227515463,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":19536.696522043,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":19782.21891984,"data":"  NN chunk 10/10 (41.0 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stderr","time":19782.238809413,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":19782.238839324,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":19782.238845855,"data":"\n"}
+,{"stream_name":"stderr","time":19782.238850952,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":19782.238855802,"data":"\n"}
+,{"stream_name":"stderr","time":19782.238860021,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":19782.238864621,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":19782.238868696,"data":"\n"}
+,{"stream_name":"stdout","time":19782.239040676,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":19782.23905501,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":19782.239063084,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":19782.239068038,"data":"===== loop: NN (2.5 h left) =====\n"}
+,{"stream_name":"stdout","time":20035.368356647,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":20035.368401882,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":20279.125503762,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":20523.608548955,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":20769.191774991,"data":"  NN chunk 4/10 (16.4 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":21013.000698118,"data":"  NN chunk 5/10 (20.5 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":21257.673840039,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":21501.120690134,"data":"  NN chunk 7/10 (28.6 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":21746.118339157,"data":"  NN chunk 8/10 (32.7 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":21991.821389409,"data":"  NN chunk 9/10 (36.8 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":22237.914188798,"data":"  NN chunk 10/10 (40.9 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stderr","time":22237.934069893,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":22237.934100504,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":22237.934106514,"data":"\n"}
+,{"stream_name":"stderr","time":22237.934111436,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":22237.934116125,"data":"\n"}
+,{"stream_name":"stderr","time":22237.934120893,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":22237.93412593,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":22237.934131087,"data":"\n"}
+,{"stream_name":"stdout","time":22237.934340347,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":22237.934352786,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":22237.934360613,"data":"NN: training wall time 40.9 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":22237.934365565,"data":"===== loop: NN (1.8 h left) =====\n"}
+,{"stream_name":"stdout","time":22491.04849128,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":22491.048534511,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":22736.518798356,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":22981.891675932,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":23227.324352792,"data":"  NN chunk 4/10 (16.5 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":23472.560756857,"data":"  NN chunk 5/10 (20.6 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":23718.291804701,"data":"  NN chunk 6/10 (24.7 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":23964.880302755,"data":"  NN chunk 7/10 (28.8 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":24209.504937543,"data":"  NN chunk 8/10 (32.9 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":24453.343884613,"data":"  NN chunk 9/10 (36.9 min): 1x 11.7 % 2x 26.7 % (train 1x 14.0, held-out 1x 0.0), centre 17.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":24697.764645076,"data":"  NN chunk 10/10 (41.0 min): 1x 3.9 % 2x 26.1 % (train 1x 4.7, held-out 1x 0.0), centre 17.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stderr","time":24697.785647008,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":24697.785678337,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":24697.785683787,"data":"\n"}
+,{"stream_name":"stderr","time":24697.785688355,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":24697.785693333,"data":"\n"}
+,{"stream_name":"stderr","time":24697.785696952,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":24697.785700191,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":24697.785703419,"data":"\n"}
+,{"stream_name":"stdout","time":24697.785971769,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":24697.785995228,"data":"NN (chunk 1): no improvement (1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":24697.786012738,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":24697.786018647,"data":"===== loop: NN (1.1 h left) =====\n"}
+,{"stream_name":"stdout","time":24949.878330308,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":24949.878383335,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":25195.747766753,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":25439.294611549,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":25685.311980518,"data":"  NN chunk 4/10 (16.5 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":25931.141548339,"data":"  NN chunk 5/10 (20.6 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":26176.647849227,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":26421.550250312,"data":"  NN chunk 7/10 (28.7 min): 1x 10.6 % 2x 36.7 % (train 1x 12.7, held-out 1x 0.0), centre 19.4 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":26666.602834195,"data":"  NN chunk 8/10 (32.8 min): 1x 2.8 % 2x 25.0 % (train 1x 3.3, held-out 1x 0.0), centre 15.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":26910.224540534,"data":"  NN chunk 9/10 (36.9 min): 1x 4.4 % 2x 22.8 % (train 1x 5.3, held-out 1x 0.0), centre 13.3 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":27155.411406864,"data":"  NN chunk 10/10 (41.0 min): 1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 14.9 mm, steering change 0.013 m/s/s\n"}
+,{"stream_name":"stderr","time":27155.431402047,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":27155.431445226,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":27155.431450813,"data":"\n"}
+,{"stream_name":"stderr","time":27155.431455217,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":27155.431458918,"data":"\n"}
+,{"stream_name":"stderr","time":27155.431462254,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":27155.431465647,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":27155.431468948,"data":"\n"}
+,{"stream_name":"stdout","time":27155.431688256,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":27155.431712838,"data":"NN (chunk 10): no improvement (1x 3.3 % 2x 20.0 % (train 1x 4.0, held-out 1x 0.0), centre 14.9 mm, steering change 0.013 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":27155.431720845,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":27155.431724991,"data":"===== loop: NN (0.5 h left) =====\n"}
+,{"stream_name":"stdout","time":27406.901760459,"data":"NN committed model: 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":27406.901807357,"data":"  NN chunk 1/10 (4.2 min): 1x 10.6 % 2x 16.1 % (train 1x 12.7, held-out 1x 0.0), centre 11.5 mm, steering change 0.073 m/s/s\n"}
+,{"stream_name":"stdout","time":27652.809002898,"data":"  NN chunk 2/10 (8.3 min): 1x 12.2 % 2x 28.9 % (train 1x 14.7, held-out 1x 0.0), centre 14.0 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":27896.624177571,"data":"  NN chunk 3/10 (12.4 min): 1x 5.6 % 2x 29.4 % (train 1x 6.7, held-out 1x 0.0), centre 16.1 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":28142.278466173,"data":"  NN chunk 4/10 (16.4 min): 1x 5.0 % 2x 25.6 % (train 1x 6.0, held-out 1x 0.0), centre 12.6 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":28387.168177093,"data":"  NN chunk 5/10 (20.5 min): 1x 8.3 % 2x 28.9 % (train 1x 10.0, held-out 1x 0.0), centre 14.8 mm, steering change 0.023 m/s/s\n"}
+,{"stream_name":"stdout","time":28633.350315323,"data":"  NN chunk 6/10 (24.6 min): 1x 5.6 % 2x 36.7 % (train 1x 6.7, held-out 1x 0.0), centre 16.7 mm, steering change 0.014 m/s/s\n"}
+,{"stream_name":"stdout","time":28880.441718235,"data":"  NN chunk 7/10 (28.8 min): 1x 13.9 % 2x 33.9 % (train 1x 16.7, held-out 1x 0.0), centre 21.7 mm, steering change 0.021 m/s/s\n"}
+,{"stream_name":"stdout","time":29123.870656859,"data":"  NN chunk 8/10 (32.8 min): 1x 11.7 % 2x 30.0 % (train 1x 14.0, held-out 1x 0.0), centre 17.4 mm, steering change 0.022 m/s/s\n"}
+,{"stream_name":"stdout","time":29368.447088234,"data":"  NN chunk 9/10 (36.9 min): 1x 4.4 % 2x 20.0 % (train 1x 5.3, held-out 1x 0.0), centre 13.5 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":29614.328258627,"data":"  NN chunk 10/10 (41.0 min): 1x 4.4 % 2x 19.4 % (train 1x 5.3, held-out 1x 0.0), centre 14.3 mm, steering change 0.020 m/s/s\n"}
+,{"stream_name":"stderr","time":29614.349804186,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":29614.349842237,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":29614.349848544,"data":"\n"}
+,{"stream_name":"stderr","time":29614.349853235,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":29614.349856495,"data":"\n"}
+,{"stream_name":"stderr","time":29614.349871809,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":29614.349874834,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":29614.349877815,"data":"\n"}
+,{"stream_name":"stdout","time":29614.35017412,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":29614.350183521,"data":"NN (chunk 10): no improvement (1x 4.4 % 2x 19.4 % (train 1x 5.3, held-out 1x 0.0), centre 14.3 mm, steering change 0.020 m/s/s vs current 1x 0.6 % 2x 18.9 % (train 1x 0.7, held-out 1x 0.0), centre 8.5 mm, steering change 0.014 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":29614.350189884,"data":"NN: training wall time 41.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":29614.367729676,"data":"+ /usr/bin/python3 tools/train.py bench all --trials 30\n"}
+,{"stream_name":"stdout","time":29668.458203314,"data":"# PID: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29668.458240666,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458246892,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29668.458252373,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29668.458257364,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 6.7 | 29.5 |\n"}
+,{"stream_name":"stdout","time":29668.458263354,"data":"| loop | train | 1 | 0.0 | 0.0 | 6.7 | 100.0 | 163.9 |\n"}
+,{"stream_name":"stdout","time":29668.458268434,"data":"| **ALL train** | | 5 | **0.0** | **0.0** | **1.3** | **23.3** | |\n"}
+,{"stream_name":"stdout","time":29668.458273723,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29668.458278885,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458283929,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29668.458289302,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458293806,"data":"- `long_track` (train, other): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29668.458298955,"data":"- `n_straight_short` (train, straight): 0 / 0 / 0 / 7\n"}
+,{"stream_name":"stdout","time":29668.458304177,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 7\n"}
+,{"stream_name":"stdout","time":29668.458309162,"data":"wrote docs/results/narrow/bench_PID.md\n"}
+,{"stream_name":"stdout","time":29668.458314466,"data":"# LineFit: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29668.458319658,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458325136,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29668.458330524,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29668.45833599,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 31.7 | 33.0 |\n"}
+,{"stream_name":"stdout","time":29668.458341502,"data":"| loop | train | 1 | 0.0 | 0.0 | 6.7 | 100.0 | 163.1 |\n"}
+,{"stream_name":"stdout","time":29668.458346404,"data":"| **ALL train** | | 5 | **2.7** | **2.7** | **5.3** | **40.0** | |\n"}
+,{"stream_name":"stdout","time":29668.458351198,"data":"| **ALL held-out** | | 1 | **3.3** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29668.458356006,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458360822,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29668.458378323,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458382608,"data":"- `long_track` (train, other): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29668.458386742,"data":"- `n_straight_short` (train, straight): 0 / 0 / 0 / 23\n"}
+,{"stream_name":"stdout","time":29668.45839144,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 40\n"}
+,{"stream_name":"stdout","time":29668.458395584,"data":"wrote docs/results/narrow/bench_LineFit.md\n"}
+,{"stream_name":"stdout","time":29668.458399817,"data":"# NN: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29668.458404114,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458408083,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29668.458412668,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29668.458416034,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 6.7 | 29.3 |\n"}
+,{"stream_name":"stdout","time":29668.45841966,"data":"| loop | train | 1 | 0.0 | 0.0 | 3.3 | 100.0 | 166.9 |\n"}
+,{"stream_name":"stdout","time":29668.458423725,"data":"| **ALL train** | | 5 | **0.0** | **0.0** | **0.7** | **22.7** | |\n"}
+,{"stream_name":"stdout","time":29668.45842729,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29668.458431355,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458435197,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29668.458439489,"data":"\n"}
+,{"stream_name":"stdout","time":29668.458444499,"data":"- `long_track` (train, other): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29668.458448495,"data":"- `n_straight_short` (train, straight): 0 / 0 / 0 / 13\n"}
+,{"stream_name":"stdout","time":29668.45845228,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29668.458456825,"data":"wrote docs/results/narrow/bench_NN.md\n"}
+,{"stream_name":"stdout","time":29668.475330787,"data":"+ /usr/bin/python3 tools/train.py export\n"}
+,{"stream_name":"stdout","time":29668.64226437,"data":"wrote firmware/robot_fw/model_defaults.h\n"}
+,{"stream_name":"stdout","time":29668.65689655,"data":"Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).\n"}
+,{"stream_name":"stdout","time":29668.674061404,"data":"+ git add -A PID LineFit NN docs/results firmware/robot_fw/model_defaults.h \u0026\u0026 git commit -qm 'Kaggle run: benchmark + firmware export' \u0026\u0026 git push -q\n"}
+,{"stream_name":"stderr","time":29668.697250794,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":29668.697284303,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":29668.697289143,"data":"\n"}
+,{"stream_name":"stderr","time":29668.697292956,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":29668.697296671,"data":"\n"}
+,{"stream_name":"stderr","time":29668.697300071,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":29668.697303778,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":29668.697307682,"data":"\n"}
+,{"stream_name":"stdout","time":29668.697833931,"data":"+ mkdir -p /kaggle/working/results \u0026\u0026 cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt NN/best_robot_model.txt /kaggle/working/results/\n"}
+,{"stream_name":"stderr","time":29671.762230951,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":29671.762270917,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":29672.24635619,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":29672.246394885,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":29674.376044944,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":29675.822515872,"data":"[NbConvertApp] Writing 286625 bytes to __results__.html\n"}
+]

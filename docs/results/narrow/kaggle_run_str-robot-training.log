@@ -1,0 +1,465 @@
+[{"stream_name":"stdout","time":1.157871451,"data":"+ git clone --depth 50 https://x-access-token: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@github.com/Basel-Shokha/Simulation-To-Real-Life.git repo\n"}
+,{"stream_name":"stderr","time":1.187205705,"data":"Cloning into 'repo'...\n"}
+,{"stream_name":"stdout","time":5.780340536,"data":"+ git config user.name 'Kaggle training' \u0026\u0026 git config user.email 'kaggle-training@users.noreply.github.com'\n"}
+,{"stream_name":"stdout","time":5.792431846,"data":"+ git ls-remote --exit-code --heads origin kaggle-results\n"}
+,{"stream_name":"stdout","time":6.797707105,"data":"+ git checkout -q -b kaggle-results\n"}
+,{"stream_name":"stdout","time":6.96118551,"data":"+ git push -q -u origin kaggle-results\n"}
+,{"stream_name":"stderr","time":7.508048069,"data":"remote: Write access to repository not granted.\n"}
+,{"stream_name":"stderr","time":7.508092518,"data":"fatal: unable to access 'https://github.com/Basel-Shokha/Simulation-To-Real-Life.git/': The requested URL returned error: 403\n"}
+,{"stream_name":"stdout","time":7.510024428,"data":"+ nproc; g++ --version | head -1; python3 --version\n"}
+,{"stream_name":"stdout","time":7.513772961,"data":"4\n"}
+,{"stream_name":"stdout","time":7.527497762,"data":"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\n"}
+,{"stream_name":"stdout","time":7.528968311,"data":"Python 3.13.18\n"}
+,{"stream_name":"stdout","time":7.52945869,"data":"+ /usr/bin/python3 tools/train.py loop --hours 8 --only PID,LineFit --git\n"}
+,{"stream_name":"stdout","time":7.641583729,"data":"===== loop: PID (8.0 h left) =====\n"}
+,{"stream_name":"stdout","time":36.659933788000004,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":36.659978311,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":380.505115048,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":710.771061276,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":1057.037079858,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":1401.602079176,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stderr","time":1401.633491977,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":1401.633578434,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":1401.633589334,"data":"\n"}
+,{"stream_name":"stderr","time":1401.633595474,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":1401.633601024,"data":"\n"}
+,{"stream_name":"stderr","time":1401.633606534,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":1401.633611901,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":1401.633618433,"data":"\n"}
+,{"stream_name":"stdout","time":1401.633961409,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":1401.633989999,"data":"PID_resume: training wall time 23.2 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":1401.633997372,"data":"===== loop: LineFit (7.6 h left) =====\n"}
+,{"stream_name":"stdout","time":1441.153894939,"data":"LineFit resume from the current model: 1x 4.4 % 2x 33.3 % (train 1x 5.3, held-out 1x 0.0), centre 7.2 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":1441.15395383,"data":"  r_LineFit gen 0: 1x 4.44 % 2x 33.33 %\n"}
+,{"stream_name":"stdout","time":1666.799169536,"data":"  r_LineFit gen 10: fitness 34471.7, 1x 5.56 % 2x 33.33 %\n"}
+,{"stream_name":"stdout","time":1884.264195774,"data":"  r_LineFit gen 20: fitness 34364.4, 1x 6.67 % 2x 32.22 %\n"}
+,{"stream_name":"stdout","time":2114.916859352,"data":"  r_LineFit gen 30: fitness 34478.5, 1x 4.44 % 2x 30.56 %\n"}
+,{"stream_name":"stdout","time":2354.248103206,"data":"  r_LineFit gen 40: fitness 34972.2, 1x 6.67 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":2596.284362907,"data":"  r_LineFit gen 50: fitness 32164.3, 1x 4.44 % 2x 34.44 %\n"}
+,{"stream_name":"stdout","time":2815.069838104,"data":"  r_LineFit gen 60: fitness 34361.1, 1x 4.44 % 2x 30.00 %\n"}
+,{"stream_name":"stdout","time":3057.678461936,"data":"  r_LineFit gen 70: fitness 34202.2, 1x 6.11 % 2x 35.56 %\n"}
+,{"stream_name":"stderr","time":3057.698325225,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":3057.69835301,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":3057.698360161,"data":"\n"}
+,{"stream_name":"stderr","time":3057.698366261,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":3057.698372723,"data":"\n"}
+,{"stream_name":"stderr","time":3057.698378657,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":3057.698384694,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":3057.6983902,"data":"\n"}
+,{"stream_name":"stdout","time":3057.698591846,"data":"LineFit: IMPROVED 1x 4.4 % 2x 33.3 % (train 1x 5.3, held-out 1x 0.0), centre 7.2 mm, steering change 0.032 m/s/s -\u003e 1x 4.4 % 2x 30.0 % (train 1x 5.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.028 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":3057.69860588,"data":"LineFit_resume: training wall time 27.6 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":3057.698611464,"data":"===== loop: PID (7.2 h left) =====\n"}
+,{"stream_name":"stdout","time":3068.740981154,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":3068.741021712,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":3409.661132572,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":3739.916927255,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":4085.682328256,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":4430.732552752,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stderr","time":4430.752608038,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":4430.752657552,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":4430.752666635,"data":"\n"}
+,{"stream_name":"stderr","time":4430.752672551,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":4430.752678782,"data":"\n"}
+,{"stream_name":"stderr","time":4430.752684076,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":4430.752689736,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":4430.752708902,"data":"\n"}
+,{"stream_name":"stdout","time":4430.752880878,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":4430.752898351,"data":"PID_resume: training wall time 22.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":4430.752902475,"data":"===== loop: LineFit (6.8 h left) =====\n"}
+,{"stream_name":"stdout","time":4450.157686502,"data":"LineFit resume from the current model: 1x 4.4 % 2x 30.0 % (train 1x 5.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":4450.157721657,"data":"  r_LineFit gen 0: 1x 4.44 % 2x 30.00 %\n"}
+,{"stream_name":"stdout","time":4682.311496931,"data":"  r_LineFit gen 10: fitness 34439.6, 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":4905.698803872,"data":"  r_LineFit gen 20: fitness 34443.8, 1x 6.11 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":5126.568293689,"data":"  r_LineFit gen 30: fitness 34695.4, 1x 6.11 % 2x 32.22 %\n"}
+,{"stream_name":"stdout","time":5364.325797046,"data":"  r_LineFit gen 40: fitness 34817.9, 1x 5.00 % 2x 36.67 %\n"}
+,{"stream_name":"stdout","time":5595.814660434,"data":"  r_LineFit gen 50: fitness 33076.3, 1x 5.56 % 2x 37.78 %\n"}
+,{"stream_name":"stdout","time":5810.981676179,"data":"  r_LineFit gen 60: fitness 34632.5, 1x 6.11 % 2x 37.22 %\n"}
+,{"stream_name":"stdout","time":6050.435282002,"data":"  r_LineFit gen 70: fitness 34059.4, 1x 4.44 % 2x 35.56 %\n"}
+,{"stream_name":"stderr","time":6050.454737029,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":6050.454767655,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":6050.454774611,"data":"\n"}
+,{"stream_name":"stderr","time":6050.454780521,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":6050.454786353,"data":"\n"}
+,{"stream_name":"stderr","time":6050.454792023,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":6050.454797751,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":6050.454803815,"data":"\n"}
+,{"stream_name":"stdout","time":6050.4550562,"data":"LineFit: IMPROVED 1x 4.4 % 2x 30.0 % (train 1x 5.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.028 m/s/s -\u003e 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":6050.455080036,"data":"LineFit_resume: training wall time 27.0 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":6050.455087375,"data":"===== loop: PID (6.3 h left) =====\n"}
+,{"stream_name":"stdout","time":6061.501596484,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":6061.50165822,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":6402.75367066,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":6733.617238063,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":7080.629533086,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":7425.652654394,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":7425.667681927,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":7425.667726169,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":7425.670384416,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":7425.670405439,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":7425.670410864,"data":"\n"}
+,{"stream_name":"stderr","time":7425.670415487,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":7425.67042011,"data":"\n"}
+,{"stream_name":"stderr","time":7425.670424567,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":7425.67042933,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":7425.670433742,"data":"\n"}
+,{"stream_name":"stdout","time":7425.670702239,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":7425.670731247,"data":"PID_resume: training wall time 22.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":7425.670737303,"data":"===== loop: LineFit (5.9 h left) =====\n"}
+,{"stream_name":"stdout","time":7445.03968378,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":7445.039806585,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":7670.228947816,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":7882.459367995,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":8105.877953519,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":8342.639560945,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":8572.622990124,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":8781.244363838,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":9024.473343131,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":9024.491991877,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":9024.492024901,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":9024.492031992,"data":"\n"}
+,{"stream_name":"stderr","time":9024.492037924,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":9024.492043852,"data":"\n"}
+,{"stream_name":"stderr","time":9024.492049106,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":9024.492054641,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":9024.492060512,"data":"\n"}
+,{"stream_name":"stdout","time":9024.492280357,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":9024.492295466,"data":"LineFit_resume: training wall time 26.6 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":9024.492313937,"data":"===== loop: PID (5.5 h left) =====\n"}
+,{"stream_name":"stdout","time":9035.532917961,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":9035.532967094,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":9377.365222512,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":9708.598275609,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":10055.035454379,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":10400.229361768,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":10400.244494274,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":10400.244525778,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":10400.247014236,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":10400.247038321,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":10400.247044875,"data":"\n"}
+,{"stream_name":"stderr","time":10400.24705034,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":10400.247055982,"data":"\n"}
+,{"stream_name":"stderr","time":10400.247061447,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":10400.247067489,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":10400.247072976,"data":"\n"}
+,{"stream_name":"stdout","time":10400.24726497,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":10400.247281939,"data":"PID_resume: training wall time 22.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":10400.247287921,"data":"===== loop: LineFit (5.1 h left) =====\n"}
+,{"stream_name":"stdout","time":10419.700396931,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":10419.700440105,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":10645.598282424,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":10858.312468915,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":11082.371373184,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":11318.763011271,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":11547.986540603,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":11756.741662113,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":12000.066949035,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":12000.086814618,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":12000.086844828,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":12000.086851683,"data":"\n"}
+,{"stream_name":"stderr","time":12000.086857966,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":12000.086875926,"data":"\n"}
+,{"stream_name":"stderr","time":12000.086881223,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":12000.08688557,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":12000.08688875,"data":"\n"}
+,{"stream_name":"stdout","time":12000.087133183,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":12000.087154388,"data":"LineFit_resume: training wall time 26.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":12000.087159783,"data":"===== loop: PID (4.7 h left) =====\n"}
+,{"stream_name":"stdout","time":12011.162117157,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":12011.16217385,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":12352.849011487,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":12684.582146092,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":13031.652753875,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":13377.16239784,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stderr","time":13377.182149253,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":13377.18217606,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":13377.182183113,"data":"\n"}
+,{"stream_name":"stderr","time":13377.182188967,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":13377.182194676,"data":"\n"}
+,{"stream_name":"stderr","time":13377.18219994,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":13377.182205577,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":13377.182211377,"data":"\n"}
+,{"stream_name":"stdout","time":13377.182421728,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":13377.18243363,"data":"PID_resume: training wall time 23.0 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":13377.182439087,"data":"===== loop: LineFit (4.3 h left) =====\n"}
+,{"stream_name":"stdout","time":13396.5939975,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":13396.594039399,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":13621.560463531,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":13833.203161484,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":14057.451106807,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":14293.855049014,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":14523.640084714,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":14732.902194065,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":14976.1233186,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":14976.142324981,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":14976.142350914,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":14976.142357478,"data":"\n"}
+,{"stream_name":"stderr","time":14976.142363284,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":14976.142369451,"data":"\n"}
+,{"stream_name":"stderr","time":14976.142374594,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":14976.142380431,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":14976.142386453,"data":"\n"}
+,{"stream_name":"stdout","time":14976.142606011,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":14976.142620641,"data":"LineFit_resume: training wall time 26.6 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":14976.142626532,"data":"===== loop: PID (3.8 h left) =====\n"}
+,{"stream_name":"stdout","time":14987.203892688,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":14987.203945575,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":15329.314446648,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":15660.801306583,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":16007.589838503,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":16353.151506878,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":16353.166851933,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":16353.166885988,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":16353.169360191,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":16353.16938172,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":16353.169388186,"data":"\n"}
+,{"stream_name":"stderr","time":16353.169393325,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":16353.169398815,"data":"\n"}
+,{"stream_name":"stderr","time":16353.169404636,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":16353.169410378,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":16353.169416498,"data":"\n"}
+,{"stream_name":"stdout","time":16353.169659673,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":16353.169675284,"data":"PID_resume: training wall time 23.0 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":16353.169681117,"data":"===== loop: LineFit (3.5 h left) =====\n"}
+,{"stream_name":"stdout","time":16372.581422564,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":16372.581472332,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":16597.539730646,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":16809.796467659,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":17034.356030424,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":17271.394505175,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":17500.488139764,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":17709.290275765,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":17953.043086625,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":17953.061474417,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":17953.061518771,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":17953.061524761,"data":"\n"}
+,{"stream_name":"stderr","time":17953.061529874,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":17953.061535537,"data":"\n"}
+,{"stream_name":"stderr","time":17953.0615412,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":17953.061547059,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":17953.061553002,"data":"\n"}
+,{"stream_name":"stdout","time":17953.061841384,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":17953.061875031,"data":"LineFit_resume: training wall time 26.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":17953.061882407,"data":"===== loop: PID (3.0 h left) =====\n"}
+,{"stream_name":"stdout","time":17964.134811528,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":17964.134858548,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":18306.249190792,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":18637.908612972,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":18985.144270584,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":19330.692556615,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":19330.707551765,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":19330.707580175,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":19330.710045782,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":19330.710072445,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":19330.710079502,"data":"\n"}
+,{"stream_name":"stderr","time":19330.710085221,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":19330.710104982,"data":"\n"}
+,{"stream_name":"stderr","time":19330.710110217,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":19330.710115277,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":19330.710120162,"data":"\n"}
+,{"stream_name":"stdout","time":19330.710265117,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":19330.710275904,"data":"PID_resume: training wall time 23.0 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":19330.710280679,"data":"===== loop: LineFit (2.6 h left) =====\n"}
+,{"stream_name":"stdout","time":19350.073964585,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":19350.074006319,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":19575.1274411,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":19787.208083597,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":20011.163838086,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":20248.145424122,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":20478.618859019,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":20687.628578135,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":20931.624672574,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":20931.640161566,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":20931.640211163,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":20931.642797167,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":20931.642829979,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":20931.642845703,"data":"\n"}
+,{"stream_name":"stderr","time":20931.642851527,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":20931.642857006,"data":"\n"}
+,{"stream_name":"stderr","time":20931.642862243,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":20931.642868161,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":20931.642874461,"data":"\n"}
+,{"stream_name":"stdout","time":20931.643036853,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":20931.643060591,"data":"LineFit_resume: training wall time 26.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":20931.643066369,"data":"===== loop: PID (2.2 h left) =====\n"}
+,{"stream_name":"stdout","time":20942.776134591,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":20942.776176538,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":21285.273396533,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":21616.956198032,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":21964.085820792,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":22309.33975253,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":22309.35474196,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":22309.354770199,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":22309.357321126,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":22309.35734583,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":22309.357351974,"data":"\n"}
+,{"stream_name":"stderr","time":22309.357357656,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":22309.357363685,"data":"\n"}
+,{"stream_name":"stderr","time":22309.357369275,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":22309.357375196,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":22309.357381091,"data":"\n"}
+,{"stream_name":"stdout","time":22309.357616423,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":22309.357674238,"data":"PID_resume: training wall time 23.0 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":22309.357681887,"data":"===== loop: LineFit (1.8 h left) =====\n"}
+,{"stream_name":"stdout","time":22328.739311571,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":22328.739351379,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":22553.794935954,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":22766.082262951,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":22989.487405604,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":23226.221775945,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":23454.818456483,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":23662.749141544,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":23906.324004964,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":23906.342653047,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":23906.342681982,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":23906.34268876,"data":"\n"}
+,{"stream_name":"stderr","time":23906.342694535,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":23906.342700469,"data":"\n"}
+,{"stream_name":"stderr","time":23906.342706097,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":23906.342710087,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":23906.342727587,"data":"\n"}
+,{"stream_name":"stdout","time":23906.342941855,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":23906.342953862,"data":"LineFit_resume: training wall time 26.6 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":23906.342958636,"data":"===== loop: PID (1.4 h left) =====\n"}
+,{"stream_name":"stdout","time":23917.372734069,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":23917.372777242,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":24259.045740337,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":24594.873528685,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":24946.343772482,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":25294.753715196,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stderr","time":25294.775535285,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":25294.775578427,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":25294.775583531,"data":"\n"}
+,{"stream_name":"stderr","time":25294.775587987,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":25294.775593424,"data":"\n"}
+,{"stream_name":"stderr","time":25294.775599458,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":25294.775605233,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":25294.775610858,"data":"\n"}
+,{"stream_name":"stdout","time":25294.775873042,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":25294.775902648,"data":"PID_resume: training wall time 23.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":25294.775909514,"data":"===== loop: LineFit (1.0 h left) =====\n"}
+,{"stream_name":"stdout","time":25314.360320571,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":25314.360376594,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":25540.591059685,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":25753.482892643,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":25977.720928666,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":26218.012174145,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":26450.725598173,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":26661.646263751,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":26908.199939743,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stderr","time":26908.219559077,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":26908.21959108,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":26908.21959686,"data":"\n"}
+,{"stream_name":"stderr","time":26908.21960175,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":26908.21960656,"data":"\n"}
+,{"stream_name":"stderr","time":26908.219611223,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":26908.219616422,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":26908.21962138,"data":"\n"}
+,{"stream_name":"stdout","time":26908.219864125,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":26908.21988994,"data":"LineFit_resume: training wall time 26.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":26908.219896398,"data":"===== loop: PID (0.5 h left) =====\n"}
+,{"stream_name":"stdout","time":26919.35057491,"data":"PID resume from the current model: 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":26919.350623442,"data":"  r_PID gen 0: 1x 1.11 % 2x 19.44 %\n"}
+,{"stream_name":"stdout","time":27264.343157446,"data":"  r_PID gen 20: fitness 37608.4, 1x 2.22 % 2x 22.78 %\n"}
+,{"stream_name":"stdout","time":27599.599922368,"data":"  r_PID gen 40: fitness 37014.6, 1x 1.67 % 2x 23.33 %\n"}
+,{"stream_name":"stdout","time":27949.002989161,"data":"  r_PID gen 60: fitness 36169.3, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":28296.580373871,"data":"  r_PID gen 80: fitness 37488.2, 1x 1.67 % 2x 22.22 %\n"}
+,{"stream_name":"stdout","time":28296.595879062,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":28296.595908849,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":28296.598473949,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":28296.598504746,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":28296.59851177,"data":"\n"}
+,{"stream_name":"stderr","time":28296.59851759,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":28296.598524013,"data":"\n"}
+,{"stream_name":"stderr","time":28296.598527882,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":28296.598531889,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":28296.5985358,"data":"\n"}
+,{"stream_name":"stdout","time":28296.59878446,"data":"PID: no improvement (1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s vs current 1x 1.1 % 2x 19.4 % (train 1x 1.3, held-out 1x 0.0), centre 7.4 mm, steering change 0.040 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":28296.598804413,"data":"PID_resume: training wall time 23.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":28296.59880916,"data":"===== loop: LineFit (0.1 h left) =====\n"}
+,{"stream_name":"stdout","time":28316.169442802,"data":"LineFit resume from the current model: 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s\n"}
+,{"stream_name":"stdout","time":28316.169484699,"data":"  r_LineFit gen 0: 1x 6.11 % 2x 27.78 %\n"}
+,{"stream_name":"stdout","time":28543.34023446,"data":"  r_LineFit gen 10: fitness 34522.9, 1x 6.67 % 2x 31.67 %\n"}
+,{"stream_name":"stdout","time":28757.344302087,"data":"  r_LineFit gen 20: fitness 34582.9, 1x 7.78 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":28982.550657407,"data":"  r_LineFit gen 30: fitness 34528.8, 1x 3.89 % 2x 33.89 %\n"}
+,{"stream_name":"stdout","time":29220.845593847,"data":"  r_LineFit gen 40: fitness 35093.4, 1x 3.33 % 2x 32.78 %\n"}
+,{"stream_name":"stdout","time":29452.83876345,"data":"  r_LineFit gen 50: fitness 33121.6, 1x 7.78 % 2x 39.44 %\n"}
+,{"stream_name":"stdout","time":29663.310131329,"data":"  r_LineFit gen 60: fitness 34388.6, 1x 8.89 % 2x 41.11 %\n"}
+,{"stream_name":"stdout","time":29908.573957711,"data":"  r_LineFit gen 70: fitness 34012.8, 1x 5.56 % 2x 35.00 %\n"}
+,{"stream_name":"stdout","time":29908.589804052,"data":"On branch kaggle-results\n"}
+,{"stream_name":"stdout","time":29908.589832859,"data":"nothing to commit, working tree clean\n"}
+,{"stream_name":"stderr","time":29908.592497452,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":29908.592528306,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":29908.592535277,"data":"\n"}
+,{"stream_name":"stderr","time":29908.59254061,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":29908.592545984,"data":"\n"}
+,{"stream_name":"stderr","time":29908.59255066,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":29908.592555982,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":29908.592561103,"data":"\n"}
+,{"stream_name":"stdout","time":29908.593064982,"data":"LineFit: no improvement (1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s vs current 1x 6.1 % 2x 27.8 % (train 1x 7.3, held-out 1x 0.0), centre 7.5 mm, steering change 0.025 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":29908.593092761,"data":"LineFit_resume: training wall time 26.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":29908.609134385,"data":"+ /usr/bin/python3 tools/train.py bench all --trials 30\n"}
+,{"stream_name":"stdout","time":29964.723063626,"data":"# PID: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29964.723103348,"data":"\n"}
+,{"stream_name":"stdout","time":29964.72311057,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29964.723115106,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29964.723119104,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 6.7 | 29.5 |\n"}
+,{"stream_name":"stdout","time":29964.723123028,"data":"| loop | train | 1 | 0.0 | 0.0 | 6.7 | 100.0 | 163.9 |\n"}
+,{"stream_name":"stdout","time":29964.723126888,"data":"| **ALL train** | | 5 | **0.0** | **0.0** | **1.3** | **23.3** | |\n"}
+,{"stream_name":"stdout","time":29964.723130768,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29964.723134556,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723138048,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29964.723141859,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723145328,"data":"- `long_track` (train, other): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29964.723176686,"data":"- `n_straight_short` (train, straight): 0 / 0 / 0 / 7\n"}
+,{"stream_name":"stdout","time":29964.723191161,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 7\n"}
+,{"stream_name":"stdout","time":29964.723195298,"data":"wrote docs/results/narrow/bench_PID.md\n"}
+,{"stream_name":"stdout","time":29964.723198466,"data":"# LineFit: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29964.723201706,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723204589,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29964.723207736,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29964.723210641,"data":"| straight | train | 2 | 0.0 | 0.0 | 1.7 | 26.7 | 33.1 |\n"}
+,{"stream_name":"stdout","time":29964.723213688,"data":"| loop | train | 1 | 0.0 | 0.0 | 13.3 | 100.0 | 163.3 |\n"}
+,{"stream_name":"stdout","time":29964.723216613,"data":"| **ALL train** | | 5 | **2.7** | **2.7** | **7.3** | **33.3** | |\n"}
+,{"stream_name":"stdout","time":29964.723219696,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29964.72322274,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723225528,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29964.723228588,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723231399,"data":"- `long_track` (train, other): 0 / 0 / 0 / 0\n"}
+,{"stream_name":"stdout","time":29964.723234325,"data":"- `n_straight_short` (train, straight): 0 / 0 / 3 / 17; causes {'spawn': 1}\n"}
+,{"stream_name":"stdout","time":29964.723237346,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 37\n"}
+,{"stream_name":"stdout","time":29964.723240224,"data":"wrote docs/results/narrow/bench_LineFit.md\n"}
+,{"stream_name":"stdout","time":29964.723243178,"data":"# NN: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses)\n"}
+,{"stream_name":"stdout","time":29964.723246288,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723249015,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":29964.723252255,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":29964.723258125,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 13.3 | 40.8 |\n"}
+,{"stream_name":"stdout","time":29964.723261158,"data":"| loop | train | 1 | 13.3 | 23.3 | 93.3 | 100.0 | - |\n"}
+,{"stream_name":"stdout","time":29964.723264129,"data":"| **ALL train** | | 5 | **2.7** | **4.7** | **18.7** | **27.3** | |\n"}
+,{"stream_name":"stdout","time":29964.723267276,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":29964.723270344,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723274261,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":29964.723277401,"data":"\n"}
+,{"stream_name":"stdout","time":29964.723280233,"data":"- `long_track` (train, other): 0 / 0 / 0 / 10\n"}
+,{"stream_name":"stdout","time":29964.723283293,"data":"- `n_straight_short` (train, straight): 0 / 0 / 0 / 17\n"}
+,{"stream_name":"stdout","time":29964.723286229,"data":"- `n_straight_short2` (train, straight): 0 / 0 / 0 / 10\n"}
+,{"stream_name":"stdout","time":29964.723289188,"data":"wrote docs/results/narrow/bench_NN.md\n"}
+,{"stream_name":"stdout","time":29964.73857081,"data":"+ /usr/bin/python3 tools/train.py export\n"}
+,{"stream_name":"stdout","time":29964.916443429,"data":"wrote firmware/robot_fw/model_defaults.h\n"}
+,{"stream_name":"stdout","time":29964.928973728,"data":"Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).\n"}
+,{"stream_name":"stdout","time":29964.943440514,"data":"+ git add -A PID LineFit NN docs/results firmware/robot_fw/model_defaults.h \u0026\u0026 git commit -qm 'Kaggle run: benchmark + firmware export' \u0026\u0026 git push -q\n"}
+,{"stream_name":"stderr","time":29964.967994115,"data":"fatal: The current branch kaggle-results has no upstream branch.\n"}
+,{"stream_name":"stderr","time":29964.968030213,"data":"To push the current branch and set the remote as upstream, use\n"}
+,{"stream_name":"stderr","time":29964.96803577,"data":"\n"}
+,{"stream_name":"stderr","time":29964.968040445,"data":"    git push --set-upstream origin kaggle-results\n"}
+,{"stream_name":"stderr","time":29964.968044965,"data":"\n"}
+,{"stream_name":"stderr","time":29964.968049185,"data":"To have this happen automatically for branches without a tracking\n"}
+,{"stream_name":"stderr","time":29964.968053745,"data":"upstream, see 'push.autoSetupRemote' in 'git help config'.\n"}
+,{"stream_name":"stderr","time":29964.968058265,"data":"\n"}
+,{"stream_name":"stdout","time":29964.968374233,"data":"+ mkdir -p /kaggle/working/results \u0026\u0026 cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt NN/best_robot_model.txt /kaggle/working/results/\n"}
+,{"stream_name":"stderr","time":29968.007015429,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":29968.0070522,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":29968.42521794,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":29968.425248465,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":29970.217701353,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":29971.582083367,"data":"[NbConvertApp] Writing 283350 bytes to __results__.html\n"}
+]
