@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the Kaggle CLI
-        run: pip install --quiet kaggle
+        run: pip install --quiet kaggle six  # some kaggle releases import six without declaring it
       - name: Fill in the notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
