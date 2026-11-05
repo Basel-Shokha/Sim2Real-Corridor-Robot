@@ -27,7 +27,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <WiFi.h>
-#include <WebServer.h>
+#include <WebServer.h>  // only for HTTP_GET / HTTP_POST / HTTP_ANY; the server is fast_web.h
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <ESP32Encoder.h>
@@ -45,6 +45,7 @@
 #include "model_defaults.h"
 #include "params.h"
 #include "controllers.h"
+#include "fast_web.h"
 #include "wheel_pid.h"
 #include "webpage.h"
 #include "calib_types.h"
@@ -76,7 +77,7 @@ static const char* TOF_NAME[3] = {"right", "front", "left"};
 static Adafruit_SH1106G display(128, 64, &Wire, -1);
 static bool oledOK = false;
 
-static WebServer web(80);
+static FastWeb web(80);  // fast_web.h: many connections, never waits (the core WebServer lagged seconds)
 static WiFiServer tcpServer(3333);
 static WiFiClient tcpClient;
 // STOP fast path, port 81: ANY request to http://<robot>:81/ stops the motors (the web page's STOP button and the

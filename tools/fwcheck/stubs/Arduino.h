@@ -12,10 +12,10 @@ typedef uint8_t byte;
 struct String : std::string {
   String() {} String(const char* s) : std::string(s ? s : "") {} String(const std::string& s) : std::string(s) {}
   template <class T, class = typename std::enable_if<std::is_arithmetic<T>::value>::type> String(T v, int d = 2) : std::string(std::to_string(v)) {}
-  void toUpperCase() {} void trim() {} int toInt() const { return 0; } float toFloat() const { return 0; }
+  void toUpperCase() {} void toLowerCase() {} void trim() {} int toInt() const { return 0; } float toFloat() const { return 0; }
   bool equalsIgnoreCase(const String&) const { return false; } bool startsWith(const String&) const { return false; }
-  String substring(size_t a, size_t b = npos) const { return String(substr(a, b - a)); } int indexOf(char) const { return -1; }
-  int indexOf(const char*) const { return -1; } const char* c_str() const { return std::string::c_str(); }
+  String substring(size_t a, size_t b = npos) const { return String(substr(a, b - a)); } int indexOf(char, int = 0) const { return -1; }
+  int indexOf(const char*, int = 0) const { return -1; } const char* c_str() const { return std::string::c_str(); }
   void concat(const char* s, size_t n) { append(s, n); } void replace(const char*, const char*) {}
   char operator[](size_t i) const { return std::string::operator[](i); } char& operator[](size_t i) { return std::string::operator[](i); }
   void remove(int, int = 1) {} unsigned length() const { return (unsigned)size(); }
