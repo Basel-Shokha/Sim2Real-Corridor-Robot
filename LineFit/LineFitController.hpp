@@ -110,6 +110,9 @@ struct LineFitBrain {
     float ox = 0.0f, oy = 0.0f, oth = 0.0f;  // odometry pose
     float last_v_l = 0.0f, last_v_r = 0.0f;  // encoder reading of the last tick (what was driven)
     struct Pt { float x, y; int seq; float s; };  // s = odometry distance driven when the point was seen
+    // Diagnostics (simulator only, not in the firmware port): the points each line was fitted from this tick,
+    // in the odometry frame. record.cpp draws them; tools/linefit_tilt measures them.
+    std::vector<Pt> used_l, used_r;
     float path_s = 0.0f;                     // odometry distance driven (|v| integrated)
     int next_seq = 0;
     std::deque<Pt> cloud;
@@ -182,6 +185,7 @@ struct LineFitBrain {
         axis = 0.0f;
         corridor_half = 0.0f;
         left_line = right_line = Line2{};
+        used_l.clear(); used_r.clear();
         walls_seen = 0;
         acquire_dir_set = false;
     }
@@ -217,14 +221,16 @@ struct LineFitBrain {
     }
 
     // Fit, drop the points far from the first fit (a bump, a gap, a slanted piece), fit again.
-    Line2 RobustFit(const std::vector<Pt>& pts) const {
+    // used (optional): the points the final fit was computed from (for the replay / diagnostics only).
+    Line2 RobustFit(const std::vector<Pt>& pts, std::vector<Pt>* used = nullptr) const {
         Line2 L = Fit(pts);
+        if (used) *used = pts;
         if (!L.ok) return L;
         std::vector<Pt> kept;
         for (const auto& p : pts) {
             if (std::abs(L.SignedDist(p.x, p.y)) <= outlier_m + 2.0f * L.rms) kept.push_back(p);
         }
-        if ((int)kept.size() >= 4 && kept.size() < pts.size()) L = Fit(kept);
+        if ((int)kept.size() >= 4 && kept.size() < pts.size()) { L = Fit(kept); if (used) *used = kept; }
         // A wall is straight: points scattered more than max_fit_rms_m around the line are not one wall.
         L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
         return L;
@@ -327,8 +333,8 @@ struct LineFitBrain {
             for (const auto& p : pts) {
                 ((p.x - ox) * nx + (p.y - oy) * ny > 0.0f ? lp : rp).push_back(p);
             }
-            Lf = RobustFit(lp);
-            Rf = RobustFit(rp);
+            Lf = RobustFit(lp, &used_l);
+            Rf = RobustFit(rp, &used_r);
 
             float new_axis;
             if (Lf.ok && Rf.ok && std::abs(Lf.SignedDist(Rf.cx, Rf.cy)) < 0.05f
@@ -337,8 +343,9 @@ struct LineFitBrain {
                 // one wall, fitted from all its points.
                 std::vector<Pt> all = lp;
                 all.insert(all.end(), rp.begin(), rp.end());
-                Lf = RobustFit(all);
+                Lf = RobustFit(all, &used_l);
                 Rf = Line2{};
+                used_r.clear();
             }
             if (Lf.ok && Rf.ok) {
                 float al = AlignTo(std::atan2(Lf.dy, Lf.dx), guess);

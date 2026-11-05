@@ -70,6 +70,27 @@ template <class B> void WriteLines(std::ostream& o, const B& b, float px, float 
     } else { (void)o; (void)b; (void)px; (void)py; (void)pth; }
 }
 
+// LineFit's OWN window points (the ones each line was fitted from this tick), placed exactly like the lines:
+// odometry frame -> robot frame -> the robot's true pose. Then each line's rms to its own points (m).
+// Row fields 31/32: flat [x,y,x,y,...] left / right, 33/34: rms left / right (null without a line).
+template <class B> void WriteFitPoints(std::ostream& o, const B& b, float px, float py, float pth) {
+    if constexpr (HasLines<B>::value) {
+        float c = std::cos(-b.oth), s = std::sin(-b.oth), C = std::cos(pth), S = std::sin(pth);
+        for (const auto* pts : {&b.used_l, &b.used_r}) {
+            o << ",[";
+            bool first = true;
+            for (const auto& p : *pts) {
+                float wx = p.x - b.ox, wy = p.y - b.oy;
+                float lx = c * wx - s * wy, ly = s * wx + c * wy;
+                o << (first ? "" : ",") << Num(px + C * lx - S * ly) << "," << Num(py + S * lx + C * ly);
+                first = false;
+            }
+            o << "]";
+        }
+        for (const auto* L : {&b.left_line, &b.right_line}) o << "," << (L->ok ? Num(L->rms) : std::string("null"));
+    } else { (void)o; (void)b; (void)px; (void)py; (void)pth; }
+}
+
 // ------------------------------------------------------------------ ground-truth telemetry helpers
 static float SegDist(Vec2 a, Vec2 b, Vec2 c, Vec2 d);
 static float PointSegDist(Vec2 p, Vec2 a, Vec2 b) {
@@ -208,6 +229,7 @@ int main(int argc, char** argv) {
               << "," << Num(bot.last_eff_v_l) << "," << Num(bot.last_eff_v_r) << "," << Num(head_err) << ","
               << Num(centre_err) << "," << Num(clearance);
         WriteLines(ticks, bot.brain, pos.x, pos.y, theta);
+        WriteFitPoints(ticks, bot.brain, pos.x, pos.y, theta);
         ticks << "]";
 
         if (!bot.alive) { outcome = "CRASHED"; break; }

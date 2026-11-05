@@ -54,6 +54,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <div class="row"><span>Time</span><span id="t">0.00 s</span></div>
   <div class="row"><span>State</span><span id="state"></span></div>
   <div class="row"><span>Wheels (m/s)</span><span id="wheels"></span></div>
+  <div class="row" id="fitrms_row"><span>Fit rms L / R</span><span id="fitrms"></span></div>
   <div id="readings"></div>
 </div>
 <div id="layers" class="panel">
@@ -66,6 +67,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <label><input type="checkbox" id="L_trail" checked> Trail <kbd>T</kbd></label>
   <label><input type="checkbox" id="L_robot" checked> Robot</label>
   <label id="lines_row"><input type="checkbox" id="L_lines" checked> LineFit's wall lines</label>
+  <label id="fitpts_row"><input type="checkbox" id="L_fitpts" checked> LineFit's fit points <kbd>P</kbd></label>
   <h2>Camera</h2>
   <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
   <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
@@ -88,7 +90,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
 const R = /*__REPLAY_DATA__*/null;
 const T = R.ticks, N = T.length, M = R.meta, RB = R.robot;
 const COL = ['--s0','--s1','--s2'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
-const STATES = ['Navigating','Scan: turn left','Scan: turn right','Scan: align'];
+const STATES = ['Navigating','Emergency: stop','Emergency: reverse'];
 // The view is drawn y-UP (math frame: +y is the robot's left, angles counter-clockwise), so it is not
 // mirrored: a positive mount angle looks left, exactly like on the real robot.
 const NAMES = RB.sensor_angles.map(a => Math.abs(a) < 1 ? 'Front' : (a > 0 ? 'Left' : 'Right'));
@@ -101,6 +103,8 @@ const cv = $('c'), ctx = cv.getContext('2d');
 $('title').textContent = `${M.track} · ${M.controller}`;
 $('sub').innerHTML = `<span class="outcome-${M.outcome.split(' ')[0]}">${M.outcome}</span> after ${(N*M.dt).toFixed(1)} s · model ${M.model || 'none'} · seed ${M.seed}`;
 if (!M.has_lines) $('lines_row').style.display = 'none';
+const HAS_PTS = M.has_lines && T.length && T[0].length > 31;  // recordings made before fit points existed lack them
+if (!HAS_PTS) { $('fitpts_row').style.display = 'none'; $('fitrms_row').style.display = 'none'; }
 $('readings').innerHTML = [0,1,2].map(i => `<div class="row"><span><span class="sw" style="background:${COL[i]}"></span>${NAMES[i]} ToF</span><span id="r${i}"></span></div>`).join('');
 $('seek').max = N - 1;
 
@@ -110,7 +114,8 @@ const on = id => $(id).checked;
 
 // Tick columns: 0 t, 1-3 pose, 4-5 wheel commands, 6 state, 7-9 readings, 10-15 hit points,
 // 16-17 encoder speeds, 18-19 ground speeds, 20 heading error (deg), 21 off-centre (m), 22 clearance (m),
-// 23-30 LineFit's two wall lines (optional).
+// 23-30 LineFit's two wall lines (optional), 31/32 LineFit's own fit points left / right (flat x,y lists, mapped
+// onto the true pose like the lines), 33/34 each line's rms to its own points (m).
 const pose = r => [r[1], r[2], r[3]];
 const hit = (r, i) => { const b = 10 + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
 
@@ -196,6 +201,14 @@ function draw() {
   if (M.has_lines && on('L_lines')) {
     for (const b of [23, 27]) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
   }
+  // LineFit's own window points: hollow squares (left yellow, right magenta), unlike the filled sensor dots.
+  if (HAS_PTS && on('L_fitpts')) {
+    [[31, '#facc15'], [32, '#e879f9']].forEach(([b, c]) => {
+      const P = r[b] || [];
+      ctx.strokeStyle = c; ctx.lineWidth = 1.5;
+      for (let i = 0; i + 1 < P.length; i += 2) ctx.strokeRect(sx(P[i]) - 3, sy(P[i+1]) - 3, 6, 6);
+    });
+  }
   for (let s = 0; s < 3; s++) {
     const h = hit(r, s);
     const a = pth + RB.sensor_angles[s] * Math.PI / 180;
@@ -227,6 +240,7 @@ function draw() {
   $('t').textContent = `${r[0].toFixed(2)} s`;
   $('time').textContent = `${r[0].toFixed(2)} / ${T[N-1][0].toFixed(2)} s`;
   $('state').textContent = STATES[r[6]] || r[6];
+  if (HAS_PTS) $('fitrms').textContent = [33, 34].map(b => r[b] === null ? '-' : (r[b]*1000).toFixed(1) + ' mm').join(' / ');
   $('wheels').textContent = `L ${r[4].toFixed(2)}  R ${r[5].toFixed(2)}`;
   for (let s = 0; s < 3; s++) $('r'+s).textContent = r[7+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[7+s]*100).toFixed(1)} cm`;
   $('seek').value = k;
@@ -261,6 +275,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { playing = false; setK(k - (e.shiftKey ? 20 : 1)); }
   else if (e.key === 'ArrowRight') { playing = false; setK(k + (e.shiftKey ? 20 : 1)); }
   else if (key === 'w') toggle('L_walls');
+  else if (key === 'p' && HAS_PTS) toggle('L_fitpts');
   else if (key === 'd') toggle('L_dots');
   else if (key === '3') toggle('L_recent');
   else if (key === 'l') toggle('L_labels');
