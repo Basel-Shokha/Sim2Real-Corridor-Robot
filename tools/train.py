@@ -38,7 +38,7 @@ import tune  # noqa: E402  (workdir / evaluate / grid_then_refine / ga / build h
 OUT = os.path.join(ROOT, "docs", "results", "narrow")
 tune.OUT = OUT
 FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN"}
-TYPES = {"straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
+TYPES = {"t18_": "narrow 18 cm", "t19_": "tiles 19 cm", "straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
          "loop": "loop"}
 
 
@@ -263,24 +263,24 @@ def bench(ctrl, trials):
     rows, causes = tune.run(folder, d, "all", trials, mults, breakdown=True)
     train, held = tune.track_sets(folder)
     lines = [f"# {folder}: crash % per track type ({trials} runs per track per noise level; trial 0 = file spawn, "
-             f"others random feasible start poses)", "",
+             f"others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)", "",
              "| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |", "|---|---|---|---|---|---|---|---|"]
-    for ty in ("straight", "curve", "loop"):
+    for ty in ("straight", "curve", "loop", "narrow 18 cm", "tiles 19 cm"):
         for label, names in (("train", train), ("held-out", held)):
             ts = [t for t in names if track_type(t) == ty]
             if not ts:
                 continue
-            cells = [f"{tune.crash_pct(rows, m, ts):.1f}" for m in mults]
+            cells = [f"{tune.crash_pct(rows, m, ts):.1f}".replace("nan", "-") for m in mults]
             fin = [rows[(t, 1.0)][3] for t in ts if rows[(t, 1.0)][2]]
             lines.append(f"| {ty} | {label} | {len(ts)} | " + " | ".join(cells) +
                          f" | {sum(fin) / len(fin):.1f} |" if fin else f"| {ty} | {label} | {len(ts)} | " + " | ".join(cells) + " | - |")
     for label, names in (("ALL train", train), ("ALL held-out", held)):
-        lines.append(f"| **{label}** | | {len(names)} | " + " | ".join(f"**{tune.crash_pct(rows, m, names):.1f}**" for m in mults) + " | |")
+        lines.append(f"| **{label}** | | {len(names)} | " + " | ".join(f"**{tune.crash_pct(rows, m, names):.1f}**".replace("nan", "-") for m in mults) + " | |")
     lines += ["", "Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:", ""]
     for t in train + held:
         c = {k[2]: v for k, v in causes.items() if k[0] == t and k[1] == 1.0}
         lines.append(f"- `{t}` ({'train' if t in train else 'held-out'}, {track_type(t)}): " +
-                     " / ".join(f"{100.0 * rows[(t, m)][1] / rows[(t, m)][0]:.0f}" for m in mults) +
+                     " / ".join(f"{100.0 * rows[(t, m)][1] / rows[(t, m)][0]:.0f}" if (t, m) in rows else "-" for m in mults) +
                      (f"; causes {c}" if c else ""))
     os.makedirs(OUT, exist_ok=True)
     p = os.path.join(OUT, f"bench_{folder}.md")

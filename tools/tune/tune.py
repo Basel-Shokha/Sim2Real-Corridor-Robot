@@ -152,7 +152,8 @@ def quality(d, mult=1.0):
 def score(rows, d=None):
     """Selection score: crash % at 1x + crash % at 2x (all tracks in rows), plus centring and smoothness at 1x:
     W_CENTRE x mean |centre error| (mm) + W_JERK x mean |d turn/dt| (m/s per s). Lower is better."""
-    s = crash_pct(rows, 1.0) + crash_pct(rows, 2.0)
+    c2 = crash_pct(rows, 2.0)
+    s = crash_pct(rows, 1.0) + (0.0 if c2 != c2 else c2)  # nan: no track runs at 2x
     if d is not None:
         cm, jk = quality(d)
         s += W_CENTRE * cm + W_JERK * jk

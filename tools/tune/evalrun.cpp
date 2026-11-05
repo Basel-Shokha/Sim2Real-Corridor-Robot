@@ -10,6 +10,7 @@
 // Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
 // Causes: spawn | emergency | curve | width_step | slant | shift_bump | gap_edge | straight_wall
+#include <fstream>
 #include "Robot.hpp"
 #include "Track.hpp"
 #include "Spawn.hpp"
@@ -123,6 +124,21 @@ int main(int argc, char** argv) {
     std::vector<LoadedTrack> tracks = LoadTrackSet(names);
     std::vector<float> mults;
     for (auto& m : SplitTrackList(mults_s)) mults.push_back(std::stof(m));
+    // Per-track noise cap (sim_config.txt "max_noise_mult name=1, other=1"): those tracks are not run at higher
+    // multipliers (no R line for them), e.g. the very narrow tracks and the ones no controller survives at 2x.
+    std::map<std::string, float> cap;
+    {
+        std::ifstream cf("sim_config.txt"); std::string ln;
+        while (std::getline(cf, ln)) {
+            if (ln.rfind("max_noise_mult", 0) != 0) continue;
+            ln = ln.substr(14); ln = ln.substr(0, ln.find('#'));
+            for (auto& item : SplitTrackList(ln)) {
+                size_t e = item.find('=');
+                if (e != std::string::npos) cap[item.substr(0, e)] = std::stof(item.substr(e + 1));
+            }
+        }
+    }
+    auto allowed = [&](int ti, int mi) { auto it = cap.find(tracks[ti].name); return it == cap.end() || mults[mi] <= it->second + 1e-6f; };
 
     BrainT brain(base);
     if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
@@ -132,7 +148,7 @@ int main(int argc, char** argv) {
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi)
-            for (int k = 0; k < trials; ++k) jobs.push_back({ti, mi, k});
+            if (allowed(ti, mi)) for (int k = 0; k < trials; ++k) jobs.push_back({ti, mi, k});
     std::vector<Res> res(jobs.size());
 
 #pragma omp parallel for schedule(dynamic, 1)
@@ -172,6 +188,7 @@ int main(int argc, char** argv) {
 
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi) {
+            if (!allowed(ti, mi)) continue;
             int c = 0, f = 0; double tt = 0, cm = 0, jk = 0; std::map<std::string, int> causes;
             for (size_t j = 0; j < jobs.size(); ++j) {
                 if (jobs[j].t != ti || jobs[j].m != mi) continue;
