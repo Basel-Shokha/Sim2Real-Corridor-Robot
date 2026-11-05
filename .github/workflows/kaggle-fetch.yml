@@ -1,9 +1,13 @@
 # Downloads the finished Kaggle training run (kaggle/train_kernel.py copies its results to /kaggle/working/results)
-# and commits the models + benchmark to the branch kaggle-results. Manual: Actions -> "Kaggle fetch results".
+# and commits the models + benchmark to the branch kaggle-results-<notebook>. Manual: Actions -> "Kaggle fetch results".
 # Uses the repository secrets KAGGLE_USERNAME / KAGGLE_TOKEN and GitHub's own token (no other secret needed).
 name: Kaggle fetch results
 on:
   workflow_dispatch:
+    inputs:
+      notebook:
+        description: "Kaggle notebook name to fetch"
+        default: "str-robot-training"
 permissions:
   contents: write
 jobs:
@@ -23,20 +27,20 @@ jobs:
           TOKEN: ${{ secrets.KAGGLE_TOKEN }}
         run: |
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
-          kaggle kernels status "$KAGGLE_USERNAME/str-robot-training" | tee status.txt
+          kaggle kernels status "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" | tee status.txt
           if ! grep -qi "complete" status.txt; then echo "::error::The Kaggle run has not finished yet"; exit 1; fi
-          kaggle kernels output "$KAGGLE_USERNAME/str-robot-training" -p out
+          kaggle kernels output "$KAGGLE_USERNAME/${{ github.event.inputs.notebook }}" -p out
           find out -maxdepth 3 | head -50
       - name: Commit to kaggle-results
         run: |
           R=out/results
           test -d "$R" || { echo "::error::No results folder in the notebook output"; exit 1; }
           git config user.name "Kaggle fetch" && git config user.email "kaggle-fetch@users.noreply.github.com"
-          git checkout -B kaggle-results
+          git checkout -B kaggle-results-${{ github.event.inputs.notebook }}
           cp "$R/best_pid_model.txt" PID/ ; cp "$R/best_linefit_model.txt" LineFit/ ; cp "$R/best_robot_model.txt" NN/
           mkdir -p docs/results/narrow && cp -r "$R/narrow/." docs/results/narrow/
           python tools/gen_fw_models.py
           cp out/*.log docs/results/narrow/kaggle_run.log 2>/dev/null || true
           git add -A PID NN LineFit docs/results firmware/robot_fw/model_defaults.h
           git commit -m "Kaggle training run: models, benchmark, firmware defaults" || echo "nothing new"
-          git push -f origin kaggle-results
+          git push -f origin kaggle-results-${{ github.event.inputs.notebook }}

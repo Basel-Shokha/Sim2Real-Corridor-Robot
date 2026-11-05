@@ -3,7 +3,7 @@
 
     python tools/train.py PID                # grid search Kp/Ki/Kd (+ cruise speed), then GA; select by crash rate
     python tools/train.py LineFit            # grid k_heading/k_center/window_m (metres), then GA; select by crash rate
-    python tools/train.py NN [--minutes 40]  # GA from a random population (from scratch); select by crash rate
+    python tools/train.py NN [--minutes 40]  # imitation warm start (copies the PID), then GA; select by crash rate
     python tools/train.py bench PID|LineFit|NN|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
     python tools/train.py export             # trained models -> firmware defaults (firmware/robot_fw/model_defaults.h)
     python tools/train.py PID --resume       # CONTINUE from the committed model (also LineFit / NN); kept only if better
@@ -149,9 +149,32 @@ def train_linefit(a):
 
 
 # --------------------------------------------------------------------------------------------- NN
+def imitation_start(d, a):
+    """Warm start (tools/imitate/imitate.cpp): the PID drives the training tracks, the 5-8-2 network is fitted to its
+    commands, then DAgger rounds (the network drives, the PID labels). Writes the model into work dir d and returns
+    its crash score. A random network almost never drives in a 20-30 cm corridor, so the GA had nothing to climb."""
+    src = os.path.join(ROOT, "tools", "imitate", "imitate.cpp")
+    fw = os.path.join(ROOT, "firmware", "robot_fw")
+    col = tune._build_if_changed(os.path.join(tune.WORK, "bin", "imitate_collect" + tune.EXE), tune._deps("PID", src),
+                                 ["g++", "-O2", "-std=c++17", "-fopenmp", "-DIMITATE_COLLECT", "-I.", "-I" + fw, src, "-o",
+                                  os.path.join(tune.WORK, "bin", "imitate_collect" + tune.EXE)], os.path.join(ROOT, "PID"))
+    fit = tune._build_if_changed(os.path.join(tune.WORK, "bin", "imitate_fit" + tune.EXE), tune._deps("NN", src),
+                                 ["g++", "-O2", "-std=c++17", "-fopenmp", "-DIMITATE_FIT", "-I.", "-I" + fw, src, "-o",
+                                  os.path.join(tune.WORK, "bin", "imitate_fit" + tune.EXE)], os.path.join(ROOT, "NN"))
+    data = os.path.join(d, "imitate_data.csv")
+    subprocess.run([col, data, "40"], cwd=os.path.join(ROOT, "PID"), check=True, env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
+    out = os.path.join(d, tune.MODEL["NN"])
+    subprocess.run([fit, data, out, "3"], cwd=os.path.join(ROOT, "NN"), check=True, env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
+    text = open(out).read()
+    r = tune.evaluate("NN", "n_nn_imitate", text, trials=a.fine)
+    print(f"  NN imitation of the PID: {summary(r)}", flush=True)
+    return text, r
+
+
 def train_nn(a):
-    """From scratch: train.cpp --resume none, then chunks resumed from the last checkpoint; every checkpoint is
-    scored by crash rate and the best one is kept."""
+    """Default: imitation warm start (copy the PID), then GA chunks resumed from it. --resume: GA chunks from the
+    committed model. --scratch: the old random start. Every checkpoint (and the warm start) is scored by crash rate
+    and the best one is kept."""
     t0 = time.time()
     exe = tune.build_train("NN")
     d = tune.workdir("NN", "n_nn")
@@ -160,11 +183,16 @@ def train_nn(a):
     hist = []
     resume = "none"
     cur_r = None
-    if a.resume:  # continue from the committed model; keep the result only if it crashes less
+    # The committed model is the bar to beat in every mode: a training run never makes the NN worse.
+    _, cur_r = current("NN", a.fine)
+    print(f"NN committed model: {summary(cur_r)}")
+    if a.resume:  # GA chunks continue from the committed model
         shutil.copy(os.path.join(ROOT, "NN", cur), os.path.join(d, cur))
         resume = cur
-        _, cur_r = current("NN", a.fine)
-        print(f"NN resume from the current model: {summary(cur_r)}")
+    elif not a.scratch:  # default: imitation warm start, GA chunks continue from it
+        text0, r0 = imitation_start(d, a)  # writes d/<model file>
+        resume = cur
+        hist.append((-1, text0, r0))  # the warm start itself competes for the final choice
     for k in range(a.chunks):
         p = subprocess.run([exe, "--seconds", str(chunk_s), "--resume", resume, "--out", "ga.txt", "--quiet",
                             "--seed", str(11 + k)], cwd=d, capture_output=True, text=True,
@@ -182,10 +210,8 @@ def train_nn(a):
                    [(k, round(r["train_1"], 2), round(r["held_1"], 2), round(r["train_2"], 2), round(r["held_2"], 2))
                     for k, t, r in hist])
     k, text, r = min(hist, key=lambda h: (h[2]["score"], h[2]["all_1"]))
-    if cur_r is not None:
-        keep_if_better("NN", cur_r, text, r, f"NN (chunk {k + 1})")
-    else:
-        save_winner("NN", text, f"NN winner (chunk {k + 1}) {summary(r)}")
+    label = "NN imitation warm start" if k < 0 else f"NN (chunk {k + 1})"
+    keep_if_better("NN", cur_r, text, r, label)
     log_time("NN", t0, f" ({a.chunks} chunks of {chunk_s} s)")
 
 
@@ -273,6 +299,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=40, help="NN: training budget")
     ap.add_argument("--chunks", type=int, default=10, help="NN: checkpoints scored by crash rate")
     ap.add_argument("--git", action="store_true", help="loop: commit and push after every controller")
+    ap.add_argument("--scratch", action="store_true", help="NN: start the GA from random weights (no imitation warm start)")
     ap.add_argument("--only", default="PID,LineFit,NN", help="loop: controllers to train, comma separated")
     ap.add_argument("--hours", type=float, default=0, help="loop: stop after this many hours (0 = until Ctrl+C)")
     ap.add_argument("--resume", action="store_true", help="continue from the committed model (no grid, no fresh start); "
