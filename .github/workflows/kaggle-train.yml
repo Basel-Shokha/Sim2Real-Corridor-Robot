@@ -1,5 +1,6 @@
 # Starts a training run on a Kaggle CPU notebook (manual: Actions tab -> "Kaggle training" -> Run workflow).
-# Needs repository secrets KAGGLE_USERNAME and KAGGLE_KEY (Kaggle -> Settings -> API -> Create New Token).
+# Needs repository secrets: KAGGLE_USERNAME, plus EITHER KAGGLE_API_TOKEN (Kaggle's newer single API token,
+# Settings -> API -> Generate New Token) OR KAGGLE_KEY (the key from an older kaggle.json).
 # The notebook itself pushes results to the branch kaggle-results; see kaggle/train_kernel.py for its GH_TOKEN.
 name: Kaggle training
 on:
@@ -21,6 +22,17 @@ jobs:
           python-version: "3.12"
       - name: Install the Kaggle CLI
         run: pip install --quiet kaggle six  # some kaggle releases import six without declaring it
+      - name: Which secrets are set (values are never printed)
+        env:
+          U: ${{ secrets.KAGGLE_USERNAME }}
+          K: ${{ secrets.KAGGLE_KEY }}
+          T: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          for n in U:KAGGLE_USERNAME K:KAGGLE_KEY T:KAGGLE_API_TOKEN; do
+            v=${n%%:*}; if [ -n "${!v}" ]; then echo "${n#*:}: set"; else echo "${n#*:}: MISSING"; fi
+          done
+          if [ -z "$U" ]; then echo "::error::Repository secret KAGGLE_USERNAME is missing"; exit 1; fi
+          if [ -z "$K$T" ]; then echo "::error::Set KAGGLE_API_TOKEN (or KAGGLE_KEY) as a repository secret"; exit 1; fi
       - name: Fill in the notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -31,6 +43,10 @@ jobs:
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
+          # The CLI uses whichever credential is set; an empty variable must not shadow the other one.
+          [ -z "$KAGGLE_API_TOKEN" ] && unset KAGGLE_API_TOKEN
+          [ -z "$KAGGLE_KEY" ] && unset KAGGLE_KEY
           kaggle kernels push -p kaggle
           echo "Started. Status: kaggle kernels status ${KAGGLE_USERNAME}/str-robot-training (or the Kaggle website)."
