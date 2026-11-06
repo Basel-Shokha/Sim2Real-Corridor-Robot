@@ -49,6 +49,13 @@ jobs:
           test -d "$R" || { echo "::error::No results folder in the notebook output"; exit 1; }
           git config user.name "Kaggle fetch" && git config user.email "kaggle-fetch@users.noreply.github.com"
           git checkout -B kaggle-results-${{ github.event.inputs.notebook }}
+          if [ -f "$R/gpu_bench.txt" ]; then  # GPU benchmark notebook (gpu_bench = true): no models, just the report
+            cat "$R/gpu_bench.txt"
+            mkdir -p docs/results && cp "$R/gpu_bench.txt" docs/results/gpu_bench.txt
+            git add docs/results/gpu_bench.txt && git commit -m "Kaggle GPU benchmark report" || echo "nothing new"
+            git push -f origin kaggle-results-${{ github.event.inputs.notebook }}
+            exit 0
+          fi
           cp "$R/best_pid_model.txt" PID/ ; cp "$R/best_linefit_model.txt" LineFit/ ; cp "$R/best_robot_model.txt" NN/
           mkdir -p docs/results/narrow && cp -r "$R/narrow/." docs/results/narrow/
           python tools/gen_fw_models.py

@@ -21,6 +21,9 @@ on:
       notebook:
         description: "Kaggle notebook name (a different name runs in parallel with the others)"
         default: "str-robot-training"
+      gpu_bench:
+        description: "true = no training: run kaggle/gpu_kernel.py on a GPU (GPU simulator correctness + speed vs C++). Uses GPU quota."
+        default: "false"
 # Runs one at a time: two launches would upload the shared code dataset at the same moment, and a notebook started
 # while its dataset version is still processing gets no code (that crashed both runs on 5 Nov).
 concurrency:
@@ -52,6 +55,10 @@ jobs:
         run: |
           sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/; s/str-robot-training/${{ github.event.inputs.notebook }}/; s/STR robot training/${{ github.event.inputs.notebook }}/" kaggle/kernel-metadata.json
           sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/; s/__STOP__/${{ github.event.inputs.stop_below }}/g" kaggle/train_kernel.py
+          if [ "${{ github.event.inputs.gpu_bench }}" = "true" ]; then
+            sed -i 's/"code_file": "train_kernel.py"/"code_file": "gpu_kernel.py"/; s/"enable_gpu": false/"enable_gpu": true/' kaggle/kernel-metadata.json
+            echo "GPU benchmark notebook (no training)"
+          fi
       - name: Upload the code as a private Kaggle dataset (the notebook needs no GitHub token to get it)
         env:
           KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
