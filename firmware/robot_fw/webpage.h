@@ -89,7 +89,7 @@ function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> 
  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);
  cmd('STOP').catch(()=>{});}
 $('stop').onpointerdown=e=>{e.preventDefault();estop();};$('stop').onclick=e=>e.preventDefault();
-document.addEventListener('keydown',e=>{if(kbd&&e.key.startsWith('Arrow')){e.preventDefault();if(!keys[e.key]){keys[e.key]=true;kbdApply();}return;}
+document.addEventListener('keydown',e=>{if(kbd&&e.key.startsWith('Arrow')){e.preventDefault();if(!keys[e.key]){keys[e.key]=true;kdown[e.key]=performance.now();kbdApply();}return;}
  const t=e.target.tagName;if(t==='TEXTAREA'||(t==='INPUT'&&!['checkbox','range','file','button'].includes(e.target.type)))return;if(e.key===' '||e.key==='Escape'){e.preventDefault();estop();}else if(e.key==='c'||e.key==='C'){e.preventDefault();cut();}});
 $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
 $('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
@@ -101,7 +101,12 @@ $('defaults').onclick=async()=>{if(confirm('Restore all compiled-in defaults and
 // Keyboard drive: arrows = forward / back / turn (combine: up+left = curve left); release = stop the wheels.
 // The targets go out at once on every key change and every 200 ms as a heartbeat (the robot stops after link_to_s).
 let kbd=false;const keys={};
-function kbdApply(){const v=+$('kv').value,t=v*0.6;let l=0,r=0;
+// Gentle start: a key starts at 25 % of the speed and reaches 100 % after 0.7 s held (a tap = a small nudge).
+const kdown={};
+function ramp(k){if(!keys[k])return 0;const h=performance.now()-(kdown[k]||performance.now());return Math.min(1,0.25+0.75*h/700);}
+function kbdApply(){const V=+$('kv').value;let l=0,r=0;
+ const fu=ramp('ArrowUp'),fd=ramp('ArrowDown'),fl=ramp('ArrowLeft'),fr=ramp('ArrowRight');
+ const v=V*Math.max(fu,fd),t=V*0.6*Math.max(fl,fr);
  if(keys.ArrowUp){l+=v;r+=v;}if(keys.ArrowDown){l-=v;r-=v;}
  if(keys.ArrowLeft){l-=t;r+=t;}if(keys.ArrowRight){l+=t;r-=t;}
  const c=x=>Math.max(-0.156,Math.min(0.156,x)).toFixed(3);
