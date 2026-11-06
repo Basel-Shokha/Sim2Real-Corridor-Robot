@@ -1,0 +1,35 @@
+# LineFit controller shaping. These are NOT trained: training only chooses k_heading, k_center and
+# window (stored in best_linefit_model.txt). See LineFitController.hpp.
+
+# Cruise speed as a fraction of max_linear_speed_mps. Lower it for the first real-robot tests.
+lf_base_speed_frac 1.0
+# ToF readings farther than this are not treated as wall points (openings, dropouts read 4 m).
+lf_max_point_range_m 1.0
+# Centring never aims more than this many degrees off the track axis.
+lf_max_aim_offset_deg 20
+# A wall line needs its points to cover at least this length (metres) to be trusted.
+lf_min_fit_spread_m 0.12
+# Points farther than this from a first fit are dropped before the refit (bumps, gaps, slanted pieces).
+lf_outlier_m 0.03
+# Wheel speed (m/s) while turning in place at the start to find the walls.
+lf_acquire_turn_speed_mps 0.12
+# Two fitted lines more than this many degrees apart are not both side walls.
+lf_max_parallel_deg 20
+# A wall line whose points scatter more than this (metres, rms) is rejected: a wall is straight.
+lf_max_fit_rms_m 0.02
+
+# Fit-quality fallback (tasks.txt A2). 1 = steer with the PID law when the wall fit is poor (quality < lf_fb_q_low,
+# back above lf_fb_q_high) and instead of the turn-in-place wall search at the start. Quality of a line =
+# min(1, spread / (2 * lf_min_fit_spread_m)) * (1 - rms / lf_max_fit_rms_m); the better wall counts.
+lf_fallback 0
+lf_fb_q_low 0.3
+lf_fb_q_high 0.5
+# Fallback PID gains (default: PID/best_pid_model.txt), cruise fraction of max_linear_speed_mps.
+lf_fb_kp 0.91534
+lf_fb_ki 0.0187652
+lf_fb_kd 0.0001
+lf_fb_base_frac 1.0
+
+# ToF cone correction: place each wall point where the cone's nearest return came from (fixes a heading-dependent
+# tilt of the fitted lines). 0 = along the sensor axis (old).
+lf_cone_correct 1

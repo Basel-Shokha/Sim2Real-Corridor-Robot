@@ -28,9 +28,9 @@ import tempfile
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.path.join(ROOT, "docs", "results")
 WORK = os.environ.get("TUNE_WORK") or os.path.join(tempfile.gettempdir(), "tune_work")
-DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT", "NNMap": "CTRL_NNMAP"}
+DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT", "NNMap": "CTRL_NNMAP", "LineFitHough": "CTRL_LINEFIT"}
 MODEL = {"NN": "best_robot_model.txt", "PID": "best_pid_model.txt", "LineFit": "best_linefit_model.txt",
-         "NNMap": "best_nnmap_model.txt"}
+         "NNMap": "best_nnmap_model.txt", "LineFitHough": "best_linefit_model.txt"}
 EXE = ".exe" if os.name == "nt" else ""  # g++ on Windows appends .exe; the up-to-date check needs the real name
 THREADS = os.environ.get("OMP_NUM_THREADS", str(os.cpu_count() or 4))
 
