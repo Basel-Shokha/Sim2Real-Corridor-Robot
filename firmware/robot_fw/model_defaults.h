@@ -68,5 +68,5 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_STEER_TAU_S                0.1f
 #define DEF_STEER_TURN_ACCEL           1.5f
 #define DEF_STEER_LIN_ACCEL            0.5f
-#define DEF_STEER_MAX_STEP             0.03f
+#define DEF_STEER_MAX_STEP             0.0105f
 #define DEF_MODEL_VMAX                 0.156f

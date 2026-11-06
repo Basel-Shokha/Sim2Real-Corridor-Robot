@@ -140,6 +140,8 @@ def crash_pct(rows, mult, tracks=None):
 QUALITY = {}  # (workdir, track, mult) -> (mean |centre error| mm, mean |d turn/dt| m/s per s), filled by run()
 W_CENTRE = 0.5   # score points per mm of mean distance from the corridor centre (1x noise)
 W_JERK = 20.0    # score points per m/s per s of mean steering-rate change (1x noise)
+W_TIME = 0.5     # score points per second of mean finish time (1x noise): faster is better, but 1 % more crashes
+                 # costs as much as 2 s slower; the controllers may still slow down where they need to
 
 
 def quality(d, mult=1.0):
@@ -151,9 +153,13 @@ def quality(d, mult=1.0):
 
 def score(rows, d=None):
     """Selection score: crash % at 1x + crash % at 2x (all tracks in rows), plus centring and smoothness at 1x:
-    W_CENTRE x mean |centre error| (mm) + W_JERK x mean |d turn/dt| (m/s per s). Lower is better."""
+    W_CENTRE x mean |centre error| (mm) + W_JERK x mean |d turn/dt| (m/s per s), plus speed: W_TIME x mean finish
+    time (s, 1x). Lower is better."""
     c2 = crash_pct(rows, 2.0)
     s = crash_pct(rows, 1.0) + (0.0 if c2 != c2 else c2)  # nan: no track runs at 2x
+    tt = [t for (tr, m), (k, c, f, t) in rows.items() if float(m) == 1.0 and f]
+    if tt:
+        s += W_TIME * sum(tt) / len(tt)
     if d is not None:
         cm, jk = quality(d)
         s += W_CENTRE * cm + W_JERK * jk
@@ -215,7 +221,7 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=(1,
     d = workdir(folder, name, overrides, model_text)
     rows, _ = run(folder, d, "all", trials, mults)
     train, held = track_sets(folder)
-    res = {"score": score(rows, d) if 2.0 in [float(m) for m in mults] else crash_pct(rows, 1.0)}
+    res = {"score": score(rows, d)}  # crash 1x (+ 2x where run) + centring + smoothness + finish time
     res["centre_mm"], res["jerk"] = quality(d)
     for m in mults:
         res[f"all_{m}"] = crash_pct(rows, float(m))

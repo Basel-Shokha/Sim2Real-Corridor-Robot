@@ -119,7 +119,7 @@ motor_nominal_v        8.05   # ASSUMED      battery during calibration (calib/c
 # ======================================================================================
 tof_distance_mode     short   # ASSUMED    corridors are 30-60 cm; short mode = 1.3 m max, better ambient immunity
 tof_timing_budget_ms     20   # DATASHEET  minimum in short mode (Pololu VL53L1X README; ST ULD allows 15 too)
-tof_period_ms            38   # MEASURED   Nov 4 LOAD SENSORS: ~26 Hz per sensor in short mode (20 ms budget + I2C polling of 3 sensors), control follows it
+tof_period_ms            25   # MEASURED   6 Nov TOF TEST: 23.9 ms per sample at budget 20 / period 25 (35.9 at period 38); 3x faster reactions than the ~72 ms runs
 tof_max_range_mm       1300   # DATASHEET  short mode (ST ULD API: "Short mode max distance is limited to 1.3 m"); beyond = no return
 tof_min_range_mm         40   # DATASHEET  ranging starts at 4 cm; closer readings are unreliable
 tof_fov_diagonal_deg     27   # DATASHEET  full 16x16 SPAD ROI
@@ -131,4 +131,4 @@ tof_roi_spads            16   # DATASHEET  16x16 default; min 4x4 (15 deg FoV)
 # ======================================================================================
 # Control: the outer controller is triggered by ToF data-ready, not by a clock
 # ======================================================================================
-control_period_ms        38   # DERIVED    the outer controller runs when all three ToF have a fresh sample (= tof_period_ms, ~26 Hz measured)
+control_period_ms        25   # DERIVED    the outer controller runs when all three ToF have a fresh sample (= tof_period_ms)

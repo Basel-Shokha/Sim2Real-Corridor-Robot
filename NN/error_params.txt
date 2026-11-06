@@ -80,7 +80,7 @@ motor_max_accel_mps2 0
 # The rays are cast from the robot's pose that long ago. tof_delay_steps (whole ticks, legacy) is off.
 # MEASURED Nov 4 with LOAD SENSORS (626 records, 203 s): age mean 11.5 ms, p95 27.8 ms, + budget/2 10 ms.
 tof_latency_s 0.0132
-tof_latency_jitter_s 0.0246
+tof_latency_jitter_s 0.018  # reading age spread at the 25 ms ToF period (was 0.0246 at 38 ms; run 53 at 36 ms: 13-41 ms incl. budget/2)
 tof_delay_steps 0
 # 0 = a track's spawn point is the axle midpoint (the robot origin, as the hardware frame defines it);
 # 1 = it is the centre of the body outline. The track files were written for the old, smaller robot;
@@ -117,5 +117,5 @@ steer_smooth 1
 steer_tau_s 0.10          # the setting of the real runs 25/28/29 (all three drove the track perfectly)
 steer_turn_accel 1.5      # runs 25/28/29 (0.6 before run 22 was too slow); max change of (v_r - v_l)/2, m/s per s
 steer_lin_accel 0.5       # ASSUMED max change of the forward speed, m/s per s
-steer_max_step 0.03       # runs 25/28/29, at their ~72 ms control period (ctrl_skip 1 on the robot); per control tick
+steer_max_step 0.0105     # per control tick (25 ms): the same 0.42 m/s per s as runs 25/28/29 (0.03 per 72 ms tick)
 smooth_weight 20          # reward: penalty weight on wheel-command changes (was 5)
