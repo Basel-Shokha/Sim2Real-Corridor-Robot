@@ -8,6 +8,7 @@
 //   NnCtrl      <- NN/Brain.hpp        NeuralBrain::Forward + the input normalisation in NN/Robot.hpp
 //   PidCtrl     <- PID/PidController.hpp  PidBrain::Control / ResetState
 //   LineFitCtrl <- LineFit/LineFitController.hpp  LineFitBrain (Observe, UpdateLines, Control, ...)
+//   MapCtrl     <- NNMap/MapBrain.hpp  (the network and point map are nnmap.h itself, shared, not ported)
 //   RobotLogic  <- */Robot.hpp Robot::Step decision part (glitch filter, emergency manoeuvre from emergency.h)
 //
 // Conventions (same as the sim): sensor index 0 = RIGHT (-45 deg), 1 = FRONT, 2 = LEFT (+45 deg);
@@ -18,6 +19,7 @@
 #include <string.h>
 #include "emergency.h"
 #include "steer_smooth.h"
+#include "nnmap.h"
 
 namespace fw {
 
@@ -407,8 +409,26 @@ struct LineFitCtrl {
     }
 };
 
+// ===================================================================================== NN-map
+// docs/design_nn_map.md. Everything is in nnmap.h (the same file the simulator includes); this only holds the state.
+struct MapCtrl {
+    nnmap::Params P;
+    nnmap::Weights W;
+    nnmap::Memory mem;
+    nnmap::Inputs in;
+    float out[2] = {0, 0};  // raw network outputs of the last tick (log: speed = sigmoid(out0), turn = tanh(out1))
+    void ResetState() { mem.Reset(); out[0] = out[1] = 0; }
+    void Observe(const float d[3], float enc_l, float enc_r, float dt) { mem.Observe(P, d, enc_l, enc_r, dt); }
+    void Control(float enc_l, float enc_r, float& v_l, float& v_r) {
+        mem.Build(P, enc_l, enc_r, in);
+        nnmap::Forward(W, in, out);
+        nnmap::Wheels(P, out, v_l, v_r);
+    }
+    void SetFlat(const float* p) { memcpy(&W, p, sizeof W); }
+};
+
 // ===================================================================================== Robot logic
-enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5 };
+enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5, NNMAP = 6 };
 enum class RState : uint8_t { NAVIGATING = 0, EMERG_STOP = 1, EMERG_REVERSE = 2 };  // = sim RobotState
 
 struct LogicParams {
@@ -429,6 +449,7 @@ struct RobotLogic {
     NnCtrl* nn = nullptr;
     PidCtrl* pid = nullptr;
     LineFitCtrl* lf = nullptr;
+    MapCtrl* nnm = nullptr;
 
     float dists[3] = {4, 4, 4}, last_valid[3] = {4, 4, 4};
     int hold[3] = {0, 0, 0};
@@ -450,6 +471,7 @@ struct RobotLogic {
         steer.Reset();
         if (pid) pid->ResetState();
         if (lf) lf->ResetState();
+        if (nnm) nnm->ResetState();
     }
 
     // dt: time since the previous Step (s). The sim passes its fixed step; the robot the measured period.
@@ -466,9 +488,10 @@ struct RobotLogic {
             }
         }
         if (mode == Mode::MANUAL) { v_l = raw_l = manual_l; v_r = raw_r = manual_r; return; }
-        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT) { v_l = v_r = raw_l = raw_r = 0; return; }
+        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT && mode != Mode::NNMAP) { v_l = v_r = raw_l = raw_r = 0; return; }
 
         if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
+        if (mode == Mode::NNMAP && nnm) nnm->Observe(dists, enc_l, enc_r, p.dt);  // = NNMap/Robot.hpp, every tick
 
         // Emergency manoeuvre (emergency.h; same code as */Robot.hpp). OFF by default (emerg_on 0): it reversed.
         emergency.p = p.emerg;
@@ -485,6 +508,7 @@ struct RobotLogic {
         if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
         else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
         else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
+        else if (mode == Mode::NNMAP && nnm) nnm->Control(enc_l, enc_r, v_l, v_r);
         raw_l = v_l; raw_r = v_r;
         steer.p = p.steer;
         steer.Apply(v_l, v_r, p.dt);

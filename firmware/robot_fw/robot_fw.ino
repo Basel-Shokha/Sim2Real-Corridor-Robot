@@ -45,6 +45,7 @@
 
 #include "config.h"
 #include "model_defaults.h"
+#include "nnmap_model.h"   // NN-map weights (tools/gen_nnmap_header.py from NNMap/best_nnmap_model.txt)
 #include "params.h"
 #include "controllers.h"
 #include "fast_web.h"
@@ -67,6 +68,7 @@ static float g_nn_flat[66];                   // current weights (for NNGET / NV
 static fw::NnCtrl g_nn;
 static fw::PidCtrl g_pid;
 static fw::LineFitCtrl g_lf;
+static fw::MapCtrl g_map;
 static fw::RobotLogic g_logic;
 
 static Preferences prefs;
@@ -253,7 +255,7 @@ static inline float pidPeriodS() { return fw::clampv((float)lroundf(P.w_period_m
 static inline float t50ToMps(int w, float t50) { return fw::TpToMps(t50, mPerTick(w), 0.05f); }
 static inline float mpsToTp(int w, float v) { return fw::MpsToTp(v, mPerTick(w), pidPeriodS()); }
 static const char* modeName(Mode m) {
-    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF";
+    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF"; case Mode::NNMAP: return "MAP";
                  case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
 }
 
@@ -297,6 +299,10 @@ static void applyParams() {  // controlTask only
     g_lf.fallback_enabled = P.lf_fallback > 0.5f; g_lf.fb_q_low = P.lf_fb_qlo; g_lf.fb_q_high = P.lf_fb_qhi;
     g_lf.fb_pid = g_pid;  // same shaping as the PID controller (clip, integral limit, D filter, slowdown, mounts)
     g_lf.fb_pid.kp = P.lf_fb_kp; g_lf.fb_pid.ki = P.lf_fb_ki; g_lf.fb_pid.kd = P.lf_fb_kd; g_lf.fb_pid.base_speed_frac = P.lf_fb_base;
+    // NN-map: same values as NNMap/MapBrain.hpp takes from sim_config.txt
+    g_map.P.top_speed = P.model_vmax; g_map.P.track_w = P.track_w; g_map.P.omega_max = 2.0f * P.model_vmax / P.track_w;
+    for (int i = 0; i < 3; ++i) { g_map.P.sx[i] = m[i].x_m; g_map.P.sy[i] = m[i].y_m; g_map.P.sa[i] = m[i].angle_deg * fw::PI_F / 180.0f; }
+    g_map.P.map_range_m = NNMAP_MAP[0]; g_map.P.norm_m = NNMAP_MAP[1]; g_map.P.step_m = NNMAP_MAP[2]; g_map.P.step_rad = NNMAP_MAP[3];
     fw::LogicParams& lp = g_logic.p;
     lp.dt = TOF_PERIOD_MS / 1000.0f;  // nominal; each Step gets the measured period
     lp.tof_max_range = P.tof_max; lp.tof_min_range = P.tof_min;
@@ -947,6 +953,7 @@ static void controlTask(void*) {
             float* c = g_cterms; c[0] = c[1] = c[2] = c[3] = 0;
             if (m == Mode::NN) { for (int i = 0; i < 4; ++i) c[i] = g_logic.nn_in[i]; }
             else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
+            else if (m == Mode::NNMAP) { c[0] = 1.0f / (1.0f + expf(-g_map.out[0])); c[1] = tanhf(g_map.out[1]); c[2] = g_map.in.n; c[3] = g_map.mem.oth; }
             else if (m == Mode::LINEFIT) { c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake; }
         }
         // ---- REACT test: straight until the side error changes, then the controller; the wheel task times the response
@@ -1005,6 +1012,7 @@ static void controlTask(void*) {
             float c[16] = {0};
             if (m == Mode::NN) { for (int i = 0; i < 5; ++i) c[i] = g_logic.nn_in[i]; }
             else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
+            else if (m == Mode::NNMAP) { c[0] = 1.0f / (1.0f + expf(-g_map.out[0])); c[1] = tanhf(g_map.out[1]); c[2] = g_map.in.n; c[3] = g_map.mem.oth; }
             else if (m == Mode::LINEFIT) {
                 const fw::Line2* L[2] = {&g_lf.left_line, &g_lf.right_line};
                 c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake;
@@ -1045,7 +1053,7 @@ static const char* TEL_HEADER =
 // ============================================================================================ commands
 // One command set for Serial, TCP (port 3333) and the web page (/cmd?c=...). Output goes to `out`.
 static const char* HELP_TEXT =
-    "HELP | STATUS | MODE NN|PID|LF|MANUAL | START [FORCE] | STOP | CUT (new log segment, keeps driving) | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
+    "HELP | STATUS | MODE NN|PID|LF|MAP|MANUAL | START [FORCE] | STOP | CUT (new log segment, keeps driving) | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
     "GET [name] | SET <name> <value> | SAVE | LOAD | DEFAULTS | PARAMS (json)\n"
     "NNW <66 numbers or a pasted best_robot_model.txt> | NNGET\n"
     "TEL ON|OFF (this link) | TELHDR\n"
@@ -1277,10 +1285,14 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         char* a = arg(); if (!a) { out.printf("mode %s\n", modeName(g_mode)); return; }
         String s = String(a); s.toUpperCase();
         // The same mode again (e.g. the MANUAL button pressed during keyboard drive) changes nothing and must not stop.
-        if (String(modeName(g_mode)) == s || (s == "LINEFIT" && g_mode == Mode::LINEFIT)) { out.printf("OK mode %s\n", modeName(g_mode)); return; }
+        if (String(modeName(g_mode)) == s || (s == "LINEFIT" && g_mode == Mode::LINEFIT) || (s == "NNMAP" && g_mode == Mode::NNMAP)) { out.printf("OK mode %s\n", modeName(g_mode)); return; }
         if (g_run) stopAll("mode change");
         if (s == "NN") g_mode = Mode::NN; else if (s == "PID") g_mode = Mode::PID;
         else if (s == "LF" || s == "LINEFIT") g_mode = Mode::LINEFIT; else if (s == "MANUAL") g_mode = Mode::MANUAL;
+        else if (s == "MAP" || s == "NNMAP") {
+            if (!NNMAP_TRAINED) { out.println("ERR no trained NN-map model in this build (tools/gen_nnmap_header.py)"); return; }
+            g_mode = Mode::NNMAP;
+        }
         else if (s == "IDLE") g_mode = Mode::IDLE; else { out.println("ERR unknown mode"); return; }
         out.printf("OK mode %s\n", modeName(g_mode)); return;
     }
@@ -1751,7 +1763,8 @@ void setup() {
     initTof();
     g_battery = readBattery();
 
-    g_logic.nn = &g_nn; g_logic.pid = &g_pid; g_logic.lf = &g_lf;
+    g_logic.nn = &g_nn; g_logic.pid = &g_pid; g_logic.lf = &g_lf; g_logic.nnm = &g_map;
+    g_map.SetFlat(NNMAP_WEIGHTS);
     applyParams(); g_params_dirty = false;
 
     setupWifi();

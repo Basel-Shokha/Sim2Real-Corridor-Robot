@@ -30,8 +30,11 @@ static const fw::Mode MODE = fw::Mode::PID;
 #elif defined(CTRL_LINEFIT)
 static const char* MODEL = "best_linefit_model.txt";
 static const fw::Mode MODE = fw::Mode::LINEFIT;
+#elif defined(CTRL_NNMAP)
+static const char* MODEL = "best_nnmap_model.txt";
+static const fw::Mode MODE = fw::Mode::NNMAP;
 #else
-#error define CTRL_NN, CTRL_PID or CTRL_LINEFIT
+#error define CTRL_NN, CTRL_PID, CTRL_LINEFIT or CTRL_NNMAP
 #endif
 
 struct TickRec { float raw[3], enc_l, enc_r, v_l, v_r; int state; };
@@ -72,7 +75,7 @@ int main(int argc, char** argv) {
     // ---- Firmware side, configured from the same files ----
     fw::Mount m[3];
     for (int i = 0; i < 3; ++i) m[i] = {cfg.sensors[i].x_m, cfg.sensors[i].y_m, cfg.sensors[i].angle_deg};
-    static fw::NnCtrl nn; static fw::PidCtrl pid; static fw::LineFitCtrl lf;
+    static fw::NnCtrl nn; static fw::PidCtrl pid; static fw::LineFitCtrl lf; static fw::MapCtrl nnm;
 #if defined(CTRL_NN)
     {
         const auto& b = proto.brain;
@@ -89,6 +92,16 @@ int main(int argc, char** argv) {
         pid.base_speed_frac = b.base_speed_frac; pid.error_clip_m = b.error_clip_m;
         pid.integral_limit = b.integral_limit; pid.d_filter_alpha = b.d_filter_alpha;
         pid.slowdown_frac = b.slowdown_frac; pid.SetMounts(m);
+    }
+#elif defined(CTRL_NNMAP)
+    {
+        // Firmware values exactly as robot_fw.ino applyParams() sets them (model_vmax, track_w, mounts, NNMAP_MAP).
+        const auto& b = proto.brain;
+        nnm.P.top_speed = cfg.max_linear_speed_mps; nnm.P.track_w = cfg.track_width_m;
+        nnm.P.omega_max = 2.0f * cfg.max_linear_speed_mps / cfg.track_width_m;
+        for (int i = 0; i < 3; ++i) { nnm.P.sx[i] = m[i].x_m; nnm.P.sy[i] = m[i].y_m; nnm.P.sa[i] = m[i].angle_deg * fw::PI_F / 180.0f; }
+        nnm.P.map_range_m = b.P.map_range_m; nnm.P.norm_m = b.P.norm_m; nnm.P.step_m = b.P.step_m; nnm.P.step_rad = b.P.step_rad;
+        nnm.SetFlat(b.Flat());
     }
 #else
     {
@@ -109,7 +122,7 @@ int main(int argc, char** argv) {
     }
 #endif
     fw::RobotLogic logic;
-    logic.nn = &nn; logic.pid = &pid; logic.lf = &lf;
+    logic.nn = &nn; logic.pid = &pid; logic.lf = &lf; logic.nnm = &nnm;
     logic.p.dt = SIMULATION_DT;
     logic.p.tof_max_range = cfg.tof_max_range_m;
     logic.p.tof_min_range = cfg.tof_min_range_m;

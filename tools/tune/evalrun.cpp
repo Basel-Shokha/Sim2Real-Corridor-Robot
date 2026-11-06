@@ -27,8 +27,10 @@ using BrainT = NeuralBrain;
 using BrainT = PidBrain;
 #elif defined(CTRL_LINEFIT)
 using BrainT = LineFitBrain;
+#elif defined(CTRL_NNMAP)
+using BrainT = MapBrain;
 #else
-#error define CTRL_NN, CTRL_PID or CTRL_LINEFIT
+#error define CTRL_NN, CTRL_PID, CTRL_LINEFIT or CTRL_NNMAP
 #endif
 
 static SimConfig Scaled(SimConfig cfg, float M) {  // identical to benchmark.cpp

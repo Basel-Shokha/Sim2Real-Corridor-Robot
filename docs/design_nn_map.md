@@ -1,7 +1,27 @@
 # Design: "NN-map" controller - a network that sees the track drawn by its own sensors
 
-Status: **planned** (6 Nov 2026). Idea by Nicole: instead of only the three current readings, give the network the
-last ~20 readings of each sensor as points on a map whose origin (0,0) is the car, so it "sees" the track.
+Status: **built** (6 Nov 2026, folder [`NNMap/`](../NNMap/README.md)); training results in
+[`docs/journal_2026-11-05.md`](journal_2026-11-05.md). Idea by Nicole: instead of only the three current readings,
+give the network the last ~20 readings of each sensor as points on a map whose origin (0,0) is the car, so it "sees"
+the track.
+
+## As built: what differs from the plan below
+
+* **Memory spacing:** a point set is stored every **1 cm driven or 3 degrees turned**, not every tick. At the real top
+  speed (0.156 m/s) and 25 ms, 20 ticks are only 8 cm of driving - less than the car. 20 sets 1 cm apart show ~20 cm
+  of wall at any speed. Age = position in the memory (0 = this tick, 1 = oldest).
+* **"No wall" points** are readings of 1 m or more (`map_range_m`), placed at 1 m and flagged; coordinates are
+  divided by 0.5 m.
+* **One file for sim and robot:** `firmware/robot_fw/nnmap.h` holds odometry, memory, network and output mapping; the
+  simulator includes it, so there is nothing to port. `tools/equiv` checks sim = firmware tick by tick anyway.
+* **Teacher** (`NNMap/Teacher.hpp`): plain pure pursuit of the axle crashed in 90-degree corners while exactly on the
+  centreline (the nose sticks out 14 cm and swings into the outer wall), and on the 19 cm tracks (the jittered walls
+  are not where the drawn centreline says). It now steers a point 5 cm ahead of the axle onto the middle between the
+  ACTUAL walls (ignoring gaps / alcoves) and slows for bends: 5.1 % -> ~2.5-4 % crashes at 1x noise.
+* **DAgger with disturbances:** in the teacher-driven stretches a slow random steering error is added (DART, Laskey
+  et al. 2017), labels stay clean, so the data also shows how to recover.
+* **ES** runs on the CPU for now (OpenMP, antithetic pairs, ranks, Adam); the GPU simulator does not have the NN-map
+  network yet.
 
 ## Today's network (for comparison)
 

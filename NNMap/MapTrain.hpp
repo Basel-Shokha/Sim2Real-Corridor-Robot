@@ -1,0 +1,117 @@
+#pragma once
+// Gradient training of the NN-map network (imitation / DAgger stage), simulator only. The forward pass here is
+// nnmap::Forward (firmware/robot_fw/nnmap.h) with its intermediate values kept; GradCheck() in train.cpp compares
+// the gradient with finite differences.
+#include "MapBrain.hpp"
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace maptrain {
+using namespace nnmap;
+
+struct Sample {
+    Inputs in;
+    float tv, tw;  // teacher: speed / top speed (0..1), turn rate / omega_max (-1..1)
+};
+
+constexpr float TURN_WEIGHT = 2.0f;  // steering matters more than the exact speed
+
+// Loss of one sample; adds d(loss)/d(weights) to grad when grad != nullptr. Also returns the predictions.
+inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* pv = nullptr, float* pw = nullptr) {
+    const Inputs& in = s.in;
+    static thread_local float h1[NP][H1], h2[NP][H2];
+    float mx[H2], mean[H2];
+    int arg[H2];
+    for (int j = 0; j < H2; ++j) { mx[j] = -2.0f; mean[j] = 0.0f; arg[j] = 0; }
+    for (int p = 0; p < in.n; ++p) {
+        for (int j = 0; j < H1; ++j) {
+            float z = W.c1[j];
+            for (int i = 0; i < FI; ++i) z += in.p[p][i] * W.a1[i][j];
+            h1[p][j] = tanhf(z);
+        }
+        for (int j = 0; j < H2; ++j) {
+            float z = W.c2[j];
+            for (int i = 0; i < H1; ++i) z += h1[p][i] * W.a2[i][j];
+            float h = tanhf(z);
+            h2[p][j] = h;
+            if (h > mx[j]) { mx[j] = h; arg[j] = p; }
+            mean[j] += h;
+        }
+    }
+    float x[HI];
+    float invn = in.n > 0 ? 1.0f / (float)in.n : 0.0f;
+    for (int j = 0; j < H2; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[H2 + j] = mean[j] * invn; }
+    x[2 * H2] = in.wheels[0]; x[2 * H2 + 1] = in.wheels[1];
+    float u1[G1], u2[G2], o[NO];
+    for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
+    for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }
+    for (int k = 0; k < NO; ++k) { float z = W.d3[k]; for (int i = 0; i < G2; ++i) z += u2[i] * W.g3[i][k]; o[k] = z; }
+    float sv = 1.0f / (1.0f + expf(-o[0])), tw = tanhf(o[1]);
+    if (pv) *pv = sv;
+    if (pw) *pw = tw;
+    float ev = sv - s.tv, ew = tw - s.tw;
+    float loss = ev * ev + TURN_WEIGHT * ew * ew;
+    if (!grad) return loss;
+
+    Weights& G = *grad;
+    float dout[NO] = {2.0f * ev * sv * (1.0f - sv), 2.0f * TURN_WEIGHT * ew * (1.0f - tw * tw)};
+    float du2[G2], du1[G1], dx[HI];
+    for (int i = 0; i < G2; ++i) {
+        float a = 0.0f;
+        for (int k = 0; k < NO; ++k) { G.g3[i][k] += u2[i] * dout[k]; a += W.g3[i][k] * dout[k]; }
+        du2[i] = a * (1.0f - u2[i] * u2[i]);
+    }
+    for (int k = 0; k < NO; ++k) G.d3[k] += dout[k];
+    for (int i = 0; i < G1; ++i) {
+        float a = 0.0f;
+        for (int j = 0; j < G2; ++j) { G.g2[i][j] += u1[i] * du2[j]; a += W.g2[i][j] * du2[j]; }
+        du1[i] = a * (1.0f - u1[i] * u1[i]);
+    }
+    for (int j = 0; j < G2; ++j) G.d2[j] += du2[j];
+    for (int i = 0; i < HI; ++i) {
+        float a = 0.0f;
+        for (int j = 0; j < G1; ++j) { G.g1[i][j] += x[i] * du1[j]; a += W.g1[i][j] * du1[j]; }
+        dx[i] = a;
+    }
+    for (int j = 0; j < G1; ++j) G.d1[j] += du1[j];
+    if (in.n == 0) return loss;
+    // Pooling: max sends its gradient to the arg-max point only, mean to every point.
+    for (int p = 0; p < in.n; ++p) {
+        float dz2[H2];
+        for (int j = 0; j < H2; ++j) {
+            float g = dx[H2 + j] * invn + (arg[j] == p ? dx[j] : 0.0f);
+            dz2[j] = g * (1.0f - h2[p][j] * h2[p][j]);
+        }
+        float dz1[H1];
+        for (int i = 0; i < H1; ++i) {
+            float a = 0.0f;
+            for (int j = 0; j < H2; ++j) { G.a2[i][j] += h1[p][i] * dz2[j]; a += W.a2[i][j] * dz2[j]; }
+            dz1[i] = a * (1.0f - h1[p][i] * h1[p][i]);
+        }
+        for (int j = 0; j < H2; ++j) G.c2[j] += dz2[j];
+        for (int i = 0; i < FI; ++i)
+            for (int j = 0; j < H1; ++j) G.a1[i][j] += in.p[p][i] * dz1[j];
+        for (int j = 0; j < H1; ++j) G.c1[j] += dz1[j];
+    }
+    return loss;
+}
+
+struct Adam {
+    std::vector<float> m, v;
+    int t = 0;
+    float b1 = 0.9f, b2 = 0.999f, eps = 1e-8f;
+    explicit Adam(int n = NW) : m(n, 0.0f), v(n, 0.0f) {}
+    // w -= lr * adam(g); for ascent pass -g.
+    void Step(float* w, const float* g, int n, float lr) {
+        ++t;
+        float c1 = 1.0f - std::pow(b1, (float)t), c2 = 1.0f - std::pow(b2, (float)t);
+        for (int i = 0; i < n; ++i) {
+            m[i] = b1 * m[i] + (1.0f - b1) * g[i];
+            v[i] = b2 * v[i] + (1.0f - b2) * g[i] * g[i];
+            w[i] -= lr * (m[i] / c1) / (std::sqrt(v[i] / c2) + eps);
+        }
+    }
+};
+
+}  // namespace maptrain

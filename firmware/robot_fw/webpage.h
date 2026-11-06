@@ -22,7 +22,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
 </style></head><body>
 <header><b>Robot</b>
-<button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MANUAL">Manual</button>
+<button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MAP">NN-map</button><button data-m="MANUAL">Manual</button>
 <button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
 <button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><button id="dlast" title="Download the newest log segment">Download last log</button><label class="mut"><input type="checkbox" id="autodl" checked> auto-download on STOP / CUT</label>
 <span id="hdr" class="mut"></span></header>
@@ -77,7 +77,7 @@ const RUN_HDR='t_ms,run,mode,state,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,fre
  'out_l,out_r,speed_scale,cmd_l,cmd_r,vel_l,vel_r,pwm_l,pwm_r,c0,c1,c2,c3,age_r_ms,age_f_ms,age_l_ms,odo_x,odo_y,odo_th,ctrl_raw_l,ctrl_raw_r';
 const NAMED={1:'nn_in_r,nn_in_f,nn_in_l,nn_in_enc_l,nn_in_enc_r,nn_out_l,nn_out_r',2:'pid_err_LminusR_m,pid_integral,pid_deriv,pid_turn_mps',
  3:'lf_axis_rad,lf_walls_seen,lf_centre_err_m,lf_brake'};
-const MODES={0:'IDLE',1:'NN',2:'PID',3:'LF',4:'MANUAL',5:'CAL'};
+const MODES={0:'IDLE',1:'NN',2:'PID',3:'LF',4:'MANUAL',5:'CAL',6:'MAP'};
 function g(x,p){if(!isFinite(x))return String(x);if(x===0)return '0';let s=x.toPrecision(p);
  if(s.includes('e')){let[m,e]=s.split('e');if(m.includes('.'))m=m.replace(/0+$/,'').replace(/\.$/,'');const n=+e;return m+'e'+(n<0?'-':'+')+String(Math.abs(n)).padStart(2,'0');}
  if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}

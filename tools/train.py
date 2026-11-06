@@ -4,7 +4,8 @@
     python tools/train.py PID                # grid search Kp/Ki/Kd (+ cruise speed), then GA; select by crash rate
     python tools/train.py LineFit            # grid k_heading/k_center/window_m (metres), then GA; select by crash rate
     python tools/train.py NN [--minutes 40]  # imitation warm start (copies the PID), then GA; select by crash rate
-    python tools/train.py bench PID|LineFit|NN|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
+    python tools/train.py NNMap [--minutes 40] [--scratch]  # NN-map: imitation (DAgger) if no model, then evolution strategies
+    python tools/train.py bench PID|LineFit|NN|NNMap|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
     python tools/train.py export             # trained models -> firmware defaults (firmware/robot_fw/model_defaults.h)
     python tools/train.py PID --resume       # CONTINUE from the committed model (also LineFit / NN); kept only if better
     python tools/train.py wheel              # tune the WHEEL speed PID by the controllers' crash/centring/smoothness score
@@ -37,7 +38,7 @@ import tune  # noqa: E402  (workdir / evaluate / grid_then_refine / ga / build h
 
 OUT = os.path.join(ROOT, "docs", "results", "narrow")
 tune.OUT = OUT
-FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN"}
+FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN", "nnmap": "NNMap"}
 TYPES = {"m_s90": "mixed S90", "c90_": "corner 90", "o_": "openings", "t18_": "narrow 18 cm", "t19_": "tiles 19 cm", "straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
          "loop": "loop"}
 
@@ -216,6 +217,53 @@ def train_nn(a):
     log_time("NN", t0, f" ({a.chunks} chunks of {chunk_s} s)")
 
 
+def train_nnmap(a):
+    """NN-map (docs/design_nn_map.md, NNMap/train.cpp). No model yet or --scratch: imitation (DAgger, the teacher sees
+    the true pose and track) first. Then evolution strategies on the NN reward for the rest of --minutes, resumed from
+    the imitation result or the committed model. Every candidate is scored like the other controllers (crash rate,
+    training + held-out tracks, --fine runs per track) and the model file is only replaced if it improves."""
+    t0 = time.time()
+    exe = tune.build_train("NNMap")
+    d = tune.workdir("NNMap", "n_nnmap")
+    cur = tune.MODEL["NNMap"]
+    have = os.path.exists(os.path.join(ROOT, "NNMap", cur))
+    cur_r = current("NNMap", a.fine)[1] if have else None
+    if cur_r:
+        print(f"NNMap committed model: {summary(cur_r)}")
+    run_seed = int(time.time()) % 100000
+    env = dict(os.environ, OMP_NUM_THREADS=tune.THREADS)
+    hist = []
+
+    def run(args, out):
+        p = subprocess.run([exe] + args + ["--seed", str(run_seed), "--out", out], cwd=d, capture_output=True, text=True, env=env)
+        print("\n".join(ln for ln in p.stdout.splitlines() if ln.startswith(("[DAgger", "[ES"))), flush=True)
+        if not os.path.exists(os.path.join(d, out)):
+            print(p.stdout[-2000:], p.stderr[-2000:])
+            raise SystemExit("NNMap training wrote no model")
+        text = open(os.path.join(d, out)).read()
+        r = tune.evaluate("NNMap", f"n_nnmap_{out[:-4]}", text, trials=a.fine)
+        hist.append((out, text, r))
+        print(f"  NNMap {out} ({(time.time() - t0) / 60:.1f} min): {summary(r)}", flush=True)
+
+    if a.scratch or not have:
+        run(["--phase", "dagger", "--resume", "none"], "dagger.txt")
+        start = "dagger.txt"
+    else:
+        shutil.copy(os.path.join(ROOT, "NNMap", cur), os.path.join(d, "start.txt"))
+        start = "start.txt"
+    left = int(a.minutes * 60 - (time.time() - t0))
+    if left > 120:
+        run(["--phase", "es", "--resume", start, "--gens", "100000", "--seconds", str(left)], "es.txt")
+    out, text, r = min(hist, key=lambda h: (h[2]["score"], h[2]["all_1"]))
+    if cur_r is None:
+        open(os.path.join(ROOT, "NNMap", cur), "w").write(text)
+        print(f"NNMap ({out}): first model {summary(r)}; written")
+    else:
+        keep_if_better("NNMap", cur_r, text, r, f"NNMap ({out})")
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_nnmap_header.py")], check=False)
+    log_time("NNMap", t0)
+
+
 # --------------------------------------------------------------------------------------------- wheel PID
 def train_wheel(a):
     """Tunes the per-wheel speed PID (firmware wheel_pid.h, simulated with the fitted motor model) by what matters:
@@ -291,7 +339,7 @@ def bench(ctrl, trials):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", help="PID | LineFit | NN | bench | export")
+    ap.add_argument("what", help="PID | LineFit | NN | NNMap | loop | bench | export")
     ap.add_argument("ctrl", nargs="?", default="all")
     ap.add_argument("--trials", type=int, default=50, help="bench: runs per track per noise level")
     ap.add_argument("--coarse", type=int, default=6, help="grid: trials per track per candidate")
@@ -326,10 +374,13 @@ def main():
                       else f"===== loop: {c} =====", flush=True)
                 if c == "NN":
                     train_nn(a)
+                elif c == "NNMap":
+                    train_nnmap(a)
                 else:
                     resume_ga(c, a, 20 if c == "PID" else 10)
                 if a.git:
-                    subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow")], cwd=ROOT)
+                    subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow"),
+                                    os.path.join(ROOT, "firmware", "robot_fw", "nnmap_model.h")], cwd=ROOT)
                     subprocess.run(["git", "commit", "-qm", f"train loop: {c} checkpoint (kept only if the crash rate improved)"], cwd=ROOT)
                     subprocess.run(["git", "push", "-q"], cwd=ROOT)
             if a.stop_below > 0:  # good enough? (re-measured on the saved models, the numbers used everywhere else)
@@ -342,8 +393,11 @@ def main():
         train_wheel(a)
     elif w == "nn":
         train_nn(a)
+    elif w == "nnmap":
+        train_nnmap(a)
     elif w == "bench":
-        for c in (("PID", "LineFit", "NN") if a.ctrl == "all" else (a.ctrl,)):
+        allc = ("PID", "LineFit", "NN") + (("NNMap",) if os.path.exists(os.path.join(ROOT, "NNMap", tune.MODEL["NNMap"])) else ())
+        for c in (allc if a.ctrl == "all" else (a.ctrl,)):
             bench(c, a.trials)
     elif w == "export":
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_fw_models.py")], check=True)

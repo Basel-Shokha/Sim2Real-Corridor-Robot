@@ -79,8 +79,9 @@ sh(cmd, check=False)
 sh([sys.executable, "tools/train.py", "bench", "all", "--trials", "30"], check=False)
 sh([sys.executable, "tools/train.py", "export"], check=False)
 if token:
-    sh("git add -A PID LineFit NN docs/results firmware/robot_fw/model_defaults.h && "
+    sh("git add -A PID LineFit NN NNMap docs/results firmware/robot_fw/model_defaults.h firmware/robot_fw/nnmap_model.h && "
        "git commit -qm 'Kaggle run: benchmark + firmware export' && git push -q", check=False)
 # Copy the results into the notebook output too (downloadable from Kaggle even without the token).
 sh("mkdir -p /kaggle/working/results && cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt "
    "NN/best_robot_model.txt /kaggle/working/results/", check=False)
+sh("cp NNMap/best_nnmap_model.txt /kaggle/working/results/ 2>/dev/null", check=False)

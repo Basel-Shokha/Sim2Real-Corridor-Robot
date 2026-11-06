@@ -57,9 +57,10 @@ jobs:
             exit 0
           fi
           cp "$R/best_pid_model.txt" PID/ ; cp "$R/best_linefit_model.txt" LineFit/ ; cp "$R/best_robot_model.txt" NN/
+          if [ -f "$R/best_nnmap_model.txt" ]; then cp "$R/best_nnmap_model.txt" NNMap/ && python tools/gen_nnmap_header.py; fi
           mkdir -p docs/results/narrow && cp -r "$R/narrow/." docs/results/narrow/
           python tools/gen_fw_models.py
           cp out/*.log docs/results/narrow/kaggle_run.log 2>/dev/null || true
-          git add -A PID NN LineFit docs/results firmware/robot_fw/model_defaults.h
+          git add -A PID NN LineFit NNMap docs/results firmware/robot_fw/model_defaults.h firmware/robot_fw/nnmap_model.h
           git commit -m "Kaggle training run: models, benchmark, firmware defaults" || echo "nothing new"
           git push -f origin kaggle-results-${{ github.event.inputs.notebook }}

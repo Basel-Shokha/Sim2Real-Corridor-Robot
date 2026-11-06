@@ -40,7 +40,7 @@ def tune_exe():
     return ".exe" if os.name == "nt" else ""
 
 
-MODES = {1: "NN", 2: "PID", 3: "LineFit"}
+MODES = {1: "NN", 2: "PID", 3: "LineFit", 6: "NNMap"}
 DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT"}
 STATE = {0: "navigating", 1: "emergency stop", 2: "emergency reverse"}
 
@@ -64,7 +64,7 @@ def load(path):
             r["in_r_m"], r["in_f_m"], r["in_l_m"] = (str(float(r[k]) / 1000) for k in ("filt_r_mm", "filt_f_mm", "filt_l_mm"))
             r["out_l"], r["out_r"] = r["cmd_l"], r["cmd_r"]
             r["dt_s"] = str(float(r.get("period_us", 38000)) / 1e6)
-            r["mode"] = str({"NN": 1, "PID": 2, "LF": 3}.get(r["mode"], 0))
+            r["mode"] = str({"NN": 1, "PID": 2, "LF": 3, "MAP": 6}.get(r["mode"], 0))
         rows = [r for r in rows if r.get("run") in ("1", 1) or True]
     return rows
 
