@@ -49,7 +49,15 @@ class Link:
             self.sock.settimeout(0.2)
         else:
             import serial  # pyserial
-            self.ser = serial.Serial(self.port, self.baud, timeout=0.2)
+            # DTR / RTS drive the ESP32's EN (reset) and IO0 (boot) pins through the board's auto-reset circuit.
+            # pyserial's defaults can hold the chip in reset or in the bootloader while the port is open (on
+            # Windows: no answer at all, 'Write timeout'). Open with both released: the robot keeps running.
+            ser = serial.Serial()
+            ser.port, ser.baudrate, ser.timeout, ser.write_timeout = self.port, self.baud, 0.2, 2
+            ser.dtr = False
+            ser.rts = False
+            ser.open()
+            self.ser = ser
             time.sleep(0.3)
         self.buf = b""
 
