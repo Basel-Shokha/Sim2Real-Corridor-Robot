@@ -1582,6 +1582,28 @@ static void setupWeb() {
         if (chunk.length()) web.sendContent(chunk);
         web.sendContent("");
     });
+    // The same log as raw 100-byte RunRec records (run_log.h): ~4.5x smaller than the CSV and no float formatting on
+    // the robot; the web page turns it into the same CSV in the browser. Headers: X-Run, X-Mode, X-Vmax.
+    web.on("/runlog.bin", HTTP_GET, []() {
+        long want = -1;
+        if (web.hasArg("run")) want = web.arg("run") == "last" ? g_rlog.newestRun() : web.arg("run").toInt();
+        int mode = want >= 0 ? g_rlog.modeOf(want) : 0;
+        web.sendHeader("X-Run", String(want));
+        web.sendHeader("X-Mode", String(mode));
+        web.sendHeader("X-Vmax", String(P.model_vmax, 4));
+        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        web.send(200, "application/octet-stream", "");
+        static RunRec buf[40];  // 4000 bytes per write
+        int nb = 0; RunRec r;
+        RunLog::Iter it; g_rlog.iterBegin(it, want);
+        while (g_rlog.next(it, r)) {
+            buf[nb++] = r;
+            if (nb == 40) { web.sendRaw((const uint8_t*)buf, sizeof buf); nb = 0; }
+        }
+        if (it.f) it.f.close();
+        if (nb) web.sendRaw((const uint8_t*)buf, nb * sizeof(RunRec));
+        web.sendContent("");
+    });
     web.on("/senslog.csv", HTTP_GET, []() {  // the whole flash log as CSV (chunked; blocks loop() while it runs)
         web.setContentLength(CONTENT_LENGTH_UNKNOWN);
         web.send(200, "text/csv", String(SENS_HEADER) + "\n");

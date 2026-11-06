@@ -71,9 +71,37 @@ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c))
 $('start').onclick=()=>cmd('START');
 // Logs: every control tick of a run is in the robot's flash (independent of WiFi). One "run" = START .. STOP, or
 // up to a CUT. dl(n) saves segment n as robot_run<n>_<mode>_<time>.csv (readable controller columns included).
-function dl(n){const a=document.createElement('a');const t=new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
- a.href='/runlog.csv?run='+n;a.download=`robot_run${n}_${mode}_${t}.csv`;document.body.appendChild(a);a.click();a.remove();
- addLog('> downloading log of run '+n);}
+// The robot sends raw 100-byte records (/runlog.bin, run_log.h RunRec); the CSV is built here (same columns as
+// /runlog.csv), which is ~4.5x less to transfer and no float formatting on the robot.
+const RUN_HDR='t_ms,run,mode,state,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,fresh,in_r_m,in_f_m,in_l_m,enc_l_in,enc_r_in,dt_s,'+
+ 'out_l,out_r,speed_scale,cmd_l,cmd_r,vel_l,vel_r,pwm_l,pwm_r,c0,c1,c2,c3,age_r_ms,age_f_ms,age_l_ms,odo_x,odo_y,odo_th,ctrl_raw_l,ctrl_raw_r';
+const NAMED={1:'nn_in_r,nn_in_f,nn_in_l,nn_in_enc_l,nn_in_enc_r,nn_out_l,nn_out_r',2:'pid_err_LminusR_m,pid_integral,pid_deriv,pid_turn_mps',
+ 3:'lf_axis_rad,lf_walls_seen,lf_centre_err_m,lf_brake'};
+const MODES={0:'IDLE',1:'NN',2:'PID',3:'LF',4:'MANUAL',5:'CAL'};
+function g(x,p){if(!isFinite(x))return String(x);if(x===0)return '0';let s=x.toPrecision(p);
+ if(s.includes('e')){let[m,e]=s.split('e');if(m.includes('.'))m=m.replace(/0+$/,'').replace(/\.$/,'');const n=+e;return m+'e'+(n<0?'-':'+')+String(Math.abs(n)).padStart(2,'0');}
+ if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+function runCsv(buf,named,vmax){const d=new DataView(buf),R=100,n=Math.floor(buf.byteLength/R),out=[RUN_HDR+(named&&NAMED[named]?','+NAMED[named]:'')];
+ for(let i=0;i<n;i++){const o=i*R,f=k=>d.getFloat32(o+k,true),u8=k=>d.getUint8(o+k),u16=k=>d.getUint16(o+k,true),i16=k=>d.getInt16(o+k,true);
+  const ss=f(76),c=[f(40),f(44),f(48),f(52)],v=[
+   (d.getUint32(o,true)/1000).toFixed(3),u16(4),u8(6),u8(7),u16(60),u16(62),u16(64),u8(66),u8(67),u8(68),u8(69),
+   g(f(8),9),g(f(12),9),g(f(16),9),g(f(20),9),g(f(24),9),g(f(28),9),g(f(32),9),g(f(36),9),g(ss,4),
+   Math.fround(f(32)*ss).toFixed(5),Math.fround(f(36)*ss).toFixed(5),f(20).toFixed(5),f(24).toFixed(5),i16(56),i16(58),
+   g(c[0],6),g(c[1],6),g(c[2],6),g(c[3],6),(u16(70)/100).toFixed(2),(u16(72)/100).toFixed(2),(u16(74)/100).toFixed(2),
+   f(80).toFixed(4),f(84).toFixed(4),f(88).toFixed(4),f(92).toFixed(5),f(96).toFixed(5)];
+  if(named===1){const F=Math.fround,ms=F(vmax>0?vmax:1);v.push(c[0].toFixed(5),c[1].toFixed(5),c[2].toFixed(5),c[3].toFixed(5),(F(F(f(24)/ms)+1)*0.5).toFixed(5),F(f(92)/ms).toFixed(5),F(f(96)/ms).toFixed(5));}
+  else if(named===2||named===3)v.push(g(c[0],6),g(c[1],6),g(c[2],6),g(c[3],6));
+  out.push(v.join(','));}
+ return {csv:out.join('\n')+'\n',n};}
+async function dl(n){const t0=performance.now();addLog('> downloading log of run '+n+' ...');
+ try{const r=await fetch('/runlog.bin?run='+n,{cache:'no-store'});const buf=await r.arrayBuffer();
+  const run=r.headers.get('X-Run')||n,md=+(r.headers.get('X-Mode')||0),vmax=+(r.headers.get('X-Vmax')||0);
+  const {csv,n:recs}=runCsv(buf,md,vmax);if(!recs){addLog('log of run '+run+' is empty');return;}
+  const t=new Date().toISOString().slice(0,19).replace(/[-:T]/g,''),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`robot_run${run}_${MODES[md]||md}_${t}.csv`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  addLog(`saved ${a.download}: ${recs} ticks, ${(buf.byteLength/1024).toFixed(0)} KB in ${((performance.now()-t0)/1000).toFixed(1)} s`);}
+ catch(e){addLog('!! log download failed: '+e+' (Download last log tries again; the log stays in the robot)');}}
 $('dlast').onclick=()=>dl('last');
 async function cut(){const t=await cmd('CUT');const m=t.match(/CUT log (\d+) ended/);if(m&&$('autodl').checked)setTimeout(()=>dl(m[1]),300);}
 $('cut').onclick=cut;

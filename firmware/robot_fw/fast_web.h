@@ -58,7 +58,8 @@ public:
                    "\r\nCache-Control: no-store\r\nConnection: close\r\n" + extra_;
         h += chunked_ ? String("Transfer-Encoding: chunked\r\n\r\n") : String("Content-Length: ") + body.length() + "\r\n\r\n";
         put(h.c_str(), h.length());
-        if (chunked_) sendContent(body); else put(body.c_str(), body.length());
+        if (chunked_) { if (body.length()) sendContent(body); }  // an empty part would END the chunked body
+        else put(body.c_str(), body.length());
     }
     void send(int code, const char* type, const char* body) { send(code, type, String(body)); }
     void sendContent(const String& part) {
@@ -68,6 +69,14 @@ public:
         if (part.length()) put(part.c_str(), part.length());
         put("\r\n", 2);
         if (!part.length()) chunked_ = false;  // "0\r\n\r\n" ended the body
+    }
+
+    // Binary body part (may contain zero bytes, which a String cannot hold): one chunk of the chunked encoding.
+    void sendRaw(const uint8_t* p, size_t n) {
+        if (!n) return;
+        if (!chunked_) { put((const char*)p, n); return; }
+        char hx[12]; snprintf(hx, sizeof hx, "%X\r\n", (unsigned)n);
+        put(hx, strlen(hx)); put((const char*)p, n); put("\r\n", 2);
     }
 
 private:
@@ -95,12 +104,14 @@ private:
         }
         return o;
     }
-    void put(const char* p, size_t n) {  // write everything (the TCP buffer may take it in pieces), give up after 3 s
-        uint32_t t0 = millis();
-        while (n && cur_ && cur_->connected() && millis() - t0 < 3000) {
+    // Write everything (the TCP buffer takes it in pieces). Gives up only after 10 s WITHOUT progress (it used to give
+    // up after 3 s in total, which cut long log downloads over a slow hotspot and left the browser hanging).
+    void put(const char* p, size_t n) {
+        uint32_t t_progress = millis();
+        while (n && cur_ && cur_->connected() && millis() - t_progress < 10000) {
             size_t w = cur_->write((const uint8_t*)p, n);
-            if (w == 0) { delay(1); continue; }
-            p += w; n -= w;
+            if (w == 0) { delay(2); continue; }
+            p += w; n -= w; t_progress = millis();
         }
     }
     void dispatch(Slot& s, int he, int need) {
