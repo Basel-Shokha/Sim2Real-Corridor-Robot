@@ -4,24 +4,24 @@
 
 // NN/best_robot_model.txt: w1 (5x8 row-major), b1 (8), w2 (8x2 row-major), b2 (2)
 static const float DEF_NN_WEIGHTS[66] = {
-    7.67625f, -7.55817f, 7.03484f, 6.75888f, 0.670932f, -2.24401f, -6.57769f, -0.0304143f,
-    -0.0843745f, -0.412965f, -0.198893f, -0.635809f, -0.561813f, 0.469736f, -0.206508f, 0.662311f,
-    -6.86569f, 7.96139f, -2.35535f, 4.2587f, -1.5007f, 0.582872f, 4.01578f, -1.27802f,
-    -0.312437f, -0.910066f, 1.98995f, -0.0441027f, -2.78396f, 1.06042f, -1.56583f, 1.99192f,
-    -1.50083f, 0.0585308f, -3.11954f, -1.0324f, 1.13109f, -1.09328f, 0.635139f, 0.54707f,
-    1.73503f, 1.08016f, 0.0437989f, 0.295136f, -0.726289f, -0.177016f, 0.840135f, 3.45753f,
-    0.966314f, -8.0f, -7.54651f, -1.02079f, -1.97411f, 3.40215f, 3.38771f, 1.54893f,
-    -0.301846f, -3.7175f, -2.52968f, 0.203463f, 1.20871f, 2.70792f, 0.0391247f, 1.77423f,
-    1.48615f, 0.455629f,
+    7.79347f, -7.49692f, 6.51311f, 6.56937f, 0.894122f, -2.37221f, -6.17405f, -0.0167994f,
+    -0.224812f, -0.272051f, -0.102033f, -0.517199f, -0.353652f, -0.376844f, -0.0801854f, 1.21615f,
+    -7.42815f, 8.0f, -1.57781f, 4.10812f, -1.59702f, -0.315096f, 3.51051f, -1.66566f,
+    -0.150254f, -0.855703f, 2.08792f, -0.0707238f, -3.16205f, 1.02672f, -1.64498f, 2.41552f,
+    -1.33138f, 0.00321943f, -3.03312f, -1.38055f, 0.864241f, -0.59251f, 0.539809f, 0.87298f,
+    1.81408f, 1.03518f, 0.073309f, 0.460425f, -0.140227f, -0.427703f, 1.4439f, 3.75449f,
+    0.727593f, -7.90899f, -7.28811f, -0.847345f, -2.42525f, 3.18368f, 3.06233f, 1.42293f,
+    -0.0823654f, -3.83048f, -2.92232f, 0.354184f, 0.744418f, 2.82945f, -0.133042f, 1.20261f,
+    1.66992f, 0.792142f,
 };
 #define DEF_NN_TRACK_WIDTH        0.1242f
 #define DEF_NN_INPUT_RANGE        1.3f  // ToF distance that maps to input 1.0
 
 // PID/best_pid_model.txt + PID/pid_params.txt
-#define DEF_PID_KP                       0.704731f
-#define DEF_PID_KI                       0.0268208f
-#define DEF_PID_KD                       0.236204f
-#define DEF_PID_BASE_SPEED_FRAC          0.997416f
+#define DEF_PID_KP                       1.0f
+#define DEF_PID_KI                       0.1f
+#define DEF_PID_KD                       0.2f
+#define DEF_PID_BASE_SPEED_FRAC          1.0f
 #define DEF_PID_ERROR_CLIP_M             0.08f
 #define DEF_PID_INTEGRAL_LIMIT           0.5f
 #define DEF_PID_D_FILTER_ALPHA           0.3f
@@ -29,10 +29,10 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_PID_TRACK_WIDTH              0.1242f
 
 // LineFit/best_linefit_model.txt + LineFit/linefit_params.txt
-#define DEF_LF_K_HEADING                 0.212207f
-#define DEF_LF_K_CENTER                  9.33431f
+#define DEF_LF_K_HEADING                 0.384897f
+#define DEF_LF_K_CENTER                  6.38046f
 #define DEF_LF_WINDOW_S                  1.0f
-#define DEF_LF_WINDOW_M                  0.194366f
+#define DEF_LF_WINDOW_M                  0.230373f
 #define DEF_LF_FALLBACK                  0.0f
 #define DEF_LF_FB_Q_LOW                  0.3f
 #define DEF_LF_FB_Q_HIGH                 0.5f

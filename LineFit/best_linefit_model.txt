@@ -1,5 +1,5 @@
 controller linefit
-k_heading 0.212207
-k_center 9.33431
-window_m 0.194366
+k_heading 0.384897
+k_center 6.38046
+window_m 0.230373
 track_width 0.1242
