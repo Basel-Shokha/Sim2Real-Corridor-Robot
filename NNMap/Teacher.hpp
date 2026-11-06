@@ -11,9 +11,9 @@
 #include <cmath>
 
 struct TeacherParams {
-    float ref_x_m = 0.05f;        // steer this point (m ahead of the axle) onto the path: the nose must not swing
+    float ref_x_m = 0.08f;        // steer this point (m ahead of the axle) onto the path: the nose must not swing
                                   // into the outer wall of a corner (0 = classic pure pursuit of the axle)
-    float lookahead_m = 0.06f;
+    float lookahead_m = 0.04f;
     int true_centre = 1;          // aim at the middle between the ACTUAL (jittered) walls, not the drawn centreline
     float bend_window_m = 0.30f;
     float slow_per_rad = 0.45f;   // speed fraction lost per radian of bend ahead

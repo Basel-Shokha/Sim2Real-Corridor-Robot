@@ -33,7 +33,7 @@ import os
 import random
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-FOLDERS = ("NN", "PID", "LineFit")
+FOLDERS = ("NN", "PID", "LineFit", "NNMap")
 F, RR, H = 0.14, 0.04, 0.07          # body front / rear of the axle, half width (robot_hardware.txt)
 W_MIN, W_MAX = 0.20, 0.25
 CURVE_MARGIN = 0.020
@@ -81,9 +81,9 @@ class Path:
             self.w.append(w0 + (w1 - w0) * i / n)
         return self
 
-    def arc(self, deg, radius, to_width=None):
+    def arc(self, deg, radius, to_width=None, margin=CURVE_MARGIN):
         w_end = self.w[-1] if to_width is None else to_width
-        need = design_radius(min(self.w[-1], w_end))
+        need = max(0.22, rc_min(min(self.w[-1], w_end), margin))  # = design_radius() at the default margin
         assert radius >= need - 1e-9, f"radius {radius:.3f} < design minimum {need:.3f}"
         L = abs(math.radians(deg)) * radius
         n = max(2, int(round(L / DS)))

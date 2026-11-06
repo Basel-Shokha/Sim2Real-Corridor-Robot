@@ -6,7 +6,7 @@ went wrong where a side reading jumped to 40-90 cm: a gap / missing wall piece /
 
 Every opening is an ALCOVE: the wall has a hole with a back wall behind it, so the side sensors see far into it
 but the robot cannot leave the corridor (a hole without a back would let it drive out and the run would neither
-crash nor finish). Widths 22 / 25 / 28 cm (the real corridor reads ~33 cm left+right at 45 deg = ~27 cm).
+crash nor finish). Widths 18 / 20 cm = the real track (Nicole, 6 Nov; the first version used 22 / 25 / 28 cm: too wide).
 
   o_gap_r_W, o_gap_l_W      one 30-40 cm hole on the right / left, 25-40 cm deep
   o_gaps_W                  holes on both sides, staggered
@@ -15,6 +15,7 @@ crash nor finish). Widths 22 / 25 / 28 cm (the real corridor reads ~33 cm left+r
 """
 import math
 import os
+import re
 import random
 import sys
 
@@ -67,45 +68,91 @@ def write(name, W, left_holes, right_holes, note, spawn_heading_deg=0.0, spawn_o
     return name
 
 
+WIDTHS = (0.18, 0.20)
+OLD = re.compile(r"^(o_.*|c90_.*|m_s90)_(22|25|28)(_rev)?$")
+
+
+def corner_radius(W):
+    """Tightest arc the body (14 cm wide, nose 14 cm ahead of the axle) passes with 1 cm to spare in a corridor of
+    constant width W: 0.42 m at 18 cm, 0.22 m at 20 cm. A sharper 90-degree corner is physically impossible there."""
+    return max(0.22, g.rc_min(W, 0.010))
+
+
+def purge_old():
+    """Removes the old 22 / 25 / 28 cm versions from every folder's lists and the tracks folder."""
+    for d in g.FOLDERS:
+        p = os.path.join(ROOT, d, "sim_config.txt")
+        out = []
+        for ln in open(p, encoding="utf-8-sig").read().splitlines():
+            t = ln.split(None, 1)
+            if t and t[0] in ("train_tracks", "heldout_tracks", "max_noise_mult"):
+                body, _, comment = t[1].partition("#")
+                items = [x.strip() for x in body.split(",") if x.strip()]
+                items = [x for x in items if not OLD.match(x.split("=")[0])]
+                ln = t[0] + " " + ", ".join(items) + ("   #" + comment if comment else "")
+            out.append(ln)
+        open(p, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    for f in os.listdir(os.path.join(ROOT, "tracks")):
+        if f.endswith(".track") and OLD.match(f[:-6]):
+            os.remove(os.path.join(ROOT, "tracks", f))
+
+
+def tryw(names, fn, *a, **k):
+    """A track the body cannot pass is reported and skipped, not written."""
+    try:
+        names.append(fn(*a, **k))
+    except SystemExit as e:
+        print(f"  SKIPPED (not drivable): {e}")
+
+
 def main():
+    purge_old()
     rng = random.Random(2611)
     names = []
-    for W in (0.22, 0.25, 0.28):
+    for W in WIDTHS:
         w = int(round(W * 100))
-        names.append(write(f"o_gap_r_{w}", W, [], [(1.0, 1.0 + rng.uniform(0.3, 0.4), rng.uniform(0.25, 0.4))],
-                           "one hole on the right"))
-        names.append(write(f"o_gap_l_{w}", W, [(1.2, 1.2 + rng.uniform(0.3, 0.4), rng.uniform(0.25, 0.4))], [],
-                           "one hole on the left"))
-        names.append(write(f"o_gaps_{w}", W, [(1.6, 1.95, 0.35)], [(0.9, 1.2, 0.25)], "holes on both sides"))
-        names.append(write(f"o_start_r_{w}", W, [], [(0.0, rng.uniform(0.6, 0.8), 0.35)],
-                           "starts next to an open right side", spawn_heading_deg=rng.uniform(-6, 6)))
-        names.append(write(f"o_start_l_{w}", W, [(0.0, rng.uniform(0.6, 0.8), 0.35)], [],
-                           "starts next to an open left side", spawn_heading_deg=rng.uniform(-6, 6)))
-        names.append(write(f"o_end_{w}", W, [(2.05, 2.7, 0.4)], [(2.25, 2.7, 0.3)], "both walls end unevenly"))
+        tryw(names, write, f"o_gap_r_{w}", W, [], [(1.0, 1.0 + rng.uniform(0.3, 0.4), rng.uniform(0.25, 0.4))],
+                           "one hole on the right")
+        tryw(names, write, f"o_gap_l_{w}", W, [(1.2, 1.2 + rng.uniform(0.3, 0.4), rng.uniform(0.25, 0.4))], [],
+                           "one hole on the left")
+        tryw(names, write, f"o_gaps_{w}", W, [(1.6, 1.95, 0.35)], [(0.9, 1.2, 0.25)], "holes on both sides")
+        tryw(names, write, f"o_start_r_{w}", W, [], [(0.0, rng.uniform(0.6, 0.8), 0.35)],
+                           "starts next to an open right side", spawn_heading_deg=rng.uniform(-6, 6))
+        tryw(names, write, f"o_start_l_{w}", W, [(0.0, rng.uniform(0.6, 0.8), 0.35)], [],
+                           "starts next to an open left side", spawn_heading_deg=rng.uniform(-6, 6))
+        tryw(names, write, f"o_end_{w}", W, [(2.05, 2.7, 0.4)], [(2.25, 2.7, 0.3)], "both walls end unevenly")
     # Sharp turns (the real track got 90-degree corners): straight, a 90-degree arc at the tightest radius the body
     # can drive with a 20 mm margin (gen_narrow_tracks.design_radius), straight again; left and right.
-    for W in (0.22, 0.25, 0.28):
+    for W in WIDTHS:
         w = int(round(W * 100))
         for sign, side in ((1, "l"), (-1, "r")):
             nm = f"c90_{side}_{w}"
-            path = g.Path(W).straight(0.8).arc(sign * 90, g.design_radius(W)).straight(1.0)
-            g.write_track(nm, path, False, {}, random.Random(9000 + w + sign), False)
-            names.append(nm)
+            path = g.Path(W).straight(0.8).arc(sign * 90, corner_radius(W), margin=0.010).straight(1.0)
+            try:
+                g.write_track(nm, path, False, {}, random.Random(9000 + w + sign), False)
+                names.append(nm)
+            except SystemExit as e:
+                print(f"  SKIPPED (not drivable): {e}")
     # Mixed: an S of two 90-degree corners (left then right) with wall gaps (5-12 cm, narrower than the robot) and
     # bumps on the walls; gen_reversed_tracks.py adds the right-then-left versions.
-    for W in (0.22, 0.25, 0.28):
+    for W in WIDTHS:
         w = int(round(W * 100))
         nm = f"m_s90_{w}"
-        R = g.design_radius(W) + 0.03
-        path = g.Path(W).straight(0.8).arc(90, R).straight(0.5).arc(-90, R).straight(0.9)
+        R = corner_radius(W) + 0.03
+        ok = False
+        path = g.Path(W).straight(0.8).arc(90, R, margin=0.010).straight(0.5).arc(-90, R, margin=0.010).straight(0.9)
         for seed in range(9100 + w, 9100 + w + 50):  # random errors: retry until the body can pass everywhere
             try:
-                g.write_track(nm, g.Path(W).straight(0.8).arc(90, R).straight(0.5).arc(-90, R).straight(0.9),
+                g.write_track(nm, g.Path(W).straight(0.8).arc(90, R, margin=0.010).straight(0.5).arc(-90, R, margin=0.010).straight(0.9),
                               False, {"gap": 3, "bump": 2}, random.Random(seed), False)
+                ok = True
                 break
             except SystemExit as e:
                 print(f"  {nm} seed {seed}: {e} - next seed")
-        names.append(nm)
+        if ok:
+            names.append(nm)
+        else:
+            print(f"  SKIPPED {nm}: no drivable version in 50 seeds")
     gt.add_to_lists(names)
     # max_noise_mult: no 2x on these (realistic noise only)
     for d in g.FOLDERS:

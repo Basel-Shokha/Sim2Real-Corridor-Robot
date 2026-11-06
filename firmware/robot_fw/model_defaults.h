@@ -18,10 +18,10 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_NN_INPUT_RANGE        1.3f  // ToF distance that maps to input 1.0
 
 // PID/best_pid_model.txt + PID/pid_params.txt
-#define DEF_PID_KP                       1.0f
-#define DEF_PID_KI                       0.1f
-#define DEF_PID_KD                       0.2f
-#define DEF_PID_BASE_SPEED_FRAC          1.0f
+#define DEF_PID_KP                       0.704731f
+#define DEF_PID_KI                       0.0268208f
+#define DEF_PID_KD                       0.236204f
+#define DEF_PID_BASE_SPEED_FRAC          0.997416f
 #define DEF_PID_ERROR_CLIP_M             0.08f
 #define DEF_PID_INTEGRAL_LIMIT           0.5f
 #define DEF_PID_D_FILTER_ALPHA           0.3f
@@ -29,10 +29,10 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_PID_TRACK_WIDTH              0.1242f
 
 // LineFit/best_linefit_model.txt + LineFit/linefit_params.txt
-#define DEF_LF_K_HEADING                 0.384897f
-#define DEF_LF_K_CENTER                  6.38046f
+#define DEF_LF_K_HEADING                 0.212207f
+#define DEF_LF_K_CENTER                  9.33431f
 #define DEF_LF_WINDOW_S                  1.0f
-#define DEF_LF_WINDOW_M                  0.230373f
+#define DEF_LF_WINDOW_M                  0.194366f
 #define DEF_LF_FALLBACK                  0.0f
 #define DEF_LF_FB_Q_LOW                  0.3f
 #define DEF_LF_FB_Q_HIGH                 0.5f
