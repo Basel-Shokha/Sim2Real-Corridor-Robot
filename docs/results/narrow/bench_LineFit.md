@@ -6,8 +6,9 @@
 | loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 129.6 |
 | narrow 18 cm | train | 4 | 0.0 | 0.0 | 5.0 | - | 14.0 |
 | tiles 19 cm | train | 4 | 0.0 | 0.0 | 21.2 | - | 14.3 |
-| openings | train | 18 | 17.8 | 19.2 | 19.2 | - | 15.3 |
-| **ALL train** | | 31 | **10.3** | **11.6** | **15.3** | **18.3** | |
+| openings | train | 18 | 17.8 | 19.2 | 18.9 | - | 15.3 |
+| corner 90 | train | 6 | 99.2 | 100.0 | 92.5 | - | 13.2 |
+| **ALL train** | | 37 | **24.7** | **25.9** | **27.7** | **18.3** | |
 | **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |
 
 Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
@@ -42,5 +43,11 @@ Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
 - `o_gaps_28` (train, openings): 0 / 0 / 0 / -
 - `o_start_r_28` (train, openings): 25 / 40 / 40 / -; causes {'shift_bump': 1, 'spawn': 6, 'width_step': 1}
 - `o_start_l_28` (train, openings): 35 / 45 / 50 / -; causes {'spawn': 5, 'width_step': 5}
-- `o_end_28` (train, openings): 0 / 0 / 5 / -; causes {'width_step': 1}
+- `o_end_28` (train, openings): 0 / 0 / 0 / -
+- `c90_l_22` (train, corner 90): 100 / 100 / 90 / -; causes {'curve': 18}
+- `c90_r_22` (train, corner 90): 100 / 100 / 95 / -; causes {'curve': 19}
+- `c90_l_25` (train, corner 90): 100 / 100 / 100 / -; causes {'curve': 20}
+- `c90_r_25` (train, corner 90): 100 / 100 / 95 / -; causes {'curve': 19}
+- `c90_l_28` (train, corner 90): 100 / 100 / 85 / -; causes {'curve': 17}
+- `c90_r_28` (train, corner 90): 95 / 100 / 90 / -; causes {'curve': 18}
 - `tight_broken1` (held-out, other): 0 / 0 / 0 / 0

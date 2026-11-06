@@ -38,7 +38,7 @@ import tune  # noqa: E402  (workdir / evaluate / grid_then_refine / ga / build h
 OUT = os.path.join(ROOT, "docs", "results", "narrow")
 tune.OUT = OUT
 FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN"}
-TYPES = {"o_": "openings", "t18_": "narrow 18 cm", "t19_": "tiles 19 cm", "straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
+TYPES = {"c90_": "corner 90", "o_": "openings", "t18_": "narrow 18 cm", "t19_": "tiles 19 cm", "straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
          "loop": "loop"}
 
 
@@ -265,7 +265,7 @@ def bench(ctrl, trials):
     lines = [f"# {folder}: crash % per track type ({trials} runs per track per noise level; trial 0 = file spawn, "
              f"others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)", "",
              "| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |", "|---|---|---|---|---|---|---|---|"]
-    for ty in ("straight", "curve", "loop", "narrow 18 cm", "tiles 19 cm", "openings"):
+    for ty in ("straight", "curve", "loop", "narrow 18 cm", "tiles 19 cm", "openings", "corner 90"):
         for label, names in (("train", train), ("held-out", held)):
             ts = [t for t in names if track_type(t) == ty]
             if not ts:

@@ -6,8 +6,9 @@
 | loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 133.9 |
 | narrow 18 cm | train | 4 | 0.0 | 0.0 | 5.0 | - | 14.4 |
 | tiles 19 cm | train | 4 | 0.0 | 0.0 | 16.2 | - | 14.5 |
-| openings | train | 18 | 16.7 | 16.7 | 16.7 | - | 15.1 |
-| **ALL train** | | 31 | **9.7** | **9.7** | **12.4** | **11.7** | |
+| openings | train | 18 | 0.0 | 0.0 | 0.0 | - | 15.2 |
+| corner 90 | train | 6 | 27.5 | 28.3 | 28.3 | - | 10.8 |
+| **ALL train** | | 37 | **4.5** | **4.6** | **6.9** | **11.7** | |
 | **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |
 
 Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
@@ -30,17 +31,23 @@ Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
 - `o_gaps_22` (train, openings): 0 / 0 / 0 / -
 - `o_start_r_22` (train, openings): 0 / 0 / 0 / -
 - `o_start_l_22` (train, openings): 0 / 0 / 0 / -
-- `o_end_22` (train, openings): 100 / 100 / 100 / -; causes {'width_step': 20}
+- `o_end_22` (train, openings): 0 / 0 / 0 / -
 - `o_gap_r_25` (train, openings): 0 / 0 / 0 / -
 - `o_gap_l_25` (train, openings): 0 / 0 / 0 / -
 - `o_gaps_25` (train, openings): 0 / 0 / 0 / -
 - `o_start_r_25` (train, openings): 0 / 0 / 0 / -
 - `o_start_l_25` (train, openings): 0 / 0 / 0 / -
-- `o_end_25` (train, openings): 100 / 100 / 100 / -; causes {'width_step': 20}
+- `o_end_25` (train, openings): 0 / 0 / 0 / -
 - `o_gap_r_28` (train, openings): 0 / 0 / 0 / -
 - `o_gap_l_28` (train, openings): 0 / 0 / 0 / -
 - `o_gaps_28` (train, openings): 0 / 0 / 0 / -
 - `o_start_r_28` (train, openings): 0 / 0 / 0 / -
 - `o_start_l_28` (train, openings): 0 / 0 / 0 / -
-- `o_end_28` (train, openings): 100 / 100 / 100 / -; causes {'width_step': 20}
+- `o_end_28` (train, openings): 0 / 0 / 0 / -
+- `c90_l_22` (train, corner 90): 90 / 80 / 65 / -; causes {'curve': 13}
+- `c90_r_22` (train, corner 90): 65 / 65 / 70 / -; causes {'curve': 14}
+- `c90_l_25` (train, corner 90): 10 / 15 / 10 / -; causes {'curve': 2}
+- `c90_r_25` (train, corner 90): 0 / 10 / 15 / -; causes {'curve': 3}
+- `c90_l_28` (train, corner 90): 0 / 0 / 0 / -
+- `c90_r_28` (train, corner 90): 0 / 0 / 10 / -; causes {'curve': 2}
 - `tight_broken1` (held-out, other): 0 / 0 / 0 / 0
