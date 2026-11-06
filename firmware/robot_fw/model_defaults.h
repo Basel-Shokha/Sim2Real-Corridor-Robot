@@ -29,10 +29,10 @@ static const float DEF_NN_WEIGHTS[66] = {
 #define DEF_PID_TRACK_WIDTH              0.1242f
 
 // LineFit/best_linefit_model.txt + LineFit/linefit_params.txt
-#define DEF_LF_K_HEADING                 0.384897f
-#define DEF_LF_K_CENTER                  6.38046f
+#define DEF_LF_K_HEADING                 0.212207f
+#define DEF_LF_K_CENTER                  9.33431f
 #define DEF_LF_WINDOW_S                  1.0f
-#define DEF_LF_WINDOW_M                  0.230373f
+#define DEF_LF_WINDOW_M                  0.194366f
 #define DEF_LF_FALLBACK                  0.0f
 #define DEF_LF_FB_Q_LOW                  0.3f
 #define DEF_LF_FB_Q_HIGH                 0.5f
