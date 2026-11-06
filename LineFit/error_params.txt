@@ -115,7 +115,7 @@ emerg_max_s 1.5
 # Output smoothing of every controller (firmware/robot_fw/steer_smooth.h; the robot steered in violent jumps)
 steer_smooth 1
 steer_tau_s 0.10          # ASSUMED low-pass on the turn command
-steer_turn_accel 0.6      # ASSUMED max change of (v_r - v_l)/2, m/s per s
+steer_turn_accel 1.5      # was 0.6 (robot run 22: steering 0.55 s late); max change of (v_r - v_l)/2, m/s per s
 steer_lin_accel 0.5       # ASSUMED max change of the forward speed, m/s per s
-steer_max_step 0.01       # each wheel target changes by at most 0.01 m/s per control tick (smooth driving)
+steer_max_step 0.03       # was 0.01 (full turn swing took ~1.2-1.8 s on the robot); each wheel target changes by at most this per control tick
 smooth_weight 20          # reward: penalty weight on wheel-command changes (was 5)

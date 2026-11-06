@@ -71,7 +71,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(tof_bias_f,  DEF_TOF_BIAS_FRONT_M, -0.1, 0.1, "logic", "front ToF bias m, subtracted (measured +7 mm at 200 mm)"),
     PD(tof_bias_l,  DEF_TOF_BIAS_LEFT_M, -0.1, 0.1, "logic", "left ToF bias m, subtracted"),
     PD(link_to_s,   0.5, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long"),
-    PD(model_vmax,  0.45, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s"),
+    PD(model_vmax,  DEF_MODEL_VMAX, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s (= sim max_linear_speed_mps)"),
     PD(nn_in_range, DEF_NN_INPUT_RANGE, 0.1, 4, "logic", "NN input normalisation m (from the model file)"),
     PD(pid_kp,      DEF_PID_KP, 0, 50, "pid", "Kp"),
     PD(pid_ki,      DEF_PID_KI, 0, 50, "pid", "Ki"),
@@ -109,7 +109,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(cal_step,    0.5 * DEF_MAX_SPEED_MPS, 0.01, 1, "cal", "CAL STEP / AUTOTUNE target m/s (clamped to 70 % of max_speed)"),
     PD(tel_div,     1, 1, 100, "sys", "telemetry every N control ticks"),
     PD(oled_run_ms, 0, 0, 10000, "sys", "OLED refresh while running ms, 0 = off (a redraw costs ~25 ms > one ToF period)"),
-    PD(wifi_sta,    0, 0, 1, "sys", "0 = access point, 1 = join WIFI STA network (reboot)"),
+    PD(wifi_sta,    1, 0, 1, "sys", "0 = access point, 1 = join WIFI STA network (reboot)"),
 };
 #undef PD
 static const int N_PARAMS = sizeof(PARAM_DEFS) / sizeof(PARAM_DEFS[0]);

@@ -109,6 +109,15 @@ def main():
                             ("steer_tau_s", "STEER_TAU_S", "0.10"), ("steer_turn_accel", "STEER_TURN_ACCEL", "0.6"),
                             ("steer_lin_accel", "STEER_LIN_ACCEL", "0.5"), ("steer_max_step", "STEER_MAX_STEP", "0.01")):
         o.append(f"#define DEF_{name:<27}{f(ep.get(key, dflt))}")
+    # The speed the controllers were trained with: NN output x this, PID / LineFit cruise = fraction x this. It MUST be
+    # the simulator's max_linear_speed_mps (it was a hard-coded 0.45 in params.h = 2.9x the trained 0.156 m/s: every
+    # wheel target saturated and the steering differences were lost on the robot).
+    sc = {}
+    for ln in open(os.path.join(ROOT, "NN", "sim_config.txt"), encoding="utf-8-sig"):
+        t = ln.split("#")[0].split()
+        if len(t) >= 2:
+            sc[t[0]] = t[1]
+    o.append(f"#define DEF_MODEL_VMAX                 {f(sc.get('max_linear_speed_mps', '0.156'))}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(o) + "\n")
     print("wrote", os.path.relpath(OUT, ROOT))

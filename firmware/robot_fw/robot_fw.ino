@@ -339,9 +339,11 @@ static void saveParams() {
 }
 static void resetDefaults() {
     prefs.begin("robot", false);
-    String ss = prefs.getString("ssid", ""), pw = prefs.getString("pass", "");  // keep WiFi credentials
+    String ss = prefs.getString("ssid", ""), pw = prefs.getString("pass", "");  // keep WiFi credentials + mode
+    float sta = prefs.getFloat("wifi_sta", 1.0f); uint32_t wv = prefs.getUInt("wifi_v", 0);
     prefs.clear();
     if (ss.length()) { prefs.putString("ssid", ss); prefs.putString("pass", pw); }
+    prefs.putFloat("wifi_sta", sta); if (wv) prefs.putUInt("wifi_v", wv);
     prefs.end();
     ParamsSetDefaults(P);
     memcpy(g_nn_pending, DEF_NN_WEIGHTS, sizeof g_nn_pending);
@@ -1541,6 +1543,10 @@ static void setupWifi() {
         prefs.putFloat("wifi_sta", 1); prefs.putUInt("wifi_v", 2); P.wifi_sta = 1;
     }
     String ss = prefs.getString("ssid", WIFI_DEFAULT_SSID), pw = prefs.getString("pass", WIFI_DEFAULT_PASS);
+    // The WiFi mode is read here directly: loadParams() ignores ALL saved values while the parameter format is
+    // older than this build, which reset wifi_sta to "own access point" on every boot after the first one (the
+    // robot joined the hotspot once, then never again). Only WIFI AP / WIFI STA change it.
+    P.wifi_sta = prefs.getFloat("wifi_sta", 1.0f);
     prefs.end();
     bool sta_ok = false;
     g_wifi_ss = (P.wifi_sta > 0.5f) ? ss : String(""); g_wifi_pw = pw;
