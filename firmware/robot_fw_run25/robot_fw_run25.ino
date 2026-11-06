@@ -1621,6 +1621,9 @@ void setup() {
     pinMode(PIN_MOTOR_LEFT_DIR, OUTPUT); pinMode(PIN_MOTOR_LEFT_PWM, OUTPUT);
     setMotors(0, 0);
     pinMode(PIN_LED_LOWBAT, OUTPUT); digitalWrite(PIN_LED_LOWBAT, LOW);
+    // A real TX buffer: without it availableForWrite() reports only the 128-byte UART FIFO, and LOG GET over USB
+    // (which waits for >= 380 free bytes per row) never sent a single row.
+    Serial.setTxBufferSize(4096);
     Serial.begin(115200);
     delay(50);
     Serial.println("\nrobot_fw starting (motors stopped)");
