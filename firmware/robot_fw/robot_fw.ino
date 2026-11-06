@@ -310,7 +310,7 @@ static void applyParams() {  // controlTask only
 }
 // Version of the saved-parameter format. Bump it whenever a parameter changes UNITS or meaning, so values saved
 // by an older build are not misread. 2 = wheel PID in ticks per 10 ms (was per 50 ms), seconds-based logic.
-static const int PARAMS_VERSION = 4;  // 3 = emergency params replace the scan params, 4 = steering smoothing params
+static const int PARAMS_VERSION = 5;  // 3 = emergency params replace the scan params, 4 = steering smoothing params, 5 = final 6 Nov (ctrl_skip; saved values of older firmwares are ignored)
 static void loadParams() {
     ParamsSetDefaults(P);
     prefs.begin("robot", true);
