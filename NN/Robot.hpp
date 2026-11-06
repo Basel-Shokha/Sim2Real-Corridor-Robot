@@ -32,6 +32,7 @@ struct Robot {
     float emergency_stop_threshold{0.12f};
     emerg::Logic emergency;  // shared with the firmware
     reflex::Logic reflex;    // side-wall reflex (reflex.h), benchmark only, off unless reflex_on
+    reflex::Slow slow;       // slow down near a side wall (reflex.h), benchmark only, off unless slow_on
     smooth::Filter steer;    // output smoothing, shared with the firmware
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
@@ -110,6 +111,7 @@ struct Robot {
         performed_scan = false;
         emergency.Reset();
         reflex.Reset();
+        slow.Reset();
         steer.Reset();
         scan_trigger_dist = 0.0f;
         finished = false;
@@ -403,6 +405,8 @@ struct Robot {
             brain.Forward(in, out);
             v_l = out[0] * brain.hw.max_linear_speed;
             v_r = out[1] * brain.hw.max_linear_speed;
+            slow.enabled = cfg.slow_on; slow.slow_m = cfg.slow_m; slow.slow_frac = cfg.slow_frac; slow.keep_turn = cfg.slow_keep_turn;
+            slow.Apply(dists, v_l, v_r);  // benchmark only (reflex.h)
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
             steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.steer_max_step;
             steer.Apply(v_l, v_r, SIMULATION_DT);

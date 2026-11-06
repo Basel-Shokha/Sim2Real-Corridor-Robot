@@ -53,4 +53,26 @@ struct Logic {
     }
 };
 
+// Variant 2 (benchmark only): SLOW DOWN near a side wall instead of turning. When the left or right ToF reads
+// <= slow_m, both wheel commands of the controller are scaled by slow_frac (same curve, lower speed); full speed again
+// as soon as both sides read more than slow_m. Applied to the controller output, before the steering smoothing.
+struct Slow {
+    int enabled = 0;
+    float slow_m = 0.10f;
+    float slow_frac = 0.5f;
+    int keep_turn = 0;      // 1: scale only the forward speed, keep the turn -> a SHARPER curve near the wall
+    long slowed_ticks = 0;  // statistics
+    void Reset() { slowed_ticks = 0; }
+    void Apply(const float dists[3], float& v_l, float& v_r) {
+        if (!enabled || (dists[0] > slow_m && dists[2] > slow_m)) return;
+        if (keep_turn) {
+            float turn = 0.5f * (v_r - v_l), lin = 0.5f * (v_r + v_l) * slow_frac;
+            v_l = lin - turn; v_r = lin + turn;
+        } else {
+            v_l *= slow_frac; v_r *= slow_frac;
+        }
+        ++slowed_ticks;
+    }
+};
+
 }  // namespace reflex

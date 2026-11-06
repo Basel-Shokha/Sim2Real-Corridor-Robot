@@ -123,6 +123,8 @@ struct SimConfig {
     // Side-wall reflex (firmware/robot_fw/reflex.h), benchmark only.
     int reflex_on = 0;
     float reflex_trigger_m = 0.09f, reflex_halt_s = 0.10f, reflex_turn_deg = 45.0f, reflex_turn_speed = 0.08f;
+    int slow_on = 0, slow_keep_turn = 0;
+    float slow_m = 0.10f, slow_frac = 0.5f;
     float wall_noise_std_m = 0.010f;
 
     // --- ToF sensor model selection -----------------------------------------------------------
@@ -353,6 +355,10 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "reflex_halt_s") ss >> config.reflex_halt_s;
             else if (key == "reflex_turn_deg") ss >> config.reflex_turn_deg;
             else if (key == "reflex_turn_speed") ss >> config.reflex_turn_speed;
+            else if (key == "slow_on") ss >> config.slow_on;
+            else if (key == "slow_m") ss >> config.slow_m;
+            else if (key == "slow_frac") ss >> config.slow_frac;
+            else if (key == "slow_keep_turn") ss >> config.slow_keep_turn;
             else if (key == "max_episode_s") ss >> config.max_episode_s;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
