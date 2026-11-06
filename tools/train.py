@@ -38,7 +38,7 @@ import tune  # noqa: E402  (workdir / evaluate / grid_then_refine / ga / build h
 
 OUT = os.path.join(ROOT, "docs", "results", "narrow")
 tune.OUT = OUT
-FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN", "nnmap": "NNMap"}
+FOLDER = {"pid": "PID", "linefit": "LineFit", "lf": "LineFit", "nn": "NN", "nnmap": "NNMap", "linefithough": "LineFitHough"}
 TYPES = {"m_s90": "mixed S90", "c90_": "corner 90", "o_": "openings", "t18_": "narrow 18 cm", "t19_": "tiles 19 cm", "straight": "straight", "scurve": "curve", "hairpin": "curve", "chicane": "curve", "winding": "curve",
          "loop": "loop"}
 
@@ -147,6 +147,32 @@ def train_linefit(a):
         (tune.lf_model(*p), r)
     save_winner("LineFit", win_text, f"LineFit winner {summary(win_r)}")
     log_time("LineFit", t0, f" (grid {t_grid / 60:.1f} min, GA {len(hist) - 1} checkpoints)")
+
+
+def train_linefit_hough(a):
+    """LineFitHough (LineFit with Hough wall finding): the same pipeline as LineFit - grid over k_heading x k_center x
+    window_m (at the best Hough setting of the first test), the best re-scored with more runs, then the GA, which also
+    mutates the Hough band and search window. Selection by crash rate (training + held-out)."""
+    t0 = time.time()
+    KH = [0.18, 0.32, 0.56, 1.0, 1.8, 3.2]
+    KC = [2.0, 3.5, 6.0, 10.0, 18.0, 30.0]
+    WM = [0.10, 0.15, 0.2, 0.3, 0.45, 0.6]
+    mk = lambda kh, kc, wm, band=0.012, srch=45.0: tune.lf_model(kh, kc, wm) + f"hough_band_m {band:.6g}\nhough_search_deg {srch:.6g}\n"
+    pts = list(itertools.product(KH, KC, WM))
+    print(f"LineFitHough grid: {len(pts)} points x {a.coarse} trials")
+    out, fine = tune.grid_then_refine("LineFitHough", "n_lhgrid", pts, mk, coarse=a.coarse, fine=a.fine, top=10)
+    tune.write_csv("lfh_grid.csv", ["k_heading", "k_center", "window_m", "score", "crash_1x", "crash_2x"],
+                   [(*p, round(s, 2), round(r["all_1"], 2), round(r["all_2"], 2)) for s, p, r in out])
+    _, _, p, r = fine[0]
+    print(f"LineFitHough grid best: k_heading {p[0]} k_center {p[1]} window_m {p[2]}: {summary(r)}", flush=True)
+    t_grid = time.time() - t0
+    hist, best = tune.ga("LineFitHough", "n_lhga", mk(*p), chunk=10, max_gens=a.gens, patience=3, trials=a.fine)
+    tune.write_csv("lfh_ga.csv", ["gens", "fitness", "train_1x", "held_1x", "train_2x", "held_2x"],
+                   [(g, f, round(r["train_1"], 2), round(r["held_1"], 2), round(r["train_2"], 2), round(r["held_2"], 2))
+                    for g, f, t, r in hist])
+    win_text, win_r = (best[2], best[3]) if (best[3]["score"], best[3]["all_1"]) < (fine[0][0], fine[0][1]) else (mk(*p), r)
+    save_winner("LineFitHough", win_text, f"LineFitHough winner {summary(win_r)}")
+    log_time("LineFitHough", t0, f" (grid {t_grid / 60:.1f} min, GA {len(hist) - 1} checkpoints)")
 
 
 # --------------------------------------------------------------------------------------------- NN
@@ -362,6 +388,8 @@ def main():
     w = a.what.lower()
     if w == "pid":
         resume_ga("PID", a, 20) if a.resume else train_pid(a)
+    elif w in ("linefithough", "lfh"):
+        train_linefit_hough(a)
     elif w in ("linefit", "lf"):
         resume_ga("LineFit", a, 10) if a.resume else train_linefit(a)
     elif w == "loop":  # until Ctrl+C / kill: PID, LineFit, NN in turn, each resumed from the current best

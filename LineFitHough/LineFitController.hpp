@@ -593,7 +593,7 @@ struct LineFitBrain {
     void Mutate(std::mt19937& rng) {
         std::normal_distribution<float> step(0.0f, 0.25f);
         std::uniform_real_distribution<float> chance(0.0f, 1.0f);
-        std::uniform_int_distribution<int> pick(0, 2);
+        std::uniform_int_distribution<int> pick(0, 4);
         int forced = pick(rng);
         if (forced == 0 || chance(rng) < 0.5f) k_heading = std::clamp(k_heading * std::exp(step(rng)), K_MIN, 20.0f);
         if (forced == 1 || chance(rng) < 0.5f) k_center = std::clamp(k_center * std::exp(step(rng)), K_MIN, 100.0f);
@@ -601,6 +601,9 @@ struct LineFitBrain {
             if (window_m > 0.0f) window_m = std::clamp(window_m * std::exp(step(rng)), 0.05f, 3.0f);
             else window_s = std::clamp(window_s * std::exp(step(rng)), 0.2f, 10.0f);
         }
+        // Hough settings are trained too (this folder only)
+        if (forced == 3 || chance(rng) < 0.3f) hough_band_m = std::clamp(hough_band_m * std::exp(step(rng)), 0.005f, 0.05f);
+        if (forced == 4 || chance(rng) < 0.3f) hough_search_deg = std::clamp(hough_search_deg * std::exp(step(rng)), 8.0f, 90.0f);
     }
 
     bool Save(const std::string& filename) const {
@@ -612,6 +615,8 @@ struct LineFitBrain {
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
         f << "track_width " << hw.track_width << "\n";
+        f << "hough_band_m " << hough_band_m << "\n";
+        f << "hough_search_deg " << hough_search_deg << "\n";
         return true;
     }
 
