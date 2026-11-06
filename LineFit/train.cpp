@@ -104,6 +104,7 @@ float EvaluateRobot(LineFitBrain& brain, const LoadedTrack& t, const SimConfig& 
     bot.SampleHardwareBias(cfg, rng);  // a different "build" of the robot per episode
 
     float progress_score = 0.0f;         // metres along the axis, each weighted by parallel/centre quality
+    float forward_m = 0.0f;              // plain metres along the axis (for the average speed of a finished run)
     float backward_m = 0.0f;             // metres lost going backwards along the axis
     float action_change_penalty = 0.0f;  // sum of squared tick-to-tick change in normalized wheel commands
     float approach_penalty = 0.0f;       // sum of squared closing speed beyond the noise deadband
@@ -140,6 +141,7 @@ float EvaluateRobot(LineFitBrain& brain, const LoadedTrack& t, const SimConfig& 
             float ds = q.s - prev_s;
             prev_s = q.s;
             if (ds > 0.0f) {
+                forward_m += ds;
                 float p = std::exp(-(q.heading_err * q.heading_err) / (heading_sigma * heading_sigma));
                 float free_half = std::max(0.02f, q.half_width - CHASSIS_HALF_W);
                 float e = q.center_err / (cfg.center_sigma_frac * free_half);
@@ -214,6 +216,10 @@ float EvaluateRobot(LineFitBrain& brain, const LoadedTrack& t, const SimConfig& 
         if (rate > 0.0f) score += rate * (float)(MAX_STEPS - steps_used);
         // ...plus a bonus scaled by time saved, so finishing fast beats finishing slow.
         score += cfg.finish_bonus * (1.0f - (float)steps_used / (float)MAX_STEPS);
+        // ...plus a SPEED reward: average speed along the track / top speed. The finish bonus above is scaled by
+        // the share of the whole episode limit (240 s) left over, which hardly separates a 17 s from a 20 s run.
+        float avg_v = forward_m / std::max(1e-3f, (float)steps_used * SIMULATION_DT);
+        score += cfg.speed_bonus * std::clamp(avg_v / bot.brain.hw.max_linear_speed, 0.0f, 1.0f);
     }
 
     if (result) {

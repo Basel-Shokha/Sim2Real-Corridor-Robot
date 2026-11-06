@@ -156,6 +156,7 @@ struct SimConfig {
     float centering_deadband_hi = 0.07f;  // meters; above this, penalize squared
     float centering_weight = 3.0f;        // weight applied to centering_score
     float finish_bonus = 500.0f;          // reward for reaching the finish line (scaled by time remaining)
+    float speed_bonus = 0.0f;             // finished runs: + speed_bonus * average speed / top speed (0 = off)
     // Per-run systematic hardware error, drawn once per episode and constant for the whole run.
     // This is the sim-to-real gap the per-tick noise above does not model: real hardware fails with
     // biases, not with zero-mean jitter. 0 disables, which is the default so existing runs are
@@ -372,6 +373,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "centering_deadband_hi") ss >> config.centering_deadband_hi;
             else if (key == "centering_weight") ss >> config.centering_weight;
             else if (key == "finish_bonus") ss >> config.finish_bonus;
+            else if (key == "speed_bonus") ss >> config.speed_bonus;
             else if (key == "max_episode_steps") ss >> config.max_episode_steps;
             else if (key == "parallel_weight") ss >> config.parallel_weight;
             else if (key == "center_weight") ss >> config.center_weight;

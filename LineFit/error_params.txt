@@ -119,3 +119,7 @@ steer_turn_accel 1.5      # runs 25/28/29 (0.6 before run 22 was too slow); max 
 steer_lin_accel 0.5       # ASSUMED max change of the forward speed, m/s per s
 steer_max_step 0.0105     # per control tick (25 ms): the same 0.42 m/s per s as runs 25/28/29 (0.03 per 72 ms tick)
 smooth_weight 20          # reward: penalty weight on wheel-command changes (was 5)
+
+# Training prefers speed (6 Nov 2026): a finished run earns speed_bonus x (average speed / top speed). Crashing
+# still loses far more (crash penalty, no finish credit); the controllers may slow down where they must.
+speed_bonus 800

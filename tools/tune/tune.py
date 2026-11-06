@@ -140,8 +140,8 @@ def crash_pct(rows, mult, tracks=None):
 QUALITY = {}  # (workdir, track, mult) -> (mean |centre error| mm, mean |d turn/dt| m/s per s), filled by run()
 W_CENTRE = 0.5   # score points per mm of mean distance from the corridor centre (1x noise)
 W_JERK = 20.0    # score points per m/s per s of mean steering-rate change (1x noise)
-W_TIME = 0.5     # score points per second of mean finish time (1x noise): faster is better, but 1 % more crashes
-                 # costs as much as 2 s slower; the controllers may still slow down where they need to
+W_TIME = 1.0     # score points per second of mean finish time (1x noise): faster is better, but 1 % more crashes
+                 # costs as much as 1 s slower; the controllers may still slow down where they need to
 
 
 def quality(d, mult=1.0):
