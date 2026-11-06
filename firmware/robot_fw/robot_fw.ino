@@ -478,7 +478,7 @@ static void initTof() {
 // sensors are started with a 38 ms period. Tries several budget / period settings and one sensor alone, 2.5 s each,
 // and prints the mean / max interval per sensor. Runs inside the control task (it owns the I2C bus); restores the
 // normal setting at the end.
-static volatile bool g_toftest_req = false;
+static volatile bool g_toftest_req = false, g_toftest_motors = false;
 static void tofRateTest() {
     struct Cfg { uint32_t budget_us; uint16_t period_ms; int only; const char* note; };
     const Cfg cfgs[] = {{TOF_TIMING_BUDGET_US, TOF_PERIOD_MS, -1, "current setting"},
@@ -487,7 +487,11 @@ static void tofRateTest() {
                         {20000, 25, -1, "budget 20 ms, period 25"},
                         {15000, 20, -1, "budget 15 ms, period 20"},
                         {33000, 50, -1, "budget 33 ms, period 50"}};
-    msg("TOF TEST: %d settings x 2.5 s, motors off ...", (int)(sizeof cfgs / sizeof cfgs[0]));
+    // MOTORS variant: both wheels turn forward at a fixed PWM the whole time (robot lifted), to see whether running
+    // motors (electrical noise on I2C, battery sag) slow the sensors down - the run logs showed ~70 ms only while driving.
+    const int pwm = g_toftest_motors ? 140 : 0;
+    if (pwm) setRawPwm(pwm, pwm);
+    msg("TOF TEST%s: %d settings x 2.5 s ...", pwm ? " MOTORS (wheels spinning)" : " (motors off)", (int)(sizeof cfgs / sizeof cfgs[0]));
     for (const Cfg& c : cfgs) {
         for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].stopContinuous();
         delay(5);
@@ -506,12 +510,14 @@ static void tofRateTest() {
             vTaskDelay(1);
         }
         auto mean = [&](int k) { return n[k] ? sum[k] / n[k] : 0.0f; };
+        if (pwm) setRawPwm(pwm, pwm);  // keep the wheels going (nothing else touches them meanwhile)
         msgWait("TOF TEST %-28s%s: R %5.1f F %5.1f L %5.1f ms mean (max %3.0f %3.0f %3.0f)", c.note, ok ? "" : " [budget REJECTED]",
                 mean(0), mean(1), mean(2), mx[0], mx[1], mx[2]);
     }
     for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].stopContinuous();
     delay(5);
     for (int k = 0; k < 3; ++k) if (tofOK[k]) { tof[k].setMeasurementTimingBudget(TOF_TIMING_BUDGET_US); tof[k].startContinuous(TOF_PERIOD_MS); }
+    if (pwm) { setRawPwm(0, 0); portENTER_CRITICAL(&mux); W.raw_mode = false; portEXIT_CRITICAL(&mux); }
     msgWait("TOF TEST done (normal setting restored). A mean far above the period = the sensor is slower than set.");
 }
 struct TofSample { uint16_t mm[3]; uint8_t status[3]; uint8_t fresh; float m[3]; uint32_t t_us[3]; };
@@ -900,7 +906,9 @@ static void controlTask(void*) {
 
         // MANUAL link watchdog: no command or heartbeat for link_to_s -> stop.
         if (g_run && g_mode == Mode::MANUAL && (millis() - g_last_link_ms) > (uint32_t)(P.link_to_s * 1000)) {
-            stopAll("link lost (no command for > link_to_s)");
+            char why[96]; snprintf(why, sizeof why, "link lost (nothing from the PC for %lu ms > link_to_s)",
+                                   (unsigned long)(millis() - g_last_link_ms));
+            stopAll(why);
         }
 
         if (g_profile == Profile::SENSORS && g_run) stopAll("SENSORS profile: motors disabled");
@@ -1035,7 +1043,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | TOF TEST | REBOOT\n"
+    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | TOF TEST | TOF TEST MOTORS (lifted!) | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1497,9 +1505,13 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         }
         prefs.end(); return;
     }
-    if (up == "TOF TEST") {
+    if (up == "TOF TEST" || up == "TOF TEST MOTORS") {
         if (g_run) { out.println("ERR stop the run first"); return; }
-        g_toftest_req = true; out.println("OK TOF TEST running (~16 s, motors off); results appear in the log"); return;
+        g_toftest_motors = up.indexOf("MOTORS") > 0;
+        g_toftest_req = true;
+        out.println(g_toftest_motors ? "OK TOF TEST MOTORS running (~16 s): WHEELS SPIN - keep the robot LIFTED; results in the log"
+                                     : "OK TOF TEST running (~16 s, motors off); results appear in the log");
+        return;
     }
     if (C0 == "REBOOT") { stopAll("reboot"); out.println("OK rebooting"); delay(200); ESP.restart(); return; }
     out.println("ERR unknown command (HELP)");
@@ -1521,6 +1533,7 @@ static void setupWeb() {
     });
     web.on("/params", HTTP_GET, []() { StrPrint sp; handleCommand("PARAMS", sp, nullptr); web.send(200, "application/json", sp.s); });
     web.on("/tel", HTTP_GET, []() {
+        g_last_link_ms = millis();  // the page polls this every 250 ms: it counts as a sign of life for MANUAL too
         String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
                    "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
                    "\",\"slog\":" + String((unsigned long)g_slog.count()) +
