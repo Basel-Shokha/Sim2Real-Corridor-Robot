@@ -1266,6 +1266,8 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
     if (C0 == "MODE") {
         char* a = arg(); if (!a) { out.printf("mode %s\n", modeName(g_mode)); return; }
         String s = String(a); s.toUpperCase();
+        // The same mode again (e.g. the MANUAL button pressed during keyboard drive) changes nothing and must not stop.
+        if (String(modeName(g_mode)) == s || (s == "LINEFIT" && g_mode == Mode::LINEFIT)) { out.printf("OK mode %s\n", modeName(g_mode)); return; }
         if (g_run) stopAll("mode change");
         if (s == "NN") g_mode = Mode::NN; else if (s == "PID") g_mode = Mode::PID;
         else if (s == "LF" || s == "LINEFIT") g_mode = Mode::LINEFIT; else if (s == "MANUAL") g_mode = Mode::MANUAL;
