@@ -62,7 +62,7 @@ struct Teacher {
             const float R = 0.4f;
             Vec2 nl{-std::sin(tang0), std::cos(tang0)};
             float dl = CastSingleRay(T, tang0 + 0.5f * PI_F, walls, R), dr = CastSingleRay(T, tang0 - 0.5f * PI_F, walls, R);
-            if (dl < R && dr < R && std::abs(dl + dr - 2.0f * q.half_width) < 0.03f) {  // not across a gap / alcove
+            if (dl < R && dr < R && dl + dr - 2.0f * q.half_width < 0.03f && dl + dr - 2.0f * q.half_width > -0.05f) {  // not across a gap / alcove
                 float sh = 0.5f * (dl - dr); T = {T.x + nl.x * sh, T.y + nl.y * sh}; }
         }
         float dx = T.x - P.x, dy = T.y - P.y;
