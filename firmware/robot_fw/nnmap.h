@@ -21,6 +21,8 @@
 //
 // Plain C++ (no Arduino, no heap): the simulator includes THIS file, so sim and robot run the same code.
 #pragma once
+#ifndef NNMAP_H_INCLUDED  // also guards a second copy of this file (firmware/robot_fw_run25_nnmap/nnmap.h)
+#define NNMAP_H_INCLUDED
 #include <math.h>
 #include <string.h>
 
@@ -164,3 +166,4 @@ inline void Wheels(const Params& P, const float out[NO], float& v_l, float& v_r)
 }
 
 }  // namespace nnmap
+#endif  // NNMAP_H_INCLUDED
