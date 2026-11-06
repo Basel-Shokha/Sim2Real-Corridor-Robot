@@ -16,7 +16,7 @@ struct Params {
     // --- logic shared by all controllers (Robot.hpp)
     float emerg_on, emerg_m, emerg_side_m, emerg_stop_s, emerg_back_v, emerg_turn, emerg_back_m, emerg_rot, emerg_max_s, glitch_m, glitch_hold_s, tof_min, tof_max;
     float steer_on, steer_tau_s, steer_turn_acc, steer_lin_acc, steer_step;
-    float link_to_s, model_vmax, nn_in_range;
+    float link_to_s, model_vmax, nn_in_range, ctrl_skip;
     // --- PID controller
     float pid_kp, pid_ki, pid_kd, pid_base, pid_clip, pid_ilim, pid_dalpha, pid_slow;
     // --- LineFit controller
@@ -70,6 +70,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(tof_bias_r,  DEF_TOF_BIAS_RIGHT_M, -0.1, 0.1, "logic", "right ToF bias m (reading - true), subtracted"),
     PD(tof_bias_f,  DEF_TOF_BIAS_FRONT_M, -0.1, 0.1, "logic", "front ToF bias m, subtracted (measured +7 mm at 200 mm)"),
     PD(tof_bias_l,  DEF_TOF_BIAS_LEFT_M, -0.1, 0.1, "logic", "left ToF bias m, subtracted"),
+    PD(ctrl_skip,   0, 0, 1, "logic", "1 = run the controller only on every 2nd sensor set (~72 ms, the timing before the run-log fix) for A/B tests"),
     PD(link_to_s,   1.0, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long s (the page sends one every 100 ms)"),
     PD(model_vmax,  DEF_MODEL_VMAX, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s (= sim max_linear_speed_mps)"),
     PD(nn_in_range, DEF_NN_INPUT_RANGE, 0.1, 4, "logic", "NN input normalisation m (from the model file)"),

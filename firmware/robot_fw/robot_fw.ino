@@ -854,6 +854,13 @@ static void controlTask(void*) {
         bool complete = ok_mask && (g_tofs.fresh & ok_mask) == ok_mask;
         bool timeout = (t_start - prev_start) > (uint32_t)TOF_PERIOD_MS * 3000u;
         if (!complete && !timeout) { vTaskDelay(1); continue; }
+        // ctrl_skip 1: drop every 2nd complete set during a run -> ~72 ms control period, as the robot ran before the
+        // run-log fix (the log rewrites stalled it). For A/B comparisons on the real track.
+        static bool skip_odd = false;
+        if (P.ctrl_skip > 0.5f && g_run && complete) {
+            skip_odd = !skip_odd;
+            if (skip_odd) { g_tofs.fresh = 0; vTaskDelay(1); continue; }
+        }
         uint32_t per = t_start - prev_start;
         g_ctrl_period_us = per;
         if (per > g_ctrl_period_max_us) g_ctrl_period_max_us = per;
