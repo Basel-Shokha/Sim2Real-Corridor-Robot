@@ -1,0 +1,291 @@
+[{"stream_name":"stdout","time":1.190222178,"data":"GH_TOKEN secret not available, results will NOT be pushed: Connection error trying to communicate with service.\n"}
+,{"stream_name":"stdout","time":6.131655201,"data":"+ find /kaggle/input -maxdepth 3 | head -20\n"}
+,{"stream_name":"stdout","time":6.144834187,"data":"/kaggle/input\n"}
+,{"stream_name":"stdout","time":6.144865037,"data":"/kaggle/input/datasets\n"}
+,{"stream_name":"stdout","time":6.144870726,"data":"/kaggle/input/datasets/baselshokha\n"}
+,{"stream_name":"stdout","time":6.144874852,"data":"/kaggle/input/datasets/baselshokha/str-robot-src\n"}
+,{"stream_name":"stdout","time":50.71465551,"data":"+ git init -q \u0026\u0026 git add -A \u0026\u0026 git -c user.name=kaggle -c user.email=kaggle@users.noreply.github.com commit -qm 'code from the dataset'\n"}
+,{"stream_name":"stdout","time":53.813733373,"data":"+ git config user.name 'Kaggle training' \u0026\u0026 git config user.email 'kaggle-training@users.noreply.github.com'\n"}
+,{"stream_name":"stdout","time":53.819362816,"data":"+ git ls-remote --exit-code --heads origin kaggle-results\n"}
+,{"stream_name":"stderr","time":53.826494445,"data":"fatal: 'origin' does not appear to be a git repository\n"}
+,{"stream_name":"stderr","time":53.827147466,"data":"fatal: Could not read from remote repository.\n"}
+,{"stream_name":"stderr","time":53.827170808,"data":"\n"}
+,{"stream_name":"stderr","time":53.827177599,"data":"Please make sure you have the correct access rights\n"}
+,{"stream_name":"stderr","time":53.827191798,"data":"and the repository exists.\n"}
+,{"stream_name":"stdout","time":53.827756557,"data":"+ git checkout -q -b kaggle-results\n"}
+,{"stream_name":"stdout","time":53.83686739,"data":"+ nproc; g++ --version | head -1; python3 --version\n"}
+,{"stream_name":"stdout","time":53.840686994,"data":"4\n"}
+,{"stream_name":"stdout","time":53.857839646,"data":"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\n"}
+,{"stream_name":"stdout","time":53.859360779,"data":"Python 3.13.18\n"}
+,{"stream_name":"stdout","time":53.859859393,"data":"+ /usr/bin/python3 tools/train.py loop --hours 8 --only NNMap --stop-below 0\n"}
+,{"stream_name":"stdout","time":53.967955513,"data":"===== loop: NNMap (8.0 h left) =====\n"}
+,{"stream_name":"stdout","time":2730.948248368,"data":"NNMap committed model: 1x 18.6 % 2x 7.9 % (train 1x 18.3, held-out 1x 30.0), centre 6.7 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":2730.948368006,"data":"[DAgger 0] teacher share 1.00: 393/640 episodes crashed while collecting, 153480 samples (1 s)\n"}
+,{"stream_name":"stdout","time":2730.948380093,"data":"[DAgger 0] network alone: crash 89/320, finished 223, mean finish 16.69 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":2730.948385865,"data":"[DAgger 1] teacher share 0.50: 292/640 episodes crashed while collecting, 329802 samples (6 s)\n"}
+,{"stream_name":"stdout","time":2730.948390277,"data":"[DAgger 1] network alone: crash 53/320, finished 259, mean finish 16.70 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":2730.948395848,"data":"[DAgger 2] teacher share 0.25: 193/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":2730.948400957,"data":"[DAgger 2] network alone: crash 48/320, finished 264, mean finish 16.67 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":2730.948405889,"data":"[DAgger 3] teacher share 0.12: 146/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":2730.948410627,"data":"[DAgger 3] network alone: crash 49/320, finished 263, mean finish 16.77 s\n"}
+,{"stream_name":"stdout","time":2730.948435908,"data":"[DAgger 4] teacher share 0.06: 128/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":2730.948459517,"data":"[DAgger 4] network alone: crash 42/320, finished 270, mean finish 16.68 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":2730.948464718,"data":"[DAgger 5] teacher share 0.03: 84/640 episodes crashed while collecting, 500000 samples (15 s)\n"}
+,{"stream_name":"stdout","time":2730.948468641,"data":"[DAgger 5] network alone: crash 43/320, finished 269, mean finish 16.65 s\n"}
+,{"stream_name":"stdout","time":2821.447741706,"data":"  NNMap dagger_fresh.txt (46.1 min): 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":2821.52414661,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":2821.539190776,"data":"NNMap (dagger_fresh.txt): IMPROVED 1x 18.6 % 2x 7.9 % (train 1x 18.3, held-out 1x 30.0), centre 6.7 mm, steering change 0.018 m/s/s -\u003e 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":2821.539227416,"data":"NNMap: training wall time 46.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":2821.539233302,"data":"===== loop: NNMap (7.2 h left) =====\n"}
+,{"stream_name":"stdout","time":5518.840580958,"data":"NNMap committed model: 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":5518.840625226,"data":"[DAgger 0] teacher share 1.00: 384/640 episodes crashed while collecting, 155404 samples (1 s)\n"}
+,{"stream_name":"stdout","time":5518.840632458,"data":"[DAgger 0] network alone: crash 90/320, finished 222, mean finish 16.17 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":5518.840638118,"data":"[DAgger 1] teacher share 0.50: 275/640 episodes crashed while collecting, 343815 samples (7 s)\n"}
+,{"stream_name":"stdout","time":5518.84064313,"data":"[DAgger 1] network alone: crash 58/320, finished 254, mean finish 16.69 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":5518.840648565,"data":"[DAgger 2] teacher share 0.25: 212/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":5518.840653461,"data":"[DAgger 2] network alone: crash 55/320, finished 257, mean finish 16.64 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":5518.840658617,"data":"[DAgger 3] teacher share 0.12: 167/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":5518.840664323,"data":"[DAgger 3] network alone: crash 45/320, finished 267, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":5518.840667716,"data":"[DAgger 4] teacher share 0.06: 129/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":5518.840670833,"data":"[DAgger 4] network alone: crash 45/320, finished 267, mean finish 16.60 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":5518.840673985,"data":"[DAgger 5] teacher share 0.03: 118/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":5518.840677089,"data":"[DAgger 5] network alone: crash 47/320, finished 265, mean finish 16.79 s\n"}
+,{"stream_name":"stdout","time":5610.442120367,"data":"  NNMap dagger_fresh.txt (46.5 min): 1x 12.7 % 2x 16.2 % (train 1x 12.5, held-out 1x 21.7), centre 7.5 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":5610.517764468,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":5610.531941102,"data":"NNMap (dagger_fresh.txt): no improvement (1x 12.7 % 2x 16.2 % (train 1x 12.5, held-out 1x 21.7), centre 7.5 mm, steering change 0.017 m/s/s vs current 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":5610.531984989,"data":"NNMap: training wall time 46.5 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":5610.531990124,"data":"===== loop: NNMap (6.5 h left) =====\n"}
+,{"stream_name":"stdout","time":8285.800686794,"data":"NNMap committed model: 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":8285.800772509,"data":"[DAgger 0] teacher share 1.00: 419/640 episodes crashed while collecting, 151827 samples (1 s)\n"}
+,{"stream_name":"stdout","time":8285.800778453,"data":"[DAgger 0] network alone: crash 81/320, finished 230, mean finish 17.19 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":8285.800782335,"data":"[DAgger 1] teacher share 0.50: 307/640 episodes crashed while collecting, 322546 samples (6 s)\n"}
+,{"stream_name":"stdout","time":8285.800785845,"data":"[DAgger 1] network alone: crash 51/320, finished 261, mean finish 16.75 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":8285.800789133,"data":"[DAgger 2] teacher share 0.25: 197/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":8285.800792426,"data":"[DAgger 2] network alone: crash 50/320, finished 262, mean finish 16.67 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":8285.800795548,"data":"[DAgger 3] teacher share 0.12: 147/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":8285.800798796,"data":"[DAgger 3] network alone: crash 41/320, finished 271, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":8285.800801973,"data":"[DAgger 4] teacher share 0.06: 110/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":8285.80080548,"data":"[DAgger 4] network alone: crash 41/320, finished 271, mean finish 16.76 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":8285.800808592,"data":"[DAgger 5] teacher share 0.03: 102/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":8285.800812253,"data":"[DAgger 5] network alone: crash 42/320, finished 270, mean finish 16.68 s\n"}
+,{"stream_name":"stdout","time":8382.874057018,"data":"  NNMap dagger_fresh.txt (46.2 min): 1x 11.6 % 2x 8.8 % (train 1x 11.9, held-out 1x 1.7), centre 6.8 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":8382.947793224,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":8382.962552073,"data":"NNMap (dagger_fresh.txt): IMPROVED 1x 11.7 % 2x 12.5 % (train 1x 11.6, held-out 1x 13.3), centre 6.9 mm, steering change 0.017 m/s/s -\u003e 1x 11.6 % 2x 8.8 % (train 1x 11.9, held-out 1x 1.7), centre 6.8 mm, steering change 0.017 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":8382.962588008,"data":"NNMap: training wall time 46.2 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":8382.962594858,"data":"===== loop: NNMap (5.7 h left) =====\n"}
+,{"stream_name":"stdout","time":11081.009135249,"data":"NNMap committed model: 1x 11.6 % 2x 8.8 % (train 1x 11.9, held-out 1x 1.7), centre 6.8 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":11081.009258539,"data":"[DAgger 0] teacher share 1.00: 387/640 episodes crashed while collecting, 152286 samples (1 s)\n"}
+,{"stream_name":"stdout","time":11081.009263321,"data":"[DAgger 0] network alone: crash 74/320, finished 238, mean finish 16.23 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":11081.009267308,"data":"[DAgger 1] teacher share 0.50: 276/640 episodes crashed while collecting, 328539 samples (6 s)\n"}
+,{"stream_name":"stdout","time":11081.009270694,"data":"[DAgger 1] network alone: crash 48/320, finished 264, mean finish 16.71 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":11081.009287503,"data":"[DAgger 2] teacher share 0.25: 203/640 episodes crashed while collecting, 500000 samples (11 s)\n"}
+,{"stream_name":"stdout","time":11081.009290578,"data":"[DAgger 2] network alone: crash 52/320, finished 260, mean finish 16.72 s\n"}
+,{"stream_name":"stdout","time":11081.009293388,"data":"[DAgger 3] teacher share 0.12: 153/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":11081.009295979,"data":"[DAgger 3] network alone: crash 48/320, finished 264, mean finish 16.76 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":11081.009298622,"data":"[DAgger 4] teacher share 0.06: 114/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":11081.009301276,"data":"[DAgger 4] network alone: crash 47/320, finished 265, mean finish 16.71 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":11081.009304116,"data":"[DAgger 5] teacher share 0.03: 110/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":11081.009334973,"data":"[DAgger 5] network alone: crash 43/320, finished 269, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":11175.887710097,"data":"  NNMap dagger_fresh.txt (46.5 min): 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":11175.963824327,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":11175.978404541,"data":"NNMap (dagger_fresh.txt): IMPROVED 1x 11.6 % 2x 8.8 % (train 1x 11.9, held-out 1x 1.7), centre 6.8 mm, steering change 0.017 m/s/s -\u003e 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":11175.978467769,"data":"NNMap: training wall time 46.6 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":11175.978474173,"data":"===== loop: NNMap (4.9 h left) =====\n"}
+,{"stream_name":"stdout","time":13847.693162394,"data":"NNMap committed model: 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":13847.693199659,"data":"[DAgger 0] teacher share 1.00: 386/640 episodes crashed while collecting, 155559 samples (1 s)\n"}
+,{"stream_name":"stdout","time":13847.693205576,"data":"[DAgger 0] network alone: crash 82/320, finished 230, mean finish 16.75 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":13847.693252841,"data":"[DAgger 1] teacher share 0.50: 290/640 episodes crashed while collecting, 330666 samples (6 s)\n"}
+,{"stream_name":"stdout","time":13847.693258636,"data":"[DAgger 1] network alone: crash 50/320, finished 262, mean finish 16.86 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":13847.693263062,"data":"[DAgger 2] teacher share 0.25: 200/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":13847.693267677,"data":"[DAgger 2] network alone: crash 41/320, finished 271, mean finish 16.72 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":13847.693272761,"data":"[DAgger 3] teacher share 0.12: 139/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":13847.693278709,"data":"[DAgger 3] network alone: crash 44/320, finished 268, mean finish 16.75 s\n"}
+,{"stream_name":"stdout","time":13847.693283355,"data":"[DAgger 4] teacher share 0.06: 124/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":13847.693288364,"data":"[DAgger 4] network alone: crash 48/320, finished 264, mean finish 16.65 s\n"}
+,{"stream_name":"stdout","time":13847.693294148,"data":"[DAgger 5] teacher share 0.03: 102/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":13847.693313868,"data":"[DAgger 5] network alone: crash 46/320, finished 266, mean finish 16.77 s\n"}
+,{"stream_name":"stdout","time":13941.763730029,"data":"  NNMap dagger_fresh.txt (46.1 min): 1x 12.7 % 2x 9.6 % (train 1x 13.0, held-out 1x 0.0), centre 7.3 mm, steering change 0.020 m/s/s\n"}
+,{"stream_name":"stdout","time":13941.836382941,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":13941.85063662,"data":"NNMap (dagger_fresh.txt): no improvement (1x 12.7 % 2x 9.6 % (train 1x 13.0, held-out 1x 0.0), centre 7.3 mm, steering change 0.020 m/s/s vs current 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":13941.850669921,"data":"NNMap: training wall time 46.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":13941.850676158,"data":"===== loop: NNMap (4.1 h left) =====\n"}
+,{"stream_name":"stdout","time":16533.277270277,"data":"NNMap committed model: 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":16533.277313099,"data":"[DAgger 0] teacher share 1.00: 401/640 episodes crashed while collecting, 145749 samples (1 s)\n"}
+,{"stream_name":"stdout","time":16533.277320571,"data":"[DAgger 0] network alone: crash 84/320, finished 228, mean finish 16.73 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":16533.277326184,"data":"[DAgger 1] teacher share 0.50: 315/640 episodes crashed while collecting, 319701 samples (6 s)\n"}
+,{"stream_name":"stdout","time":16533.277331284,"data":"[DAgger 1] network alone: crash 53/320, finished 259, mean finish 16.67 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":16533.277336656,"data":"[DAgger 2] teacher share 0.25: 216/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":16533.277341705,"data":"[DAgger 2] network alone: crash 46/320, finished 266, mean finish 16.77 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":16533.277346635,"data":"[DAgger 3] teacher share 0.12: 145/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":16533.277351493,"data":"[DAgger 3] network alone: crash 47/320, finished 265, mean finish 16.64 s\n"}
+,{"stream_name":"stdout","time":16533.277356577,"data":"[DAgger 4] teacher share 0.06: 128/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":16533.277360377,"data":"[DAgger 4] network alone: crash 47/320, finished 265, mean finish 16.71 s\n"}
+,{"stream_name":"stdout","time":16533.277363395,"data":"[DAgger 5] teacher share 0.03: 107/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":16533.277366658,"data":"[DAgger 5] network alone: crash 45/320, finished 267, mean finish 16.75 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":16627.266362512,"data":"  NNMap dagger_fresh.txt (44.8 min): 1x 11.2 % 2x 10.4 % (train 1x 11.3, held-out 1x 6.7), centre 7.8 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":16627.339852578,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":16627.353535424,"data":"NNMap (dagger_fresh.txt): no improvement (1x 11.2 % 2x 10.4 % (train 1x 11.3, held-out 1x 6.7), centre 7.8 mm, steering change 0.017 m/s/s vs current 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":16627.353561695,"data":"NNMap: training wall time 44.8 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":16627.353567415,"data":"===== loop: NNMap (3.4 h left) =====\n"}
+,{"stream_name":"stdout","time":19309.81844602,"data":"NNMap committed model: 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":19309.818484573,"data":"[DAgger 0] teacher share 1.00: 391/640 episodes crashed while collecting, 157933 samples (1 s)\n"}
+,{"stream_name":"stdout","time":19309.818490667,"data":"[DAgger 0] network alone: crash 91/320, finished 221, mean finish 16.12 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":19309.818495916,"data":"[DAgger 1] teacher share 0.50: 295/640 episodes crashed while collecting, 333568 samples (6 s)\n"}
+,{"stream_name":"stdout","time":19309.818500869,"data":"[DAgger 1] network alone: crash 54/320, finished 258, mean finish 16.87 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":19309.818505196,"data":"[DAgger 2] teacher share 0.25: 219/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":19309.818509742,"data":"[DAgger 2] network alone: crash 44/320, finished 268, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":19309.818514194,"data":"[DAgger 3] teacher share 0.12: 150/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":19309.81851941,"data":"[DAgger 3] network alone: crash 39/320, finished 273, mean finish 16.78 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":19309.818524171,"data":"[DAgger 4] teacher share 0.06: 107/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":19309.818529253,"data":"[DAgger 4] network alone: crash 39/320, finished 273, mean finish 16.68 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":19309.818533695,"data":"[DAgger 5] teacher share 0.03: 103/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":19309.81853801,"data":"[DAgger 5] network alone: crash 42/320, finished 270, mean finish 16.63 s\n"}
+,{"stream_name":"stdout","time":19400.666641261,"data":"  NNMap dagger_fresh.txt (46.2 min): 1x 12.6 % 2x 16.7 % (train 1x 11.5, held-out 1x 53.3), centre 7.1 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":19400.742355339,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":19400.757100848,"data":"NNMap (dagger_fresh.txt): no improvement (1x 12.6 % 2x 16.7 % (train 1x 11.5, held-out 1x 53.3), centre 7.1 mm, steering change 0.018 m/s/s vs current 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":19400.757133508,"data":"NNMap: training wall time 46.2 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":19400.757140351,"data":"===== loop: NNMap (2.6 h left) =====\n"}
+,{"stream_name":"stdout","time":22058.263529236,"data":"NNMap committed model: 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":22058.263604602,"data":"[DAgger 0] teacher share 1.00: 416/640 episodes crashed while collecting, 150581 samples (1 s)\n"}
+,{"stream_name":"stdout","time":22058.263614535,"data":"[DAgger 0] network alone: crash 95/320, finished 217, mean finish 16.64 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":22058.263622033,"data":"[DAgger 1] teacher share 0.50: 290/640 episodes crashed while collecting, 328532 samples (6 s)\n"}
+,{"stream_name":"stdout","time":22058.263628949,"data":"[DAgger 1] network alone: crash 53/320, finished 259, mean finish 16.96 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":22058.263636347,"data":"[DAgger 2] teacher share 0.25: 200/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":22058.263643966,"data":"[DAgger 2] network alone: crash 47/320, finished 265, mean finish 16.63 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":22058.263661741,"data":"[DAgger 3] teacher share 0.12: 170/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":22058.263665389,"data":"[DAgger 3] network alone: crash 45/320, finished 267, mean finish 16.74 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":22058.263668198,"data":"[DAgger 4] teacher share 0.06: 125/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":22058.26367142,"data":"[DAgger 4] network alone: crash 48/320, finished 264, mean finish 16.77 s\n"}
+,{"stream_name":"stdout","time":22058.263676639,"data":"[DAgger 5] teacher share 0.03: 92/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":22058.263682525,"data":"[DAgger 5] network alone: crash 41/320, finished 271, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":22139.870908572,"data":"  NNMap dagger_fresh.txt (45.7 min): 1x 13.7 % 2x 22.5 % (train 1x 12.2, held-out 1x 76.7), centre 5.5 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":22139.946878525,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":22139.960869924,"data":"NNMap (dagger_fresh.txt): no improvement (1x 13.7 % 2x 22.5 % (train 1x 12.2, held-out 1x 76.7), centre 5.5 mm, steering change 0.016 m/s/s vs current 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":22139.960907063,"data":"NNMap: training wall time 45.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":22139.960914248,"data":"===== loop: NNMap (1.9 h left) =====\n"}
+,{"stream_name":"stdout","time":24794.786726095,"data":"NNMap committed model: 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s\n"}
+,{"stream_name":"stdout","time":24794.786770834,"data":"[DAgger 0] teacher share 1.00: 385/640 episodes crashed while collecting, 158346 samples (1 s)\n"}
+,{"stream_name":"stdout","time":24794.786775522,"data":"[DAgger 0] network alone: crash 70/320, finished 242, mean finish 16.82 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":24794.786779266,"data":"[DAgger 1] teacher share 0.50: 302/640 episodes crashed while collecting, 333666 samples (6 s)\n"}
+,{"stream_name":"stdout","time":24794.786782595,"data":"[DAgger 1] network alone: crash 50/320, finished 262, mean finish 16.67 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":24794.78678581,"data":"[DAgger 2] teacher share 0.25: 199/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":24794.786789007,"data":"[DAgger 2] network alone: crash 47/320, finished 265, mean finish 16.61 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":24794.786792231,"data":"[DAgger 3] teacher share 0.12: 142/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":24794.786795746,"data":"[DAgger 3] network alone: crash 45/320, finished 267, mean finish 16.71 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":24794.786801097,"data":"[DAgger 4] teacher share 0.06: 132/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":24794.786804724,"data":"[DAgger 4] network alone: crash 37/320, finished 275, mean finish 16.73 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":24794.786807977,"data":"[DAgger 5] teacher share 0.03: 100/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":24794.786811256,"data":"[DAgger 5] network alone: crash 45/320, finished 267, mean finish 16.66 s\n"}
+,{"stream_name":"stdout","time":24889.301294553,"data":"  NNMap dagger_fresh.txt (45.8 min): 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":24889.373544068,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":24889.387018514,"data":"NNMap (dagger_fresh.txt): IMPROVED 1x 11.5 % 2x 7.9 % (train 1x 11.8, held-out 1x 0.0), centre 7.4 mm, steering change 0.018 m/s/s -\u003e 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":24889.38704841,"data":"NNMap: training wall time 45.8 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":24889.387054462,"data":"===== loop: NNMap (1.1 h left) =====\n"}
+,{"stream_name":"stdout","time":27572.514058057,"data":"NNMap committed model: 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":27572.514111761,"data":"[DAgger 0] teacher share 1.00: 383/640 episodes crashed while collecting, 154361 samples (1 s)\n"}
+,{"stream_name":"stdout","time":27572.514118481,"data":"[DAgger 0] network alone: crash 79/320, finished 233, mean finish 17.03 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":27572.514124935,"data":"[DAgger 1] teacher share 0.50: 301/640 episodes crashed while collecting, 329045 samples (6 s)\n"}
+,{"stream_name":"stdout","time":27572.514130346,"data":"[DAgger 1] network alone: crash 51/320, finished 261, mean finish 16.87 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":27572.514135539,"data":"[DAgger 2] teacher share 0.25: 195/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":27572.51414042,"data":"[DAgger 2] network alone: crash 47/320, finished 265, mean finish 16.78 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":27572.514145414,"data":"[DAgger 3] teacher share 0.12: 162/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":27572.51415031,"data":"[DAgger 3] network alone: crash 40/320, finished 272, mean finish 16.75 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":27572.514155389,"data":"[DAgger 4] teacher share 0.06: 113/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":27572.5141598,"data":"[DAgger 4] network alone: crash 42/320, finished 270, mean finish 16.76 s\n"}
+,{"stream_name":"stdout","time":27572.514163054,"data":"[DAgger 5] teacher share 0.03: 105/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":27572.514166146,"data":"[DAgger 5] network alone: crash 40/320, finished 272, mean finish 16.68 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":27656.483091817,"data":"  NNMap dagger_fresh.txt (46.1 min): 1x 12.1 % 2x 27.1 % (train 1x 11.4, held-out 1x 40.0), centre 7.8 mm, steering change 0.017 m/s/s\n"}
+,{"stream_name":"stdout","time":27656.556166966,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":27656.570113545,"data":"NNMap (dagger_fresh.txt): no improvement (1x 12.1 % 2x 27.1 % (train 1x 11.4, held-out 1x 40.0), centre 7.8 mm, steering change 0.017 m/s/s vs current 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":27656.570139803,"data":"NNMap: training wall time 46.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":27656.570145115,"data":"===== loop: NNMap (0.3 h left) =====\n"}
+,{"stream_name":"stdout","time":30299.80060716,"data":"NNMap committed model: 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":30299.800662033,"data":"[DAgger 0] teacher share 1.00: 392/640 episodes crashed while collecting, 155040 samples (1 s)\n"}
+,{"stream_name":"stdout","time":30299.800666804,"data":"[DAgger 0] network alone: crash 78/320, finished 234, mean finish 17.18 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":30299.800669892,"data":"[DAgger 1] teacher share 0.50: 292/640 episodes crashed while collecting, 326965 samples (6 s)\n"}
+,{"stream_name":"stdout","time":30299.800672441,"data":"[DAgger 1] network alone: crash 50/320, finished 262, mean finish 16.65 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":30299.800675087,"data":"[DAgger 2] teacher share 0.25: 202/640 episodes crashed while collecting, 500000 samples (10 s)\n"}
+,{"stream_name":"stdout","time":30299.800677636,"data":"[DAgger 2] network alone: crash 42/320, finished 270, mean finish 16.77 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":30299.80068011,"data":"[DAgger 3] teacher share 0.12: 146/640 episodes crashed while collecting, 500000 samples (12 s)\n"}
+,{"stream_name":"stdout","time":30299.800683014,"data":"[DAgger 3] network alone: crash 42/320, finished 270, mean finish 16.71 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":30299.800685488,"data":"[DAgger 4] teacher share 0.06: 121/640 episodes crashed while collecting, 500000 samples (13 s)\n"}
+,{"stream_name":"stdout","time":30299.800688151,"data":"[DAgger 4] network alone: crash 40/320, finished 272, mean finish 16.73 s  -\u003e saved\n"}
+,{"stream_name":"stdout","time":30299.800690605,"data":"[DAgger 5] teacher share 0.03: 109/640 episodes crashed while collecting, 500000 samples (14 s)\n"}
+,{"stream_name":"stdout","time":30299.800696444,"data":"[DAgger 5] network alone: crash 45/320, finished 267, mean finish 16.66 s\n"}
+,{"stream_name":"stdout","time":30387.834176406,"data":"  NNMap dagger_fresh.txt (45.5 min): 1x 12.2 % 2x 17.5 % (train 1x 11.7, held-out 1x 31.7), centre 7.3 mm, steering change 0.016 m/s/s\n"}
+,{"stream_name":"stdout","time":30387.907484829,"data":"wrote firmware/robot_fw/nnmap_model.h (1626 weights, trained=1)\n"}
+,{"stream_name":"stdout","time":30387.921046566,"data":"NNMap (dagger_fresh.txt): no improvement (1x 12.2 % 2x 17.5 % (train 1x 11.7, held-out 1x 31.7), centre 7.3 mm, steering change 0.016 m/s/s vs current 1x 11.2 % 2x 7.5 % (train 1x 11.5, held-out 1x 0.0), centre 6.4 mm, steering change 0.016 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":30387.921076301,"data":"NNMap: training wall time 45.5 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":30387.936533418,"data":"+ /usr/bin/python3 tools/train.py bench all --trials 30\n"}
+,{"stream_name":"stdout","time":30776.32411898,"data":"# PID: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":30776.32415938,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324165715,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":30776.324171072,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":30776.324174376,"data":"| straight | train | 4 | 0.0 | 0.0 | 0.0 | 9.2 | 22.4 |\n"}
+,{"stream_name":"stdout","time":30776.324177758,"data":"| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 134.3 |\n"}
+,{"stream_name":"stdout","time":30776.324180824,"data":"| narrow 18 cm | train | 8 | 0.0 | 0.0 | 3.3 | - | 14.4 |\n"}
+,{"stream_name":"stdout","time":30776.324184048,"data":"| tiles 19 cm | train | 8 | 0.0 | 0.0 | 7.5 | - | 14.5 |\n"}
+,{"stream_name":"stdout","time":30776.324187137,"data":"| openings | train | 24 | 30.0 | 31.1 | 37.1 | - | 14.8 |\n"}
+,{"stream_name":"stdout","time":30776.324191993,"data":"| corner 90 | train | 8 | 99.6 | 89.2 | 77.5 | - | 12.0 |\n"}
+,{"stream_name":"stdout","time":30776.324210253,"data":"| mixed S90 | train | 4 | 100.0 | 95.8 | 96.7 | - | 20.5 |\n"}
+,{"stream_name":"stdout","time":30776.32421487,"data":"| **ALL train** | | 80 | **32.5** | **31.2** | **34.0** | **6.7** | |\n"}
+,{"stream_name":"stdout","time":30776.324218478,"data":"| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":30776.324222434,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324225972,"data":"wrote docs/results/narrow/bench_PID.md\n"}
+,{"stream_name":"stdout","time":30776.324229781,"data":"# LineFit: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":30776.324234027,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324237921,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":30776.324241768,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":30776.32424543,"data":"| straight | train | 4 | 0.0 | 0.8 | 3.3 | 22.5 | 26.2 |\n"}
+,{"stream_name":"stdout","time":30776.324249208,"data":"| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 130.1 |\n"}
+,{"stream_name":"stdout","time":30776.324253005,"data":"| narrow 18 cm | train | 8 | 0.0 | 0.0 | 5.0 | - | 13.9 |\n"}
+,{"stream_name":"stdout","time":30776.324256747,"data":"| tiles 19 cm | train | 8 | 0.0 | 0.0 | 20.8 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":30776.324260525,"data":"| openings | train | 24 | 50.0 | 51.4 | 52.6 | - | 15.5 |\n"}
+,{"stream_name":"stdout","time":30776.324264184,"data":"| corner 90 | train | 8 | 95.0 | 79.6 | 82.1 | - | 11.8 |\n"}
+,{"stream_name":"stdout","time":30776.32426811,"data":"| mixed S90 | train | 4 | 69.2 | 89.2 | 97.5 | - | 20.5 |\n"}
+,{"stream_name":"stdout","time":30776.324271767,"data":"| **ALL train** | | 80 | **36.8** | **37.2** | **42.5** | **16.1** | |\n"}
+,{"stream_name":"stdout","time":30776.32427484,"data":"| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":30776.324277227,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324279379,"data":"wrote docs/results/narrow/bench_LineFit.md\n"}
+,{"stream_name":"stdout","time":30776.324281753,"data":"# NN: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":30776.324285611,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324289002,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":30776.324293163,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":30776.324298506,"data":"| straight | train | 4 | 0.0 | 0.0 | 0.8 | 14.2 | 21.4 |\n"}
+,{"stream_name":"stdout","time":30776.324302656,"data":"| loop | train | 2 | 0.0 | 0.0 | 3.3 | - | 130.9 |\n"}
+,{"stream_name":"stdout","time":30776.324306478,"data":"| narrow 18 cm | train | 8 | 0.0 | 0.0 | 5.0 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":30776.324310556,"data":"| tiles 19 cm | train | 8 | 0.0 | 0.0 | 35.0 | - | 14.2 |\n"}
+,{"stream_name":"stdout","time":30776.324314425,"data":"| openings | train | 24 | 42.1 | 48.1 | 54.9 | - | 14.6 |\n"}
+,{"stream_name":"stdout","time":30776.32431857,"data":"| corner 90 | train | 8 | 75.0 | 79.6 | 80.4 | - | 12.1 |\n"}
+,{"stream_name":"stdout","time":30776.324322379,"data":"| mixed S90 | train | 4 | 96.7 | 99.2 | 99.2 | - | 20.9 |\n"}
+,{"stream_name":"stdout","time":30776.32432633,"data":"| **ALL train** | | 80 | **35.0** | **37.3** | **44.9** | **10.0** | |\n"}
+,{"stream_name":"stdout","time":30776.324334593,"data":"| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **1.7** | |\n"}
+,{"stream_name":"stdout","time":30776.324338643,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324342118,"data":"wrote docs/results/narrow/bench_NN.md\n"}
+,{"stream_name":"stdout","time":30776.324345909,"data":"# NNMap: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":30776.324350112,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324353591,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":30776.324357391,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":30776.324361297,"data":"| straight | train | 4 | 0.0 | 0.0 | 0.0 | 12.5 | 22.6 |\n"}
+,{"stream_name":"stdout","time":30776.324365113,"data":"| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 133.4 |\n"}
+,{"stream_name":"stdout","time":30776.324368947,"data":"| narrow 18 cm | train | 8 | 0.0 | 0.0 | 3.3 | - | 14.0 |\n"}
+,{"stream_name":"stdout","time":30776.324371975,"data":"| tiles 19 cm | train | 8 | 0.0 | 0.0 | 15.0 | - | 14.2 |\n"}
+,{"stream_name":"stdout","time":30776.324374368,"data":"| openings | train | 24 | 0.0 | 0.0 | 1.5 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":30776.324377218,"data":"| corner 90 | train | 8 | 0.0 | 3.3 | 26.7 | - | 13.9 |\n"}
+,{"stream_name":"stdout","time":30776.324380989,"data":"| mixed S90 | train | 4 | 0.8 | 4.2 | 53.3 | - | 22.5 |\n"}
+,{"stream_name":"stdout","time":30776.324384539,"data":"| **ALL train** | | 80 | **2.6** | **2.8** | **11.5** | **8.9** | |\n"}
+,{"stream_name":"stdout","time":30776.324388887,"data":"| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **3.3** | |\n"}
+,{"stream_name":"stdout","time":30776.324392727,"data":"\n"}
+,{"stream_name":"stdout","time":30776.324396639,"data":"wrote docs/results/narrow/bench_NNMap.md\n"}
+,{"stream_name":"stdout","time":30776.340887802,"data":"+ /usr/bin/python3 tools/train.py export\n"}
+,{"stream_name":"stdout","time":30776.503497093,"data":"wrote firmware/robot_fw/model_defaults.h\n"}
+,{"stream_name":"stdout","time":30776.517256435,"data":"Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).\n"}
+,{"stream_name":"stdout","time":30776.534160275,"data":"+ mkdir -p /kaggle/working/results \u0026\u0026 cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt NN/best_robot_model.txt /kaggle/working/results/\n"}
+,{"stream_name":"stdout","time":30776.545670187,"data":"+ cp NNMap/best_nnmap_model.txt /kaggle/working/results/ 2\u003e/dev/null\n"}
+,{"stream_name":"stderr","time":30779.476454741,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":30779.476492394,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":30779.980332644,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":30779.98036755,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":30781.903407793,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":30783.26076565,"data":"[NbConvertApp] Writing 290506 bytes to __results__.html\n"}
+]

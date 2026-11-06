@@ -1,0 +1,1 @@
+NNMap: training wall time 45.5 min on 4 CPU threads
