@@ -248,10 +248,12 @@ def train_nnmap(a):
     if a.scratch or not have:
         run(["--phase", "dagger", "--resume", "none"], "dagger.txt")
         start = "dagger.txt"
-    else:  # more imitation rounds from the committed model (the network drives, the teacher labels), then ES
+    else:  # a FRESH imitation run with twice the data and new seeds; it competes with the committed model.
+        # (Continuing DAgger from the committed model without its original teacher data made it worse: 12 -> 20-23
+        # crashes / 320.) ES then starts from the committed model.
+        run(["--phase", "dagger", "--resume", "none", "--iters", "6", "--episodes", "8", "--cap", "500000"], "dagger_fresh.txt")
         shutil.copy(os.path.join(ROOT, "NNMap", cur), os.path.join(d, "start.txt"))
-        run(["--phase", "dagger", "--resume", "start.txt", "--iters", "4", "--episodes", "8", "--cap", "500000"], "dagger_more.txt")
-        start = "dagger_more.txt"
+        start = "start.txt"
     left = int(a.minutes * 60 - (time.time() - t0))
     if left > 600:
         run(["--phase", "es", "--resume", start, "--gens", "100000", "--seconds", str(left)], "es.txt")
