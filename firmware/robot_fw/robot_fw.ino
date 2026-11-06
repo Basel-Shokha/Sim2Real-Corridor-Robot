@@ -474,6 +474,46 @@ static void initTof() {
     }
     for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].startContinuous(TOF_PERIOD_MS);
 }
+// TOF TEST (motors off): how often does each sensor REALLY deliver? Run logs showed ~70 ms per sample although the
+// sensors are started with a 38 ms period. Tries several budget / period settings and one sensor alone, 2.5 s each,
+// and prints the mean / max interval per sensor. Runs inside the control task (it owns the I2C bus); restores the
+// normal setting at the end.
+static volatile bool g_toftest_req = false;
+static void tofRateTest() {
+    struct Cfg { uint32_t budget_us; uint16_t period_ms; int only; const char* note; };
+    const Cfg cfgs[] = {{TOF_TIMING_BUDGET_US, TOF_PERIOD_MS, -1, "current setting"},
+                        {TOF_TIMING_BUDGET_US, TOF_PERIOD_MS, 0, "current, RIGHT sensor alone"},
+                        {20000, 30, -1, "budget 20 ms, period 30"},
+                        {20000, 25, -1, "budget 20 ms, period 25"},
+                        {15000, 20, -1, "budget 15 ms, period 20"},
+                        {33000, 50, -1, "budget 33 ms, period 50"}};
+    msg("TOF TEST: %d settings x 2.5 s, motors off ...", (int)(sizeof cfgs / sizeof cfgs[0]));
+    for (const Cfg& c : cfgs) {
+        for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].stopContinuous();
+        delay(5);
+        bool ok = true;
+        for (int k = 0; k < 3; ++k) if (tofOK[k]) ok &= tof[k].setMeasurementTimingBudget(c.budget_us);
+        for (int k = 0; k < 3; ++k) if (tofOK[k] && (c.only < 0 || c.only == k)) tof[k].startContinuous(c.period_ms);
+        uint32_t t0 = millis(), last[3] = {0, 0, 0}; int n[3] = {0, 0, 0}; float sum[3] = {0, 0, 0}, mx[3] = {0, 0, 0};
+        while (millis() - t0 < 2500) {
+            for (int k = 0; k < 3; ++k) {
+                if (!tofOK[k] || (c.only >= 0 && c.only != k) || !tof[k].dataReady()) continue;
+                uint32_t now = (uint32_t)esp_timer_get_time();
+                tof[k].read(false);
+                if (last[k]) { float d = (now - last[k]) / 1000.0f; sum[k] += d; ++n[k]; if (d > mx[k]) mx[k] = d; }
+                last[k] = now;
+            }
+            vTaskDelay(1);
+        }
+        auto mean = [&](int k) { return n[k] ? sum[k] / n[k] : 0.0f; };
+        msgWait("TOF TEST %-28s%s: R %5.1f F %5.1f L %5.1f ms mean (max %3.0f %3.0f %3.0f)", c.note, ok ? "" : " [budget REJECTED]",
+                mean(0), mean(1), mean(2), mx[0], mx[1], mx[2]);
+    }
+    for (int k = 0; k < 3; ++k) if (tofOK[k]) tof[k].stopContinuous();
+    delay(5);
+    for (int k = 0; k < 3; ++k) if (tofOK[k]) { tof[k].setMeasurementTimingBudget(TOF_TIMING_BUDGET_US); tof[k].startContinuous(TOF_PERIOD_MS); }
+    msgWait("TOF TEST done (normal setting restored). A mean far above the period = the sensor is slower than set.");
+}
 struct TofSample { uint16_t mm[3]; uint8_t status[3]; uint8_t fresh; float m[3]; uint32_t t_us[3]; };
 static TofSample g_tofs = {{1300, 1300, 1300}, {255, 255, 255}, 0, {1.3f, 1.3f, 1.3f}, {0, 0, 0}};
 // Reads every sensor that has a new sample (data-ready polled over I2C: the GPIO1 interrupt pins are not wired)
@@ -834,6 +874,7 @@ static void controlTask(void*) {
             }
             if (C.type == Cal::NONE && g_mode == Mode::CALIB) g_mode = Mode::IDLE;
         }
+        if (g_toftest_req) { if (!g_run) tofRateTest(); g_toftest_req = false; }
         if (g_nn_pending_flag) { memcpy(g_nn_flat, g_nn_pending, sizeof g_nn_flat); g_nn.SetFlat(g_nn_flat); g_nn_pending_flag = false; }
 
         int64_t cnt[2]; readCounts(cnt[0], cnt[1]);
@@ -994,7 +1035,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | REBOOT\n"
+    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | TOF TEST | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1455,6 +1496,10 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
             out.println("OK station mode after REBOOT (falls back to the access point if it cannot connect)");
         }
         prefs.end(); return;
+    }
+    if (up == "TOF TEST") {
+        if (g_run) { out.println("ERR stop the run first"); return; }
+        g_toftest_req = true; out.println("OK TOF TEST running (~16 s, motors off); results appear in the log"); return;
     }
     if (C0 == "REBOOT") { stopAll("reboot"); out.println("OK rebooting"); delay(200); ESP.restart(); return; }
     out.println("ERR unknown command (HELP)");
