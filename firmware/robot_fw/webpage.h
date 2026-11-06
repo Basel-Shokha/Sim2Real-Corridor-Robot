@@ -33,6 +33,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 <section><h2>Manual drive (m/s)</h2>
 <div class="row">Left <input id="ml" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mlv">0</span></div>
 <div class="row">Right <input id="mr" type="range" min="-0.4" max="0.4" step="0.01" value="0"><span id="mrv">0</span></div>
+<div class="row"><button id="kbd" title="MANUAL + START, then drive with the arrow keys; Space / Esc stops">Keyboard drive (arrows)</button> speed <input id="kv" type="range" min="0.03" max="0.156" step="0.005" value="0.10"><span id="kvv">0.10</span> m/s</div>
 <div class="row"><button id="mzero">zero</button><span class="mut">Sent every 200 ms while MANUAL runs; the robot stops if it hears nothing for link_to_s.</span></div></section>
 <section><h2>Profile &amp; sensor test</h2>
 <div class="row"><button data-c="LOAD FINAL" id="pfinal">FINAL (drive)</button><button data-c="LOAD SENSORS" id="psens">SENSORS (motors off)</button></div>
@@ -81,13 +82,15 @@ $('cut').onclick=cut;
 // No answer = the robot did not get it (WiFi) -- use the robot's power switch.
 let stopAck=0;
 function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> STOP sent');
+ if(kbd){kbd=false;$('kbd').classList.remove('on');for(const k in keys)keys[k]=false;}
  const wasRun=run,rid=runid;if(wasRun&&$('autodl').checked)setTimeout(()=>dl(rid),1500);
  [0,150,400,900].forEach(d=>setTimeout(()=>{if(ok)return;fetch('http://'+location.hostname+':81/stop',{cache:'no-store'})
   .then(r=>r.text()).then(()=>{if(!ok&&id===stopAck){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms');}}).catch(()=>{});},d));
  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);
  cmd('STOP').catch(()=>{});}
 $('stop').onpointerdown=e=>{e.preventDefault();estop();};$('stop').onclick=e=>e.preventDefault();
-document.addEventListener('keydown',e=>{const t=e.target.tagName;if(t==='TEXTAREA'||(t==='INPUT'&&!['checkbox','range','file','button'].includes(e.target.type)))return;if(e.key===' '||e.key==='Escape'){e.preventDefault();estop();}else if(e.key==='c'||e.key==='C'){e.preventDefault();cut();}});
+document.addEventListener('keydown',e=>{if(kbd&&e.key.startsWith('Arrow')){e.preventDefault();if(!keys[e.key]){keys[e.key]=true;kbdApply();}return;}
+ const t=e.target.tagName;if(t==='TEXTAREA'||(t==='INPUT'&&!['checkbox','range','file','button'].includes(e.target.type)))return;if(e.key===' '||e.key==='Escape'){e.preventDefault();estop();}else if(e.key==='c'||e.key==='C'){e.preventDefault();cut();}});
 $('send').onclick=()=>{cmd($('cmd').value);$('cmd').value='';};$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').onclick();};
 $('cdrive').onclick=()=>cmd('CAL DRIVE '+$('cd').value);$('cdist').onclick=()=>cmd('CAL DIST '+$('cdr').value+' '+$('cdrot').value);
 $('cspin').onclick=()=>cmd('CAL SPIN '+$('cs').value);$('cturns').onclick=()=>cmd('CAL TURNS '+$('csr').value);
@@ -95,8 +98,23 @@ $('ctof').onclick=()=>cmd('CAL TOF '+$('tn').value+' '+($('tt').value||0));
 $('lclear').onclick=()=>{if(confirm('Erase the sensor log in flash?'))cmd('LOG CLEAR');};
 $('defaults').onclick=async()=>{if(confirm('Restore all compiled-in defaults and erase saved values?')){await cmd('DEFAULTS');loadParams();}};
 ['ml','mr'].forEach(id=>$(id).oninput=()=>$(id+'v').textContent=$(id).value);
+// Keyboard drive: arrows = forward / back / turn (combine: up+left = curve left); release = stop the wheels.
+// The targets go out at once on every key change and every 200 ms as a heartbeat (the robot stops after link_to_s).
+let kbd=false;const keys={};
+function kbdApply(){const v=+$('kv').value,t=v*0.6;let l=0,r=0;
+ if(keys.ArrowUp){l+=v;r+=v;}if(keys.ArrowDown){l-=v;r-=v;}
+ if(keys.ArrowLeft){l-=t;r+=t;}if(keys.ArrowRight){l+=t;r-=t;}
+ const c=x=>Math.max(-0.156,Math.min(0.156,x)).toFixed(3);
+ $('ml').value=c(l);$('mr').value=c(r);$('mlv').textContent=c(l);$('mrv').textContent=c(r);
+ if(kbd)fetch('/cmd?c='+encodeURIComponent('M '+c(l)+' '+c(r))).catch(()=>{});}
+$('kv').oninput=()=>{$('kvv').textContent=(+$('kv').value).toFixed(3);kbdApply();};
+$('kbd').onclick=async()=>{if(kbd){estop();return;}
+ for(const k in keys)keys[k]=false;kbdApply();await cmd('MODE MANUAL');await cmd('START');
+ kbd=true;$('kbd').classList.add('on');$('kbd').blur();addLog('keyboard drive ON: arrow keys drive, Space / Esc stops');};
+document.addEventListener('keyup',e=>{if(kbd&&e.key.startsWith('Arrow')){e.preventDefault();keys[e.key]=false;kbdApply();}});
+window.addEventListener('blur',()=>{if(kbd){for(const k in keys)keys[k]=false;kbdApply();}});  // window left: wheels stop
 $('mzero').onclick=()=>{$('ml').value=0;$('mr').value=0;$('mlv').textContent=0;$('mrv').textContent=0;};
-setInterval(()=>{if(mode==='MANUAL'&&run)fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
+setInterval(()=>{if(kbd||(mode==='MANUAL'&&run))fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
 async function loadParams(){const ps=await (await fetch('/params')).json();const g={};ps.forEach(p=>(g[p.g]=g[p.g]||[]).push(p));
  let h='';for(const k in g){h+=`<h2>${k}</h2><table>`;for(const p of g[k])h+=`<tr><td>${p.n}</td><td><input data-n="${p.n}" value="${p.v}"></td><td class="mut">default ${p.d} · ${p.h}</td></tr>`;h+='</table>';}
  $('params').innerHTML=h;$('params').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')cmd('SET '+i.dataset.n+' '+i.value);});}
