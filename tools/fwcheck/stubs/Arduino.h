@@ -27,7 +27,7 @@ struct Print { virtual size_t write(uint8_t) { return 1; } virtual size_t write(
   size_t printf(const char*, ...) { return 0; } template <class T> size_t print(T) { return 0; } template <class T> size_t println(T) { return 0; }
   size_t println() { return 0; } template <class T> size_t print(T, int) { return 0; } virtual ~Print() {} };
 struct Stream : Print { int available() { return 0; } int read() { return -1; } int availableForWrite() { return 100; } };
-struct HardwareSerial : Stream { void begin(long) {} void setTimeout(int) {} operator bool() { return true; } };
+struct HardwareSerial : Stream { void setTxBufferSize(int) {} void begin(long) {} void setTimeout(int) {} operator bool() { return true; } };
 extern HardwareSerial Serial;
 struct IPAddress { String toString() const { return ""; } };
 inline unsigned long millis() { return 0; } inline unsigned long micros() { return 0; } inline void delay(unsigned long) {}
