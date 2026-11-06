@@ -1,0 +1,495 @@
+// controllers.h - the robot's decision logic, ported 1:1 from the simulator.
+//
+// Portable C++ (no Arduino headers, no heap after construction): it is compiled into the firmware AND
+// into tools/equiv/equiv_test.cpp, which feeds it the same inputs as the simulator and checks that the
+// outputs are identical. If you change the math here, change the sim too (or the test fails).
+//
+// Sim sources this mirrors:
+//   NnCtrl      <- NN/Brain.hpp        NeuralBrain::Forward + the input normalisation in NN/Robot.hpp
+//   PidCtrl     <- PID/PidController.hpp  PidBrain::Control / ResetState
+//   LineFitCtrl <- LineFit/LineFitController.hpp  LineFitBrain (Observe, UpdateLines, Control, ...)
+//   RobotLogic  <- */Robot.hpp Robot::Step decision part (glitch filter, emergency manoeuvre from emergency.h)
+//
+// Conventions (same as the sim): sensor index 0 = RIGHT (-45 deg), 1 = FRONT, 2 = LEFT (+45 deg);
+// distances in metres; wheel speeds in m/s, forward positive; v_l = left wheel.
+#pragma once
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+#include "emergency.h"
+#include "steer_smooth.h"
+
+namespace fw {
+
+static const float PI_F = 3.14159265359f;
+
+template <typename T> static inline T clampv(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
+template <typename T> static inline T maxv(T a, T b) { return a > b ? a : b; }
+template <typename T> static inline T minv(T a, T b) { return a < b ? a : b; }
+
+struct Mount { float x_m, y_m, angle_deg; };
+
+// ===================================================================================== NN (5-8-2)
+struct NnCtrl {
+    float w1[5][8], b1[8], w2[8][2], b2[2];
+    float max_speed = 0.45f;     // brain.hw.max_linear_speed (the speed the model was trained for)
+    float input_range = 4.0f;    // brain.hw.input_range_m: distance that maps to input 1.0 (model property)
+
+    void Forward(const float in[5], float out[2]) const {
+        float h[8];
+        for (int j = 0; j < 8; ++j) {
+            float sum = b1[j];
+            for (int i = 0; i < 5; ++i) sum += in[i] * w1[i][j];
+            h[j] = tanhf(sum);
+        }
+        for (int k = 0; k < 2; ++k) {
+            float sum = b2[k];
+            for (int j = 0; j < 8; ++j) sum += h[j] * w2[j][k];
+            out[k] = tanhf(sum);
+        }
+    }
+    // in[] exactly as NN/Robot.hpp builds it.
+    void Control(const float d[3], float enc_l, float enc_r, float& v_l, float& v_r, float in_out[5]) const {
+        float in[5] = {d[0] / input_range, d[1] / input_range, d[2] / input_range,
+                       (enc_l / max_speed + 1.0f) * 0.5f, (enc_r / max_speed + 1.0f) * 0.5f};
+        float out[2];
+        Forward(in, out);
+        v_l = out[0] * max_speed;
+        v_r = out[1] * max_speed;
+        if (in_out) memcpy(in_out, in, sizeof in);
+    }
+    // Loads the 66 numbers in file order (w1 row-major 5x8, b1, w2 8x2, b2).
+    void SetFlat(const float* p) {
+        for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) w1[i][j] = *p++;
+        for (int j = 0; j < 8; ++j) b1[j] = *p++;
+        for (int i = 0; i < 8; ++i) for (int j = 0; j < 2; ++j) w2[i][j] = *p++;
+        for (int j = 0; j < 2; ++j) b2[j] = *p++;
+    }
+    void GetFlat(float* p) const {
+        for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) *p++ = w1[i][j];
+        for (int j = 0; j < 8; ++j) *p++ = b1[j];
+        for (int i = 0; i < 8; ++i) for (int j = 0; j < 2; ++j) *p++ = w2[i][j];
+        for (int j = 0; j < 2; ++j) *p++ = b2[j];
+    }
+};
+
+// ===================================================================================== PID
+struct PidCtrl {
+    float max_speed = 0.45f;
+    float kp = 1.0f, ki = 0.0f, kd = 0.1f, base_speed_frac = 0.65f;
+    float error_clip_m = 0.30f, integral_limit = 0.50f, d_filter_alpha = 0.30f, slowdown_frac = 0.50f;
+    int left_idx = 2, right_idx = 0;
+    float integral = 0.0f, prev_err = 0.0f, d_filtered = 0.0f;
+    bool has_prev = false;
+    float last_err = 0.0f, last_turn = 0.0f;  // telemetry only
+
+    void SetMounts(const Mount m[3]) {
+        left_idx = 0; right_idx = 0;
+        for (int i = 1; i < 3; ++i) {
+            if (m[i].angle_deg > m[left_idx].angle_deg) left_idx = i;
+            if (m[i].angle_deg < m[right_idx].angle_deg) right_idx = i;
+        }
+    }
+    void ResetState() { integral = 0.0f; prev_err = 0.0f; d_filtered = 0.0f; has_prev = false; }
+
+    void Control(const float d[3], float dt, float& v_l, float& v_r) {
+        const float max_v = max_speed;
+        float err = clampv(d[left_idx] - d[right_idx], -error_clip_m, error_clip_m);
+        integral = clampv(integral + err * dt, -integral_limit, integral_limit);
+        float raw_d = has_prev ? (err - prev_err) / dt : 0.0f;
+        // alpha is defined per 50 ms; same filter time constant at any dt (PidController.hpp).
+        float a = 1.0f - powf(1.0f - clampv(d_filter_alpha, 0.0f, 1.0f), dt / 0.05f);
+        d_filtered = a * raw_d + (1.0f - a) * d_filtered;
+        prev_err = err;
+        has_prev = true;
+        float turn = kp * err + ki * integral + kd * d_filtered;
+        turn = clampv(turn, -max_v, max_v);
+        float sf = clampv(slowdown_frac, 0.0f, 1.0f);
+        float base = base_speed_frac * max_v * (1.0f - sf * fabsf(turn) / max_v);
+        v_l = clampv(base - turn, -max_v, max_v);
+        v_r = clampv(base + turn, -max_v, max_v);
+        last_err = err; last_turn = turn;
+    }
+};
+
+// ===================================================================================== LineFit
+struct Line2 {
+    bool ok = false;
+    float cx = 0.0f, cy = 0.0f, dx = 1.0f, dy = 0.0f, spread = 0.0f, rms = 0.0f;
+    int n = 0;
+    float SignedDist(float px, float py) const { return dx * (py - cy) - dy * (px - cx); }
+};
+
+struct LineFitCtrl {
+    static const int CAP = 400;  // max window (the sim clamps the window to [8, 400])
+    struct Pt { float x, y; int seq; float s; };  // s = odometry distance driven when the point was seen
+
+    // Trained (best_linefit_model.txt)
+    float k_heading = 0.30f, k_center = 3.0f, window_s = 1.0f;  // window in seconds of wall points
+    float window_m = 0.0f;  // > 0: window in METRES driven instead (LineFitController.hpp)
+    // Fit-quality fallback to the PID law (tasks.txt A2), same as LineFitController.hpp
+    bool fallback_enabled = false;
+    float fb_q_low = 0.3f, fb_q_high = 0.5f;
+    PidCtrl fb_pid;          // the fallback steering law (its gains are set by the owner)
+    bool in_fallback = false;
+    float quality = 0.0f;
+    float path_s = 0.0f;
+    // Shaping (linefit_params.txt); the ones the sim hard-codes are listed too, so they are tunable here.
+    float max_speed = 0.45f, track_width = 0.12f;
+    float base_speed_frac = 1.0f, max_point_range_m = 1.0f, max_aim_offset_rad = 0.35f;
+    float min_fit_spread_m = 0.12f, outlier_m = 0.03f, acquire_turn_speed = 0.12f, max_parallel_deg = 20.0f;
+    float max_fit_rms_m = 0.02f, brake_frac = 0.35f, brake_margin_m = 0.04f;
+    float cone_half_rad = 0.0f;  // ToF cone correction (= LineFitController.hpp PointDirection); 0 = off
+    int center_idx = 1;
+    Mount mounts[3];
+    float left_angle_deg = -45.0f, right_angle_deg = 45.0f;  // hw.left/right_angle_deg = sensors[0]/[2]
+
+    // State
+    float ox = 0, oy = 0, oth = 0;
+    Pt cloud[CAP]; int cloud_n = 0;
+    int next_seq = 0;
+    bool axis_known = false;
+    float axis = 0, corridor_half = 0;
+    Line2 left_line, right_line;
+    int walls_seen = 0;
+    float acquire_dir = 1.0f; bool acquire_dir_set = false;
+    float last_centre_err = 0.0f; bool last_brake = false;  // telemetry only
+    float dt_ = 0.05f;  // dt of the last Observe()
+
+    // Scratch buffers (static size, no heap).
+    Pt s_pts[CAP], s_lp[CAP], s_rp[CAP], s_all[CAP], s_kept[CAP];
+
+    void SetMounts(const Mount m[3]) {
+        for (int i = 0; i < 3; ++i) mounts[i] = m[i];
+        left_angle_deg = m[0].angle_deg; right_angle_deg = m[2].angle_deg;
+        center_idx = 1;
+        for (int i = 0; i < 3; ++i)
+            if (fabsf(m[i].angle_deg) < fabsf(m[center_idx].angle_deg)) center_idx = i;
+    }
+    void ResetState() {
+        ox = oy = oth = 0; cloud_n = 0; next_seq = 0; axis_known = false; axis = 0; corridor_half = 0;
+        left_line = right_line = Line2(); walls_seen = 0; acquire_dir_set = false;
+        path_s = 0; fb_pid.ResetState(); in_fallback = false; quality = 0;
+    }
+    static float Wrap(float a) {
+        while (a > PI_F) a -= 2.0f * PI_F;
+        while (a <= -PI_F) a += 2.0f * PI_F;
+        return a;
+    }
+    static Line2 Fit(const Pt* pts, int n) {
+        Line2 L; L.n = n;
+        if (n < 4) return L;
+        float mx = 0, my = 0;
+        for (int i = 0; i < n; ++i) { mx += pts[i].x; my += pts[i].y; }
+        mx /= n; my /= n;
+        float sxx = 0, syy = 0, sxy = 0;
+        for (int i = 0; i < n; ++i) { float x = pts[i].x - mx, y = pts[i].y - my; sxx += x * x; syy += y * y; sxy += x * y; }
+        sxx /= n; syy /= n; sxy /= n;
+        float a = 0.5f * atan2f(2.0f * sxy, sxx - syy);
+        float tr = 0.5f * (sxx + syy), det = sqrtf(0.25f * (sxx - syy) * (sxx - syy) + sxy * sxy);
+        L.cx = mx; L.cy = my; L.dx = cosf(a); L.dy = sinf(a);
+        L.spread = 3.5f * sqrtf(maxv(0.0f, tr + det));
+        L.rms = sqrtf(maxv(0.0f, tr - det));
+        L.ok = true;
+        return L;
+    }
+    Line2 RobustFit(const Pt* pts, int n) {
+        Line2 L = Fit(pts, n);
+        if (!L.ok) return L;
+        int k = 0;
+        for (int i = 0; i < n; ++i)
+            if (fabsf(L.SignedDist(pts[i].x, pts[i].y)) <= outlier_m + 2.0f * L.rms) s_kept[k++] = pts[i];
+        if (k >= 4 && k < n) L = Fit(s_kept, k);
+        L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
+        return L;
+    }
+    bool IsLeft(const Pt& p, float nx, float ny) const { return (p.x - ox) * nx + (p.y - oy) * ny > 0.0f; }
+
+    int ChangePoints() const { int n = (int)lroundf(3.0f * 0.05f / dt_); return n > 3 ? n : 3; }
+    void DropMovedWall(const Line2& fit, bool left_side) {
+        const int CHANGE_POINTS = ChangePoints();
+        if (fit.n < 4) return;
+        float nx = -sinf(axis), ny = cosf(axis);
+        int side_n = 0;
+        for (int i = 0; i < cloud_n; ++i) if (IsLeft(cloud[i], nx, ny) == left_side) ++side_n;
+        if (side_n < CHANGE_POINTS + 4) return;
+        // The cloud is in increasing seq order, so the newest side points are found from the back
+        // (the sim sorts by seq descending; seqs are unique, so this is the same set in the same order).
+        int sign = 0, found = 0, keep_from = 0;
+        for (int i = cloud_n - 1; i >= 0 && found < CHANGE_POINTS; --i) {
+            if (IsLeft(cloud[i], nx, ny) != left_side) continue;
+            float r = fit.SignedDist(cloud[i].x, cloud[i].y);
+            if (fabsf(r) < 1.5f * outlier_m) return;
+            int sg = r > 0.0f ? 1 : -1;
+            if (sign != 0 && sg != sign) return;
+            sign = sg;
+            keep_from = cloud[i].seq;
+            ++found;
+        }
+        int w = 0;
+        for (int i = 0; i < cloud_n; ++i) {
+            bool drop = IsLeft(cloud[i], nx, ny) == left_side && cloud[i].seq < keep_from;
+            if (!drop) cloud[w++] = cloud[i];
+        }
+        cloud_n = w;
+    }
+    static float AlignTo(float a, float toward) {
+        return fabsf(Wrap(a - toward)) <= 0.5f * PI_F ? Wrap(a) : Wrap(a + PI_F);
+    }
+
+    float PointDirection(float sensor_axis, bool left_side) const {
+        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
+        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);
+        float diff = Wrap(normal - sensor_axis);
+        if (fabsf(diff) <= cone_half_rad) return normal;
+        return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
+    }
+    void Observe(const float d[3], float enc_l, float enc_r, float dt) {
+        dt_ = dt;
+        float v = 0.5f * (enc_l + enc_r);
+        float w = (enc_r - enc_l) / track_width;
+        ox += v * cosf(oth) * dt;
+        oy += v * sinf(oth) * dt;
+        oth = Wrap(oth + w * dt);
+        path_s += fabsf(v) * dt;
+        for (int i = 0; i < 3; ++i) {
+            if (i == center_idx) continue;
+            if (d[i] > max_point_range_m) continue;
+            const Mount& m = mounts[i];
+            float sx = ox + cosf(oth) * m.x_m - sinf(oth) * m.y_m;
+            float sy = oy + sinf(oth) * m.x_m + cosf(oth) * m.y_m;
+            float a = PointDirection(oth + m.angle_deg * (PI_F / 180.0f), m.angle_deg > 0.0f);
+            if (cloud_n == CAP) { memmove(cloud, cloud + 1, sizeof(Pt) * (CAP - 1)); --cloud_n; }
+            cloud[cloud_n++] = {sx + cosf(a) * d[i], sy + sinf(a) * d[i], next_seq++, path_s};
+        }
+        int drop = 0;
+        if (window_m > 0.0f) {  // the last window_m metres driven (cloud is in time order)
+            while (drop < cloud_n && path_s - cloud[drop].s > window_m) ++drop;
+        } else {
+            int cap = clampv((int)lroundf(window_s * 2.0f / dt), 8, 400);
+            if (cloud_n > cap) drop = cloud_n - cap;
+        }
+        if (drop > 0) {
+            memmove(cloud, cloud + drop, sizeof(Pt) * (cloud_n - drop));
+            cloud_n -= drop;
+        }
+        UpdateLines();
+    }
+
+    void UpdateLines() {
+        int n = cloud_n;
+        if (n < 8) return;
+        memcpy(s_pts, cloud, sizeof(Pt) * n);
+        float guess = axis_known ? axis : oth;
+        Line2 Lf, Rf;
+        for (int iter = 0; iter < 2; ++iter) {
+            float nx = -sinf(guess), ny = cosf(guess);
+            int nl = 0, nr = 0;
+            for (int i = 0; i < n; ++i) {
+                if ((s_pts[i].x - ox) * nx + (s_pts[i].y - oy) * ny > 0.0f) s_lp[nl++] = s_pts[i];
+                else s_rp[nr++] = s_pts[i];
+            }
+            Lf = RobustFit(s_lp, nl);
+            Rf = RobustFit(s_rp, nr);
+            float new_axis;
+            if (Lf.ok && Rf.ok && fabsf(Lf.SignedDist(Rf.cx, Rf.cy)) < 0.05f
+                && fabsf(Lf.dx * Rf.dx + Lf.dy * Rf.dy) > 0.94f) {
+                memcpy(s_all, s_lp, sizeof(Pt) * nl);
+                memcpy(s_all + nl, s_rp, sizeof(Pt) * nr);
+                Lf = RobustFit(s_all, nl + nr);
+                Rf = Line2();
+            }
+            if (Lf.ok && Rf.ok) {
+                float al = AlignTo(atan2f(Lf.dy, Lf.dx), guess);
+                float ar = AlignTo(atan2f(Rf.dy, Rf.dx), guess);
+                if (fabsf(Wrap(al - ar)) * (180.0f / PI_F) <= max_parallel_deg) {
+                    float wl = Lf.spread, wr = Rf.spread;
+                    new_axis = atan2f(wl * sinf(al) + wr * sinf(ar), wl * cosf(al) + wr * cosf(ar));
+                } else {
+                    new_axis = Lf.spread >= Rf.spread ? al : ar;
+                    (Lf.spread >= Rf.spread ? Rf : Lf).ok = false;
+                }
+            } else if (Lf.ok || Rf.ok) {
+                const Line2& one = Lf.ok ? Lf : Rf;
+                new_axis = AlignTo(atan2f(one.dy, one.dx), guess);
+            } else {
+                return;
+            }
+            guess = AlignTo(new_axis, axis_known ? axis : oth);
+        }
+        axis = guess;
+        axis_known = true;
+        DropMovedWall(Lf, true);
+        DropMovedWall(Rf, false);
+        left_line = Lf;
+        right_line = Rf;
+        walls_seen = (Lf.ok ? 1 : 0) + (Rf.ok ? 1 : 0);
+    }
+
+    float LineQuality(const Line2& L) const {
+        if (!L.ok) return 0.0f;
+        float cover = clampv(L.spread / (2.0f * min_fit_spread_m), 0.0f, 1.0f);
+        float straight = clampv(1.0f - L.rms / max_fit_rms_m, 0.0f, 1.0f);
+        return cover * straight;
+    }
+    void Control(const float d[3], float& v_l, float& v_r) {
+        const float max_v = max_speed;
+        quality = maxv(LineQuality(left_line), LineQuality(right_line));
+        if (fallback_enabled) {
+            bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
+            if (want && !in_fallback) fb_pid.ResetState();
+            in_fallback = want;
+            if (in_fallback) { fb_pid.Control(d, dt_, v_l, v_r); return; }
+        }
+        if (!axis_known) {  // no lines yet: the PID law (no turn-in-place search; = LineFitController.hpp)
+            fb_pid.Control(d, dt_, v_l, v_r);
+            return;
+        }
+        float centre_err = 0.0f;
+        float rel = Wrap(oth - axis);
+        if (fabsf(rel) < 0.6f) {
+            float lat[3]; bool valid[3];
+            for (int i = 0; i < 3; ++i) {
+                float a = rel + mounts[i].angle_deg * (PI_F / 180.0f);
+                lat[i] = d[i] * sinf(a);
+                valid[i] = i != center_idx && d[i] < max_point_range_m && fabsf(sinf(a)) > 0.3f;
+            }
+            float left = -1.0f, right = -1.0f;
+            for (int i = 0; i < 3; ++i) {
+                if (!valid[i]) continue;
+                if (lat[i] > 0.0f) left = left < 0.0f ? lat[i] : minv(left, lat[i]);
+                else right = right < 0.0f ? -lat[i] : minv(right, -lat[i]);
+            }
+            if (left > 0.0f && right > 0.0f) {
+                centre_err = 0.5f * (left - right);
+                float a = 1.0f - powf(0.8f, dt_ / 0.05f);  // 20 % per 50 ms at any period
+                corridor_half = corridor_half <= 0.0f ? 0.5f * (left + right) : (1.0f - a) * corridor_half + a * 0.5f * (left + right);
+            } else if (left > 0.0f && corridor_half > 0.0f) {
+                centre_err = left - corridor_half;
+            } else if (right > 0.0f && corridor_half > 0.0f) {
+                centre_err = corridor_half - right;
+            }
+        }
+        float aim = axis + clampv(k_center * centre_err, -max_aim_offset_rad, max_aim_offset_rad);
+        float heading_err = Wrap(aim - oth);
+        float turn = clampv(k_heading * heading_err, -max_v, max_v);
+        float along = maxv(0.0f, cosf(Wrap(oth - axis)));
+        float base = base_speed_frac * max_v * along * along;
+        last_brake = SurpriseAhead(d);
+        if (last_brake) base *= brake_frac;
+        v_l = clampv(base - turn, -max_v, max_v);
+        v_r = clampv(base + turn, -max_v, max_v);
+        last_centre_err = centre_err;
+    }
+    float PredictedReading(int i, const Line2& L) const {
+        const Mount& m = mounts[i];
+        float sx = ox + cosf(oth) * m.x_m - sinf(oth) * m.y_m;
+        float sy = oy + sinf(oth) * m.x_m + cosf(oth) * m.y_m;
+        float a = oth + m.angle_deg * (PI_F / 180.0f);
+        float rx = cosf(a), ry = sinf(a);
+        float denom = L.dx * ry - L.dy * rx;
+        if (fabsf(denom) < 1e-4f) return -1.0f;
+        float t = -L.SignedDist(sx, sy) / denom;
+        return t > 0.0f ? t : -1.0f;
+    }
+    bool SurpriseAhead(const float d[3]) const {
+        for (int i = 0; i < 3; ++i) {
+            if (i == center_idx) continue;
+            const Line2* lines[2] = {&left_line, &right_line};
+            for (int k = 0; k < 2; ++k) {
+                const Line2* L = lines[k];
+                if (!L->ok) continue;
+                float pred = PredictedReading(i, *L);
+                if (pred > 0.0f && pred < max_point_range_m && d[i] < pred - brake_margin_m) return true;
+            }
+        }
+        return false;
+    }
+};
+
+// ===================================================================================== Robot logic
+enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5 };
+enum class RState : uint8_t { NAVIGATING = 0, EMERG_STOP = 1, EMERG_REVERSE = 2 };  // = sim RobotState
+
+struct LogicParams {
+    float dt = 0.05f;                    // SIMULATION_DT
+    float tof_max_range = 4.0f;          // readings are clamped to [min, max] like the sim
+    float tof_min_range = 0.04f;
+    float glitch_threshold_m = 0.3f;     // error_params.txt tof_glitch_threshold_m
+    float glitch_max_hold_s = 0.15f;     // error_params.txt tof_glitch_max_hold_s (held for at most this long)
+    emerg::Params emerg;                 // emergency manoeuvre (emergency.h, shared with the sim)
+    smooth::Params steer;                // output smoothing (steer_smooth.h, shared with the sim)
+};
+
+// One control tick = Robot::Step without the physics. Inputs: raw ToF (m) and the encoder speeds of the
+// motion just finished (m/s). Output: wheel speed commands (m/s).
+struct RobotLogic {
+    LogicParams p;
+    Mode mode = Mode::IDLE;
+    NnCtrl* nn = nullptr;
+    PidCtrl* pid = nullptr;
+    LineFitCtrl* lf = nullptr;
+
+    float dists[3] = {4, 4, 4}, last_valid[3] = {4, 4, 4};
+    int hold[3] = {0, 0, 0};
+    float v_l = 0, v_r = 0;
+    RState state = RState::NAVIGATING;
+    emerg::Logic emergency;
+    smooth::Filter steer;
+    bool performed_scan = false;  // an emergency manoeuvre happened in this run
+    float nn_in[5] = {0, 0, 0, 0, 0};
+    // The controller's own output this tick (m/s), before the output smoothing and NoReverse (= v_l / v_r otherwise).
+    float raw_l = 0, raw_r = 0;
+    // Manual mode target (m/s)
+    float manual_l = 0, manual_r = 0;
+
+    void Reset() {
+        for (int i = 0; i < 3; ++i) { dists[i] = p.tof_max_range; last_valid[i] = p.tof_max_range; hold[i] = 0; }
+        v_l = v_r = 0; state = RState::NAVIGATING; performed_scan = false;
+        emergency.Reset();
+        steer.Reset();
+        if (pid) pid->ResetState();
+        if (lf) lf->ResetState();
+    }
+
+    // dt: time since the previous Step (s). The sim passes its fixed step; the robot the measured period.
+    void Step(const float raw_in[3], float enc_l, float enc_r, float dt) {
+        p.dt = dt;
+        const int hold_steps = (int)lroundf(p.glitch_max_hold_s / dt);  // = SimConfig::GlitchHoldSteps()
+        for (int i = 0; i < 3; ++i) {
+            float raw = clampv(raw_in[i], p.tof_min_range, p.tof_max_range);
+            if (raw > last_valid[i] && (raw - last_valid[i]) > p.glitch_threshold_m && hold[i] < hold_steps) {
+                dists[i] = last_valid[i];
+                ++hold[i];
+            } else {
+                dists[i] = raw; last_valid[i] = raw; hold[i] = 0;
+            }
+        }
+        if (mode == Mode::MANUAL) { v_l = raw_l = manual_l; v_r = raw_r = manual_r; return; }
+        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT) { v_l = v_r = raw_l = raw_r = 0; return; }
+
+        if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
+
+        // Emergency manoeuvre (emergency.h; same code as */Robot.hpp). OFF by default (emerg_on 0): it reversed.
+        emergency.p = p.emerg;
+        bool ended = false;
+        if (emergency.Step(dists, enc_l, enc_r, p.dt, v_l, v_r, ended)) {
+            performed_scan = true;
+            state = emergency.state == emerg::STOP ? RState::EMERG_STOP : RState::EMERG_REVERSE;
+            raw_l = v_l; raw_r = v_r;
+            return;
+        }
+        state = RState::NAVIGATING;
+        if (ended) steer.Reset();
+        if (ended && mode == Mode::PID && pid) pid->ResetState();
+        if (mode == Mode::NN && nn) nn->Control(dists, enc_l, enc_r, v_l, v_r, nn_in);
+        else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
+        else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
+        raw_l = v_l; raw_r = v_r;
+        steer.p = p.steer;
+        steer.Apply(v_l, v_r, p.dt);
+        emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h, same as */Robot.hpp)
+    }
+};
+
+}  // namespace fw
