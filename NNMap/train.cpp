@@ -512,8 +512,16 @@ int main(int argc, char** argv) {
         std::vector<maptrain::Sample> data;
         data.reserve(a.cap);
         int best_crash = 1 << 30;
+        if (!a.resume.empty() && a.resume != "none") {  // the resumed model is the bar: never save a worse one
+            EvalResult t0 = Total(Evaluate(brain, tracks, cfg, a.eval_trials, 5000, nullptr, a.max_s));
+            best_crash = t0.crashes;
+            std::printf("[DAgger start] resumed model: crash %d/%d\n", t0.crashes, t0.n);
+            brain.Save(a.out);
+        }
         for (int it = 0; it < a.iters && !g_stop; ++it) {
-            float beta = it == 0 ? 1.0f : std::pow(0.5f, (float)it);
+            // From scratch round 0 is all teacher; resuming a trained net, the network drives from the start.
+            bool resumed = !a.resume.empty() && a.resume != "none";
+            float beta = resumed ? std::pow(0.5f, (float)(it + 1)) : (it == 0 ? 1.0f : std::pow(0.5f, (float)it));
             int cr = 0, ne = 0;
             auto t0 = std::chrono::steady_clock::now();
             Collect(brain, tracks, cfg, T, a, it, beta, data, cr, ne);
@@ -524,10 +532,12 @@ int main(int argc, char** argv) {
             Fit(brain, data, a, it);
             auto ev = Evaluate(brain, tracks, cfg, a.eval_trials, 5000, nullptr, a.max_s);
             EvalResult t = Total(ev);
+            bool better = t.crashes <= best_crash;
             std::printf("[DAgger %d] network alone: crash %d/%d, finished %d, mean finish %.2f s%s\n", it, t.crashes, t.n,
-                        t.finishes, t.finishes ? t.time_sum / t.finishes : 0.0, t.crashes <= best_crash ? "  -> saved" : "");
+                        t.finishes, t.finishes ? t.time_sum / t.finishes : 0.0, better ? "  -> saved" : "");
             std::fflush(stdout);
-            if (t.crashes <= best_crash) { best_crash = t.crashes; brain.Save(a.out); }
+            if (better) { best_crash = t.crashes; brain.Save(a.out); }
+            else if (!a.resume.empty() && a.resume != "none") brain.Load(a.out);  // keep refining the best, not a worse net
         }
         return 0;
     }

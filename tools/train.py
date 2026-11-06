@@ -248,11 +248,12 @@ def train_nnmap(a):
     if a.scratch or not have:
         run(["--phase", "dagger", "--resume", "none"], "dagger.txt")
         start = "dagger.txt"
-    else:
+    else:  # more imitation rounds from the committed model (the network drives, the teacher labels), then ES
         shutil.copy(os.path.join(ROOT, "NNMap", cur), os.path.join(d, "start.txt"))
-        start = "start.txt"
+        run(["--phase", "dagger", "--resume", "start.txt", "--iters", "4", "--episodes", "8", "--cap", "500000"], "dagger_more.txt")
+        start = "dagger_more.txt"
     left = int(a.minutes * 60 - (time.time() - t0))
-    if left > 120:
+    if left > 600:
         run(["--phase", "es", "--resume", start, "--gens", "100000", "--seconds", str(left)], "es.txt")
     out, text, r = min(hist, key=lambda h: (h[2]["score"], h[2]["all_1"]))
     if cur_r is None:
