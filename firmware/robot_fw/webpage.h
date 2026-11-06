@@ -109,12 +109,20 @@ function kbdApply(){const v=+$('kv').value,t=v*0.6;let l=0,r=0;
  if(kbd)fetch('/cmd?c='+encodeURIComponent('M '+c(l)+' '+c(r))).catch(()=>{});}
 $('kv').oninput=()=>{$('kvv').textContent=(+$('kv').value).toFixed(3);kbdApply();};
 $('kbd').onclick=async()=>{if(kbd){estop();return;}
- for(const k in keys)keys[k]=false;kbdApply();await cmd('MODE MANUAL');await cmd('START');
- kbd=true;$('kbd').classList.add('on');$('kbd').blur();addLog('keyboard drive ON: arrow keys drive, Space / Esc stops');};
+ for(const k in keys)keys[k]=false;$('kbd').blur();
+ await cmd('MODE MANUAL');
+ // The robot stops MANUAL by itself after link_to_s (0.5 s) without a command: start the heartbeat BEFORE START
+ // (the START answer can take a few hundred ms over WiFi) and send the first target right after it.
+ kbd=true;$('kbd').classList.add('on');
+ const t=await cmd('START');
+ if(!/^OK/.test(t.trim())){kbd=false;$('kbd').classList.remove('on');addLog('keyboard drive NOT started: '+t.trim());return;}
+ kbdApply();addLog('keyboard drive ON: arrow keys drive, Space / Esc stops');};
+// Heartbeat for keyboard drive: every 100 ms (half the robot's 0.5 s link timeout would be too tight at 200 ms).
+setInterval(()=>{if(kbd)kbdApply();},100);
 document.addEventListener('keyup',e=>{if(kbd&&e.key.startsWith('Arrow')){e.preventDefault();keys[e.key]=false;kbdApply();}});
 window.addEventListener('blur',()=>{if(kbd){for(const k in keys)keys[k]=false;kbdApply();}});  // window left: wheels stop
 $('mzero').onclick=()=>{$('ml').value=0;$('mr').value=0;$('mlv').textContent=0;$('mrv').textContent=0;};
-setInterval(()=>{if(kbd||(mode==='MANUAL'&&run))fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
+setInterval(()=>{if(!kbd&&mode==='MANUAL'&&run)fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
 async function loadParams(){const ps=await (await fetch('/params')).json();const g={};ps.forEach(p=>(g[p.g]=g[p.g]||[]).push(p));
  let h='';for(const k in g){h+=`<h2>${k}</h2><table>`;for(const p of g[k])h+=`<tr><td>${p.n}</td><td><input data-n="${p.n}" value="${p.v}"></td><td class="mut">default ${p.d} · ${p.h}</td></tr>`;h+='</table>';}
  $('params').innerHTML=h;$('params').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')cmd('SET '+i.dataset.n+' '+i.value);});}
