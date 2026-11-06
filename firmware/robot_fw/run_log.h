@@ -95,12 +95,118 @@ private:
     }
 };
 
-// 7000 records x 100 B = 700 KB (+ the SENSORS log's 600 KB: fits the default 1.5 MB SPIFFS/LittleFS partition).
-// ~4.6 min of runs at the measured ~26 Hz control rate; the oldest records are overwritten.
-typedef RingLog<RunRec, 7000, 0x324C5552u /* "RUL2": 100-byte records */> RunLog;
+// The run log: ONE APPEND-ONLY FILE PER RUN (log segment), /r/<run>.bin, kept open while the run lasts.
+//
+// It used to be one 700 KB ring-buffer file, rewritten in place (seek + write + a header at offset 0, every 16
+// records). LittleFS cannot overwrite inside a file: it copies everything from the changed spot to the end of the
+// file, so each flush rewrote up to the whole 700 KB, about once a second. Flash writes stall BOTH CPU cores, so
+// during every run the ToF were read late (~70 ms instead of 36 ms per sample), the web page froze (MANUAL link
+// timeout after 1007 ms) and so on. Appending at the end of a file only writes the new bytes (plus one 4 KB block
+// erase every ~40 records). The oldest run files are deleted when the total passes LIMIT_BYTES.
+class RunFiles {
+public:
+    static const uint32_t LIMIT_BYTES = 640u * 1024u;
+    static const uint32_t CAPACITY = LIMIT_BYTES / sizeof(RunRec);
+    struct Iter { int idx = 0; long only = -1; File f; };
 
-// CSV of one record. Column names match the telemetry where the meaning is the same (tools/log_to_replay.py and
-// tools/analyze_run.py read both); in_*_m / enc_*_in / dt_s are the exact float inputs (printed with %.9g).
+    bool begin(uint16_t newest_run) {
+        ok_ = LittleFS.begin(true);
+        if (!ok_) return false;
+        LittleFS.mkdir("/r");
+        if (LittleFS.exists("/runlog.bin")) LittleFS.remove("/runlog.bin");  // the old ring-buffer file
+        n_ = 0; bytes_ = 0;
+        for (int k = 400; k >= 0; --k) {  // run numbers only grow: look back from the newest one
+            long id = (long)newest_run - k;
+            if (id < 0 || !LittleFS.exists(path(id).c_str())) continue;
+            File f = LittleFS.open(path(id).c_str(), "r");
+            uint32_t sz = f ? (uint32_t)f.size() : 0;
+            if (f) f.close();
+            if (n_ == MAXF) dropOldest();
+            ids_[n_] = id; sizes_[n_] = sz; ++n_; bytes_ += sz;
+        }
+        while (bytes_ > LIMIT_BYTES && n_ > 1) dropOldest();
+        return true;
+    }
+    bool ok() const { return ok_; }
+    uint32_t count() const { return bytes_ / sizeof(RunRec); }
+    long newestRun() const { return n_ ? ids_[n_ - 1] : -1; }
+
+    // From loop() only. Records of a new run number open that run's file.
+    bool append(const RunRec* r, int n) {
+        if (!ok_) return false;
+        for (int i = 0; i < n; ++i) {
+            if (!cur_ || cur_run_ != (long)r[i].run) openRun(r[i].run);
+            if (!cur_) return false;
+            while (bytes_ + sizeof(RunRec) > LIMIT_BYTES && n_ > 1 && ids_[0] != cur_run_) dropOldest();
+            cur_.write((const uint8_t*)&r[i], sizeof(RunRec));
+            bytes_ += sizeof(RunRec); sizes_[n_ - 1] += sizeof(RunRec);
+        }
+        if (millis() - last_sync_ > 2000) { cur_.flush(); last_sync_ = millis(); }  // survives a power cut
+        return true;
+    }
+    void endRun() { if (cur_) { cur_.close(); cur_ = File(); } cur_run_ = -1; }
+    bool clear() {
+        endRun();
+        for (int i = 0; i < n_; ++i) LittleFS.remove(path(ids_[i]).c_str());
+        n_ = 0; bytes_ = 0;
+        return ok_;
+    }
+    int modeOf(long run) {
+        Iter it; iterBegin(it, run); RunRec r;
+        int m = next(it, r) ? r.mode : 0;
+        if (it.f) it.f.close();
+        return m;
+    }
+    // Sequential reading of every run (only = -1) or of one run, oldest first.
+    void iterBegin(Iter& it, long only) { if (it.f) it.f.close(); it = Iter(); it.only = only; if (cur_) cur_.flush(); }
+    bool next(Iter& it, RunRec& r) {
+        for (;;) {
+            if (!it.f) {
+                while (it.idx < n_ && it.only >= 0 && ids_[it.idx] != it.only) ++it.idx;
+                if (it.idx >= n_) return false;
+                it.f = LittleFS.open(path(ids_[it.idx]).c_str(), "r");
+                ++it.idx;
+                if (!it.f) continue;
+            }
+            if (it.f.read((uint8_t*)&r, sizeof r) == sizeof r) return true;
+            it.f.close(); it.f = File();
+            if (it.only >= 0) return false;
+        }
+    }
+
+private:
+    static const int MAXF = 64;
+    bool ok_ = false;
+    long ids_[MAXF]; uint32_t sizes_[MAXF];
+    int n_ = 0;
+    uint32_t bytes_ = 0, last_sync_ = 0;
+    File cur_; long cur_run_ = -1;
+    static String path(long id) { char b[20]; snprintf(b, sizeof b, "/r/%05ld.bin", id); return String(b); }
+    void openRun(long id) {
+        endRun();
+        int k = -1;
+        for (int i = 0; i < n_; ++i) if (ids_[i] == id) k = i;
+        if (k < 0) {  // new run: last in the list
+            if (n_ == MAXF) dropOldest();
+            ids_[n_] = id; sizes_[n_] = 0; ++n_;
+        } else if (k != n_ - 1) {  // an older run continued (should not happen): move it to the end
+            long i0 = ids_[k]; uint32_t s0 = sizes_[k];
+            for (int i = k; i < n_ - 1; ++i) { ids_[i] = ids_[i + 1]; sizes_[i] = sizes_[i + 1]; }
+            ids_[n_ - 1] = i0; sizes_[n_ - 1] = s0;
+        }
+        cur_ = LittleFS.open(path(id).c_str(), "a");
+        cur_run_ = id; last_sync_ = millis();
+    }
+    void dropOldest() {
+        if (!n_) return;
+        LittleFS.remove(path(ids_[0]).c_str());
+        bytes_ -= sizes_[0] < bytes_ ? sizes_[0] : bytes_;
+        for (int i = 0; i < n_ - 1; ++i) { ids_[i] = ids_[i + 1]; sizes_[i] = sizes_[i + 1]; }
+        --n_;
+    }
+};
+typedef RunFiles RunLog;
+
 static const char* RUN_HEADER =
     "t_ms,run,mode,state,tof_r_mm,tof_f_mm,tof_l_mm,st_r,st_f,st_l,fresh,in_r_m,in_f_m,in_l_m,enc_l_in,enc_r_in,dt_s,"
     "out_l,out_r,speed_scale,cmd_l,cmd_r,vel_l,vel_r,pwm_l,pwm_r,c0,c1,c2,c3,age_r_ms,age_f_ms,age_l_ms,odo_x,odo_y,odo_th,"
