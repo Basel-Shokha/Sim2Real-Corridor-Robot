@@ -7,7 +7,7 @@
 typedef int WiFiEvent_t;
 struct WiFiEventInfo_t { struct { uint8_t reason; } wifi_sta_disconnected; };
 #define ARDUINO_EVENT_WIFI_STA_DISCONNECTED 5
-struct WiFiClient : Stream { bool connected() { return false; } void stop() {} void setNoDelay(bool) {} int fd() { return 0; }
+struct WiFiClient : Stream { using Stream::read; int read(uint8_t*, size_t) { return 0; } bool connected() { return false; } void stop() {} void setNoDelay(bool) {} int fd() { return 0; }
   operator bool() { return false; } size_t write(const uint8_t*, size_t n) override { return n; } };
 struct WiFiServer { WiFiServer(int) {} void begin() {} bool hasClient() { return false; } WiFiClient accept() { return {}; } void setNoDelay(bool) {} };
 struct WiFiClass { void mode(int) {} bool softAP(const char*, const char* = 0) { return true; } IPAddress softAPIP() { return {}; }

@@ -27,13 +27,19 @@ public:
             int k = -1;
             for (int i = 0; i < N && k < 0; ++i) if (!s_[i].c || !s_[i].c.connected()) k = i;
             if (k < 0) { k = 0; for (int i = 1; i < N; ++i) if (s_[i].t0 < s_[k].t0) k = i; s_[k].c.stop(); }
-            s_[k].c = n; s_[k].c.setNoDelay(true); s_[k].req = ""; s_[k].t0 = millis();
+            s_[k].c = n; s_[k].c.setNoDelay(true); s_[k].req = ""; s_[k].req.reserve(640); s_[k].t0 = millis();
         }
         for (int i = 0; i < N; ++i) {
             Slot& s = s_[i];
             if (!s.c) continue;
-            int guard = 0;
-            while (s.c.available() && s.req.length() < 12000 && ++guard < 12000) s.req += (char)s.c.read();
+            // Read in blocks (byte-by-byte += re-allocated the String constantly and fragmented the heap).
+            int av;
+            while ((av = s.c.available()) > 0 && s.req.length() < 12000) {
+                uint8_t tmp[256];
+                int got = s.c.read(tmp, av < (int)sizeof tmp ? av : (int)sizeof tmp);
+                if (got <= 0) break;
+                s.req.concat((const char*)tmp, got);
+            }
             int he = s.req.indexOf("\r\n\r\n");
             if (he >= 0) {
                 int need = 0, cl = indexOfNoCase(s.req, "content-length:");
@@ -62,6 +68,17 @@ public:
         else put(body.c_str(), body.length());
     }
     void send(int code, const char* type, const char* body) { send(code, type, String(body)); }
+    // A constant body (e.g. the web page in flash) sent in pieces, WITHOUT copying it into RAM: a String copy of the
+    // 18 KB page needs one free 18 KB block, which a fragmented heap may not have -> empty page.
+    void sendStatic(int code, const char* type, const char* data, size_t n) {
+        char h[200];
+        int k = snprintf(h, sizeof h, "HTTP/1.1 %d OK\r\nContent-Type: %s\r\nCache-Control: no-store\r\nConnection: close\r\n"
+                                      "Content-Length: %u\r\n\r\n", code, type, (unsigned)n);
+        put(h, k);
+        for (size_t o = 0; o < n; o += 1024) put(data + o, n - o < 1024 ? n - o : 1024);
+    }
+    // A body already in a char buffer (no String temporaries).
+    void sendBuf(int code, const char* type, const char* data, size_t n) { sendStatic(code, type, data, n); }
     void sendContent(const String& part) {
         if (!chunked_) { put(part.c_str(), part.length()); return; }
         char hx[12]; snprintf(hx, sizeof hx, "%X\r\n", (unsigned)part.length());

@@ -39,6 +39,7 @@
 #include "freertos/queue.h"
 #include "esp_timer.h"
 #include "esp_system.h"
+#include "esp_heap_caps.h"
 #include <lwip/sockets.h>
 #include <errno.h>
 
@@ -200,7 +201,7 @@ static uint32_t g_tel_dropped = 0;
 static const int LOGN = 48;
 static String g_log[LOGN];
 static uint32_t g_log_seq = 0;
-static String g_last_tel = "";  // latest telemetry line (for /tel)
+static char g_last_tel[360] = "";  // latest telemetry line (for /tel); a fixed buffer, no heap churn
 
 // ---- Profiles (LOAD FINAL / LOAD SENSORS, kept in NVS) ----
 // FINAL  : normal driving firmware (NN / PID / LF / MANUAL, calibration).
@@ -1529,7 +1530,7 @@ static String jsonEscape(const String& in) {
     return o;
 }
 static void setupWeb() {
-    web.on("/", HTTP_GET, []() { web.send(200, "text/html", String(WEB_PAGE)); });
+    web.on("/", HTTP_GET, []() { web.sendStatic(200, "text/html", WEB_PAGE, strlen(WEB_PAGE)); });  // straight from flash
     web.on("/cmd", HTTP_ANY, []() {
         StrPrint sp; String c = web.hasArg("c") ? web.arg("c") : web.arg("plain");
         handleCommand(c, sp, nullptr);
@@ -1538,12 +1539,25 @@ static void setupWeb() {
     web.on("/params", HTTP_GET, []() { StrPrint sp; handleCommand("PARAMS", sp, nullptr); web.send(200, "application/json", sp.s); });
     web.on("/tel", HTTP_GET, []() {
         g_last_link_ms = millis();  // the page polls this every 250 ms: it counts as a sign of life for MANUAL too
-        String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
-                   "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
-                   "\",\"slog\":" + String((unsigned long)g_slog.count()) +
-                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rst\":\"" + String(g_reset_why) + "\",\"up_s\":" + String((unsigned long)(millis() / 1000)) + ",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
-                   ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
-        web.send(200, "application/json", j);
+        // Built in a fixed buffer (4 polls per second: String concatenation here fragmented the heap).
+        static char j[1400];
+        char esc[400]; size_t e = 0;
+        for (const char* q = g_last_tel; *q && e < sizeof esc - 3; ++q) {
+            if (*q == '"' || *q == '\\') esc[e++] = '\\';
+            if ((uint8_t)*q >= 32) esc[e++] = *q;
+        }
+        esc[e] = 0;
+        int k = snprintf(j, sizeof j,
+                         "{\"tel\":\"%s\",\"hdr\":\"%s\",\"mode\":\"%s\",\"profile\":\"%s\",\"slog\":%lu,\"fw\":\"%s\",\"rst\":\"%s\","
+                         "\"up_s\":%lu,\"runid\":%u,\"run\":%d,\"bat\":%.2f,\"logseq\":%lu,\"period_us\":%lu,\"overruns\":%lu,"
+                         "\"heap\":%lu,\"heap_blk\":%lu}",
+                         esc, TEL_HEADER, modeName(g_mode), g_profile == Profile::SENSORS ? "SENSORS" : "FINAL",
+                         (unsigned long)g_slog.count(), __DATE__ " " __TIME__, g_reset_why, (unsigned long)(millis() / 1000),
+                         (unsigned)g_run_id, (int)g_run, (float)g_battery, (unsigned long)g_log_seq,
+                         (unsigned long)g_ctrl_period_us, (unsigned long)g_ctrl_overruns,
+                         (unsigned long)ESP.getFreeHeap(), (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        if (k < 0 || k >= (int)sizeof j) k = (int)strlen(j);
+        web.sendBuf(200, "application/json", j, k);
     });
     web.on("/log", HTTP_GET, []() {
         uint32_t since = web.hasArg("since") ? web.arg("since").toInt() : 0;
@@ -1806,7 +1820,7 @@ void loop() {
     Line l;
     while (xQueueReceive(g_msgQ, &l, 0) == pdTRUE) logLine(l.s);
     while (xQueueReceive(g_telQ, &l, 0) == pdTRUE) {
-        g_last_tel = l.s;
+        strncpy(g_last_tel, l.s, sizeof g_last_tel - 1); g_last_tel[sizeof g_last_tel - 1] = 0;
         // 50 lines/s do not fit through 115200 baud: drop a line rather than block (use TCP for full logs).
         if (g_tel_serial) { if (Serial.availableForWrite() > (int)strlen(l.s) + 2) Serial.println(l.s); else g_tel_dropped++; }
         if (g_tel_tcp) tcpQueueLine(l.s, true);
