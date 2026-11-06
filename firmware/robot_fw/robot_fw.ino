@@ -38,6 +38,7 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_timer.h"
+#include "esp_system.h"
 #include <lwip/sockets.h>
 #include <errno.h>
 
@@ -89,6 +90,18 @@ static WiFiClient stopCli[4];
 static uint32_t stopCliT[4] = {0, 0, 0, 0};
 static void stopTask(void*);  // below loop()
 static String g_ip = "-";
+static const char* g_reset_why = "?";  // why the robot (re)started: shown in the page header and the log
+static const char* resetReasonText() {
+    switch (esp_reset_reason()) {
+        case ESP_RST_POWERON: return "power on";
+        case ESP_RST_SW: return "software restart (REBOOT)";
+        case ESP_RST_PANIC: return "CRASH (firmware panic)";
+        case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "CRASH (watchdog: a task hung)";
+        case ESP_RST_BROWNOUT: return "BROWNOUT (battery voltage dipped - motors / low battery)";
+        case ESP_RST_EXT: return "reset button";
+        default: return "other";
+    }
+}
 static String g_wifi_ss, g_wifi_pw;          // the network the robot tries to join (empty = own access point only)
 static volatile uint8_t g_wifi_reason = 0;   // last station disconnect reason (ESP-IDF code), 0 = none yet
 static const char* wifiReasonText(uint8_t r) {
@@ -1466,7 +1479,7 @@ static void setupWeb() {
         String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
                    "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
                    "\",\"slog\":" + String((unsigned long)g_slog.count()) +
-                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rst\":\"" + String(g_reset_why) + "\",\"up_s\":" + String((unsigned long)(millis() / 1000)) + ",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
                    ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
         web.send(200, "application/json", j);
     });
@@ -1647,6 +1660,8 @@ void setup() {
     xTaskCreatePinnedToCore(wheelTask, "wheel", 4096, nullptr, 4, nullptr, 1);
     xTaskCreatePinnedToCore(controlTask, "control", 12288, nullptr, 3, nullptr, 1);
     xTaskCreatePinnedToCore(stopTask, "stop", 4096, nullptr, 2, nullptr, 0);
+    g_reset_why = resetReasonText();
+    msg("robot started: %s", g_reset_why);
     Serial.println("Ready. Motors STOPPED. Send HELP.");
 }
 
