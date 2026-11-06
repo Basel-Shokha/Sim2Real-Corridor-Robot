@@ -8,10 +8,12 @@
 //           the teacher drives (with random steering disturbances, so the data also shows how to recover:
 //           DART, Laskey et al. 2017), later iterations the NETWORK drives more and more and the teacher only
 //           labels the states the network reaches. The data of all iterations is kept; the net is refitted.
-//   train --phase es        [--gens 300 --pairs 24 --sigma 0.02 --lr 0.01 --tracks-per-gen 16 --resume best_nnmap_model.txt]
+//   train --phase es        [--gens 300 --pairs 24 --sigma 0.01 --lr 0.003 --tracks-per-gen 24 --crash-extra 3000]
 //        2. evolution strategies (Salimans et al. 2017) on the SAME reward as the NN (progress, centred, parallel,
 //           crash penalty, smoothness, wobble, approach, finish + speed bonus): antithetic weight perturbations,
 //           ranked, Adam step. Checkpoint = fewest crashes on the training tracks (ties: higher score).
+//           A run scores ~15 000, the NN's crash_penalty is only 200: ranked on that alone, ES traded crashes for
+//           speed (12 -> 21-39 crashes / 320 in 20 min). So each crash costs --crash-extra more in the ES ranking.
 //   train --phase eval      [--model F --trials 10 --tracks train|heldout|all|a,b]
 // Common: --tracks SET (train), --seed N, --max-s S (episode cap in training, default 90 s), --threads N.
 #include "Types.hpp"
@@ -50,9 +52,10 @@ struct Args {
     std::string phase = "dagger", tracks = "train", out = "best_nnmap_model.txt", resume = "", model = "best_nnmap_model.txt";
     unsigned seed = 0;
     int trials = 10, iters = 6, episodes = 4, epochs = 25, rec_every = 2, cap = 250000, gens = 300, pairs = 24;
-    int tracks_per_gen = 16, eval_every = 10, eval_trials = 4, seconds = 0;
+    int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
-    float max_s = 90.0f, sigma = 0.02f, lr = 0.01f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
+    float crash_extra = 3000.0f;
+    float max_s = 90.0f, sigma = 0.01f, lr = 0.003f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
 };
 
 static Args Parse(int argc, char** argv) {
@@ -82,6 +85,7 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--sigma") a.sigma = std::stof(nx());
         else if (k == "--lr") a.lr = std::stof(nx());
         else if (k == "--dagger-lr") a.dagger_lr = std::stof(nx());
+        else if (k == "--crash-extra") a.crash_extra = std::stof(nx());
         else if (k == "--dart") a.dart = std::stof(nx());
         else if (k == "--wd") a.wd = std::stof(nx());
         else if (k == "--t-ref") a.t_ref = std::stof(nx());
@@ -433,7 +437,7 @@ static void Es(MapBrain& brain, const std::vector<LoadedTrack>& tracks, const Si
             bool cr = false;
             float sc = Reward(cand, tracks[ti[m]], cfg, gen + 1000 * (int)a.seed, epi[m], a.max_s, &cr);
 #pragma omp atomic
-            fit[c] += sc / M;
+            fit[c] += (sc - (cr ? a.crash_extra : 0.0f)) / M;
             if (cr) {
 #pragma omp atomic
                 crashes[c] += 1;
