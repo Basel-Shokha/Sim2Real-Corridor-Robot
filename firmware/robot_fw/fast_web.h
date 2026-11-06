@@ -104,11 +104,11 @@ private:
         }
         return o;
     }
-    // Write everything (the TCP buffer takes it in pieces). Gives up only after 10 s WITHOUT progress (it used to give
-    // up after 3 s in total, which cut long log downloads over a slow hotspot and left the browser hanging).
+    // Write everything (the TCP buffer takes it in pieces). Gives up after 2 s WITHOUT progress: long downloads keep
+    // going as long as data moves, but one stuck connection can freeze loop() (= the whole web page) for 2 s at most.
     void put(const char* p, size_t n) {
         uint32_t t_progress = millis();
-        while (n && cur_ && cur_->connected() && millis() - t_progress < 10000) {
+        while (n && cur_ && cur_->connected() && millis() - t_progress < 2000) {
             size_t w = cur_->write((const uint8_t*)p, n);
             if (w == 0) { delay(2); continue; }
             p += w; n -= w; t_progress = millis();
