@@ -4,6 +4,7 @@
 #include "MotorModel.hpp"
 #include "../firmware/robot_fw/emergency.h"
 #include "../firmware/robot_fw/steer_smooth.h"
+#include "../firmware/robot_fw/reflex.h"
 #include "MapBrain.hpp"
 #include <vector>
 #include <algorithm>
@@ -30,6 +31,7 @@ struct Robot {
 
     float emergency_stop_threshold{0.12f};
     emerg::Logic emergency;  // shared with the firmware
+    reflex::Logic reflex;    // side-wall reflex (reflex.h), benchmark only, off unless reflex_on
     smooth::Filter steer;    // output smoothing, shared with the firmware
     bool performed_scan{false};
     float scan_trigger_dist{0.0f};
@@ -111,6 +113,7 @@ struct Robot {
         state = RobotState::NAVIGATING;
         performed_scan = false;
         emergency.Reset();
+        reflex.Reset();
         steer.Reset();
         scan_trigger_dist = 0.0f;
         finished = false;
@@ -380,10 +383,18 @@ struct Robot {
         emergency.p.track_w = brain.hw.track_width;
         bool emerg_ended = false;
         bool emerg_active = emergency.Step(dists, enc_l, enc_r, SIMULATION_DT, v_l, v_r, emerg_ended);
-        if (emerg_ended) {
+        // Side-wall reflex (reflex.h; benchmark only, off unless reflex_on): halt, rotate 45 deg away, continue.
+        reflex.p.enabled = cfg.reflex_on; reflex.p.trigger_m = cfg.reflex_trigger_m; reflex.p.halt_s = cfg.reflex_halt_s;
+        reflex.p.turn_rad = cfg.reflex_turn_deg * PI_F / 180.0f; reflex.p.turn_speed = cfg.reflex_turn_speed;
+        reflex.p.track_w = brain.hw.track_width;
+        bool reflex_ended = false;
+        bool reflex_active = !emerg_active && reflex.Step(dists, enc_l, enc_r, SIMULATION_DT, v_l, v_r, reflex_ended);
+        if (emerg_ended || reflex_ended) {
             steer.Reset();  // the robot was reversing: restart the smoothing from standstill
         }
-        if (emerg_active) {
+        if (reflex_active) {
+            state = RobotState::EMERG_STOP;  // not the controller driving (counts as a manoeuvre)
+        } else if (emerg_active) {
             performed_scan = true;
             state = emergency.state == emerg::STOP ? RobotState::EMERG_STOP : RobotState::EMERG_REVERSE;
         } else {

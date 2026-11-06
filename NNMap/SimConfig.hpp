@@ -120,6 +120,9 @@ struct SimConfig {
     float spawn_margin_m = 0.010f, spawn_heading_min_frac = 0.33f;
     float emerg_front_m = 0.12f, emerg_side_m = 0.075f, emerg_stop_s = 0.10f, emerg_back_speed = 0.08f;
     float emerg_turn_frac = 0.6f, emerg_back_m = 0.06f, emerg_turn_max_rad = 0.35f, emerg_max_s = 1.5f;
+    // Side-wall reflex (firmware/robot_fw/reflex.h), benchmark only.
+    int reflex_on = 0;
+    float reflex_trigger_m = 0.09f, reflex_halt_s = 0.10f, reflex_turn_deg = 45.0f, reflex_turn_speed = 0.08f;
     float wall_noise_std_m = 0.010f;
 
     // --- ToF sensor model selection -----------------------------------------------------------
@@ -345,6 +348,11 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "emerg_back_m") ss >> config.emerg_back_m;
             else if (key == "emerg_turn_max_rad") ss >> config.emerg_turn_max_rad;
             else if (key == "emerg_max_s") ss >> config.emerg_max_s;
+            else if (key == "reflex_on") ss >> config.reflex_on;
+            else if (key == "reflex_trigger_m") ss >> config.reflex_trigger_m;
+            else if (key == "reflex_halt_s") ss >> config.reflex_halt_s;
+            else if (key == "reflex_turn_deg") ss >> config.reflex_turn_deg;
+            else if (key == "reflex_turn_speed") ss >> config.reflex_turn_speed;
             else if (key == "max_episode_s") ss >> config.max_episode_s;
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
