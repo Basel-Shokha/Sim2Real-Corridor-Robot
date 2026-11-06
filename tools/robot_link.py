@@ -279,7 +279,9 @@ class SensorStream:
         if ln.startswith("RLOG BEGIN"):
             path = time.strftime("runlog_%Y%m%d_%H%M%S.csv")
             self.rdump, self.rrows = open(path, "w", newline=""), 0
-            self.say(f"[downloading the robot's run log ({ln.split()[-1]} records) -> {path}]")
+            self.rtotal = int(ln.split()[-1]) if ln.split()[-1].isdigit() else 0
+            self.say(f"[downloading the robot's run log ({ln.split()[-1]} records) -> {path}; saved as it arrives, "
+                     f":quit keeps what has come so far]")
             return True
         if ln.startswith("RLH,"):
             if getattr(self, "rdump", None):
@@ -289,6 +291,10 @@ class SensorStream:
             if getattr(self, "rdump", None):
                 self.rdump.write(ln[3:] + "\n")
                 self.rrows += 1
+                if self.rrows % 100 == 0:
+                    self.rdump.flush()  # on disk as it arrives: quitting early keeps everything received
+                if self.rrows % 500 == 0:
+                    self.say(f"[run log: {self.rrows}" + (f" of {self.rtotal}" if self.rtotal else "") + " rows]")
             return True
         if ln.startswith("RLOG END"):
             if getattr(self, "rdump", None):
@@ -352,6 +358,10 @@ class SensorStream:
         for f in (self.live, self.dump):
             if f:
                 f.close()
+        if getattr(self, "rdump", None):  # quit during a run-log download: keep what arrived
+            self.rdump.close()
+            self.say(f"[run log saved (incomplete): {self.rrows} rows in {self.rdump.name}]")
+            self.rdump = None
 
 
 def reader(link, logger, stop, say, quiet_tel=True, sens=None):
