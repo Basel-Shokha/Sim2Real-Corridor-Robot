@@ -91,6 +91,21 @@ def main():
             path = g.Path(W).straight(0.8).arc(sign * 90, g.design_radius(W)).straight(1.0)
             g.write_track(nm, path, False, {}, random.Random(9000 + w + sign), False)
             names.append(nm)
+    # Mixed: an S of two 90-degree corners (left then right) with wall gaps (5-12 cm, narrower than the robot) and
+    # bumps on the walls; gen_reversed_tracks.py adds the right-then-left versions.
+    for W in (0.22, 0.25, 0.28):
+        w = int(round(W * 100))
+        nm = f"m_s90_{w}"
+        R = g.design_radius(W) + 0.03
+        path = g.Path(W).straight(0.8).arc(90, R).straight(0.5).arc(-90, R).straight(0.9)
+        for seed in range(9100 + w, 9100 + w + 50):  # random errors: retry until the body can pass everywhere
+            try:
+                g.write_track(nm, g.Path(W).straight(0.8).arc(90, R).straight(0.5).arc(-90, R).straight(0.9),
+                              False, {"gap": 3, "bump": 2}, random.Random(seed), False)
+                break
+            except SystemExit as e:
+                print(f"  {nm} seed {seed}: {e} - next seed")
+        names.append(nm)
     gt.add_to_lists(names)
     # max_noise_mult: no 2x on these (realistic noise only)
     for d in g.FOLDERS:

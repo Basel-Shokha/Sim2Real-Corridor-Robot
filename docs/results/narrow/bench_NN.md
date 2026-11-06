@@ -8,8 +8,9 @@
 | tiles 19 cm | train | 8 | 0.0 | 0.0 | 35.6 | - | 14.3 |
 | openings | train | 36 | 7.2 | 7.6 | 10.1 | - | 14.3 |
 | corner 90 | train | 12 | 50.4 | 52.1 | 55.0 | - | 10.6 |
-| **ALL train** | | 74 | **11.7** | **12.2** | **18.6** | **8.3** | |
-| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **2.5** | |
+| mixed S90 | train | 6 | 98.3 | 97.5 | 96.7 | - | - |
+| **ALL train** | | 80 | **18.2** | **18.6** | **24.5** | **8.3** | |
+| **ALL held-out** | | 2 | **0.0** | **0.0** | **0.0** | **0.0** | |
 
 Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
 
@@ -87,5 +88,11 @@ Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:
 - `c90_r_25_rev` (train, corner 90): 0 / 0 / 0 / -
 - `c90_l_28_rev` (train, corner 90): 100 / 100 / 100 / -; causes {'curve': 20}
 - `c90_r_28_rev` (train, corner 90): 0 / 0 / 0 / -
+- `m_s90_22` (train, mixed S90): 100 / 100 / 100 / -; causes {'curve': 19, 'width_step': 1}
+- `m_s90_25` (train, mixed S90): 100 / 100 / 100 / -; causes {'curve': 20}
+- `m_s90_28` (train, mixed S90): 100 / 100 / 100 / -; causes {'curve': 20}
+- `m_s90_22_rev` (train, mixed S90): 100 / 100 / 100 / -; causes {'curve': 20}
+- `m_s90_25_rev` (train, mixed S90): 90 / 85 / 80 / -; causes {'curve': 6, 'spawn': 10}
+- `m_s90_28_rev` (train, mixed S90): 100 / 100 / 100 / -; causes {'curve': 18, 'spawn': 2}
 - `tight_broken1` (held-out, other): 0 / 0 / 0 / 0
-- `tight_broken1_rev` (held-out, other): 0 / 0 / 0 / 5
+- `tight_broken1_rev` (held-out, other): 0 / 0 / 0 / 0
