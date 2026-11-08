@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "(command -v graphify >/dev/null || pip install -q --break-system-packages graphifyy) && graphify install --project >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
