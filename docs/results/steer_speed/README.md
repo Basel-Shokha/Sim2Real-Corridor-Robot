@@ -41,7 +41,7 @@ trained hyper-parameter: three values trained the same way as JOB 7/9 (DAgger + 
 | 0.09 m/s | 2.0 | 14.5 ± 0.9 | 53.3 | 3.3 | 21.8 ± 1.8 | 69.1 | 0.144 |
 
 A floor does not make NN-map faster (0.143-0.144 m/s, it already drives near the top speed) and it is 4-5 points worse on
-new layouts at 1x: NN-map uses the freedom to slow right down in tight spots. Keep [0, top].
+new layouts at 1x (why was not measured; presumably it loses the option of a near-stop in tight spots). Keep [0, top].
 
 ## Old NN (B1, B2)
 
