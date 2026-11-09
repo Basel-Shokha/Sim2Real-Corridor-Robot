@@ -70,6 +70,13 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <label id="lines_row"><input type="checkbox" id="L_lines" checked> LineFit's wall lines</label>
   <label id="fitpts_row"><input type="checkbox" id="L_fitpts" checked> LineFit's fit points <kbd>P</kbd></label>
   <label id="fitonly_row"><input type="checkbox" id="L_fitonly"> Fit window only <kbd>O</kbd></label>
+  <div id="rs_box" style="display:none">
+    <h2>What if faster? (experimental)</h2>
+    <select id="rs_sel" style="width:100%"></select>
+    <label><input type="radio" name="rs_sync" id="rs_time" checked> sync by time</label>
+    <label><input type="radio" name="rs_sync" id="rs_dist"> sync by distance along the track</label>
+    <div id="rs_info" style="color:var(--muted);font-size:12px"></div>
+  </div>
   <h2>Camera</h2>
   <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
   <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
@@ -88,6 +95,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <button id="gbtn" title="G">Graphs</button>
 </div>
 <div id="tip" class="panel"></div>
+<div id="rs_banner" class="panel" style="display:none;top:12px;left:50%;transform:translateX(-50%);max-width:46%;border-color:#fb923c;color:#fdba74;font-weight:600;text-align:center"></div>
 <script>
 const R = /*__REPLAY_DATA__*/null;
 const T = R.ticks, N = T.length, M = R.meta, RB = R.robot;
@@ -160,12 +168,12 @@ function drawGrid() {
   ctx.stroke();
 }
 
-function drawRobot(x, y, th, alpha) {
+function drawRobot(x, y, th, alpha, body) {
   ctx.save();
   // y-up: rotate by -theta, then flip y (a math-frame robot drawn on a y-down canvas).
   ctx.translate(sx(x), sy(y)); ctx.rotate(-th); ctx.scale(cam.z, -cam.z); ctx.globalAlpha = alpha;
   const L = FRONT + REAR, Wd = RB.chassis_width;
-  ctx.fillStyle = '#2563eb'; ctx.fillRect(-REAR, -Wd/2, L, Wd);
+  ctx.fillStyle = body || '#2563eb'; ctx.fillRect(-REAR, -Wd/2, L, Wd);
   ctx.fillStyle = '#9ca3af';
   for (const s of [-1, 1]) ctx.fillRect(-RB.wheel_offset - RB.wheel_length/2, s*RB.track_width/2 - RB.wheel_width/2, RB.wheel_length, RB.wheel_width);
   if (RB.caster_d) { ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(RB.caster_x, 0, RB.caster_d/2, 0, 7); ctx.fill(); }
@@ -263,10 +271,12 @@ function draw() {
       }
     }
   }
+  if (RSEL >= 0) drawResim(k);
   if (on('L_robot')) {
     drawRobot(px, py, pth, 1);
   }
 
+  rsBanner();
   $('t').textContent = `${r[0].toFixed(2)} s`;
   $('time').textContent = `${r[0].toFixed(2)} / ${T[N-1][0].toFixed(2)} s`;
   $('state').textContent = STATES[r[6]] || r[6];
@@ -277,6 +287,55 @@ function draw() {
   $('seek').value = k;
   drawGraphs();
   $('play').textContent = playing ? 'Pause' : (k >= N-1 ? 'Replay' : 'Play');
+}
+
+// ---------------------------------------------------------------- "what if faster" re-simulation (experimental)
+// record --resim / --ramp re-ran this episode (same track, start pose, noise seed) in the SIMULATOR at another top
+// speed. Shown as an orange ghost robot + path, synced to the recording by time or by distance along the track.
+const RS = R.resims || [];
+let RSEL = -1;
+const RS_SMAX = RS.map(S => { let m = -1e9; return S.ticks.map(q => (m = Math.max(m, q[4]))); });
+if (RS.length) {
+  $('rs_box').style.display = '';
+  $('rs_sel').innerHTML = '<option value="-1">off</option>' + RS.map((S, i) => `<option value="${i}">${S.label} - ${S.outcome}</option>`).join('');
+  $('rs_sel').addEventListener('change', e => { RSEL = +e.target.value; draw(); });
+  for (const id of ['rs_time', 'rs_dist']) $(id).addEventListener('change', draw);
+}
+function rsIndex(k) {
+  const S = RS[RSEL], n = S.ticks.length;
+  if (!$('rs_dist').checked || !R.orig_s) return Math.min(n - 1, Math.max(0, Math.round(T[k][0] / M.dt)));
+  const s = R.orig_s[Math.min(k, R.orig_s.length - 1)], A = RS_SMAX[RSEL];
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (A[m] >= s) hi = m; else lo = m + 1; }
+  return lo;
+}
+function drawResim(k) {
+  const S = RS[RSEL], TT = S.ticks, j = rsIndex(k), q = TT[j];
+  const path = (a, b, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    for (let i = a; i <= b; i++) i === a ? ctx.moveTo(sx(TT[i][1]), sy(TT[i][2])) : ctx.lineTo(sx(TT[i][1]), sy(TT[i][2])); ctx.stroke(); };
+  path(0, TT.length - 1, 'rgba(251,146,60,0.30)', 1.5);
+  path(0, j, 'rgba(251,146,60,0.95)', 2);
+  ctx.font = '600 12px system-ui,sans-serif';
+  if (S.split) {
+    const X = sx(S.split.x), Y = sy(S.split.y);
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.fillText(`paths split > 2 cm (re-sim ${S.split.t.toFixed(1)} s)`, X + 11, Y - 10);
+  }
+  if (S.outcome === 'CRASHED') {
+    const e = TT[TT.length - 1], X = sx(e[1]), Y = sy(e[2]);
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X-8,Y-8); ctx.lineTo(X+8,Y+8); ctx.moveTo(X-8,Y+8); ctx.lineTo(X+8,Y-8); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.fillText(`re-sim crash at ${e[0].toFixed(1)} s`, X + 11, Y + 16);
+  }
+  drawRobot(q[1], q[2], q[3], 0.55, '#f97316');
+  const r = T[k], gap = Math.hypot(q[1] - r[1], q[2] - r[2]);
+  const ended = (j === TT.length - 1 && (T[k][0] > q[0] + 1e-6 || (R.orig_s && $('rs_dist').checked))) ? ` (re-sim ${S.outcome.toLowerCase()} at ${q[0].toFixed(1)} s)` : '';
+  $('rs_info').textContent = `re-sim t ${q[0].toFixed(2)} s · ${q[5].toFixed(3)} m/s · ${(gap * 100).toFixed(1)} cm from the recording${ended}`;
+}
+function rsBanner() {
+  const b = $('rs_banner');
+  if (RSEL < 0) { b.style.display = 'none'; return; }
+  b.style.display = '';
+  b.textContent = `RE-SIMULATION, not a recording: ${RS[RSEL].label} (orange). ` + (R.resim_note || 'Same track, start pose and noise seed, simulator.');
 }
 
 let last = null;
@@ -315,6 +374,7 @@ addEventListener('keydown', e => {
   else if (key === 't') toggle('L_trail');
   else if (key === 'f') toggle('L_follow');
   else if (key === 'g') toggleGraphs();
+  else if (key === 'x' && RS.length) { const o = $('rs_sel'); o.selectedIndex = (o.selectedIndex + 1) % o.options.length; o.dispatchEvent(new Event('change')); }
 });
 
 // Zoom around the cursor, drag to pan, double-click to fit.
