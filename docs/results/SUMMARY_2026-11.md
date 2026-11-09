@@ -28,11 +28,11 @@ Evaluation code: `tools/exp/common.py` (C++ `evalrun --nocap --seed0`). Topic fo
 | 1 A3 width changes | step handling makes no difference on abrupt 1-2 cm steps (identical crash counts) | `linefit_width_changes` |
 | 3 speed sweep | every controller is SAFEST at its trained 0.156 m/s and worse when slower (PID 34 -> 65 % at 0.05 m/s: the turn law in m/s gives tight curves into gaps at low speed); above the real max the old NN breaks first (0.21 m/s: 68 %), NN-map 21 %; saturation at 0.156 m/s does not raise crashes (it slows the robot down) | `speed_sweep` |
 | 8 what-if-faster replay | built: re-simulation at x speed or a ramp, ghost synced by time / distance, split > 2 cm and crash marked, labelled RE-SIMULATION (real runs: approximate) | `replay_resim` |
-| 7 NN-map history | pending (Kaggle `str-exp-nv-base/k25/d10/d30/d40`) | `nnmap_history` |
-| 9 NN-map capacity | pending (Kaggle `str-exp-nv-wide/deep/both`) | `nnmap_capacity` |
-| 6 NN-LineFit | pending (Kaggle `str-exp-nv-nnlf`) | `nnlf` |
-| 2 fit methods | pending (Kaggle `str-exp-fit`) | `linefit_fit_methods` |
-| 4 heading PID | pending (Kaggle `str-exp-hpid-pso`) | `linefit_heading_pid` |
+| 7 NN-map history | window length barely matters on the training tracks (1x 13.9-14.7 %); today's 20 readings (~20 cm) is best on new layouts (16.9 %), 25 readings 18.9 %, 30-40 cm 21 %: keep 20 | `nnmap_history` |
+| 9 NN-map capacity | **wide per-point net (32-32) best**: 1x 11.2 vs 13.9 % (training), 16.2 vs 16.9 % (new layouts), ~3.4 ms/tick (est.); deeper head over-fits (better on training, 18-20 % on new layouts); wide + 25 readings worse than wide + 20 | `nnmap_capacity` |
+| 6 NN-LineFit | 25.1 % at 1x: much better than LineFit (38 %), far behind NN-map (13.9 %, same budget); new layouts 32.7 vs 16.9 % | `nnlf` |
+| 2 fit methods | RANSAC best compromise (0x/1x/2x 32.7 / 38.1 / 66.0 vs least squares 35.9 / 39.5 / 65.0 %, ~2 ms/tick est.); Hough best at 0x/1x but worst at 2x (70 %), ~4 ms; tilt equal for all three | `linefit_fit_methods` |
+| 4 heading PID | PID on the heading error helps only at 0x (33.2 vs 35.9 %); 1x equal (39.5 %), slightly more wobble: keep the P law | `linefit_heading_pid` |
 | 5 PSO vs GA | pending (Kaggle `str-exp-hpid-pso`) | `pso_vs_ga` |
 | 10 steering + speed | pending (Kaggle `str-exp-j10-*`, `str-exp-nv-vmin*`) | `steer_speed` |
-| 11 fixed clock | pending (Kaggle `str-exp-j11-*`) | `fixed_clock` |
+| 11 fixed clock | at 10/20 ms the same crash rate as wait-for-all-3 for every controller (within ± 2 points); 38 ms makes the robot slower; one exception: the old NN at 20 ms stayed safe up to 0.25 m/s (one training seed) | `fixed_clock` |
