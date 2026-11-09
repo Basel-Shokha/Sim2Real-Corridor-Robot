@@ -1,0 +1,16 @@
+{
+ "variant": "deep",
+ "chosen": "dagger.txt",
+ "train_minutes": 32.1,
+ "dagger_minutes": 19.7,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNMAP_G1": 32,
+  "NNMAP_G2": 32,
+  "NNMAP_GX": 16
+ },
+ "step_m": null
+}
