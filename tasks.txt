@@ -34,11 +34,12 @@ A. LineFit (Tom's feedback)
 ============================================================
 B. Neural network (Tom's feedback)
 ============================================================
-[ ] B1. Single steering output.
+[x] B1. Single steering output. Done Nov 2026 (speed + turn outputs): no gain, docs/results/steer_speed.
         Network outputs one number (steering) instead of two wheel speeds; forward speed fixed
         or a second, separate output. Tom expects this can improve results a lot.
 
-[ ] B2. Input ablation - which inputs matter?
+[x] B2. Input ablation - which inputs matter? Done Nov 2026: previous ToF helps (1x 42 -> 36 %), encoders and
+        previous command do not; docs/results/steer_speed.
         Train and benchmark variants:
           - current: 3 ToF + 2 encoder speeds
           - 3 ToF only (no encoders)
