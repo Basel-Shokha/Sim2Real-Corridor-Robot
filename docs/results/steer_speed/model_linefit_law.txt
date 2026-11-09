@@ -1,0 +1,8 @@
+controller linefit
+k_heading 0.707824
+k_center 4.58945
+window_m 0.346474
+k_slow 0.15
+k_slow_d 0.02
+v_min 0.06
+track_width 0.1242
