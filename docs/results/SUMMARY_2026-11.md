@@ -26,10 +26,10 @@ Evaluation code: `tools/exp/common.py` (C++ `evalrun --nocap --seed0`). Topic fo
 | NN-map, committed | 2.8 | 12.7 | 51.4 | 0.143 | same; new layouts 19.4 % |
 | PID, committed | 33.3 | 33.9 | 61.4 | 0.141 | corners (sees only left - right), crooked starts; best 2x of the classic controllers |
 | PID + speed law | 24.6 | 34.0 | 67.4 | 0.144 | same at 1x; slowing helps only without noise |
-| LineFit + RANSAC fit | 32.7 | 38.1 | 66.0 | (as LineFit) | corners (a straight line cannot follow a bend) |
+| LineFit + RANSAC fit | 32.7 | 38.1 | 66.0 | not recorded | corners (a straight line cannot follow a bend) |
 | LineFit-Hough, committed | 31.2 | 36.2 | 71.0 | 0.146 | corners; worst under heavy noise |
 | old NN + previous ToF input | 27.7 | 36.2 | 64.4 | 0.147 | corners, starts, width changes |
-| NN-LineFit | 7.6 | 25.1 | 59.1 | 0.145 | new layouts 32.7 %: the line summary loses the wall shape |
+| NN-LineFit | 7.6 | 25.1 | 59.1 | 0.145 | new layouts 32.7 % (likely: the line summary loses the shape of the walls ahead) |
 
 ## Results per job
 
