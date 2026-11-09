@@ -1,0 +1,32 @@
+collected 1257552 PID samples from 72 tracks x 20 episodes -> /tmp/tune_work/PID/j10_collect/imitate_data.csv
+round 0: 1257552 PID samples, fit mse 0.01267
+DAgger round 1: network drove 1152 runs, 664 crashed (58 %); +733826 labels -> 1991378, fit mse 0.01128
+DAgger round 2: network drove 1152 runs, 623 crashed (54 %); +920234 labels -> 2911612, fit mse 0.01012
+DAgger round 3: network drove 1152 runs, 594 crashed (52 %); +901030 labels -> 3812642, fit mse 0.00940
+wrote /tmp/tune_work/NN/j10_base/imit.txt
+nn_base: 0x 30.5 ± 0.4 %, 1x 42.4 ± 0.9 %, 2x 69.5 ± 2.5 % | finish 1x 19.9 s | speed 0.148 m/s {'in_mode': 0, 'out_mode': 0, 'imitation_sel': 45.55555555555556, 'ga_sel': 41.111111111111114, 'chose': 'GA', 'minutes': 17.1}
+NN wait25: 0x 30.5 ± 0.4 %, 1x 42.4 ± 0.9 %, 2x 69.5 ± 2.5 % | finish 1x 19.9 s | wobble he 4.25 lat 10.3 | safe 0.18 {0.156: (43.425925925925924, 0.15143415535911545), 0.18: (45.833333333333336, 0.17464239952298782), 0.21: (55.370370370370374, 0.20331431726770025), 0.25: (73.33333333333333, 0.24135381848924417)}
+collected 3167393 PID samples from 72 tracks x 20 episodes -> /tmp/tune_work/PID/j10_collect/imitate_data.csv
+round 0: 3167393 PID samples, fit mse 0.01284
+DAgger round 1: network drove 1152 runs, 623 crashed (54 %); +2304136 labels -> 5471529, fit mse 0.01088
+DAgger round 2: network drove 1152 runs, 617 crashed (54 %); +2381315 labels -> 7852844, fit mse 0.00961
+DAgger round 3: network drove 1152 runs, 611 crashed (53 %); +2290133 labels -> 10142977, fit mse 0.00907
+wrote /tmp/tune_work/NN/j10_base/imit.txt
+nn_base: 0x 30.6 ± 0.5 %, 1x 43.3 ± 1.7 %, 2x 70.5 ± 1.6 % | finish 1x 19.9 s | speed 0.148 m/s {'in_mode': 0, 'out_mode': 0, 'imitation_sel': 45.55555555555556, 'ga_sel': 42.5, 'chose': 'GA', 'minutes': 34.6}
+NN fc10: 0x 31.1 ± 0.3 %, 1x 44.2 ± 2.6 %, 2x 70.8 ± 3.1 % | finish 1x 20.0 s | wobble he 4.27 lat 10.5 | safe 0.156 {0.156: (45.370370370370374, 0.14946789218217496), 0.18: (53.7962962962963, 0.17341714212738643), 0.21: (75.83333333333333, 0.203004539835303), 0.25: (86.57407407407408, 0.2431071842317891)}
+collected 1580148 PID samples from 72 tracks x 20 episodes -> /tmp/tune_work/PID/j10_collect/imitate_data.csv
+round 0: 1580148 PID samples, fit mse 0.01235
+DAgger round 1: network drove 1152 runs, 616 crashed (53 %); +1169369 labels -> 2749517, fit mse 0.01078
+DAgger round 2: network drove 1152 runs, 594 crashed (52 %); +1298944 labels -> 4048461, fit mse 0.00969
+DAgger round 3: network drove 1152 runs, 591 crashed (51 %); +1211542 labels -> 5260003, fit mse 0.00912
+wrote /tmp/tune_work/NN/j10_base/imit.txt
+nn_base: 0x 24.9 ± 0.1 %, 1x 42.0 ± 1.4 %, 2x 69.8 ± 2.0 % | finish 1x 19.9 s | speed 0.147 m/s {'in_mode': 0, 'out_mode': 0, 'imitation_sel': 43.888888888888886, 'ga_sel': 39.166666666666664, 'chose': 'GA', 'minutes': 20.9}
+NN fc20: 0x 25.3 ± 0.2 %, 1x 41.6 ± 1.7 %, 2x 69.3 ± 3.1 % | finish 1x 20.1 s | wobble he 4.67 lat 10.6 | safe 0.25 {0.156: (43.05555555555556, 0.1484935885244233), 0.18: (44.629629629629626, 0.1717218461124276), 0.21: (44.25925925925926, 0.20122253522700315), 0.25: (46.574074074074076, 0.2413836414902131)}
+collected 994285 PID samples from 72 tracks x 20 episodes -> /tmp/tune_work/PID/j10_collect/imitate_data.csv
+round 0: 994285 PID samples, fit mse 0.01326
+DAgger round 1: network drove 1152 runs, 604 crashed (52 %); +705851 labels -> 1700136, fit mse 0.01121
+DAgger round 2: network drove 1152 runs, 620 crashed (54 %); +751278 labels -> 2451414, fit mse 0.01016
+DAgger round 3: network drove 1152 runs, 623 crashed (54 %); +706396 labels -> 3157810, fit mse 0.00956
+wrote /tmp/tune_work/NN/j10_base/imit.txt
+nn_base: 0x 31.7 ± 0.3 %, 1x 42.3 ± 1.3 %, 2x 69.2 ± 0.9 % | finish 1x 20.5 s | speed 0.144 m/s {'in_mode': 0, 'out_mode': 0, 'imitation_sel': 45.833333333333336, 'ga_sel': 36.94444444444444, 'chose': 'GA', 'minutes': 14.6}
+NN fc38: 0x 32.1 ± 0.3 %, 1x 41.9 ± 1.5 %, 2x 68.8 ± 3.3 % | finish 1x 25.7 s | wobble he 4.45 lat 11.8 | safe 0.25 {0.156: (41.48148148148148, 0.1358734571349253), 0.18: (43.98148148148148, 0.14736706704381555), 0.21: (45.370370370370374, 0.16129690998153723), 0.25: (45.370370370370374, 0.18023434920334727)}
