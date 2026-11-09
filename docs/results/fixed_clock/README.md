@@ -36,7 +36,10 @@ highest top speed of 0.156 / 0.18 / 0.21 / 0.25 m/s whose crash % at 1x stays wi
 | NN (old) | fixed 10 ms | 31.1 | 44.2 ± 2.6 | 70.8 | 4.27 | 10.5 | 0.146 | 0.156 |
 | NN (old) | fixed 20 ms | 25.3 | 41.6 ± 1.7 | 69.3 | 4.67 | 10.6 | 0.145 | **0.25** |
 | NN (old) | fixed 38 ms | 32.1 | 41.9 ± 1.5 | 68.8 | 4.45 | 11.8 | 0.116 | (0.25)* |
-| PID | (all four) | see `table.csv` (Kaggle `str-exp-pack-a`) | | | | | | |
+| PID | **wait-for-all-3 (25 ms)** | 33.3 | 33.9 ± 0.5 | 61.4 | 3.91 | 9.0 | 0.142 | 0.25 |
+| PID | fixed 10 ms | 31.2 | 35.6 ± 1.1 | 63.8 | 4.07 | 8.9 | 0.140 | 0.25 |
+| PID | fixed 20 ms | 26.3 | 35.2 ± 2.0 | 65.4 | 2.92 | 8.9 | 0.142 | 0.25 |
+| PID | fixed 38 ms | 26.8 | 35.0 ± 1.0 | 65.5 | 3.35 | 10.2 | 0.113 | (0.25)* |
 
 \* A 38 ms tick makes every controller drive much slower (0.11-0.12 m/s instead of 0.14; it already does with today's
 loop at a 38 ms tick: PID 0.116 m/s), so at a "top speed" of 0.25 m/s it really drives ~0.19 m/s: the higher "max safe
@@ -46,6 +49,10 @@ speed" is that slowness, not a better loop.
 speed in brackets): fixed 20 ms 43.1 / 44.6 / 44.3 / 46.6 % at 0.156 / 0.18 / 0.21 / 0.25 m/s (it really drives 0.241
 m/s at the last point), today's loop 43.4 / 45.8 / 55.4 / 73.3 %, fixed 10 ms 45.4 / 53.8 / 75.8 / 86.6 %. This is one
 trained model per timing, so it needs a second training seed before it is trusted.
+
+PID (D term updated only on a new reading): at 20 / 38 ms it is better without noise (0x 26 vs 33 %, the GA found a
+better start behaviour in that timing) but 1-2 points worse at 1x and 4 points worse at 2x (65 vs 61 %); its wait25
+"retrained" model is the committed one (the GA did not beat it).
 
 **Conclusion.** At 10 or 20 ms the fixed clock gives **the same crash rate as today's loop** for every controller
 (differences ≤ 1.8 points, inside the ± 2 point interval) and the same wobble. The one exception is the old NN at

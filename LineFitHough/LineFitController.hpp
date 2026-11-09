@@ -131,6 +131,10 @@ struct LineFitBrain {
     // in the odometry frame. record.cpp draws them; tools/linefit_tilt measures them.
     std::vector<Pt> used_l, used_r;
     std::vector<Pt> side_l, side_r;  // all window points of each side this tick (replay only)
+    // Diagnostics (tools/linefit_tilt, simulator only): true-pose placement; axis_iters is accepted but unused here.
+    int axis_iters = 2;
+    bool diag_truth = false;
+    float diag_tx = 0.0f, diag_ty = 0.0f, diag_tth = 0.0f;
     float path_s = 0.0f;                     // odometry distance driven (|v| integrated)
     int next_seq = 0;
     std::deque<Pt> cloud;
@@ -318,6 +322,7 @@ struct LineFitBrain {
         oy += v * std::sin(oth) * dt;
         oth = Wrap(oth + w * dt);
         path_s += std::abs(v) * dt;
+        if (diag_truth) { ox = diag_tx; oy = diag_ty; oth = diag_tth; }
 
         for (int i = 0; i < 3; ++i) {
             // Side sensors only. The centre sensor looks down the corridor, so its points land on
