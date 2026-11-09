@@ -86,6 +86,7 @@ struct LineFitBrain {
     // robot's heading: the fitted line tilted with the heading (3-4 deg, correlation ~0.6). With the wall direction
     // known (the axis), the point is placed along the direction the return came from. 0 = off (axis placement).
     float cone_half_rad = 0.0f;
+    bool cone_from_start = true;        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     // --- Hough line finding (this folder only; Dr. David Dovrat's suggestion) --------------------------------
     // The wall lines come from a Hough transform instead of "split by side + least squares": every point votes, for
     // each candidate wall direction, for its perpendicular distance from the robot; the direction where the best
@@ -124,6 +125,7 @@ struct LineFitBrain {
     // Diagnostics (simulator only, not in the firmware port): the points each line was fitted from this tick,
     // in the odometry frame. record.cpp draws them; tools/linefit_tilt measures them.
     std::vector<Pt> used_l, used_r;
+    std::vector<Pt> side_l, side_r;  // all window points of each side this tick (replay only)
     float path_s = 0.0f;                     // odometry distance driven (|v| integrated)
     int next_seq = 0;
     std::deque<Pt> cloud;
@@ -155,6 +157,7 @@ struct LineFitBrain {
         }
         max_fit_rms_m = cfg.lf_max_fit_rms_m;
         cone_half_rad = cfg.lf_cone_correct ? cfg.tof_cone_half_angle_rad : 0.0f;
+        cone_from_start = cfg.lf_cone_from_start != 0;
         base_speed_frac = cfg.lf_base_speed_frac;
         max_point_range_m = cfg.lf_max_point_range_m;
         max_aim_offset_rad = cfg.lf_max_aim_offset_deg * (PI_F / 180.0f);
@@ -196,7 +199,7 @@ struct LineFitBrain {
         axis = 0.0f;
         corridor_half = 0.0f;
         left_line = right_line = Line2{};
-        used_l.clear(); used_r.clear();
+        used_l.clear(); used_r.clear(); side_l.clear(); side_r.clear();
         walls_seen = 0;
         acquire_dir_set = false;
     }
@@ -288,8 +291,12 @@ struct LineFitBrain {
     // Direction (odometry frame) along which a side reading is placed: the sensor axis, or, once the wall direction
     // is known, the direction inside the cone that is closest to the wall normal (where the nearest return is).
     float PointDirection(float sensor_axis, bool left_side) const {
-        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
-        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);  // from the robot toward that wall
+        if (cone_half_rad <= 0.0f || (!axis_known && !cone_from_start)) return sensor_axis;
+        // Before any line exists the robot's own heading is the axis guess (as in UpdateLines). Placing those first
+        // points along the sensor axis instead (old) mixed two placements ~13 mm apart in one window, and the line
+        // tilted by up to 4-5 deg for a whole window after the first fit (docs/results/linefit_tilt).
+        float ax = axis_known ? axis : oth;
+        float normal = ax + (left_side ? 0.5f * PI_F : -0.5f * PI_F);  // from the robot toward that wall
         float diff = Wrap(normal - sensor_axis);
         if (std::abs(diff) <= cone_half_rad) return normal;
         return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
@@ -368,6 +375,7 @@ struct LineFitBrain {
         }
         A = RobustFit(lp, &used_l);
         B = RobustFit(rp, &used_r);
+        side_l = lp; side_r = rp;
         return A.ok || B.ok;
     }
 
@@ -427,6 +435,7 @@ struct LineFitBrain {
             }
             Lf = RobustFit(lp, &used_l);
             Rf = RobustFit(rp, &used_r);
+            side_l = lp; side_r = rp;
 
             float new_axis;
             if (Lf.ok && Rf.ok && std::abs(Lf.SignedDist(Rf.cx, Rf.cy)) < 0.05f
@@ -438,6 +447,7 @@ struct LineFitBrain {
                 Lf = RobustFit(all, &used_l);
                 Rf = Line2{};
                 used_r.clear();
+                side_l = all; side_r.clear();
             }
             if (Lf.ok && Rf.ok) {
                 float al = AlignTo(std::atan2(Lf.dy, Lf.dx), guess);

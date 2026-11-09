@@ -72,7 +72,8 @@ template <class B> void WriteLines(std::ostream& o, const B& b, float px, float 
 
 // LineFit's OWN window points (the ones each line was fitted from this tick), placed exactly like the lines:
 // odometry frame -> robot frame -> the robot's true pose. Then each line's rms to its own points (m).
-// Row fields 31/32: flat [x,y,x,y,...] left / right, 33/34: rms left / right (null without a line).
+// Row fields 31/32: flat [x,y,x,y,...] left / right, 33/34: rms left / right (null without a line),
+// 35/36: window points dropped by the outlier step, left / right (tasks.txt A4).
 template <class B> void WriteFitPoints(std::ostream& o, const B& b, float px, float py, float pth) {
     if constexpr (HasLines<B>::value) {
         float c = std::cos(-b.oth), s = std::sin(-b.oth), C = std::cos(pth), S = std::sin(pth);
@@ -88,6 +89,23 @@ template <class B> void WriteFitPoints(std::ostream& o, const B& b, float px, fl
             o << "]";
         }
         for (const auto* L : {&b.left_line, &b.right_line}) o << "," << (L->ok ? Num(L->rms) : std::string("null"));
+        // 35/36: the window points of each side that the outlier step DROPPED (in the window, not in the fit).
+        const std::vector<typename B::Pt>* sides[2] = {&b.side_l, &b.side_r};
+        const std::vector<typename B::Pt>* used[2] = {&b.used_l, &b.used_r};
+        for (int j = 0; j < 2; ++j) {
+            o << ",[";
+            bool first = true;
+            for (const auto& p : *sides[j]) {
+                bool in = false;
+                for (const auto& u : *used[j]) if (u.seq == p.seq) { in = true; break; }
+                if (in) continue;
+                float wx = p.x - b.ox, wy = p.y - b.oy;
+                float lx = c * wx - s * wy, ly = s * wx + c * wy;
+                o << (first ? "" : ",") << Num(px + C * lx - S * ly) << "," << Num(py + S * lx + C * ly);
+                first = false;
+            }
+            o << "]";
+        }
     } else { (void)o; (void)b; (void)px; (void)py; (void)pth; }
 }
 

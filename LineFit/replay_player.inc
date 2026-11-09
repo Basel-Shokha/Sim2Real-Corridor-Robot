@@ -55,6 +55,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <div class="row"><span>State</span><span id="state"></span></div>
   <div class="row"><span>Wheels (m/s)</span><span id="wheels"></span></div>
   <div class="row" id="fitrms_row"><span>Fit rms L / R</span><span id="fitrms"></span></div>
+  <div class="row" id="tilt_row" title="fitted line angle minus the angle of the real wall piece under its points"><span>Line tilt L / R</span><span id="tilt"></span></div>
   <div id="readings"></div>
 </div>
 <div id="layers" class="panel">
@@ -68,6 +69,7 @@ const char* kPlayerHtml = R"RPLY(<!doctype html>
   <label><input type="checkbox" id="L_robot" checked> Robot</label>
   <label id="lines_row"><input type="checkbox" id="L_lines" checked> LineFit's wall lines</label>
   <label id="fitpts_row"><input type="checkbox" id="L_fitpts" checked> LineFit's fit points <kbd>P</kbd></label>
+  <label id="fitonly_row"><input type="checkbox" id="L_fitonly"> Fit window only <kbd>O</kbd></label>
   <h2>Camera</h2>
   <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
   <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
@@ -104,7 +106,7 @@ $('title').textContent = `${M.track} · ${M.controller}`;
 $('sub').innerHTML = `<span class="outcome-${M.outcome.split(' ')[0]}">${M.outcome}</span> after ${(N*M.dt).toFixed(1)} s · model ${M.model || 'none'} · seed ${M.seed}`;
 if (!M.has_lines) $('lines_row').style.display = 'none';
 const HAS_PTS = M.has_lines && T.length && T[0].length > 31;  // recordings made before fit points existed lack them
-if (!HAS_PTS) { $('fitpts_row').style.display = 'none'; $('fitrms_row').style.display = 'none'; }
+if (!HAS_PTS) { for (const id of ['fitpts_row', 'fitrms_row', 'fitonly_row', 'tilt_row']) $(id).style.display = 'none'; }
 $('readings').innerHTML = [0,1,2].map(i => `<div class="row"><span><span class="sw" style="background:${COL[i]}"></span>${NAMES[i]} ToF</span><span id="r${i}"></span></div>`).join('');
 $('seek').max = N - 1;
 
@@ -115,7 +117,8 @@ const on = id => $(id).checked;
 // Tick columns: 0 t, 1-3 pose, 4-5 wheel commands, 6 state, 7-9 readings, 10-15 hit points,
 // 16-17 encoder speeds, 18-19 ground speeds, 20 heading error (deg), 21 off-centre (m), 22 clearance (m),
 // 23-30 LineFit's two wall lines (optional), 31/32 LineFit's own fit points left / right (flat x,y lists, mapped
-// onto the true pose like the lines), 33/34 each line's rms to its own points (m).
+// onto the true pose like the lines), 33/34 each line's rms to its own points (m), 35/36 window points the outlier
+// step dropped (left / right). "Fit window only" (O) hides the sensor map and shows just these, per wall.
 const pose = r => [r[1], r[2], r[3]];
 const hit = (r, i) => { const b = 10 + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
 
@@ -172,6 +175,23 @@ function drawRobot(x, y, th, alpha) {
   ctx.restore();
 }
 
+// Fitted line angle minus the angle of the real wall pieces under its points (nearest wall of each point, axial mean).
+function lineTilt(r, b, P) {
+  if (r[b] === null || r[b] === undefined || !P || P.length < 2) return '-';
+  const segd = (x, y, w) => { const vx = w[2]-w[0], vy = w[3]-w[1], L2 = vx*vx+vy*vy;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((x-w[0])*vx + (y-w[1])*vy) / L2)) : 0;
+    return Math.hypot(w[0]+t*vx-x, w[1]+t*vy-y); };
+  let c = 0, s = 0;
+  for (let i = 0; i + 1 < P.length; i += 2) {
+    let best = null, bd = 1e9;
+    for (const w of R.walls) { const d = segd(P[i], P[i+1], w); if (d < bd) { bd = d; best = w; } }
+    if (best) { const a = Math.atan2(best[3]-best[1], best[2]-best[0]); c += Math.cos(2*a); s += Math.sin(2*a); }
+  }
+  let d = Math.atan2(r[b+3]-r[b+1], r[b+2]-r[b]) - 0.5 * Math.atan2(s, c);
+  while (d > Math.PI/2) d -= Math.PI; while (d < -Math.PI/2) d += Math.PI;
+  return (d * 180 / Math.PI).toFixed(2) + '\u00b0';
+}
+
 function draw() {
   const r = T[k];
   const [px, py, pth] = pose(r);
@@ -184,12 +204,12 @@ function draw() {
     for (const w of R.walls) line(w[0],w[1],w[2],w[3],'#cfd5e3',lw);
     if (R.finish) { const f = R.finish; line(f[0],f[1],f[2],f[3],'#22c55e',lw*1.6); }
   }
-  if (on('L_trail')) {
+  if (on('L_trail') && !(HAS_PTS && on('L_fitonly'))) {
     ctx.strokeStyle = 'rgba(74,222,128,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (let i = 0; i <= k; i++) { const p = pose(T[i]); i ? ctx.lineTo(sx(p[0]),sy(p[1])) : ctx.moveTo(sx(p[0]),sy(p[1])); }
     ctx.stroke();
   }
-  if (on('L_dots')) {
+  if (on('L_dots') && !(HAS_PTS && on('L_fitonly'))) {
     const from = on('L_recent') ? Math.max(0, k - Math.round(3 / M.dt)) : 0;
     const rad = Math.max(1.6, Math.min(4, cam.z * 0.008));
     for (let s = 0; s < 3; s++) {
@@ -198,11 +218,21 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
-  if (M.has_lines && on('L_lines')) {
-    for (const b of [23, 27]) if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], '#38bdf8', lw*1.3);
+  const FONLY = HAS_PTS && on('L_fitonly');
+  if (M.has_lines && (on('L_lines') || FONLY)) {
+    // Fit-window mode: each wall's line in the colour of its own points (left yellow, right magenta).
+    [[23, '#facc15'], [27, '#e879f9']].forEach(([b, c]) => {
+      if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], FONLY ? c : '#38bdf8', lw*1.3);
+    });
+  }
+  if (FONLY) {  // dropped window points: grey crosses
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+    for (const b of [35, 36]) { const P = r[b] || [];
+      for (let i = 0; i + 1 < P.length; i += 2) { const X = sx(P[i]), Y = sy(P[i+1]);
+        ctx.beginPath(); ctx.moveTo(X-3,Y-3); ctx.lineTo(X+3,Y+3); ctx.moveTo(X-3,Y+3); ctx.lineTo(X+3,Y-3); ctx.stroke(); } }
   }
   // LineFit's own window points: hollow squares (left yellow, right magenta), unlike the filled sensor dots.
-  if (HAS_PTS && on('L_fitpts')) {
+  if (HAS_PTS && (on('L_fitpts') || on('L_fitonly'))) {
     [[31, '#facc15'], [32, '#e879f9']].forEach(([b, c]) => {
       const P = r[b] || [];
       ctx.strokeStyle = c; ctx.lineWidth = 1.5;
@@ -224,7 +254,7 @@ function draw() {
     if (h) {
       ctx.fillStyle = COL[s]; ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), 5, 0, 7); ctx.fill();
       ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
-      if (on('L_labels')) {
+      if (on('L_labels') && !(HAS_PTS && on('L_fitonly'))) {
         const txt = `${(r[7+s]*100).toFixed(1)} cm`;
         ctx.font = '600 12px system-ui,sans-serif';
         const tw = ctx.measureText(txt).width, X = sx(h[0]) + 8, Y = sy(h[1]) - 8;
@@ -240,6 +270,7 @@ function draw() {
   $('t').textContent = `${r[0].toFixed(2)} s`;
   $('time').textContent = `${r[0].toFixed(2)} / ${T[N-1][0].toFixed(2)} s`;
   $('state').textContent = STATES[r[6]] || r[6];
+  if (HAS_PTS) $('tilt').textContent = [[23, 31], [27, 32]].map(([b, pb]) => lineTilt(r, b, r[pb])).join(' / ');
   if (HAS_PTS) $('fitrms').textContent = [33, 34].map(b => r[b] === null ? '-' : (r[b]*1000).toFixed(1) + ' mm').join(' / ');
   $('wheels').textContent = `L ${r[4].toFixed(2)}  R ${r[5].toFixed(2)}`;
   for (let s = 0; s < 3; s++) $('r'+s).textContent = r[7+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[7+s]*100).toFixed(1)} cm`;
@@ -276,6 +307,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { playing = false; setK(k + (e.shiftKey ? 20 : 1)); }
   else if (key === 'w') toggle('L_walls');
   else if (key === 'p' && HAS_PTS) toggle('L_fitpts');
+  else if (key === 'o' && HAS_PTS) toggle('L_fitonly');
   else if (key === 'd') toggle('L_dots');
   else if (key === '3') toggle('L_recent');
   else if (key === 'l') toggle('L_labels');
