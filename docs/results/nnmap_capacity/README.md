@@ -20,7 +20,7 @@ multiply-add and ~0.5 us per tanh at 240 MHz (an ESTIMATE: the firmware logs `co
 | **wide** (per-point 32-32) | 71 120 | 3 880 | ~3.4 ms | **1.4** | **11.2 ± 0.5** | **51.2** | **0.0** | **16.2 ± 1.4** | **65.6** | 0.144 |
 | deep (head 32-32-16-2) | 21 856 | 2 000 | ~1.4 ms | 2.7 | 13.4 ± 1.2 | 51.4 | 0.6 | 20.4 ± 1.9 | 66.2 | 0.143 |
 | both | 72 800 | 3 920 | ~3.4 ms | 2.0 | 12.9 ± 0.5 | 52.1 | 0.1 | 18.1 ± 2.3 | 66.4 | 0.143 |
-| wide_k25 | 88 400 | 4 840 | ~4.2 ms | see `nnmap_models/summary.csv` (Kaggle `str-exp-nv-widek25`) | | | | | | |
+| wide_k25 | 88 400 | 4 840 | ~4.2 ms | 2.8 | 12.7 ± 0.6 | **50.3** | 0.0 | 19.1 ± 1.0 | 67.2 | 0.142 |
 
 All are under the 5 ms per tick limit (wide_k25 the closest).
 
@@ -31,6 +31,10 @@ better everywhere: training 1x 11.2 vs 13.9 %, 0x 1.4 vs 3.6 %, held-out 1x 16.2
 67.7 % on held-out: no sign of over-fitting. A wider per-point network sees the shape of each wall piece better; the head
 does not need to be bigger.
 
-**Conclusion.** Use the **wide per-point network (32-32)**: -2.7 points at 1x on the training tracks, no worse on new
+**Combined with the history length (JOB 7):** JOB 7 found today's 20 readings best, so "wide" already is the combination;
+wide + 25 readings (the second-best history) is worse than wide alone at 0x/1x on the training tracks (2.8 / 12.7 vs
+1.4 / 11.2 %) and on new layouts (19.1 vs 16.2 %), equal at 2x, and costs 25 % more compute (~4.2 ms, close to the limit).
+
+**Conclusion.** Use the **wide per-point network (32-32) with 20 readings**: -2.7 points at 1x on the training tracks, no worse on new
 layouts, ~3.4 ms per tick on the ESP32 (estimate, under 5 ms). A deeper head over-fits. Not in the firmware yet (the
 firmware's `nnmap.h` would need `NNMAP_H1/H2 32` and the new model in `nnmap_model.h`; the equivalence test must then pass).
