@@ -1,0 +1,285 @@
+[{"stream_name":"stdout","time":1.134014322,"data":"GH_TOKEN secret not available, results will NOT be pushed: Connection error trying to communicate with service.\n"}
+,{"stream_name":"stdout","time":5.476170726,"data":"+ find /kaggle/input -maxdepth 3 | head -20\n"}
+,{"stream_name":"stdout","time":5.498562989,"data":"/kaggle/input\n"}
+,{"stream_name":"stdout","time":5.498594753,"data":"/kaggle/input/datasets\n"}
+,{"stream_name":"stdout","time":5.49859966,"data":"/kaggle/input/datasets/baselshokha\n"}
+,{"stream_name":"stdout","time":5.49860302,"data":"/kaggle/input/datasets/baselshokha/str-robot-src\n"}
+,{"stream_name":"stdout","time":45.879271917,"data":"+ git init -q \u0026\u0026 git add -A \u0026\u0026 git -c user.name=kaggle -c user.email=kaggle@users.noreply.github.com commit -qm 'code from the dataset'\n"}
+,{"stream_name":"stdout","time":48.987567608,"data":"+ git config user.name 'Kaggle training' \u0026\u0026 git config user.email 'kaggle-training@users.noreply.github.com'\n"}
+,{"stream_name":"stdout","time":48.994112343,"data":"+ git ls-remote --exit-code --heads origin kaggle-results\n"}
+,{"stream_name":"stderr","time":49.002265132,"data":"fatal: 'origin' does not appear to be a git repository\n"}
+,{"stream_name":"stderr","time":49.002858755,"data":"fatal: Could not read from remote repository.\n"}
+,{"stream_name":"stderr","time":49.002884905,"data":"\n"}
+,{"stream_name":"stderr","time":49.002890989,"data":"Please make sure you have the correct access rights\n"}
+,{"stream_name":"stderr","time":49.002896396,"data":"and the repository exists.\n"}
+,{"stream_name":"stdout","time":49.003356402,"data":"+ git checkout -q -b kaggle-results\n"}
+,{"stream_name":"stdout","time":49.012477221,"data":"+ nproc; g++ --version | head -1; python3 --version\n"}
+,{"stream_name":"stdout","time":49.015907256,"data":"4\n"}
+,{"stream_name":"stdout","time":49.031341416,"data":"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\n"}
+,{"stream_name":"stdout","time":49.03290836,"data":"Python 3.13.18\n"}
+,{"stream_name":"stdout","time":49.033425565,"data":"+ /usr/bin/python3 tools/train.py loop --hours 9 --only NN --stop-below 1\n"}
+,{"stream_name":"stdout","time":49.139126327,"data":"===== loop: NN (9.0 h left) =====\n"}
+,{"stream_name":"stdout","time":330.854970077,"data":"NN committed model: 1x 20.4 % 2x 10.0 % (train 1x 21.0, held-out 1x 0.0), centre 13.0 mm, steering change 0.026 m/s/s\n"}
+,{"stream_name":"stdout","time":330.855007472,"data":"  NN chunk 1/10 (4.7 min): 1x 12.7 % 2x 6.7 % (train 1x 13.1, held-out 1x 0.0), centre 11.6 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":583.161246952,"data":"  NN chunk 2/10 (8.9 min): 1x 13.1 % 2x 5.8 % (train 1x 13.4, held-out 1x 0.0), centre 11.6 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":853.731343303,"data":"  NN chunk 3/10 (13.4 min): 1x 10.2 % 2x 11.7 % (train 1x 10.5, held-out 1x 0.0), centre 12.0 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":1120.018900974,"data":"  NN chunk 4/10 (17.8 min): 1x 8.6 % 2x 7.5 % (train 1x 8.8, held-out 1x 0.0), centre 10.1 mm, steering change 0.042 m/s/s\n"}
+,{"stream_name":"stdout","time":1383.959263394,"data":"  NN chunk 5/10 (22.2 min): 1x 8.9 % 2x 4.2 % (train 1x 9.1, held-out 1x 0.0), centre 10.8 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":1654.827497845,"data":"  NN chunk 6/10 (26.8 min): 1x 10.2 % 2x 7.5 % (train 1x 10.5, held-out 1x 0.0), centre 12.8 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":1918.402484232,"data":"  NN chunk 7/10 (31.2 min): 1x 7.0 % 2x 3.3 % (train 1x 7.2, held-out 1x 0.0), centre 10.7 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":2189.635455939,"data":"  NN chunk 8/10 (35.7 min): 1x 6.8 % 2x 4.2 % (train 1x 7.0, held-out 1x 0.0), centre 10.5 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":2452.358264574,"data":"  NN chunk 9/10 (40.1 min): 1x 7.4 % 2x 5.0 % (train 1x 7.6, held-out 1x 0.0), centre 10.8 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":2726.378242829,"data":"  NN chunk 10/10 (44.6 min): 1x 7.4 % 2x 4.2 % (train 1x 7.6, held-out 1x 0.0), centre 10.5 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":2732.647492859,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":2732.647532942,"data":"NN (chunk 7): IMPROVED 1x 20.4 % 2x 10.0 % (train 1x 21.0, held-out 1x 0.0), centre 13.0 mm, steering change 0.026 m/s/s -\u003e 1x 7.0 % 2x 3.3 % (train 1x 7.2, held-out 1x 0.0), centre 10.7 mm, steering change 0.033 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":2732.647541069,"data":"NN: training wall time 44.6 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":2732.647545597,"data":"crash % at 1x: NN 7.0\n"}
+,{"stream_name":"stdout","time":2732.647550803,"data":"===== loop: NN (8.3 h left) =====\n"}
+,{"stream_name":"stdout","time":3015.537676703,"data":"NN committed model: 1x 7.0 % 2x 3.3 % (train 1x 7.2, held-out 1x 0.0), centre 10.7 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":3015.537735624,"data":"  NN chunk 1/10 (4.7 min): 1x 6.7 % 2x 4.2 % (train 1x 6.8, held-out 1x 0.0), centre 10.3 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":3267.088648506,"data":"  NN chunk 2/10 (8.9 min): 1x 6.3 % 2x 7.5 % (train 1x 6.5, held-out 1x 0.0), centre 10.4 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":3523.218181073,"data":"  NN chunk 3/10 (13.2 min): 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.044 m/s/s\n"}
+,{"stream_name":"stdout","time":3782.288199083,"data":"  NN chunk 4/10 (17.5 min): 1x 5.4 % 2x 6.7 % (train 1x 5.5, held-out 1x 0.0), centre 10.4 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":4048.756534045,"data":"  NN chunk 5/10 (21.9 min): 1x 5.4 % 2x 5.8 % (train 1x 5.5, held-out 1x 0.0), centre 10.5 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":4318.567432018,"data":"  NN chunk 6/10 (26.4 min): 1x 5.4 % 2x 6.7 % (train 1x 5.5, held-out 1x 0.0), centre 10.3 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":4569.728110654,"data":"  NN chunk 7/10 (30.6 min): 1x 5.9 % 2x 3.3 % (train 1x 6.0, held-out 1x 0.0), centre 10.0 mm, steering change 0.038 m/s/s\n"}
+,{"stream_name":"stdout","time":4821.535711868,"data":"  NN chunk 8/10 (34.8 min): 1x 5.9 % 2x 5.8 % (train 1x 6.0, held-out 1x 0.0), centre 10.1 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":5076.203035889,"data":"  NN chunk 9/10 (39.1 min): 1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 10.7 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":5336.544106082,"data":"  NN chunk 10/10 (43.4 min): 1x 6.1 % 2x 3.3 % (train 1x 6.2, held-out 1x 0.0), centre 10.5 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":5343.015801483,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":5343.015841675,"data":"NN (chunk 3): IMPROVED 1x 7.0 % 2x 3.3 % (train 1x 7.2, held-out 1x 0.0), centre 10.7 mm, steering change 0.033 m/s/s -\u003e 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.044 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":5343.0158519,"data":"NN: training wall time 43.4 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":5343.015857154,"data":"crash % at 1x: NN 5.6\n"}
+,{"stream_name":"stdout","time":5343.015862518,"data":"===== loop: NN (7.5 h left) =====\n"}
+,{"stream_name":"stdout","time":5620.749156046,"data":"NN committed model: 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.044 m/s/s\n"}
+,{"stream_name":"stdout","time":5620.749200867,"data":"  NN chunk 1/10 (4.6 min): 1x 6.1 % 2x 4.2 % (train 1x 6.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":5873.563173697,"data":"  NN chunk 2/10 (8.8 min): 1x 7.5 % 2x 3.3 % (train 1x 7.7, held-out 1x 0.0), centre 11.0 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":6141.817490052,"data":"  NN chunk 3/10 (13.3 min): 1x 7.4 % 2x 5.8 % (train 1x 7.6, held-out 1x 0.0), centre 11.3 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":6398.341895312,"data":"  NN chunk 4/10 (17.6 min): 1x 6.3 % 2x 3.3 % (train 1x 6.5, held-out 1x 0.0), centre 10.8 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":6645.146056451,"data":"  NN chunk 5/10 (21.7 min): 1x 5.4 % 2x 2.5 % (train 1x 5.6, held-out 1x 0.0), centre 10.5 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":6911.490577414,"data":"  NN chunk 6/10 (26.1 min): 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":7171.919292556,"data":"  NN chunk 7/10 (30.5 min): 1x 6.0 % 2x 3.3 % (train 1x 6.1, held-out 1x 0.0), centre 10.3 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":7440.221177172,"data":"  NN chunk 8/10 (35.0 min): 1x 6.9 % 2x 5.8 % (train 1x 7.1, held-out 1x 0.0), centre 10.6 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":7709.436691656,"data":"  NN chunk 9/10 (39.4 min): 1x 5.1 % 2x 5.0 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":7975.544370488,"data":"  NN chunk 10/10 (43.9 min): 1x 5.7 % 2x 2.5 % (train 1x 5.9, held-out 1x 0.0), centre 9.6 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":7981.861584101,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":7981.861625904,"data":"NN (chunk 6): IMPROVED 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.044 m/s/s -\u003e 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":7981.861635348,"data":"NN: training wall time 43.9 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":7981.861640362,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":7981.861645202,"data":"===== loop: NN (6.8 h left) =====\n"}
+,{"stream_name":"stdout","time":8254.006900183,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":8254.006946175,"data":"  NN chunk 1/10 (4.5 min): 1x 6.6 % 2x 4.2 % (train 1x 6.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":8505.979667265,"data":"  NN chunk 2/10 (8.7 min): 1x 5.2 % 2x 6.7 % (train 1x 5.3, held-out 1x 0.0), centre 9.7 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":8763.605396029,"data":"  NN chunk 3/10 (13.0 min): 1x 5.2 % 2x 5.0 % (train 1x 5.3, held-out 1x 0.0), centre 10.8 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":9014.779725864,"data":"  NN chunk 4/10 (17.2 min): 1x 5.0 % 2x 3.3 % (train 1x 5.1, held-out 1x 0.0), centre 9.9 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":9281.211143369,"data":"  NN chunk 5/10 (21.7 min): 1x 5.4 % 2x 6.7 % (train 1x 5.6, held-out 1x 0.0), centre 10.4 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":9534.516825974,"data":"  NN chunk 6/10 (25.9 min): 1x 5.5 % 2x 4.2 % (train 1x 5.7, held-out 1x 0.0), centre 10.0 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":9801.375142808,"data":"  NN chunk 7/10 (30.3 min): 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 10.4 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":10068.096474724,"data":"  NN chunk 8/10 (34.8 min): 1x 6.1 % 2x 5.0 % (train 1x 6.3, held-out 1x 0.0), centre 10.5 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":10335.679109822,"data":"  NN chunk 9/10 (39.2 min): 1x 5.5 % 2x 2.5 % (train 1x 5.7, held-out 1x 0.0), centre 9.8 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":10582.181153407,"data":"  NN chunk 10/10 (43.3 min): 1x 5.0 % 2x 4.2 % (train 1x 5.1, held-out 1x 0.0), centre 9.8 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":10588.456134363,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":10588.456171527,"data":"NN (chunk 9): no improvement (1x 5.5 % 2x 2.5 % (train 1x 5.7, held-out 1x 0.0), centre 9.8 mm, steering change 0.035 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":10588.456181044,"data":"NN: training wall time 43.3 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":10588.456184787,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":10588.456188294,"data":"===== loop: NN (6.1 h left) =====\n"}
+,{"stream_name":"stdout","time":10858.559793749,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":10858.559837125,"data":"  NN chunk 1/10 (4.5 min): 1x 6.1 % 2x 3.3 % (train 1x 6.3, held-out 1x 0.0), centre 10.7 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":11117.351758832,"data":"  NN chunk 2/10 (8.8 min): 1x 8.2 % 2x 4.2 % (train 1x 8.4, held-out 1x 0.0), centre 10.7 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":11377.208844241,"data":"  NN chunk 3/10 (13.1 min): 1x 5.8 % 2x 5.0 % (train 1x 5.9, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":11632.540844069,"data":"  NN chunk 4/10 (17.4 min): 1x 5.6 % 2x 2.5 % (train 1x 5.8, held-out 1x 0.0), centre 10.0 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":11888.644224112,"data":"  NN chunk 5/10 (21.7 min): 1x 6.1 % 2x 3.3 % (train 1x 6.2, held-out 1x 0.0), centre 10.4 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":12156.111273151,"data":"  NN chunk 6/10 (26.1 min): 1x 5.4 % 2x 5.0 % (train 1x 5.5, held-out 1x 0.0), centre 9.3 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":12426.157985013,"data":"  NN chunk 7/10 (30.6 min): 1x 6.4 % 2x 4.2 % (train 1x 6.6, held-out 1x 0.0), centre 10.1 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":12681.963998179,"data":"  NN chunk 8/10 (34.9 min): 1x 6.2 % 2x 7.5 % (train 1x 6.4, held-out 1x 0.0), centre 10.2 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":12956.503714397,"data":"  NN chunk 9/10 (39.5 min): 1x 5.6 % 2x 4.2 % (train 1x 5.8, held-out 1x 0.0), centre 9.6 mm, steering change 0.041 m/s/s\n"}
+,{"stream_name":"stdout","time":13212.938421825,"data":"  NN chunk 10/10 (43.7 min): 1x 6.7 % 2x 4.2 % (train 1x 6.8, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":13219.192221323,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":13219.192260244,"data":"NN (chunk 4): no improvement (1x 5.6 % 2x 2.5 % (train 1x 5.8, held-out 1x 0.0), centre 10.0 mm, steering change 0.035 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":13219.192284621,"data":"NN: training wall time 43.7 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":13219.192290117,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":13219.192293942,"data":"===== loop: NN (5.3 h left) =====\n"}
+,{"stream_name":"stdout","time":13490.721452667,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":13490.721504676,"data":"  NN chunk 1/10 (4.5 min): 1x 5.8 % 2x 3.3 % (train 1x 5.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":13756.324655354,"data":"  NN chunk 2/10 (9.0 min): 1x 5.1 % 2x 5.8 % (train 1x 5.2, held-out 1x 0.0), centre 10.4 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":14018.460295877,"data":"  NN chunk 3/10 (13.3 min): 1x 5.1 % 2x 5.8 % (train 1x 5.2, held-out 1x 0.0), centre 10.4 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":14284.969867081,"data":"  NN chunk 4/10 (17.8 min): 1x 6.0 % 2x 3.3 % (train 1x 6.1, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":14532.237426975,"data":"  NN chunk 5/10 (21.9 min): 1x 6.0 % 2x 5.8 % (train 1x 6.1, held-out 1x 0.0), centre 10.8 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":14780.182943448,"data":"  NN chunk 6/10 (26.0 min): 1x 9.1 % 2x 3.3 % (train 1x 9.4, held-out 1x 0.0), centre 10.6 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":15049.00176736,"data":"  NN chunk 7/10 (30.5 min): 1x 7.0 % 2x 4.2 % (train 1x 7.2, held-out 1x 0.0), centre 10.1 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":15308.051082327,"data":"  NN chunk 8/10 (34.8 min): 1x 6.1 % 2x 3.3 % (train 1x 6.2, held-out 1x 0.0), centre 9.8 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":15575.716015367,"data":"  NN chunk 9/10 (39.3 min): 1x 7.9 % 2x 3.3 % (train 1x 8.1, held-out 1x 0.0), centre 11.0 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":15836.456272045,"data":"  NN chunk 10/10 (43.6 min): 1x 6.1 % 2x 5.0 % (train 1x 6.2, held-out 1x 0.0), centre 10.3 mm, steering change 0.038 m/s/s\n"}
+,{"stream_name":"stdout","time":15842.816708535,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":15842.816747251,"data":"NN (chunk 1): no improvement (1x 5.8 % 2x 3.3 % (train 1x 5.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.033 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":15842.816756571,"data":"NN: training wall time 43.6 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":15842.816760253,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":15842.816763344,"data":"===== loop: NN (4.6 h left) =====\n"}
+,{"stream_name":"stdout","time":16108.96608637,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":16108.966138627,"data":"  NN chunk 1/10 (4.4 min): 1x 5.1 % 2x 5.8 % (train 1x 5.2, held-out 1x 0.0), centre 10.2 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":16363.342100366,"data":"  NN chunk 2/10 (8.7 min): 1x 6.5 % 2x 5.0 % (train 1x 6.7, held-out 1x 0.0), centre 10.2 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":16631.149208155,"data":"  NN chunk 3/10 (13.1 min): 1x 6.8 % 2x 5.0 % (train 1x 6.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":16885.047282482,"data":"  NN chunk 4/10 (17.4 min): 1x 5.7 % 2x 5.0 % (train 1x 5.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":17140.171065051,"data":"  NN chunk 5/10 (21.6 min): 1x 5.3 % 2x 5.0 % (train 1x 5.4, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":17404.400673502,"data":"  NN chunk 6/10 (26.0 min): 1x 5.1 % 2x 7.5 % (train 1x 5.2, held-out 1x 0.0), centre 10.7 mm, steering change 0.044 m/s/s\n"}
+,{"stream_name":"stdout","time":17662.208645045,"data":"  NN chunk 7/10 (30.3 min): 1x 6.3 % 2x 5.0 % (train 1x 6.5, held-out 1x 0.0), centre 10.3 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":17930.786170719,"data":"  NN chunk 8/10 (34.8 min): 1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.7 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":18188.309072225,"data":"  NN chunk 9/10 (39.1 min): 1x 7.2 % 2x 5.8 % (train 1x 7.4, held-out 1x 0.0), centre 10.9 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":18462.040449999,"data":"  NN chunk 10/10 (43.7 min): 1x 5.6 % 2x 5.0 % (train 1x 5.8, held-out 1x 0.0), centre 9.6 mm, steering change 0.040 m/s/s\n"}
+,{"stream_name":"stdout","time":18468.323206895,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":18468.323255597,"data":"NN (chunk 8): no improvement (1x 5.6 % 2x 3.3 % (train 1x 5.8, held-out 1x 0.0), centre 9.7 mm, steering change 0.037 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":18468.323262375,"data":"NN: training wall time 43.7 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":18468.323265978,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":18468.323269284,"data":"===== loop: NN (3.9 h left) =====\n"}
+,{"stream_name":"stdout","time":18723.278425595,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":18723.278470024,"data":"  NN chunk 1/10 (4.2 min): 1x 5.4 % 2x 3.3 % (train 1x 5.6, held-out 1x 0.0), centre 10.3 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":18993.126444559,"data":"  NN chunk 2/10 (8.7 min): 1x 4.8 % 2x 4.2 % (train 1x 5.0, held-out 1x 0.0), centre 10.4 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":19260.414701383,"data":"  NN chunk 3/10 (13.2 min): 1x 5.3 % 2x 7.5 % (train 1x 5.4, held-out 1x 0.0), centre 11.2 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":19507.032659264,"data":"  NN chunk 4/10 (17.3 min): 1x 5.9 % 2x 7.5 % (train 1x 6.0, held-out 1x 0.0), centre 9.8 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":19775.299707785,"data":"  NN chunk 5/10 (21.8 min): 1x 5.7 % 2x 5.8 % (train 1x 5.9, held-out 1x 0.0), centre 9.9 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":20040.369802743,"data":"  NN chunk 6/10 (26.2 min): 1x 6.6 % 2x 5.8 % (train 1x 6.8, held-out 1x 0.0), centre 9.6 mm, steering change 0.042 m/s/s\n"}
+,{"stream_name":"stdout","time":20296.092908986,"data":"  NN chunk 7/10 (30.5 min): 1x 6.0 % 2x 5.8 % (train 1x 6.1, held-out 1x 0.0), centre 10.4 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":20554.830943948,"data":"  NN chunk 8/10 (34.8 min): 1x 5.7 % 2x 5.0 % (train 1x 5.9, held-out 1x 0.0), centre 9.9 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":20813.711261759,"data":"  NN chunk 9/10 (39.1 min): 1x 5.1 % 2x 6.7 % (train 1x 5.2, held-out 1x 0.0), centre 10.2 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":21062.167582204,"data":"  NN chunk 10/10 (43.2 min): 1x 5.4 % 2x 5.0 % (train 1x 5.6, held-out 1x 0.0), centre 10.5 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":21068.451501537,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":21068.451544483,"data":"NN (chunk 1): no improvement (1x 5.4 % 2x 3.3 % (train 1x 5.6, held-out 1x 0.0), centre 10.3 mm, steering change 0.030 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":21068.451550446,"data":"NN: training wall time 43.2 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":21068.451553089,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":21068.45155552,"data":"===== loop: NN (3.2 h left) =====\n"}
+,{"stream_name":"stdout","time":21322.09586913,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":21322.095913726,"data":"  NN chunk 1/10 (4.2 min): 1x 5.9 % 2x 7.5 % (train 1x 6.0, held-out 1x 0.0), centre 10.3 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":21586.640454129,"data":"  NN chunk 2/10 (8.6 min): 1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 9.6 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":21843.595646287,"data":"  NN chunk 3/10 (12.9 min): 1x 5.3 % 2x 5.0 % (train 1x 5.4, held-out 1x 0.0), centre 10.2 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":22111.291705257,"data":"  NN chunk 4/10 (17.4 min): 1x 5.1 % 2x 5.8 % (train 1x 5.2, held-out 1x 0.0), centre 10.2 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":22373.052010705,"data":"  NN chunk 5/10 (21.7 min): 1x 6.7 % 2x 4.2 % (train 1x 6.8, held-out 1x 0.0), centre 9.8 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":22644.176834738,"data":"  NN chunk 6/10 (26.3 min): 1x 6.8 % 2x 4.2 % (train 1x 6.9, held-out 1x 0.0), centre 10.3 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":22900.551857648,"data":"  NN chunk 7/10 (30.5 min): 1x 6.8 % 2x 4.2 % (train 1x 6.9, held-out 1x 0.0), centre 10.4 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":23160.412676176,"data":"  NN chunk 8/10 (34.9 min): 1x 6.8 % 2x 5.0 % (train 1x 7.0, held-out 1x 0.0), centre 10.0 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":23413.843714191,"data":"  NN chunk 9/10 (39.1 min): 1x 5.8 % 2x 6.7 % (train 1x 5.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":23686.354117958,"data":"  NN chunk 10/10 (43.6 min): 1x 6.2 % 2x 5.0 % (train 1x 6.4, held-out 1x 0.0), centre 10.0 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":23692.67361566,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":23692.673659238,"data":"NN (chunk 2): no improvement (1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 9.6 mm, steering change 0.035 m/s/s vs current 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":23692.673667964,"data":"NN: training wall time 43.6 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":23692.673672947,"data":"crash % at 1x: NN 5.1\n"}
+,{"stream_name":"stdout","time":23692.673677568,"data":"===== loop: NN (2.4 h left) =====\n"}
+,{"stream_name":"stdout","time":23945.763706541,"data":"NN committed model: 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":23945.763759624,"data":"  NN chunk 1/10 (4.2 min): 1x 5.1 % 2x 3.3 % (train 1x 5.2, held-out 1x 0.0), centre 9.5 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":24204.267016526,"data":"  NN chunk 2/10 (8.5 min): 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":24453.981209227,"data":"  NN chunk 3/10 (12.7 min): 1x 6.0 % 2x 3.3 % (train 1x 6.1, held-out 1x 0.0), centre 10.0 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":24720.478763544,"data":"  NN chunk 4/10 (17.1 min): 1x 7.1 % 2x 3.3 % (train 1x 7.3, held-out 1x 0.0), centre 10.6 mm, steering change 0.027 m/s/s\n"}
+,{"stream_name":"stdout","time":24978.357873649,"data":"  NN chunk 5/10 (21.4 min): 1x 5.0 % 2x 5.0 % (train 1x 5.1, held-out 1x 0.0), centre 10.0 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":25232.002413928,"data":"  NN chunk 6/10 (25.7 min): 1x 5.4 % 2x 3.3 % (train 1x 5.6, held-out 1x 0.0), centre 10.0 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":25503.599158163,"data":"  NN chunk 7/10 (30.2 min): 1x 6.7 % 2x 2.5 % (train 1x 6.8, held-out 1x 0.0), centre 10.2 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":25766.166739538,"data":"  NN chunk 8/10 (34.6 min): 1x 4.6 % 2x 3.3 % (train 1x 4.8, held-out 1x 0.0), centre 10.5 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":26029.383435248,"data":"  NN chunk 9/10 (38.9 min): 1x 4.5 % 2x 4.2 % (train 1x 4.6, held-out 1x 0.0), centre 10.9 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":26278.428662599,"data":"  NN chunk 10/10 (43.1 min): 1x 6.7 % 2x 4.2 % (train 1x 6.8, held-out 1x 0.0), centre 11.7 mm, steering change 0.027 m/s/s\n"}
+,{"stream_name":"stdout","time":26284.708479963,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":26284.708521278,"data":"NN (chunk 2): IMPROVED 1x 5.1 % 2x 2.5 % (train 1x 5.2, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s -\u003e 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":26284.708531562,"data":"NN: training wall time 43.1 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":26284.708535147,"data":"crash % at 1x: NN 5.4\n"}
+,{"stream_name":"stdout","time":26284.708538269,"data":"===== loop: NN (1.7 h left) =====\n"}
+,{"stream_name":"stdout","time":26549.27598617,"data":"NN committed model: 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":26549.276035657,"data":"  NN chunk 1/10 (4.4 min): 1x 6.4 % 2x 3.3 % (train 1x 6.6, held-out 1x 0.0), centre 10.4 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":26804.611333576,"data":"  NN chunk 2/10 (8.7 min): 1x 7.5 % 2x 6.7 % (train 1x 7.7, held-out 1x 0.0), centre 10.8 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":27070.523458754,"data":"  NN chunk 3/10 (13.1 min): 1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 10.7 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":27333.764266763,"data":"  NN chunk 4/10 (17.5 min): 1x 5.1 % 2x 7.5 % (train 1x 5.2, held-out 1x 0.0), centre 10.6 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":27591.898967695,"data":"  NN chunk 5/10 (21.8 min): 1x 5.4 % 2x 7.5 % (train 1x 5.6, held-out 1x 0.0), centre 10.6 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":27854.88599237,"data":"  NN chunk 6/10 (26.2 min): 1x 5.8 % 2x 5.8 % (train 1x 5.9, held-out 1x 0.0), centre 10.0 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":28107.890484557,"data":"  NN chunk 7/10 (30.4 min): 1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 9.7 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":28361.327429174,"data":"  NN chunk 8/10 (34.6 min): 1x 5.8 % 2x 3.3 % (train 1x 5.9, held-out 1x 0.0), centre 9.9 mm, steering change 0.031 m/s/s\n"}
+,{"stream_name":"stdout","time":28611.307095492,"data":"  NN chunk 9/10 (38.8 min): 1x 6.1 % 2x 5.8 % (train 1x 6.3, held-out 1x 0.0), centre 9.9 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":28865.718592531,"data":"  NN chunk 10/10 (43.0 min): 1x 5.0 % 2x 6.7 % (train 1x 5.1, held-out 1x 0.0), centre 9.6 mm, steering change 0.032 m/s/s\n"}
+,{"stream_name":"stdout","time":28871.926089804,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":28871.926128354,"data":"NN (chunk 8): no improvement (1x 5.8 % 2x 3.3 % (train 1x 5.9, held-out 1x 0.0), centre 9.9 mm, steering change 0.031 m/s/s vs current 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":28871.926136932,"data":"NN: training wall time 43.0 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":28871.92614245,"data":"crash % at 1x: NN 5.4\n"}
+,{"stream_name":"stdout","time":28871.926152105,"data":"===== loop: NN (1.0 h left) =====\n"}
+,{"stream_name":"stdout","time":29141.567223236,"data":"NN committed model: 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":29141.567273308,"data":"  NN chunk 1/10 (4.5 min): 1x 5.4 % 2x 2.5 % (train 1x 5.6, held-out 1x 0.0), centre 9.6 mm, steering change 0.037 m/s/s\n"}
+,{"stream_name":"stdout","time":29402.70240038,"data":"  NN chunk 2/10 (8.8 min): 1x 6.1 % 2x 5.8 % (train 1x 6.3, held-out 1x 0.0), centre 9.6 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":29649.167060628,"data":"  NN chunk 3/10 (13.0 min): 1x 6.3 % 2x 4.2 % (train 1x 6.5, held-out 1x 0.0), centre 9.6 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":29900.012664868,"data":"  NN chunk 4/10 (17.1 min): 1x 5.4 % 2x 4.2 % (train 1x 5.5, held-out 1x 0.0), centre 9.8 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":30166.137731656,"data":"  NN chunk 5/10 (21.6 min): 1x 4.8 % 2x 6.7 % (train 1x 5.0, held-out 1x 0.0), centre 10.7 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":30423.192813229,"data":"  NN chunk 6/10 (25.9 min): 1x 5.4 % 2x 3.3 % (train 1x 5.6, held-out 1x 0.0), centre 9.9 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":30693.906082696,"data":"  NN chunk 7/10 (30.4 min): 1x 4.9 % 2x 3.3 % (train 1x 5.0, held-out 1x 0.0), centre 9.1 mm, steering change 0.038 m/s/s\n"}
+,{"stream_name":"stdout","time":30962.077495791,"data":"  NN chunk 8/10 (34.8 min): 1x 6.3 % 2x 4.2 % (train 1x 6.5, held-out 1x 0.0), centre 9.8 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":31226.419998529,"data":"  NN chunk 9/10 (39.2 min): 1x 7.1 % 2x 2.5 % (train 1x 7.3, held-out 1x 0.0), centre 9.9 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":31490.324732463,"data":"  NN chunk 10/10 (43.6 min): 1x 5.4 % 2x 4.2 % (train 1x 5.6, held-out 1x 0.0), centre 10.0 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":31496.649901913,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":31496.64994545,"data":"NN (chunk 1): no improvement (1x 5.4 % 2x 2.5 % (train 1x 5.6, held-out 1x 0.0), centre 9.6 mm, steering change 0.037 m/s/s vs current 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":31496.649955158,"data":"NN: training wall time 43.6 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":31496.649960343,"data":"crash % at 1x: NN 5.4\n"}
+,{"stream_name":"stdout","time":31496.649965087,"data":"===== loop: NN (0.3 h left) =====\n"}
+,{"stream_name":"stdout","time":31767.197169904,"data":"NN committed model: 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":31767.197224704,"data":"  NN chunk 1/10 (4.5 min): 1x 7.5 % 2x 2.5 % (train 1x 7.7, held-out 1x 0.0), centre 11.0 mm, steering change 0.028 m/s/s\n"}
+,{"stream_name":"stdout","time":32028.021710203,"data":"  NN chunk 2/10 (8.9 min): 1x 5.6 % 2x 5.8 % (train 1x 5.8, held-out 1x 0.0), centre 10.0 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":32282.631620309,"data":"  NN chunk 3/10 (13.1 min): 1x 6.9 % 2x 4.2 % (train 1x 7.1, held-out 1x 0.0), centre 10.5 mm, steering change 0.030 m/s/s\n"}
+,{"stream_name":"stdout","time":32547.147598236,"data":"  NN chunk 4/10 (17.5 min): 1x 7.3 % 2x 4.2 % (train 1x 7.5, held-out 1x 0.0), centre 10.6 mm, steering change 0.029 m/s/s\n"}
+,{"stream_name":"stdout","time":32803.066148046,"data":"  NN chunk 5/10 (21.8 min): 1x 6.9 % 2x 4.2 % (train 1x 7.1, held-out 1x 0.0), centre 10.6 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":33056.493666029,"data":"  NN chunk 6/10 (26.0 min): 1x 5.7 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 10.2 mm, steering change 0.035 m/s/s\n"}
+,{"stream_name":"stdout","time":33304.720280037,"data":"  NN chunk 7/10 (30.1 min): 1x 5.2 % 2x 3.3 % (train 1x 5.3, held-out 1x 0.0), centre 10.0 mm, steering change 0.036 m/s/s\n"}
+,{"stream_name":"stdout","time":33565.770686659,"data":"  NN chunk 8/10 (34.5 min): 1x 5.2 % 2x 3.3 % (train 1x 5.3, held-out 1x 0.0), centre 10.2 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":33826.629916883,"data":"  NN chunk 9/10 (38.8 min): 1x 7.6 % 2x 3.3 % (train 1x 7.8, held-out 1x 0.0), centre 11.0 mm, steering change 0.034 m/s/s\n"}
+,{"stream_name":"stdout","time":34081.340087123,"data":"  NN chunk 10/10 (43.1 min): 1x 5.8 % 2x 4.2 % (train 1x 5.9, held-out 1x 0.0), centre 10.3 mm, steering change 0.033 m/s/s\n"}
+,{"stream_name":"stdout","time":34087.574978991,"data":"wrote docs/results/narrow/nn_chunks.csv\n"}
+,{"stream_name":"stdout","time":34087.575020758,"data":"NN (chunk 7): no improvement (1x 5.2 % 2x 3.3 % (train 1x 5.3, held-out 1x 0.0), centre 10.0 mm, steering change 0.036 m/s/s vs current 1x 5.4 % 2x 1.7 % (train 1x 5.5, held-out 1x 0.0), centre 9.7 mm, steering change 0.035 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":34087.57502924,"data":"NN: training wall time 43.1 min on 4 CPU threads (10 chunks of 240 s)\n"}
+,{"stream_name":"stdout","time":34087.575033652,"data":"crash % at 1x: NN 5.4\n"}
+,{"stream_name":"stdout","time":34087.591915273,"data":"+ /usr/bin/python3 tools/train.py bench all --trials 30\n"}
+,{"stream_name":"stdout","time":34163.575682223,"data":"# PID: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":34163.575723333,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575732025,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":34163.575735935,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":34163.57573956,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 15.0 | 24.0 |\n"}
+,{"stream_name":"stdout","time":34163.575742662,"data":"| loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 134.8 |\n"}
+,{"stream_name":"stdout","time":34163.575745718,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 14.4 |\n"}
+,{"stream_name":"stdout","time":34163.575748795,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 10.8 | - | 14.5 |\n"}
+,{"stream_name":"stdout","time":34163.575751708,"data":"| openings | train | 18 | 0.0 | 0.0 | 0.2 | - | 15.3 |\n"}
+,{"stream_name":"stdout","time":34163.575763163,"data":"| corner 90 | train | 6 | 25.0 | 31.1 | 34.4 | - | 10.8 |\n"}
+,{"stream_name":"stdout","time":34163.575766066,"data":"| **ALL train** | | 37 | **4.1** | **5.0** | **7.2** | **10.0** | |\n"}
+,{"stream_name":"stdout","time":34163.575768552,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":34163.575770962,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575773243,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":34163.575778508,"data":"wrote docs/results/narrow/bench_PID.md\n"}
+,{"stream_name":"stdout","time":34163.57578099,"data":"# LineFit: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":34163.575783604,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575785745,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":34163.575788304,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":34163.575790593,"data":"| straight | train | 2 | 0.0 | 0.0 | 5.0 | 28.3 | 27.8 |\n"}
+,{"stream_name":"stdout","time":34163.575793014,"data":"| loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 130.6 |\n"}
+,{"stream_name":"stdout","time":34163.575795313,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 13.9 |\n"}
+,{"stream_name":"stdout","time":34163.575797583,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 14.2 | - | 14.3 |\n"}
+,{"stream_name":"stdout","time":34163.575799864,"data":"| openings | train | 18 | 16.5 | 17.6 | 17.2 | - | 15.3 |\n"}
+,{"stream_name":"stdout","time":34163.575802346,"data":"| corner 90 | train | 6 | 99.4 | 97.8 | 92.8 | - | 13.1 |\n"}
+,{"stream_name":"stdout","time":34163.575804671,"data":"| **ALL train** | | 37 | **24.4** | **24.9** | **25.9** | **18.9** | |\n"}
+,{"stream_name":"stdout","time":34163.575807213,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":34163.575809623,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575811771,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":34163.575814132,"data":"wrote docs/results/narrow/bench_LineFit.md\n"}
+,{"stream_name":"stdout","time":34163.575816533,"data":"# NN: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":34163.575819174,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575821295,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":34163.575823665,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":34163.575827394,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 3.3 | 23.0 |\n"}
+,{"stream_name":"stdout","time":34163.575829964,"data":"| loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 138.0 |\n"}
+,{"stream_name":"stdout","time":34163.57583229,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 15.1 |\n"}
+,{"stream_name":"stdout","time":34163.575834659,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 10.8 | - | 14.8 |\n"}
+,{"stream_name":"stdout","time":34163.575836954,"data":"| openings | train | 18 | 1.5 | 2.6 | 3.9 | - | 14.7 |\n"}
+,{"stream_name":"stdout","time":34163.575839242,"data":"| corner 90 | train | 6 | 0.0 | 7.8 | 12.8 | - | 10.8 |\n"}
+,{"stream_name":"stdout","time":34163.575841525,"data":"| **ALL train** | | 37 | **0.7** | **2.5** | **5.5** | **2.2** | |\n"}
+,{"stream_name":"stdout","time":34163.575846619,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":34163.575849271,"data":"\n"}
+,{"stream_name":"stdout","time":34163.575851456,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":34163.575853793,"data":"wrote docs/results/narrow/bench_NN.md\n"}
+,{"stream_name":"stdout","time":34163.591921896,"data":"+ /usr/bin/python3 tools/train.py export\n"}
+,{"stream_name":"stdout","time":34163.746861283,"data":"wrote firmware/robot_fw/model_defaults.h\n"}
+,{"stream_name":"stdout","time":34163.760380918,"data":"Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).\n"}
+,{"stream_name":"stdout","time":34163.774434892,"data":"+ mkdir -p /kaggle/working/results \u0026\u0026 cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt NN/best_robot_model.txt /kaggle/working/results/\n"}
+,{"stream_name":"stderr","time":34166.519016316,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":34166.519054855,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":34166.93050158,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":34166.930533446,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":34168.652735429,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":34169.829817227,"data":"[NbConvertApp] Writing 290190 bytes to __results__.html\n"}
+]
