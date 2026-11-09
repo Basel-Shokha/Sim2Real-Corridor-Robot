@@ -139,6 +139,24 @@ struct SimConfig {
     float exp_top_speed_mps = 0.0f;
     float exp_wheel_max_mps = 0.0f;
     float nnmap_step_m = 0.0f;   // NN-map history spacing for training experiments (0 = nnmap.h default 1 cm)
+    // LineFit settings: only the NN-LineFit experiment (JOB 6, -DNNLF) uses them (LineFitCore.hpp).
+    // --- LineFit controller (linefit_params.txt) -----------------------------------------------------
+    // Shaping only; the trained values (k_heading, k_center, window) live in best_linefit_model.txt.
+    float lf_base_speed_frac = 1.0f;        // cruise speed as a fraction of max_linear_speed_mps
+    float lf_max_point_range_m = 1.0f;      // ToF readings farther than this are not used as wall points
+    float lf_max_aim_offset_deg = 20.0f;    // centring never aims more than this off the track axis
+    float lf_min_fit_spread_m = 0.12f;      // a wall line needs points covering at least this length
+    float lf_outlier_m = 0.03f;             // points this far from a first fit are dropped before the refit
+    float lf_acquire_turn_speed_mps = 0.12f;// wheel speed while turning in place to find the walls
+    float lf_max_parallel_deg = 20.0f;      // two fitted lines further apart than this are not both side walls
+    float lf_max_fit_rms_m = 0.02f;
+    int lf_drop_moved = 1;                  // sim only (A3 test): 0 = DropMovedWall off
+    int lf_cone_from_start = 1;             // 1 = also correct the points seen before the first line (tilt fix, Nov 2026)
+    int lf_cone_correct = 1;                // 1 = place each wall point where the ToF cone's nearest return came from         // a wall line whose points scatter more than this is rejected
+    // Fit-quality fallback to the PID law (tasks.txt A2), see LineFitController.hpp.
+    int lf_fallback = 0;
+    float lf_fb_q_low = 0.3f, lf_fb_q_high = 0.5f;
+    float lf_fb_kp = 0.91534f, lf_fb_ki = 0.0187652f, lf_fb_kd = 0.0001f, lf_fb_base_frac = 1.0f;
 
     // --- ToF field of view ----------------------------------------------------------------------
     // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
@@ -402,6 +420,40 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "max_speed_bias_std") ss >> config.max_speed_bias_std;
         }
     }
+    std::ifstream lf_file("linefit_params.txt");
+    if (!lf_file.is_open()) {
+        // (only NN-LineFit uses these)
+    } else {
+        std::string line;
+        bool first_line = true;
+        while (std::getline(lf_file, line)) {
+            if (first_line && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+            first_line = false;
+            if (line.empty() || line[0] == '#') continue;
+            std::stringstream ss(line);
+            std::string key;
+            ss >> key;
+            if (key == "lf_base_speed_frac") ss >> config.lf_base_speed_frac;
+            else if (key == "lf_max_point_range_m") ss >> config.lf_max_point_range_m;
+            else if (key == "lf_max_aim_offset_deg") ss >> config.lf_max_aim_offset_deg;
+            else if (key == "lf_min_fit_spread_m") ss >> config.lf_min_fit_spread_m;
+            else if (key == "lf_outlier_m") ss >> config.lf_outlier_m;
+            else if (key == "lf_acquire_turn_speed_mps") ss >> config.lf_acquire_turn_speed_mps;
+            else if (key == "lf_max_parallel_deg") ss >> config.lf_max_parallel_deg;
+            else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
+            else if (key == "lf_cone_correct") ss >> config.lf_cone_correct;
+            else if (key == "lf_cone_from_start") ss >> config.lf_cone_from_start;
+            else if (key == "lf_drop_moved") ss >> config.lf_drop_moved;
+            else if (key == "lf_fallback") ss >> config.lf_fallback;
+            else if (key == "lf_fb_q_low") ss >> config.lf_fb_q_low;
+            else if (key == "lf_fb_q_high") ss >> config.lf_fb_q_high;
+            else if (key == "lf_fb_kp") ss >> config.lf_fb_kp;
+            else if (key == "lf_fb_ki") ss >> config.lf_fb_ki;
+            else if (key == "lf_fb_kd") ss >> config.lf_fb_kd;
+            else if (key == "lf_fb_base_frac") ss >> config.lf_fb_base_frac;
+        }
+    }
+    // The sim steps at the control period (the ToF period on the robot).
     // The sim steps at the control period (the ToF period on the robot).
     if (config.control_period_s > 0.0005f) SIMULATION_DT = config.control_period_s;
     {

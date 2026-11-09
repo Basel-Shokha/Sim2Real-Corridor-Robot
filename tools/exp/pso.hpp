@@ -19,6 +19,11 @@ namespace pso {
 template <class B, class = void> struct IsPid : std::false_type {};
 template <class B> struct IsPid<B, std::void_t<decltype(std::declval<B>().kp)>> : std::true_type {};
 
+template <class B, class = void> struct HasHPid : std::false_type {};
+template <class B> struct HasHPid<B, std::void_t<decltype(std::declval<B>().heading_pid)>> : std::true_type {};
+template <class B> bool HPid(const B& b) { if constexpr (HasHPid<B>::value) return b.heading_pid; else { (void)b; return false; } }
+template <class B> bool Ransac(const B& b) { if constexpr (HasHPid<B>::value) return b.fit_method == 2; else { (void)b; return false; } }
+
 struct Dim { float lo, hi; };  // bounds in the normalised (log) space
 
 template <class B> std::vector<Dim> Dims(const B& b) {
@@ -29,8 +34,8 @@ template <class B> std::vector<Dim> Dims(const B& b) {
     } else {
         std::vector<Dim> d = {{std::log(1e-3f), std::log(20.0f)}, {std::log(1e-3f), std::log(100.0f)},
                               b.window_m > 0.0f ? Dim{std::log(0.05f), std::log(3.0f)} : Dim{std::log(0.2f), std::log(10.0f)}};
-        if (b.heading_pid) { d.push_back({std::log(1e-3f), std::log(20.0f)}); d.push_back({std::log(1e-4f), std::log(5.0f)}); }
-        if (b.fit_method == 2) d.push_back({std::log(0.002f), std::log(0.05f)});
+        if (HPid(b)) { d.push_back({std::log(1e-3f), std::log(20.0f)}); d.push_back({std::log(1e-4f), std::log(5.0f)}); }
+        if (Ransac(b)) d.push_back({std::log(0.002f), std::log(0.05f)});
         return d;
     }
 }
@@ -43,8 +48,10 @@ template <class B> std::vector<float> Get(const B& b) {
         return x;
     } else {
         std::vector<float> x = {L(b.k_heading, 1e-3f), L(b.k_center, 1e-3f), L(b.window_m > 0.0f ? b.window_m : b.window_s, 0.05f)};
-        if (b.heading_pid) { x.push_back(L(b.ki_heading, 1e-3f)); x.push_back(L(b.kd_heading, 1e-4f)); }
-        if (b.fit_method == 2) x.push_back(L(b.ransac_thr_m, 0.002f));
+        if constexpr (HasHPid<B>::value) {
+            if (b.heading_pid) { x.push_back(L(b.ki_heading, 1e-3f)); x.push_back(L(b.kd_heading, 1e-4f)); }
+            if (b.fit_method == 2) x.push_back(L(b.ransac_thr_m, 0.002f));
+        }
         return x;
     }
 }
@@ -56,9 +63,11 @@ template <class B> void Set(B& b, const std::vector<float>& x) {
     } else {
         b.k_heading = std::exp(x[0]); b.k_center = std::exp(x[1]);
         (b.window_m > 0.0f ? b.window_m : b.window_s) = std::exp(x[2]);
-        size_t k = 3;
-        if (b.heading_pid) { b.ki_heading = std::exp(x[k++]); b.kd_heading = std::exp(x[k++]); }
-        if (b.fit_method == 2) b.ransac_thr_m = std::exp(x[k++]);
+        if constexpr (HasHPid<B>::value) {
+            size_t k = 3;
+            if (b.heading_pid) { b.ki_heading = std::exp(x[k++]); b.kd_heading = std::exp(x[k++]); }
+            if (b.fit_method == 2) b.ransac_thr_m = std::exp(x[k++]);
+        }
     }
 }
 

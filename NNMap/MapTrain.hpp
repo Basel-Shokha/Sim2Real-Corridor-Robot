@@ -8,6 +8,42 @@
 #include <vector>
 
 namespace maptrain {
+#ifdef NNLF
+// NN-LineFit (JOB 6): the same loss on the small MLP of LfNet.hpp.
+using namespace nnlf;
+struct Sample { Inputs in; float tv, tw; };
+constexpr float TURN_WEIGHT = 2.0f;
+inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* pv = nullptr, float* pw = nullptr) {
+    float h1[H1], h2[H2], o[NO];
+    for (int j = 0; j < H1; ++j) { float z = W.c1[j]; for (int i = 0; i < NI; ++i) z += s.in.x[i] * W.a1[i][j]; h1[j] = tanhf(z); }
+    for (int j = 0; j < H2; ++j) { float z = W.c2[j]; for (int i = 0; i < H1; ++i) z += h1[i] * W.a2[i][j]; h2[j] = tanhf(z); }
+    for (int k = 0; k < NO; ++k) { float z = W.c3[k]; for (int i = 0; i < H2; ++i) z += h2[i] * W.a3[i][k]; o[k] = z; }
+    float sv = 1.0f / (1.0f + expf(-o[0])), tw = tanhf(o[1]);
+    if (pv) *pv = sv;
+    if (pw) *pw = tw;
+    float ev = sv - s.tv, ew = tw - s.tw;
+    float loss = ev * ev + TURN_WEIGHT * ew * ew;
+    if (!grad) return loss;
+    Weights& G = *grad;
+    float dout[NO] = {2.0f * ev * sv * (1.0f - sv), 2.0f * TURN_WEIGHT * ew * (1.0f - tw * tw)};
+    float d2[H2], d1[H1];
+    for (int i = 0; i < H2; ++i) {
+        float a = 0.0f;
+        for (int k = 0; k < NO; ++k) { G.a3[i][k] += h2[i] * dout[k]; a += W.a3[i][k] * dout[k]; }
+        d2[i] = a * (1.0f - h2[i] * h2[i]);
+    }
+    for (int k = 0; k < NO; ++k) G.c3[k] += dout[k];
+    for (int i = 0; i < H1; ++i) {
+        float a = 0.0f;
+        for (int j = 0; j < H2; ++j) { G.a2[i][j] += h1[i] * d2[j]; a += W.a2[i][j] * d2[j]; }
+        d1[i] = a * (1.0f - h1[i] * h1[i]);
+    }
+    for (int j = 0; j < H2; ++j) G.c2[j] += d2[j];
+    for (int i = 0; i < NI; ++i) for (int j = 0; j < H1; ++j) G.a1[i][j] += s.in.x[i] * d1[j];
+    for (int j = 0; j < H1; ++j) G.c1[j] += d1[j];
+    return loss;
+}
+#else
 using namespace nnmap;
 
 struct Sample {
@@ -119,11 +155,13 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     return loss;
 }
 
+#endif  // NNLF
+
 struct Adam {
     std::vector<float> m, v;
     int t = 0;
     float b1 = 0.9f, b2 = 0.999f, eps = 1e-8f;
-    explicit Adam(int n = NW) : m(n, 0.0f), v(n, 0.0f) {}
+    explicit Adam(int n = net::NW) : m(n, 0.0f), v(n, 0.0f) {}
     // w -= lr * adam(g); for ascent pass -g.
     void Step(float* w, const float* g, int n, float lr) {
         ++t;

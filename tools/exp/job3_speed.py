@@ -24,11 +24,20 @@ CAUSES = ["spawn", "emergency", "curve", "width_step", "slant", "shift_bump", "g
 LABEL = {"PID": "PID", "LineFit": "LineFit", "LineFitHough": "LineFit-Hough", "NN": "NN (old, 2 wheel outputs)", "NNMap": "NN-map"}
 
 
-def run(ctrl, v, virtual, trials):
+WHEEL_KD = float([ln.split()[1] for ln in open(os.path.join(C.ROOT, "PID", "sim_config.txt")) if ln.startswith("wheel_kd ")][0])
+PASSES = {"real": "0.156 real", "virtual": "0.31 virtual", "fast": "0.31 virtual, no delay"}
+
+
+def run(ctrl, v, pas, trials):
     ov = {"error_params.txt": {"exp_top_speed_mps": v}}
-    if virtual:
+    if pas in ("virtual", "fast"):
+        # Motors twice as strong (battery 2 x 8.05 V): the wheel can reach ~0.31 m/s. The wheel PID's PWM-per-speed gains
+        # are halved so the inner loop behaves the same in speed terms (the static-friction PWM offset stays).
         ov["error_params.txt"].update({"exp_wheel_max_mps": 0.31, "battery_v": 16.1})
-    return C.evaluate(ctrl, f"spd_{ctrl}_{v}_{int(virtual)}", overrides=ov, trials=trials)
+        ov["sim_config.txt"] = {"wheel_ff_gain": 2.785 / 2, "wheel_kp": 1, "wheel_ki": 0.0005, "wheel_kd": WHEEL_KD / 2}
+    if pas == "fast":  # reaction delay removed: no ToF reading age, no output smoothing (rate limits)
+        ov["error_params.txt"].update({"tof_latency_s": 0, "tof_latency_jitter_s": 0, "steer_smooth": 0})
+    return C.evaluate(ctrl, f"spd_{ctrl}_{v}_{pas}", overrides=ov, trials=trials)
 
 
 HDR = None
@@ -52,20 +61,21 @@ def main():
         ctrls = a.ctrl.split(",")
         speeds = [float(v) for v in a.speeds.split(",")]
         rows, crow = load_csv("speed_sweep.csv"), load_csv("speed_causes.csv")
-        for virtual in [p == "virtual" for p in a.passes.split(",")]:
+        for pas in a.passes.split(","):
+            virtual = pas != "real"
             for ctrl in ctrls:
                 for v in speeds:
-                    r = run(ctrl, v, virtual, a.trials)
+                    r = run(ctrl, v, pas, a.trials)
                     x = r[1.0]
-                    wm = "0.31 virtual" if virtual else "0.156 real"
+                    wm = PASSES[pas]
                     rows = [q for q in rows if not (q[0] == ctrl and q[1] == wm and abs(float(q[2]) - v) < 1e-9)]
                     rows.append([ctrl, wm, v] + C.result_row("", r)[1:] +
                                 [round(x["he_std"], 3), round(x["lat_std"], 3), round(x["speed"], 4), round(x["sat_cmd"], 2), round(x["sat_pwm"], 2)])
-                    crow = [q for q in crow if not (q[0] == ctrl and q[1] == ("virtual" if virtual else "real") and abs(float(q[2]) - v) < 1e-9)]
+                    crow = [q for q in crow if not (q[0] == ctrl and q[1] == pas and abs(float(q[2]) - v) < 1e-9)]
                     for m in C.MULTS:
-                        crow.append([ctrl, "virtual" if virtual else "real", v, f"{m:g}x"] +
+                        crow.append([ctrl, pas, v, f"{m:g}x"] +
                                     [sum(n for (tr, mm, c), n in r["causes"].items() if mm == m and c == k) for k in CAUSES])
-                    print(f"{ctrl:8} V {v:.3f} {'virt' if virtual else 'real'}: " + C.summary_line("", r)[2:] +
+                    print(f"{ctrl:8} V {v:.3f} {pas}: " + C.summary_line("", r)[2:] +
                           f" | wobble he {x['he_std']:.2f} deg lat {x['lat_std']:.1f} mm | v {x['speed']:.3f} | sat steer {x['sat_cmd']:.1f} % pwm {x['sat_pwm']:.1f} %",
                           flush=True)
                     rows.sort(key=lambda q: (q[0], q[1], float(q[2])))
@@ -84,13 +94,13 @@ def plot():
     fig, ax = p.subplots(2, 3, figsize=(15, 8.5))
     col = {c: f"C{i}" for i, c in enumerate(ctrls)}
     for c in ctrls:
-        for wm, ls in (("0.156 real", "-"), ("0.31 virtual", ":")):
+        for wm, ls in (("0.156 real", "-"), ("0.31 virtual", ":"), ("0.31 virtual, no delay", "--")):
             R = sorted([r for r in rows if r["controller"] == c and r["wheel_max"] == wm], key=lambda r: float(r["top_speed"]))
             if not R:
                 continue
             X = [float(r["top_speed"]) for r in R]
             g = lambda k: [float(r[k]) for r in R]  # noqa: E731
-            lab = LABEL[c] + (" (virtual 0.31 wheel max)" if wm.endswith("virtual") else "")
+            lab = LABEL[c] + {"0.156 real": "", "0.31 virtual": " (virtual 0.31 wheel max)", "0.31 virtual, no delay": " (virtual max, no reaction delay)"}[wm]
             ax[0, 0].plot(X, g("crash_1x"), ls, marker="o", color=col[c], label=lab, ms=4)
             if wm.endswith("real"):
                 ax[0, 1].plot(X, g("crash_0x"), "--", marker="s", color=col[c], ms=3, label=LABEL[c] + " 0x")
@@ -102,7 +112,7 @@ def plot():
             if wm.endswith("real"):
                 ax[1, 2].plot(X, g("pwm_sat_pct_1x"), "-.", marker="x", color=col[c], ms=4)
     ax[1, 1].plot([0.05, 0.21], [0.05, 0.21], color="grey", lw=0.8, label="= top speed")
-    T = [("crash % at 1x noise (dotted: virtual wheel max 0.31 m/s)", "crash %"), ("crash % at 0x (dashed) and 2x (solid), real wheels", "crash %"),
+    T = [("crash % at 1x (dotted: virtual wheel max 0.31; dashed: + no ToF latency / smoothing)", "crash %"), ("crash % at 0x (dashed) and 2x (solid), real wheels", "crash %"),
          ("wobble: std of heading error, finished runs, 1x", "deg"), ("wobble: std of lateral offset, finished runs, 1x", "mm"),
          ("mean ground speed while driving, 1x", "m/s"), ("steering saturation % (solid/dotted), PWM at limit % (dash-dot), 1x", "% of ticks")]
     for (t, yl), a in zip(T, ax.flat):

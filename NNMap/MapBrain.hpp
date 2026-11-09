@@ -1,9 +1,13 @@
 #pragma once
+#ifdef NNLF
+#include "LfNet.hpp"  // JOB 6 experiment: NN-LineFit instead of NN-map (same interface)
+#else
 // MapBrain: the NN-map controller in the simulator. The network, the point map and the output mapping are
 // firmware/robot_fw/nnmap.h (included, not copied), so the simulator runs the robot's code.
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include "../firmware/robot_fw/nnmap.h"
+namespace net = nnmap;  // what NNMap/train.cpp trains (LfNet.hpp: nnlf)
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -117,3 +121,4 @@ struct MapBrain {
         return true;
     }
 };
+#endif  // NNLF

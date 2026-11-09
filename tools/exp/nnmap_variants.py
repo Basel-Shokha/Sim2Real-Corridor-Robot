@@ -44,6 +44,7 @@ V = {
     "wide":     ({"NNMAP_H1": 32, "NNMAP_H2": 32}, None),                    # per-point 32-32
     "deep":     ({"NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),    # head 32-32-16-2
     "both":     ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),
+    "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
 }
 
 
@@ -53,7 +54,7 @@ def defs(name):
 
 
 def _exe(kind, name):
-    tag = "_".join(f"{k[6:]}{v}" for k, v in sorted(V[name][0].items())) or "default"
+    tag = "_".join(f"{k.replace('NNMAP_', '')}{v}" for k, v in sorted(V[name][0].items())) or "default"
     exe = os.path.join(tune.WORK, "bin", f"{kind}_NNMap_{tag}")
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     if kind == "evalrun":
@@ -75,6 +76,8 @@ def overrides(name):
 def macs(name):
     """Multiply-adds per control tick (full map): per-point net x points + head."""
     d = V[name][0]
+    if d.get("NNLF"):  # 10-16-16-2 MLP (+ LineFit's own fit, not counted)
+        return 10 * 16 + 16 * 16 + 16 * 2, 32, 10 * 16 + 16 + 16 * 16 + 16 + 16 * 2 + 2
     K = d.get("NNMAP_K", 20); H1 = d.get("NNMAP_H1", 16); H2 = d.get("NNMAP_H2", 16)
     G1 = d.get("NNMAP_G1", 24); G2 = d.get("NNMAP_G2", 16); GX = d.get("NNMAP_GX", 0)
     NP = 3 * K

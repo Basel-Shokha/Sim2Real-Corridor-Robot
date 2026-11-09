@@ -358,6 +358,8 @@ void WriteTrainingXlsx(const std::string& filepath, const std::vector<GenMetric>
 //   --resume PATH|none  checkpoint to resume from; "none" starts from a random population
 //   --signal-model 0|1  override error_params.txt tof_signal_model
 //   --rays N            override error_params.txt tof_rays
+//   --pso               particle swarm optimisation instead of the GA (same population, init, evaluation)
+//   --curve FILE        convergence CSV: gen, simulator episodes so far, champion uniform fitness, its crashes
 //   --quiet             suppress training_log.csv and the xlsx chart (for batch experiments,
 //                       which would otherwise have every run append to the same log)
 struct TrainArgs {
@@ -370,6 +372,8 @@ struct TrainArgs {
     int signal_model = -1;                   // -1 = take it from error_params.txt
     int rays = -1;
     bool quiet = false;
+    bool pso = false;                        // JOB 5: particle swarm instead of the GA (tools/exp/pso.hpp)
+    std::string curve;                       // CSV: gen,episodes,uniform_fitness,crashes,saved_crashes per generation
 };
 
 static TrainArgs ParseArgs(int argc, char** argv) {
@@ -386,10 +390,14 @@ static TrainArgs ParseArgs(int argc, char** argv) {
         else if (k == "--signal-model") a.signal_model = std::stoi(next());
         else if (k == "--rays") a.rays = std::stoi(next());
         else if (k == "--quiet") a.quiet = true;
+        else if (k == "--pso") a.pso = true;
+        else if (k == "--curve") a.curve = next();
         else std::cerr << "Warning: unknown argument '" << k << "' ignored.\n";
     }
     return a;
 }
+
+#include "../tools/exp/pso.hpp"
 
 int main(int argc, char** argv) {
     std::signal(SIGINT, SignalHandler);
@@ -473,6 +481,12 @@ int main(int argc, char** argv) {
     std::vector<TrackResult> track_results(tracks.size());
     const std::vector<float> uniform_weights(tracks.size(), 1.0f);
 
+    pso::State swarm;
+    if (args.pso) swarm.Init(pop);
+    std::ofstream curve_f;
+    if (!args.curve.empty()) { curve_f.open(args.curve); curve_f << "gen,episodes,uniform_fitness,crashes,saved_crashes\n"; }
+    long long episodes = 0;
+
     auto time_left = [&]() {
         if (args.seconds <= 0) return true;
         return std::chrono::steady_clock::now() - start_time < std::chrono::seconds(args.seconds);
@@ -488,6 +502,8 @@ int main(int argc, char** argv) {
             pop[i].fitness = EvaluateOnTracks(pop[i].brain, tracks, curriculum.weights, config, gen);
         }
 
+        episodes += (long long)POP_SIZE * (long long)tracks.size() * EPISODES_PER_TRACK;
+        if (args.pso) swarm.Observe(pop);  // particle order, before the sort
         std::sort(pop.begin(), pop.end(), [](const Candidate& a, const Candidate& b) {
             return a.fitness > b.fitness;
         });
@@ -502,6 +518,7 @@ int main(int argc, char** argv) {
         for (const auto& r : track_results) {
             crashes += r.crashes;  // total crashed episodes, so 1-in-4 beats 4-in-4
         }
+        episodes += (long long)tracks.size() * EPISODES_PER_TRACK;
 
         if (crashes < saved_crashes || (crashes == saved_crashes && uniform_fitness > saved_uniform)) {
             saved_crashes = crashes;
@@ -511,6 +528,9 @@ int main(int argc, char** argv) {
         }
 
         curriculum.Update(track_results);
+        if (curve_f.is_open())
+            curve_f << gen << "," << episodes << "," << uniform_fitness << "," << crashes << ","
+                    << std::min(saved_crashes, crashes) << std::endl;
 
         float avg_fitness = 0.0f;
         for (const auto& cand : pop) {
@@ -560,6 +580,11 @@ int main(int argc, char** argv) {
 
         // Elitism within the generation: the winner seeds the next population unmutated at index 0,
         // so it is always re-tested rather than assumed still best.
+        if (args.pso) {  // the swarm moves; pop is rewritten in particle order
+            std::mt19937 pso_rng(SeedMix(g_run_seed, (unsigned)(gen * 100 + 7)));
+            swarm.Step(pop, pso_rng);
+            continue;
+        }
         pop[0] = champion;
         for (int i = 1; i < POP_SIZE; ++i) {
             std::mt19937 mutate_rng(SeedMix(g_run_seed, (unsigned)(gen * 100 + i)));

@@ -207,22 +207,27 @@ static int GradCheck(const SimConfig& cfg) {
     std::mt19937 r(3);
     std::normal_distribution<float> N(0.0f, 0.6f);
     float* w = b.Flat();
-    for (int i = 0; i < nnmap::NW; ++i) w[i] += 0.3f * N(r);
+    for (int i = 0; i < net::NW; ++i) w[i] += 0.3f * N(r);
     maptrain::Sample s;
+#ifdef NNLF
+    for (int i = 0; i < nnlf::NI; ++i) s.in.x[i] = N(r);
+    s.tv = 0.8f; s.tw = -0.3f;
+#else
     s.in.n = 23;
     for (int p = 0; p < s.in.n; ++p) for (int i = 0; i < nnmap::FI; ++i) s.in.p[p][i] = N(r);
     s.in.wheels[0] = 0.4f; s.in.wheels[1] = 0.7f; s.tv = 0.8f; s.tw = -0.3f;
-    nnmap::Weights g{};
+#endif
+    net::Weights g{};
     std::memset(&g, 0, sizeof g);
     maptrain::LossGrad(b.W, s, &g);
     // the analytic forward must equal the firmware forward
-    float o[2]; nnmap::Forward(b.W, s.in, o);
+    float o[2]; net::Forward(b.W, s.in, o);
     float pv, pw; maptrain::LossGrad(b.W, s, nullptr, &pv, &pw);
     std::printf("forward check: firmware sigmoid %.7f tanh %.7f, trainer %.7f %.7f\n", 1 / (1 + std::exp(-o[0])), std::tanh(o[1]), pv, pw);
     const float* ga = reinterpret_cast<const float*>(&g);
     double worst = 0;
     int bad = 0;
-    for (int i = 0; i < nnmap::NW; i += 7) {
+    for (int i = 0; i < net::NW; i += 7) {
         float keep = w[i], h = 1e-3f;
         w[i] = keep + h; float lp = maptrain::LossGrad(b.W, s, nullptr);
         w[i] = keep - h; float lm = maptrain::LossGrad(b.W, s, nullptr);
@@ -231,7 +236,7 @@ static int GradCheck(const SimConfig& cfg) {
         if (err > worst) worst = err;
         if (err > 0.05 && std::abs(num - ga[i]) > 1e-4) ++bad;
     }
-    std::printf("gradient check: worst relative error %.4f, %d bad of %d checked\n", worst, bad, nnmap::NW / 7 + 1);
+    std::printf("gradient check: worst relative error %.4f, %d bad of %d checked\n", worst, bad, net::NW / 7 + 1);
     return bad ? 1 : 0;
 }
 
@@ -299,7 +304,7 @@ static void Fit(MapBrain& brain, std::vector<maptrain::Sample>& data, const Args
     maptrain::Adam opt;
     const int B = 256;
     int nth = omp_get_max_threads();
-    std::vector<nnmap::Weights> tg(nth);
+    std::vector<net::Weights> tg(nth);
     for (int ep = 0; ep < a.epochs && !g_stop; ++ep) {
         std::shuffle(tr.begin(), tr.end(), rr);
         float lr = a.dagger_lr * (0.2f + 0.8f * (1.0f - (float)ep / a.epochs));
@@ -311,9 +316,9 @@ static void Fit(MapBrain& brain, std::vector<maptrain::Sample>& data, const Args
 #pragma omp parallel for reduction(+ : bl)
             for (int i = 0; i < nb; ++i) bl += maptrain::LossGrad(brain.W, data[tr[b0 + i]], &tg[omp_get_thread_num()]);
             tl += bl;
-            std::vector<float> g(nnmap::NW, 0.0f);
-            for (auto& t : tg) { const float* p = reinterpret_cast<const float*>(&t); for (int k = 0; k < nnmap::NW; ++k) g[k] += p[k] / nb; }
-            opt.Step(brain.Flat(), g.data(), nnmap::NW, lr);
+            std::vector<float> g(net::NW, 0.0f);
+            for (auto& t : tg) { const float* p = reinterpret_cast<const float*>(&t); for (int k = 0; k < net::NW; ++k) g[k] += p[k] / nb; }
+            opt.Step(brain.Flat(), g.data(), net::NW, lr);
         }
         if (ep % 5 == 4 || ep == a.epochs - 1) {
             double vl = 0;
@@ -406,7 +411,7 @@ static void EsPerturb(const MapBrain& base, unsigned seed, float sigma, int sign
     std::mt19937 r(seed);
     std::normal_distribution<float> N(0.0f, 1.0f);
     float* w = out.Flat();
-    for (int i = 0; i < nnmap::NW; ++i) w[i] += sign * sigma * N(r);
+    for (int i = 0; i < net::NW; ++i) w[i] += sign * sigma * N(r);
 }
 
 static void Es(MapBrain& brain, const std::vector<LoadedTrack>& tracks, const SimConfig& cfg, const Args& a) {
@@ -449,16 +454,16 @@ static void Es(MapBrain& brain, const std::vector<LoadedTrack>& tracks, const Si
         std::sort(ord.begin(), ord.end(), [&](int x, int y) { return fit[x] < fit[y]; });
         std::vector<float> rk(2 * P);
         for (int i = 0; i < 2 * P; ++i) rk[ord[i]] = (float)i / (2 * P - 1) - 0.5f;
-        std::vector<float> g(nnmap::NW, 0.0f);
+        std::vector<float> g(net::NW, 0.0f);
         for (int p = 0; p < P; ++p) {
             std::mt19937 r(SeedMix(a.seed ^ 0x77u, gen * 1000 + p));
             std::normal_distribution<float> N(0.0f, 1.0f);
             float d = rk[2 * p] - rk[2 * p + 1];
-            for (int i = 0; i < nnmap::NW; ++i) g[i] += d * N(r);
+            for (int i = 0; i < net::NW; ++i) g[i] += d * N(r);
         }
         const float* w = brain.Flat();
-        for (int i = 0; i < nnmap::NW; ++i) g[i] = -g[i] / (2.0f * P * a.sigma) + a.wd * w[i];  // Adam minimises
-        opt.Step(brain.Flat(), g.data(), nnmap::NW, a.lr);
+        for (int i = 0; i < net::NW; ++i) g[i] = -g[i] / (2.0f * P * a.sigma) + a.wd * w[i];  // Adam minimises
+        opt.Step(brain.Flat(), g.data(), net::NW, a.lr);
         float mf = 0; int mc = 0;
         for (int c = 0; c < 2 * P; ++c) { mf += fit[c] / (2 * P); mc += crashes[c]; }
         auto el = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - t0).count();
@@ -485,7 +490,7 @@ int main(int argc, char** argv) {
     SimConfig cfg = LoadConfig("sim_config.txt");
     if (a.phase == "gradcheck") return GradCheck(cfg);
     std::vector<LoadedTrack> tracks = LoadTrackSet(TrackNames(cfg, a.tracks));
-    std::printf("NN-map: %d weights, %zu tracks, %d threads, control period %.0f ms\n", nnmap::NW, tracks.size(),
+    std::printf("NN-map: %d weights, %zu tracks, %d threads, control period %.0f ms\n", net::NW, tracks.size(),
                 omp_get_max_threads(), SIMULATION_DT * 1000);
     Teacher T;
     if (a.t_ref >= 0) T.tp.ref_x_m = a.t_ref;
