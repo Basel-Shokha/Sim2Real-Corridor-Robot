@@ -63,6 +63,17 @@ elif src:
 else:
     sh(["git", "clone", "--depth", "50", url, "repo"])
     os.chdir("repo")
+sh("nproc; g++ --version | head -1; python3 --version", check=False)
+import base64
+EXP = base64.b64decode("__CMD_B64__".replace("__CMD" + "_B64__", "")).decode()  # filled in by the workflow (cmd input)
+if EXP:
+    # Experiment mode (Nov 2026): run the command, return docs/results (+ the log) in the notebook output; the fetch
+    # workflow commits them to kaggle-results-<notebook>. Nothing is pushed from here.
+    sh("pip install --quiet matplotlib numpy", check=False)
+    r = sh(["bash", "-c", EXP + " 2>&1 | tee /kaggle/working/exp.log"], check=False)
+    sh("mkdir -p /kaggle/working/results && tar -czf /kaggle/working/results/exp.tar.gz docs/results tracks && "
+       "cp /kaggle/working/exp.log /kaggle/working/results/", check=False)
+    sys.exit(0)
 sh("git config user.name 'Kaggle training' && git config user.email 'kaggle-training@users.noreply.github.com'")
 # Continue on kaggle-results if it exists (previous runs), else start it from main.
 if sh(f"git ls-remote --exit-code --heads origin {BRANCH}", check=False).returncode == 0:

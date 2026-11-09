@@ -21,6 +21,9 @@ on:
       notebook:
         description: "Kaggle notebook name (a different name runs in parallel with the others)"
         default: "str-robot-training"
+      cmd:
+        description: "Experiment mode: a shell command run from the repository root instead of the training loop (its docs/results come back via Kaggle fetch). Empty = training."
+        default: ""
       gpu_bench:
         description: "true = no training: run kaggle/gpu_kernel.py on a GPU (GPU simulator correctness + speed vs C++). Uses GPU quota."
         default: "false"
@@ -51,10 +54,14 @@ jobs:
           if [ -z "$T" ]; then echo "::error::Repository secret KAGGLE_TOKEN (account 1) or KAGGLE_TOKEN_2 (account 2) is missing"; exit 1; fi
       - name: Fill in the notebook
         env:
+          EXP_CMD: ${{ github.event.inputs.cmd }}
           KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
         run: |
           sed -i "s/__KAGGLE_USER__/${KAGGLE_USERNAME}/; s/str-robot-training/${{ github.event.inputs.notebook }}/; s/STR robot training/${{ github.event.inputs.notebook }}/" kaggle/kernel-metadata.json
           sed -i "s/__HOURS__/${{ github.event.inputs.hours }}/; s/__ONLY__/${{ github.event.inputs.only }}/; s/__STOP__/${{ github.event.inputs.stop_below }}/g" kaggle/train_kernel.py
+          CMD_B64=$(printf '%s' "$EXP_CMD" | base64 -w0)
+          sed -i "s#__CMD_B64__#${CMD_B64}#" kaggle/train_kernel.py
+          [ -n "$EXP_CMD" ] && echo "experiment command: $EXP_CMD" || true
           if [ "${{ github.event.inputs.gpu_bench }}" = "true" ]; then
             sed -i 's/"code_file": "train_kernel.py"/"code_file": "gpu_kernel.py"/; s/"enable_gpu": false/"enable_gpu": true/' kaggle/kernel-metadata.json
             echo "GPU benchmark notebook (no training)"

@@ -49,6 +49,14 @@ jobs:
           test -d "$R" || { echo "::error::No results folder in the notebook output"; exit 1; }
           git config user.name "Kaggle fetch" && git config user.email "kaggle-fetch@users.noreply.github.com"
           git checkout -B kaggle-results-${{ github.event.inputs.notebook }}
+          if [ -f "$R/exp.tar.gz" ]; then  # experiment mode (train_kernel.py cmd): docs/results of the run
+            tar -xzf "$R/exp.tar.gz"
+            cp "$R/exp.log" docs/results/kaggle_${{ github.event.inputs.notebook }}.log 2>/dev/null || true
+            git add -A docs/results tracks
+            git commit -m "Kaggle experiment ${{ github.event.inputs.notebook }} (run ${GITHUB_RUN_ID})" || echo "nothing new"
+            git push -f origin kaggle-results-${{ github.event.inputs.notebook }}
+            exit 0
+          fi
           if [ -f "$R/gpu_bench.txt" ]; then  # GPU benchmark notebook (gpu_bench = true): no models, just the report
             cat "$R/gpu_bench.txt"
             mkdir -p docs/results && cp "$R/gpu_bench.txt" docs/results/gpu_bench.txt

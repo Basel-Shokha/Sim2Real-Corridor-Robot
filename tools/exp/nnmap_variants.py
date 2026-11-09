@@ -136,22 +136,22 @@ def evaluate(name, label, model_text, tracks=None, mults=C.MULTS, seeds=C.SEEDS,
 
 
 def cmd_eval(names, a):
-    out = os.path.join(C.RESULTS, "nnmap_models", "eval.json")
-    allr = json.load(open(out)) if os.path.exists(out) else {}
+    """One JSON per variant (docs/results/nnmap_models/eval_<variant>.json), so parallel runs do not clash."""
     for n in names:
         text = open(os.path.join(MODELS, f"{n}.txt")).read()
         rt = evaluate(n, f"ev_{n}_train", text, tracks=C.RW, trials=a.trials)
         rh = evaluate(n, f"ev_{n}_held", text, tracks=HELD, trials=a.trials * 3)
-        allr[n] = {"train": {f"{m:g}": {k: rt[m][k] for k in ("crash", "std", "ci", "n", "finish_s", "speed", "he_std", "lat_std")} for m in C.MULTS},
-                   "held": {f"{m:g}": {k: rh[m][k] for k in ("crash", "std", "ci", "n", "finish_s", "speed", "he_std", "lat_std")} for m in C.MULTS},
-                   "macs": macs(n)[0], "tanh": macs(n)[1], "weights": macs(n)[2]}
+        keys = ("crash", "std", "ci", "n", "finish_s", "speed", "he_std", "lat_std", "seeds")
+        res = {"train": {f"{m:g}": {k: rt[m][k] for k in keys} for m in C.MULTS},
+               "held": {f"{m:g}": {k: rh[m][k] for k in keys} for m in C.MULTS},
+               "macs": macs(n)[0], "tanh": macs(n)[1], "weights": macs(n)[2]}
+        json.dump(res, open(os.path.join(MODELS, f"eval_{n}.json"), "w"), indent=1)
         print(f"{n}: " + C.summary_line("train", rt) + " || " + C.summary_line("held-out", rh), flush=True)
-        json.dump(allr, open(out, "w"), indent=1)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["train", "eval"])
+    ap.add_argument("cmd", choices=["train", "eval", "both"])
     ap.add_argument("names", nargs="+")
     ap.add_argument("--iters", type=int, default=6)
     ap.add_argument("--episodes", type=int, default=4)
@@ -159,8 +159,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--trials", type=int, default=10)
     a = ap.parse_args()
-    if a.cmd == "train":
-        for n in a.names:
+    for n in a.names:
+        if a.cmd in ("train", "both"):
             train(n, a)
-    else:
-        cmd_eval(a.names, a)
+        if a.cmd in ("eval", "both"):
+            cmd_eval([n], a)
