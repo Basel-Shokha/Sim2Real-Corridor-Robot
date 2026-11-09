@@ -30,6 +30,7 @@ struct MapBrain {
         P.top_speed = cfg.max_linear_speed_mps;
         P.track_w = cfg.track_width_m;
         P.omega_max = 2.0f * P.top_speed / P.track_w;
+        P.v_top = cfg.exp_top_speed_mps; P.wheel_max = cfg.exp_wheel_max_mps;  // experiments only (0 = off)
         for (int i = 0; i < 3; ++i) {
             P.sx[i] = cfg.sensors[i].x_m; P.sy[i] = cfg.sensors[i].y_m;
             P.sa[i] = cfg.sensors[i].angle_deg * PI_F / 180.0f;
@@ -69,8 +70,9 @@ struct MapBrain {
         nnmap::Inputs in;
         BuildInputs(in);
         nnmap::Forward(W, in, last_out);
-        nnmap::Wheels(P, last_out, v_l, v_r);
+        nnmap::Wheels(P, last_out, v_l, v_r, &sat);
     }
+    bool sat = false;  // the last Control's requested turn was cut by the wheel ceiling (experiments)
 
     bool Save(const std::string& fn) const {
         std::ofstream f(fn);

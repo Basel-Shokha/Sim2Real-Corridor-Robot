@@ -86,6 +86,10 @@ struct LineFitBrain {
     // robot's heading: the fitted line tilted with the heading (3-4 deg, correlation ~0.6). With the wall direction
     // known (the axis), the point is placed along the direction the return came from. 0 = off (axis placement).
     float cone_half_rad = 0.0f;
+    // Experiments (exp_top_speed_mps / exp_wheel_max_mps, 0 = off): forward top speed and wheel ceiling; sat = this
+    // tick's requested turn could not be applied in full (a wheel at the ceiling).
+    float top_speed = 0.0f, wheel_max = 0.0f;
+    bool sat = false;
     bool cone_from_start = true;        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     // --- Hough line finding (this folder only; Dr. David Dovrat's suggestion) --------------------------------
     // The wall lines come from a Hough transform instead of "split by side + least squares": every point votes, for
@@ -147,6 +151,7 @@ struct LineFitBrain {
         hw.track_width = cfg.track_width_m;
         hw.wheel_radius = cfg.wheel_radius_m;
         hw.max_linear_speed = cfg.max_linear_speed_mps;
+        top_speed = cfg.exp_top_speed_mps; wheel_max = cfg.exp_wheel_max_mps;
         hw.left_angle_deg = cfg.sensors[0].angle_deg;
         hw.center_angle_deg = cfg.sensors[1].angle_deg;
         hw.right_angle_deg = cfg.sensors[2].angle_deg;
@@ -489,7 +494,8 @@ struct LineFitBrain {
     }
     // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains.
     void FallbackPid(const float d[3], float dt, float& v_l, float& v_r) {
-        const float max_v = hw.max_linear_speed;
+        const float max_v = wheel_max > 0.0f ? wheel_max : hw.max_linear_speed;
+        const float top_v = top_speed > 0.0f ? top_speed : max_v;
         float err = std::clamp(d[fb_left_idx] - d[fb_right_idx], -fb_clip, fb_clip);
         fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
         float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
@@ -497,16 +503,19 @@ struct LineFitBrain {
         fb_d = a * raw_d + (1.0f - a) * fb_d;
         fb_prev_err = err;
         fb_has_prev = true;
-        float turn = std::clamp(fb_kp * err + fb_ki * fb_integral + fb_kd * fb_d, -max_v, max_v);
+        float turn_req = fb_kp * err + fb_ki * fb_integral + fb_kd * fb_d;
+        float turn = std::clamp(turn_req, -max_v, max_v);
         float sf = std::clamp(fb_slow, 0.0f, 1.0f);
-        float base = fb_base * max_v * (1.0f - sf * std::abs(turn) / max_v);
+        float base = fb_base * top_v * (1.0f - sf * std::abs(turn) / max_v);
+        sat = std::abs(turn_req) > max_v || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
     }
 
     // NAVIGATING only: choose the wheel speeds.
     void Control(const float dists[3], float& v_l, float& v_r) {
-        const float max_v = hw.max_linear_speed;
+        const float max_v = wheel_max > 0.0f ? wheel_max : hw.max_linear_speed;
+        const float top_v = top_speed > 0.0f ? top_speed : max_v;
 
         quality = std::max(LineQuality(left_line), LineQuality(right_line));
         if (fallback_enabled) {
@@ -561,15 +570,17 @@ struct LineFitBrain {
         float aim = axis + std::clamp(k_center * centre_err, -max_aim_offset_rad, max_aim_offset_rad);
         float heading_err = Wrap(aim - oth);
         float turn = std::clamp(k_heading * heading_err, -max_v, max_v);
+        sat = std::abs(k_heading * heading_err) > max_v;
 
         // Drive forward only as much as we are pointing along the track: at 80 deg off, nearly turn in place.
         float along = std::max(0.0f, std::cos(Wrap(oth - axis)));
-        float base = base_speed_frac * max_v * along * along;
+        float base = base_speed_frac * top_v * along * along;
 
         // Brake reflex: a side sensor reading clearly shorter than its fitted wall predicts means the
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
+        sat = sat || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
     }

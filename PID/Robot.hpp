@@ -24,6 +24,10 @@ struct Robot {
     float v_l{0.0f};
     float v_r{0.0f};
     float prev_v_l{0.0f};
+    // Saturation counters (experiments, docs/results/speed_sweep): navigating ticks, ticks where the controller's
+    // requested turn was cut by a wheel ceiling, ticks where a wheel PID sat at the PWM limit.
+    long n_nav{0}, n_sat_cmd{0}, n_sat_pwm{0};
+    bool ctrl_sat{false};
     float prev_v_r{0.0f};
     float dists[3]{4.0f, 4.0f, 4.0f};
     bool alive{true};
@@ -108,6 +112,7 @@ struct Robot {
         alive = true;
         fitness = 0.0f;
         state = RobotState::NAVIGATING;
+        n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false;
         performed_scan = false;
         emergency.Reset();
         reflex.Reset();
@@ -405,6 +410,7 @@ struct Robot {
             steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.steer_max_step;
             steer.Apply(v_l, v_r, SIMULATION_DT);
             emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h)
+            ++n_nav; if (brain.sat) ++n_sat_cmd;
         }
 
         // Differential kinematic integration with slip
@@ -418,6 +424,7 @@ struct Robot {
             float ground[2];
             PoseRef pr{pos, theta};
             drive.Step(cfg, SIMULATION_DT, targets, gain, scale, pr, ground, pid_trace, &pid_trace_n, pid_trace_max);
+            if (state == RobotState::NAVIGATING && (std::abs(drive.pwm[0]) >= (int)cfg.pwm_limit || std::abs(drive.pwm[1]) >= (int)cfg.pwm_limit)) ++n_sat_pwm;
             wheel_l = drive.w[0]; wheel_r = drive.w[1];
             last_eff_v_l = ground[0]; last_eff_v_r = ground[1];
             // The scan's rotation comes from the encoders (read at the start of the next Step).

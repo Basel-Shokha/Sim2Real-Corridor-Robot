@@ -44,6 +44,10 @@ struct PidBrain {
     float ki = 0.0f;               // (m/s of turn) per metre*second of accumulated error
     float kd = 0.1f;               // (m/s of turn) per (metre/second) of error change
     float base_speed_frac = 0.65f; // cruise speed / max_linear_speed
+    // Experiments (exp_top_speed_mps / exp_wheel_max_mps, 0 = off): forward top speed and wheel ceiling; sat = this
+    // tick's requested turn could not be applied in full (a wheel at the ceiling).
+    float top_speed = 0.0f, wheel_max = 0.0f;
+    bool sat = false;
 
     // --- Fixed shaping, from pid_params.txt (not trained, not saved) --------------------------------
     bool train_base_speed = false;
@@ -69,6 +73,7 @@ struct PidBrain {
         hw.track_width = cfg.track_width_m;
         hw.wheel_radius = cfg.wheel_radius_m;
         hw.max_linear_speed = cfg.max_linear_speed_mps;
+        top_speed = cfg.exp_top_speed_mps; wheel_max = cfg.exp_wheel_max_mps;
         hw.left_angle_deg = cfg.sensors[0].angle_deg;
         hw.center_angle_deg = cfg.sensors[1].angle_deg;
         hw.right_angle_deg = cfg.sensors[2].angle_deg;
@@ -116,7 +121,8 @@ struct PidBrain {
 
     // One control tick. dists are the filtered ToF readings in metres (same ones the NN sees).
     void Control(const float dists[3], float dt, float& v_l, float& v_r) {
-        const float max_v = hw.max_linear_speed;
+        const float max_v = wheel_max > 0.0f ? wheel_max : hw.max_linear_speed;
+        const float top_v = top_speed > 0.0f ? top_speed : max_v;
 
         // P: where we are now. Clipped so an opening in one wall (a gap reads 4 m) cannot command
         // a violent turn on its own.
@@ -135,10 +141,12 @@ struct PidBrain {
         has_prev = true;
 
         float turn = kp * err + ki * integral + kd * d_filtered;
+        sat = std::abs(turn) > max_v;
         turn = std::clamp(turn, -max_v, max_v);
 
         // Slow down while turning hard (like a driver in a sharp bend), then split into wheels.
-        float base = base_speed_frac * max_v * (1.0f - slowdown_frac * std::abs(turn) / max_v);
+        float base = base_speed_frac * top_v * (1.0f - slowdown_frac * std::abs(turn) / max_v);
+        sat = sat || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
     }

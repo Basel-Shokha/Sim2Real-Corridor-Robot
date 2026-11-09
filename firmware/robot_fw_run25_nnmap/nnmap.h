@@ -47,6 +47,8 @@ constexpr int NW = (int)(sizeof(Weights) / sizeof(float));
 
 struct Params {
     float top_speed = 0.156f;   // m/s, wheel speed that out0 -> 1 maps to (and the encoder input scale)
+    float v_top = 0.0f;         // simulator experiments only: forward top speed (0 = top_speed)
+    float wheel_max = 0.0f;     // simulator experiments only: wheel ceiling of the rescale (0 = top_speed)
     float track_w = 0.1242f;    // m, for v/w -> wheels and for odometry
     float omega_max = 2.5f;     // rad/s at tanh(out1) = 1 (default: turning in place at top speed)
     float sx[S] = {0.10076f, 0.105f, 0.09864f};   // sensor positions (m, robot frame)
@@ -156,13 +158,17 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
 }
 
 // Raw outputs -> wheel targets (m/s), before steer smoothing / NoReverse.
-inline void Wheels(const Params& P, const float out[NO], float& v_l, float& v_r) {
-    float v = P.top_speed / (1.0f + expf(-out[0]));
+// sat (optional): set when the rescale cut the requested turn (a wheel at the ceiling).
+inline void Wheels(const Params& P, const float out[NO], float& v_l, float& v_r, bool* sat = 0) {
+    const float vt = P.v_top > 0.0f ? P.v_top : P.top_speed;
+    const float wm = P.wheel_max > 0.0f ? P.wheel_max : P.top_speed;
+    float v = vt / (1.0f + expf(-out[0]));
     float w = P.omega_max * tanhf(out[1]);
     v_l = v - 0.5f * w * P.track_w;
     v_r = v + 0.5f * w * P.track_w;
     float m = fabsf(v_l) > fabsf(v_r) ? fabsf(v_l) : fabsf(v_r);
-    if (m > P.top_speed) { float k = P.top_speed / m; v_l *= k; v_r *= k; }
+    if (sat) *sat = m > wm;
+    if (m > wm) { float k = wm / m; v_l *= k; v_r *= k; }
 }
 
 }  // namespace nnmap

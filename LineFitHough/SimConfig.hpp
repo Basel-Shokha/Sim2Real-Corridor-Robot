@@ -133,6 +133,11 @@ struct SimConfig {
     // tof_rays is how many rays span the cone in either model; 3 is the historical value.
     bool tof_signal_model = false;
     int tof_rays = 3;
+    // Experiments only (docs/results/speed_sweep): 0 = off (the trained behaviour, bit-exact with the firmware).
+    // exp_top_speed_mps: the controller's FORWARD top speed (PID / LineFit cruise, NN both outputs, NN-map v output).
+    // exp_wheel_max_mps: the wheel speed ceiling the controllers clamp to (with a stronger motor = a virtual max).
+    float exp_top_speed_mps = 0.0f;
+    float exp_wheel_max_mps = 0.0f;
 
     // --- ToF field of view ----------------------------------------------------------------------
     // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
@@ -380,6 +385,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
             else if (key == "tof_rays") ss >> config.tof_rays;
+            else if (key == "exp_top_speed_mps") ss >> config.exp_top_speed_mps;
+            else if (key == "exp_wheel_max_mps") ss >> config.exp_wheel_max_mps;
             else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
