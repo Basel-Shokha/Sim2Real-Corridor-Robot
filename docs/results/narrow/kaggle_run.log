@@ -1,0 +1,227 @@
+[{"stream_name":"stdout","time":1.171055216,"data":"GH_TOKEN secret not available, results will NOT be pushed: Connection error trying to communicate with service.\n"}
+,{"stream_name":"stdout","time":5.381660638,"data":"+ find /kaggle/input -maxdepth 3 | head -20\n"}
+,{"stream_name":"stdout","time":5.423317476,"data":"/kaggle/input\n"}
+,{"stream_name":"stdout","time":5.423351832,"data":"/kaggle/input/str-robot-src\n"}
+,{"stream_name":"stdout","time":5.423357545,"data":"/kaggle/input/str-robot-src/.github\n"}
+,{"stream_name":"stdout","time":5.423362165,"data":"/kaggle/input/str-robot-src/.github/workflows\n"}
+,{"stream_name":"stdout","time":5.423366883,"data":"/kaggle/input/str-robot-src/.gitignore\n"}
+,{"stream_name":"stdout","time":5.423371737,"data":"/kaggle/input/str-robot-src/LineFit\n"}
+,{"stream_name":"stdout","time":5.423376363,"data":"/kaggle/input/str-robot-src/LineFit/.gitignore\n"}
+,{"stream_name":"stdout","time":5.423385445,"data":"/kaggle/input/str-robot-src/LineFit/BUILD_INSTRUCTIONS.txt\n"}
+,{"stream_name":"stdout","time":5.423390247,"data":"/kaggle/input/str-robot-src/LineFit/CLAUDE.md\n"}
+,{"stream_name":"stdout","time":5.423394427,"data":"/kaggle/input/str-robot-src/LineFit/GraphExportHelper.hpp\n"}
+,{"stream_name":"stdout","time":5.423398893,"data":"/kaggle/input/str-robot-src/LineFit/Graphs\n"}
+,{"stream_name":"stdout","time":5.423403056,"data":"/kaggle/input/str-robot-src/LineFit/LineFitController.hpp\n"}
+,{"stream_name":"stdout","time":5.423407256,"data":"/kaggle/input/str-robot-src/LineFit/Makefile\n"}
+,{"stream_name":"stdout","time":5.423411715,"data":"/kaggle/input/str-robot-src/LineFit/MotorModel.hpp\n"}
+,{"stream_name":"stdout","time":5.423415897,"data":"/kaggle/input/str-robot-src/LineFit/Raycast.hpp\n"}
+,{"stream_name":"stdout","time":5.423420907,"data":"/kaggle/input/str-robot-src/LineFit/Robot.hpp\n"}
+,{"stream_name":"stdout","time":5.423425707,"data":"/kaggle/input/str-robot-src/LineFit/SimConfig.hpp\n"}
+,{"stream_name":"stdout","time":5.423430346,"data":"/kaggle/input/str-robot-src/LineFit/Spawn.hpp\n"}
+,{"stream_name":"stdout","time":5.423434739,"data":"/kaggle/input/str-robot-src/LineFit/StraightGuide.hpp\n"}
+,{"stream_name":"stdout","time":5.423439137,"data":"/kaggle/input/str-robot-src/LineFit/Track.hpp\n"}
+,{"stream_name":"stdout","time":47.18161327,"data":"+ git init -q \u0026\u0026 git add -A \u0026\u0026 git -c user.name=kaggle -c user.email=kaggle@users.noreply.github.com commit -qm 'code from the dataset'\n"}
+,{"stream_name":"stdout","time":51.026836855,"data":"+ git config user.name 'Kaggle training' \u0026\u0026 git config user.email 'kaggle-training@users.noreply.github.com'\n"}
+,{"stream_name":"stdout","time":51.033333663,"data":"+ git ls-remote --exit-code --heads origin kaggle-results\n"}
+,{"stream_name":"stderr","time":51.041297848,"data":"fatal: 'origin' does not appear to be a git repository\n"}
+,{"stream_name":"stderr","time":51.041778458,"data":"fatal: Could not read from remote repository.\n"}
+,{"stream_name":"stderr","time":51.041792996,"data":"\n"}
+,{"stream_name":"stderr","time":51.041798815,"data":"Please make sure you have the correct access rights\n"}
+,{"stream_name":"stderr","time":51.0418043,"data":"and the repository exists.\n"}
+,{"stream_name":"stdout","time":51.042264028,"data":"+ git checkout -q -b kaggle-results\n"}
+,{"stream_name":"stdout","time":51.051971059,"data":"+ nproc; g++ --version | head -1; python3 --version\n"}
+,{"stream_name":"stdout","time":51.055599173,"data":"4\n"}
+,{"stream_name":"stdout","time":51.075149641,"data":"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\n"}
+,{"stream_name":"stdout","time":51.07677415,"data":"Python 3.13.18\n"}
+,{"stream_name":"stdout","time":51.077308843,"data":"+ /usr/bin/python3 tools/train.py loop --hours 9 --only PID,LineFit --stop-below 1\n"}
+,{"stream_name":"stdout","time":51.20988814,"data":"===== loop: PID (9.0 h left) =====\n"}
+,{"stream_name":"stdout","time":83.978672088,"data":"PID resume from the current model: 1x 7.0 % 2x 7.5 % (train 1x 7.2, held-out 1x 0.0), centre 9.2 mm, steering change 0.066 m/s/s\n"}
+,{"stream_name":"stdout","time":83.978732708,"data":"  r_PID gen 0: 1x 7.02 % 2x 7.50 %\n"}
+,{"stream_name":"stdout","time":658.042009375,"data":"  r_PID gen 20: fitness 43636.2, 1x 4.91 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":1253.588073856,"data":"  r_PID gen 40: fitness 41755.1, 1x 4.91 % 2x 7.50 %\n"}
+,{"stream_name":"stdout","time":1852.399096167,"data":"  r_PID gen 60: fitness 39914.9, 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":2431.814770316,"data":"  r_PID gen 80: fitness 41833.4, 1x 5.26 % 2x 9.17 %\n"}
+,{"stream_name":"stdout","time":2431.815296524,"data":"PID: IMPROVED 1x 7.0 % 2x 7.5 % (train 1x 7.2, held-out 1x 0.0), centre 9.2 mm, steering change 0.066 m/s/s -\u003e 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":2431.815313277,"data":"PID_resume: training wall time 39.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":2431.815319666,"data":"===== loop: LineFit (8.3 h left) =====\n"}
+,{"stream_name":"stdout","time":2486.358938645,"data":"LineFit resume from the current model: 1x 25.3 % 2x 14.2 % (train 1x 25.9, held-out 1x 0.0), centre 12.5 mm, steering change 0.047 m/s/s\n"}
+,{"stream_name":"stdout","time":2486.358977697,"data":"  r_LineFit gen 0: 1x 25.26 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":3002.147652502,"data":"  r_LineFit gen 10: fitness 36367.0, 1x 20.18 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":3525.075761468,"data":"  r_LineFit gen 20: fitness 36669.1, 1x 19.82 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":4061.8553367,"data":"  r_LineFit gen 30: fitness 33708.8, 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":4601.593192639,"data":"  r_LineFit gen 40: fitness 35292.9, 1x 18.60 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":5135.079467457,"data":"  r_LineFit gen 50: fitness 31233.3, 1x 21.93 % 2x 15.83 %\n"}
+,{"stream_name":"stdout","time":5158.738988563,"data":"LineFit: IMPROVED 1x 25.3 % 2x 14.2 % (train 1x 25.9, held-out 1x 0.0), centre 12.5 mm, steering change 0.047 m/s/s -\u003e 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s; model updated\n"}
+,{"stream_name":"stdout","time":5158.739030413,"data":"LineFit_resume: training wall time 45.1 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":5158.739037073,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":5158.739042745,"data":"===== loop: PID (7.6 h left) =====\n"}
+,{"stream_name":"stdout","time":5173.406923297,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":5173.406967091,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":5747.38394989,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":6344.711196362,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":6944.831096388,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":7524.695111581,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":7524.695395369,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":7524.695418879,"data":"PID_resume: training wall time 39.4 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":7524.695424591,"data":"===== loop: LineFit (6.9 h left) =====\n"}
+,{"stream_name":"stdout","time":7557.494326496,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":7557.494365066,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":8076.053558098,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":8597.166071132,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":9136.627072783,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":9671.040262142,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":9694.765737105,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":9694.765778898,"data":"LineFit_resume: training wall time 35.8 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":9694.765786106,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":9694.765790197,"data":"===== loop: PID (6.3 h left) =====\n"}
+,{"stream_name":"stdout","time":9709.38273153,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":9709.382772113,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":10283.533800871,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":10880.692602812,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":11480.553554817,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":12061.226571371,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":12061.226750453,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":12061.226766555,"data":"PID_resume: training wall time 39.4 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":12061.226772882,"data":"===== loop: LineFit (5.7 h left) =====\n"}
+,{"stream_name":"stdout","time":12093.974584715,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":12093.974648238,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":12610.613412778,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":13132.108429389,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":13671.40091725,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":14206.043572875,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":14229.700520378,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":14229.70056235,"data":"LineFit_resume: training wall time 35.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":14229.700568904,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":14229.700572283,"data":"===== loop: PID (5.1 h left) =====\n"}
+,{"stream_name":"stdout","time":14244.379303206,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":14244.379344662,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":14818.903442855,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":15415.933816388,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":16015.652884774,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":16595.316777426,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":16595.317037898,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":16595.317056456,"data":"PID_resume: training wall time 39.4 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":16595.317062771,"data":"===== loop: LineFit (4.4 h left) =====\n"}
+,{"stream_name":"stdout","time":16628.004521116,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":16628.004561983,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":17146.068120218,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":17667.184720623,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":18206.607791744,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":18742.199856951,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":18766.036055195,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":18766.036098272,"data":"LineFit_resume: training wall time 35.8 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":18766.03610571,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":18766.036111719,"data":"===== loop: PID (3.8 h left) =====\n"}
+,{"stream_name":"stdout","time":18780.700695506,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":18780.700757411,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":19356.620866463,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":19955.458786129,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":20557.261900542,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":21138.996742881,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":21138.996787202,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":21138.996793741,"data":"PID_resume: training wall time 39.5 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":21138.996799202,"data":"===== loop: LineFit (3.1 h left) =====\n"}
+,{"stream_name":"stdout","time":21171.850045257,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":21171.850098917,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":21691.985031141,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":22215.053033126,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":22758.646521777,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":23295.422099555,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":23319.258093842,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":23319.258128149,"data":"LineFit_resume: training wall time 35.9 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":23319.258134619,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":23319.258140256,"data":"===== loop: PID (2.5 h left) =====\n"}
+,{"stream_name":"stdout","time":23334.028624002,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":23334.028692571,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":23912.417578771,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":24513.707784606,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":25117.82664478,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":25702.73525209,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":25702.735495852,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":25702.735520392,"data":"PID_resume: training wall time 39.7 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":25702.735526964,"data":"===== loop: LineFit (1.9 h left) =====\n"}
+,{"stream_name":"stdout","time":25736.002496067,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":25736.002540181,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":26262.128093156,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":26792.784682485,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":27342.622653568,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":27888.777429551,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":27912.973447475,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":27912.973489329,"data":"LineFit_resume: training wall time 36.4 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":27912.973494598,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":27912.973499975,"data":"===== loop: PID (1.3 h left) =====\n"}
+,{"stream_name":"stdout","time":27927.843675801,"data":"PID resume from the current model: 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s\n"}
+,{"stream_name":"stdout","time":27927.84374718,"data":"  r_PID gen 0: 1x 4.12 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":28514.59917045,"data":"  r_PID gen 20: fitness 43658.2, 1x 4.21 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":29125.43693027,"data":"  r_PID gen 40: fitness 40715.5, 1x 4.30 % 2x 6.67 %\n"}
+,{"stream_name":"stdout","time":29739.425238143,"data":"  r_PID gen 60: fitness 39421.8, 1x 4.56 % 2x 5.83 %\n"}
+,{"stream_name":"stdout","time":30333.473878942,"data":"  r_PID gen 80: fitness 41698.5, 1x 4.04 % 2x 8.33 %\n"}
+,{"stream_name":"stdout","time":30333.474233131,"data":"PID: no improvement (1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s vs current 1x 4.1 % 2x 5.8 % (train 1x 4.2, held-out 1x 0.0), centre 8.5 mm, steering change 0.062 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":30333.474258394,"data":"PID_resume: training wall time 40.3 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":30333.474263134,"data":"===== loop: LineFit (0.6 h left) =====\n"}
+,{"stream_name":"stdout","time":30367.023585093,"data":"LineFit resume from the current model: 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s\n"}
+,{"stream_name":"stdout","time":30367.023628647,"data":"  r_LineFit gen 0: 1x 19.12 % 2x 14.17 %\n"}
+,{"stream_name":"stdout","time":30897.43908425,"data":"  r_LineFit gen 10: fitness 37124.9, 1x 21.14 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":31432.379113431,"data":"  r_LineFit gen 20: fitness 35941.2, 1x 18.16 % 2x 16.67 %\n"}
+,{"stream_name":"stdout","time":31988.399873775,"data":"  r_LineFit gen 30: fitness 34283.9, 1x 21.40 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":32539.088688863,"data":"  r_LineFit gen 40: fitness 36032.1, 1x 18.77 % 2x 15.00 %\n"}
+,{"stream_name":"stdout","time":32563.433745582,"data":"LineFit: no improvement (1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s vs current 1x 19.1 % 2x 14.2 % (train 1x 19.6, held-out 1x 0.0), centre 13.2 mm, steering change 0.039 m/s/s); model kept\n"}
+,{"stream_name":"stdout","time":32563.433790493,"data":"LineFit_resume: training wall time 36.8 min on 4 CPU threads\n"}
+,{"stream_name":"stdout","time":32563.433798477,"data":"crash % at 1x: PID 4.1, LineFit 19.1\n"}
+,{"stream_name":"stdout","time":32563.450909465,"data":"+ /usr/bin/python3 tools/train.py bench all --trials 30\n"}
+,{"stream_name":"stdout","time":32644.447349579,"data":"# PID: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":32644.447407303,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447428663,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":32644.44743442,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":32644.447439243,"data":"| straight | train | 2 | 0.0 | 0.0 | 0.0 | 11.7 | 23.9 |\n"}
+,{"stream_name":"stdout","time":32644.447444078,"data":"| loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 134.7 |\n"}
+,{"stream_name":"stdout","time":32644.447449095,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 14.4 |\n"}
+,{"stream_name":"stdout","time":32644.447452385,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 7.5 | - | 14.5 |\n"}
+,{"stream_name":"stdout","time":32644.447455415,"data":"| openings | train | 18 | 0.0 | 0.2 | 1.7 | - | 15.0 |\n"}
+,{"stream_name":"stdout","time":32644.447460061,"data":"| corner 90 | train | 6 | 0.6 | 2.8 | 13.9 | - | 10.9 |\n"}
+,{"stream_name":"stdout","time":32644.447464989,"data":"| **ALL train** | | 37 | **0.1** | **0.5** | **4.2** | **7.8** | |\n"}
+,{"stream_name":"stdout","time":32644.4474682,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":32644.447471251,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447474003,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":32644.447476989,"data":"wrote docs/results/narrow/bench_PID.md\n"}
+,{"stream_name":"stdout","time":32644.447480038,"data":"# LineFit: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":32644.447485211,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447489406,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":32644.44749398,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":32644.447498128,"data":"| straight | train | 2 | 0.0 | 0.0 | 5.0 | 28.3 | 27.7 |\n"}
+,{"stream_name":"stdout","time":32644.44750234,"data":"| loop | train | 1 | 0.0 | 0.0 | 0.0 | - | 130.5 |\n"}
+,{"stream_name":"stdout","time":32644.44750669,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 13.9 |\n"}
+,{"stream_name":"stdout","time":32644.447511005,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 19.2 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":32644.447515525,"data":"| openings | train | 18 | 16.1 | 19.1 | 19.1 | - | 15.7 |\n"}
+,{"stream_name":"stdout","time":32644.447524183,"data":"| corner 90 | train | 6 | 13.3 | 23.9 | 44.4 | - | 11.6 |\n"}
+,{"stream_name":"stdout","time":32644.447528881,"data":"| **ALL train** | | 37 | **10.3** | **13.2** | **19.6** | **18.9** | |\n"}
+,{"stream_name":"stdout","time":32644.447533625,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **0.0** | |\n"}
+,{"stream_name":"stdout","time":32644.44753833,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447542643,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":32644.44754726,"data":"wrote docs/results/narrow/bench_LineFit.md\n"}
+,{"stream_name":"stdout","time":32644.447551913,"data":"# NN: crash % per track type (30 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)\n"}
+,{"stream_name":"stdout","time":32644.447557178,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447561538,"data":"| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |\n"}
+,{"stream_name":"stdout","time":32644.447566203,"data":"|---|---|---|---|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":32644.44757512,"data":"| straight | train | 2 | 0.0 | 0.0 | 1.7 | 18.3 | 22.9 |\n"}
+,{"stream_name":"stdout","time":32644.447578469,"data":"| loop | train | 1 | 0.0 | 0.0 | 6.7 | - | 131.3 |\n"}
+,{"stream_name":"stdout","time":32644.447582837,"data":"| narrow 18 cm | train | 4 | 0.0 | 0.0 | 3.3 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":32644.447587265,"data":"| tiles 19 cm | train | 4 | 0.0 | 0.0 | 30.8 | - | 14.1 |\n"}
+,{"stream_name":"stdout","time":32644.447591681,"data":"| openings | train | 18 | 13.7 | 13.9 | 15.7 | - | 14.5 |\n"}
+,{"stream_name":"stdout","time":32644.44759592,"data":"| corner 90 | train | 6 | 50.6 | 54.4 | 57.8 | - | 10.7 |\n"}
+,{"stream_name":"stdout","time":32644.447600421,"data":"| **ALL train** | | 37 | **14.9** | **15.6** | **21.0** | **12.2** | |\n"}
+,{"stream_name":"stdout","time":32644.447604781,"data":"| **ALL held-out** | | 1 | **0.0** | **0.0** | **0.0** | **3.3** | |\n"}
+,{"stream_name":"stdout","time":32644.447609377,"data":"\n"}
+,{"stream_name":"stdout","time":32644.447613573,"data":"Per track (crash % at 0x / 0.5x / 1x / 2x) and crash causes at 1x:\n"}
+,{"stream_name":"stdout","time":32644.447618267,"data":"wrote docs/results/narrow/bench_NN.md\n"}
+,{"stream_name":"stdout","time":32644.464111643,"data":"+ /usr/bin/python3 tools/train.py export\n"}
+,{"stream_name":"stdout","time":32644.646292581,"data":"wrote firmware/robot_fw/model_defaults.h\n"}
+,{"stream_name":"stdout","time":32644.659746843,"data":"Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).\n"}
+,{"stream_name":"stdout","time":32644.674595736,"data":"+ mkdir -p /kaggle/working/results \u0026\u0026 cp -r docs/results/narrow PID/best_pid_model.txt LineFit/best_linefit_model.txt NN/best_robot_model.txt /kaggle/working/results/\n"}
+,{"stream_name":"stderr","time":32648.135205031,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":32648.135248732,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":32648.69822869,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":32648.698262928,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":32651.309284008,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":32652.902360155,"data":"[NbConvertApp] Writing 290199 bytes to __results__.html\n"}
+]
