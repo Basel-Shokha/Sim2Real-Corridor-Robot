@@ -13,8 +13,8 @@
 // Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
 //                        W,<track>,<mult>,<n>,<sum he>,<sum he^2>,<sum lat>,<sum lat^2>,<sum v>,<nav ticks>,<sat cmd>,<sat pwm>
-//                          wobble / speed / saturation sums over navigating ticks after the first 3 s (he = heading error deg,
-//                          lat = off-centre mm, v = ground speed m/s); sat counts over all navigating ticks
+//                          wobble / speed sums over navigating ticks after the first 3 s of FINISHED runs (he = heading error
+//                          deg, lat = off-centre mm, v = ground speed m/s); sat counts over all navigating ticks of all runs
 // Causes: spawn | emergency | curve | width_step | slant | shift_bump | gap_edge | straight_wall
 #include <fstream>
 #include "Robot.hpp"
@@ -217,7 +217,8 @@ int main(int argc, char** argv) {
             std::printf("R,%s,%g,%d,%d,%d,%.2f,%.2f,%.4f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0, cm, jk);
             double W[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             for (size_t j = 0; j < jobs.size(); ++j)
-                if (jobs[j].t == ti && jobs[j].m == mi) for (int q = 0; q < 9; ++q) W[q] += res[j].w[q];
+                if (jobs[j].t == ti && jobs[j].m == mi)
+                    for (int q = 0; q < 9; ++q) if (q >= 6 || res[j].finish) W[q] += res[j].w[q];  // wobble/speed: finished runs
             std::printf("W,%s,%g,%.0f,%.6g,%.6g,%.6g,%.6g,%.6g,%.0f,%.0f,%.0f\n", tracks[ti].name.c_str(), mults[mi], W[0], W[1], W[2], W[3],
                         W[4], W[5], W[6], W[7], W[8]);
             if (breakdown) for (auto& kv : causes) std::printf("C,%s,%g,%s,%d\n", tracks[ti].name.c_str(), mults[mi], kv.first.c_str(), kv.second);
