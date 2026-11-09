@@ -28,20 +28,44 @@
 
 namespace nnmap {
 
-constexpr int K = 20;            // point sets in the map: this tick's + K-1 stored
+// Sizes. The NNMAP_* macros exist for simulator experiments only (docs/results/nnmap_*); the firmware never sets them.
+#ifndef NNMAP_K
+#define NNMAP_K 20
+#endif
+#ifndef NNMAP_H1
+#define NNMAP_H1 16
+#endif
+#ifndef NNMAP_H2
+#define NNMAP_H2 16
+#endif
+#ifndef NNMAP_G1
+#define NNMAP_G1 24
+#endif
+#ifndef NNMAP_G2
+#define NNMAP_G2 16
+#endif
+#ifndef NNMAP_GX
+#define NNMAP_GX 0               // > 0: one more head layer of this size after G2 (experiments only)
+#endif
+constexpr int K = NNMAP_K;       // point sets in the map: this tick's + K-1 stored
 constexpr int S = 3;             // sensors (index 0 right, 1 front, 2 left, as everywhere)
 constexpr int NP = K * S;        // points
 constexpr int FI = 4;            // per-point inputs: x, y, age, valid
-constexpr int H1 = 16, H2 = 16;  // shared per-point layers
+constexpr int H1 = NNMAP_H1, H2 = NNMAP_H2;  // shared per-point layers
 constexpr int HI = 2 * H2 + 2;   // head input: max pool + mean pool + 2 wheel speeds
-constexpr int G1 = 24, G2 = 16, NO = 2;
+constexpr int G1 = NNMAP_G1, G2 = NNMAP_G2, NO = 2;
+constexpr int GX = NNMAP_GX;
+constexpr int GL = GX > 0 ? GX : G2;  // size of the last hidden head layer
 
 struct Weights {  // order = order in the model file
     float a1[FI][H1]; float c1[H1];
     float a2[H1][H2]; float c2[H2];
     float g1[HI][G1]; float d1[G1];
     float g2[G1][G2]; float d2[G2];
-    float g3[G2][NO]; float d3[NO];
+#if NNMAP_GX > 0
+    float gx[G2][GX]; float dxb[GX];
+#endif
+    float g3[GL][NO]; float d3[NO];
 };
 constexpr int NW = (int)(sizeof(Weights) / sizeof(float));
 
@@ -154,7 +178,14 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
     float u1[G1], u2[G2];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }
-    for (int k = 0; k < NO; ++k) { float z = W.d3[k]; for (int i = 0; i < G2; ++i) z += u2[i] * W.g3[i][k]; out[k] = z; }
+#if NNMAP_GX > 0
+    float ux[GX];
+    for (int j = 0; j < GX; ++j) { float z = W.dxb[j]; for (int i = 0; i < G2; ++i) z += u2[i] * W.gx[i][j]; ux[j] = tanhf(z); }
+    const float* ul = ux;
+#else
+    const float* ul = u2;
+#endif
+    for (int k = 0; k < NO; ++k) { float z = W.d3[k]; for (int i = 0; i < GL; ++i) z += ul[i] * W.g3[i][k]; out[k] = z; }
 }
 
 // Raw outputs -> wheel targets (m/s), before steer smoothing / NoReverse.
@@ -167,8 +198,8 @@ inline void Wheels(const Params& P, const float out[NO], float& v_l, float& v_r,
     v_l = v - 0.5f * w * P.track_w;
     v_r = v + 0.5f * w * P.track_w;
     float m = fabsf(v_l) > fabsf(v_r) ? fabsf(v_l) : fabsf(v_r);
-    if (sat) *sat = m > wm;
     if (m > wm) { float k = wm / m; v_l *= k; v_r *= k; }
+    if (sat) *sat = fabsf(0.5f * w * P.track_w - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
 }
 
 }  // namespace nnmap

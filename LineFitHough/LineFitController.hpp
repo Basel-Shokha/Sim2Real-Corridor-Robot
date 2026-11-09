@@ -507,9 +507,9 @@ struct LineFitBrain {
         float turn = std::clamp(turn_req, -max_v, max_v);
         float sf = std::clamp(fb_slow, 0.0f, 1.0f);
         float base = fb_base * top_v * (1.0f - sf * std::abs(turn) / max_v);
-        sat = std::abs(turn_req) > max_v || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
+        sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost to the clamps
     }
 
     // NAVIGATING only: choose the wheel speeds.
@@ -570,7 +570,6 @@ struct LineFitBrain {
         float aim = axis + std::clamp(k_center * centre_err, -max_aim_offset_rad, max_aim_offset_rad);
         float heading_err = Wrap(aim - oth);
         float turn = std::clamp(k_heading * heading_err, -max_v, max_v);
-        sat = std::abs(k_heading * heading_err) > max_v;
 
         // Drive forward only as much as we are pointing along the track: at 80 deg off, nearly turn in place.
         float along = std::max(0.0f, std::cos(Wrap(oth - axis)));
@@ -580,9 +579,9 @@ struct LineFitBrain {
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
-        sat = sat || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
+        sat = std::abs(k_heading * heading_err - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
     }
 
     // Distance along a sensor's ray to a fitted line, or -1 if the ray does not hit it.

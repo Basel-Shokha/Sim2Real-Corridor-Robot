@@ -138,6 +138,7 @@ struct SimConfig {
     // exp_wheel_max_mps: the wheel speed ceiling the controllers clamp to (with a stronger motor = a virtual max).
     float exp_top_speed_mps = 0.0f;
     float exp_wheel_max_mps = 0.0f;
+    float nnmap_step_m = 0.0f;   // NN-map history spacing for training experiments (0 = nnmap.h default 1 cm)
 
     // --- ToF field of view ----------------------------------------------------------------------
     // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
@@ -370,6 +371,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_rays") ss >> config.tof_rays;
             else if (key == "exp_top_speed_mps") ss >> config.exp_top_speed_mps;
             else if (key == "exp_wheel_max_mps") ss >> config.exp_wheel_max_mps;
+            else if (key == "nnmap_step_m") ss >> config.nnmap_step_m;
             else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;

@@ -31,6 +31,7 @@ struct MapBrain {
         P.track_w = cfg.track_width_m;
         P.omega_max = 2.0f * P.top_speed / P.track_w;
         P.v_top = cfg.exp_top_speed_mps; P.wheel_max = cfg.exp_wheel_max_mps;  // experiments only (0 = off)
+        if (cfg.nnmap_step_m > 0.0f) P.step_m = cfg.nnmap_step_m;  // history spacing (experiments; saved in the model)
         for (int i = 0; i < 3; ++i) {
             P.sx[i] = cfg.sensors[i].x_m; P.sy[i] = cfg.sensors[i].y_m;
             P.sa[i] = cfg.sensors[i].angle_deg * PI_F / 180.0f;
@@ -53,7 +54,10 @@ struct MapBrain {
         fill(&W.a2[0][0], H1 * H2, H1, 1.0f); for (float& b : W.c2) b = 0.0f;
         fill(&W.g1[0][0], HI * G1, HI, 1.0f); for (float& b : W.d1) b = 0.0f;
         fill(&W.g2[0][0], G1 * G2, G1, 1.0f); for (float& b : W.d2) b = 0.0f;
-        fill(&W.g3[0][0], G2 * NO, G2, 0.1f); W.d3[0] = 0.0f; W.d3[1] = 0.0f;
+#if NNMAP_GX > 0
+        fill(&W.gx[0][0], G2 * GX, G2, 1.0f); for (float& b : W.dxb) b = 0.0f;
+#endif
+        fill(&W.g3[0][0], GL * NO, GL, 0.1f); W.d3[0] = 0.0f; W.d3[1] = 0.0f;
     }
 
     void ResetState() { mem.Reset(); last_enc_l = last_enc_r = 0.0f; last_out[0] = last_out[1] = 0.0f; }
@@ -78,7 +82,9 @@ struct MapBrain {
         std::ofstream f(fn);
         if (!f) return false;
         f << "topology nnmap " << nnmap::K << " " << nnmap::FI << " " << nnmap::H1 << " " << nnmap::H2 << " "
-          << nnmap::G1 << " " << nnmap::G2 << " " << nnmap::NO << "\n";
+          << nnmap::G1 << " " << nnmap::G2 << " " << nnmap::NO;
+        if (nnmap::GX > 0) f << " gx " << nnmap::GX;  // experiments only (NNMAP_GX)
+        f << "\n";
         f.precision(9);
         const float* w = Flat();
         for (int i = 0; i < nnmap::NW; ++i) f << w[i] << ((i + 1) % 16 ? " " : "\n");
@@ -96,6 +102,10 @@ struct MapBrain {
             || g2 != nnmap::G2 || no != nnmap::NO) {
             std::cerr << "Load: " << fn << " is not an NN-map model of this shape.\n";
             return false;
+        }
+        if (nnmap::GX > 0) {
+            std::string tg; int gx = 0;
+            if (!(f >> tg >> gx) || tg != "gx" || gx != nnmap::GX) { std::cerr << "Load: " << fn << ": head layer size differs.\n"; return false; }
         }
         float* w = Flat();
         for (int i = 0; i < nnmap::NW; ++i) f >> w[i];

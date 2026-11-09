@@ -46,7 +46,14 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     float u1[G1], u2[G2], o[NO];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }
-    for (int k = 0; k < NO; ++k) { float z = W.d3[k]; for (int i = 0; i < G2; ++i) z += u2[i] * W.g3[i][k]; o[k] = z; }
+#if NNMAP_GX > 0
+    float ux[GX];
+    for (int j = 0; j < GX; ++j) { float z = W.dxb[j]; for (int i = 0; i < G2; ++i) z += u2[i] * W.gx[i][j]; ux[j] = tanhf(z); }
+    const float* ul = ux;
+#else
+    const float* ul = u2;
+#endif
+    for (int k = 0; k < NO; ++k) { float z = W.d3[k]; for (int i = 0; i < GL; ++i) z += ul[i] * W.g3[i][k]; o[k] = z; }
     float sv = 1.0f / (1.0f + expf(-o[0])), tw = tanhf(o[1]);
     if (pv) *pv = sv;
     if (pw) *pw = tw;
@@ -57,11 +64,26 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     Weights& G = *grad;
     float dout[NO] = {2.0f * ev * sv * (1.0f - sv), 2.0f * TURN_WEIGHT * ew * (1.0f - tw * tw)};
     float du2[G2], du1[G1], dx[HI];
+#if NNMAP_GX > 0
+    float dux[GX];
+    for (int i = 0; i < GX; ++i) {
+        float a = 0.0f;
+        for (int k = 0; k < NO; ++k) { G.g3[i][k] += ux[i] * dout[k]; a += W.g3[i][k] * dout[k]; }
+        dux[i] = a * (1.0f - ux[i] * ux[i]);
+    }
+    for (int i = 0; i < G2; ++i) {
+        float a = 0.0f;
+        for (int j = 0; j < GX; ++j) { G.gx[i][j] += u2[i] * dux[j]; a += W.gx[i][j] * dux[j]; }
+        du2[i] = a * (1.0f - u2[i] * u2[i]);
+    }
+    for (int j = 0; j < GX; ++j) G.dxb[j] += dux[j];
+#else
     for (int i = 0; i < G2; ++i) {
         float a = 0.0f;
         for (int k = 0; k < NO; ++k) { G.g3[i][k] += u2[i] * dout[k]; a += W.g3[i][k] * dout[k]; }
         du2[i] = a * (1.0f - u2[i] * u2[i]);
     }
+#endif
     for (int k = 0; k < NO; ++k) G.d3[k] += dout[k];
     for (int i = 0; i < G1; ++i) {
         float a = 0.0f;

@@ -141,14 +141,14 @@ struct PidBrain {
         has_prev = true;
 
         float turn = kp * err + ki * integral + kd * d_filtered;
-        sat = std::abs(turn) > max_v;
         turn = std::clamp(turn, -max_v, max_v);
 
         // Slow down while turning hard (like a driver in a sharp bend), then split into wheels.
         float base = base_speed_frac * top_v * (1.0f - slowdown_frac * std::abs(turn) / max_v);
-        sat = sat || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
+        // Saturated: more than 2 mm/s of the requested turn was lost to the turn or wheel clamps.
+        sat = std::abs((kp * err + ki * integral + kd * d_filtered) - 0.5f * (v_r - v_l)) > 0.002f;
     }
 
     // Each gain is scaled by exp(N(0, 0.25)), i.e. about +-25%, so small and large gains are

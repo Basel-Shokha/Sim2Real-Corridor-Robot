@@ -70,6 +70,16 @@ struct LineFitBrain {
                               // Old model files store "window" in points at 50 ms: window_s = window * 0.05 / 2.
     float window_m = 0.0f;    // > 0: keep the points seen over the last window_m METRES driven instead
                               // (tasks.txt A1: the same stretch of wall at any speed); window_s is then unused.
+    // JOB 4 (Tom): a full PID on the heading error e = aim - heading instead of turn = k_heading * e. Used only when
+    // the model file has ki_heading / kd_heading (heading_pid); k_heading is then the P gain. Simulator experiment.
+    bool heading_pid = false;
+    float ki_heading = 0.0f, kd_heading = 0.0f;
+    // JOB 2: the line-fitting step. 0 = total least squares + outlier refit (default), 2 = RANSAC (~ransac_lines random
+    // 2-point lines, inliers within ransac_thr_m, TLS refit on the inliers). Used only when the model file has
+    // fit_method; ransac_thr_m is trained (saved in the model). Simulator experiment.
+    int fit_method = 0;
+    float ransac_thr_m = 0.01f;
+    int ransac_lines = 50;
 
     // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
     float base_speed_frac = 1.0f;
@@ -107,6 +117,8 @@ struct LineFitBrain {
     float fb_clip = 0.30f, fb_ilim = 0.50f, fb_alpha = 0.30f, fb_slow = 0.50f;
     int fb_left_idx = 2, fb_right_idx = 0;
     float fb_integral = 0.0f, fb_prev_err = 0.0f, fb_d = 0.0f;
+    float h_int = 0.0f, h_prev = 0.0f, h_d = 0.0f;  // heading PID state (JOB 4)
+    bool h_has_prev = false;
     bool fb_has_prev = false, in_fallback = false;
     float quality = 0.0f;
 
@@ -197,6 +209,7 @@ struct LineFitBrain {
         next_seq = 0;
         path_s = 0.0f;
         fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; in_fallback = false; quality = 0.0f;
+        h_int = h_prev = h_d = 0.0f; h_has_prev = false;
         axis_known = false;
         axis = 0.0f;
         corridor_half = 0.0f;
@@ -238,7 +251,43 @@ struct LineFitBrain {
 
     // Fit, drop the points far from the first fit (a bump, a gap, a slanted piece), fit again.
     // used (optional): the points the final fit was computed from (for the replay / diagnostics only).
+    // RANSAC (JOB 2): the 2-point line with the most points within ransac_thr_m (ties: smaller summed residual), then a
+    // TLS refit on its inliers. Deterministic pseudo-random pairs (LCG seeded by the newest point), so runs repeat.
+    Line2 RansacFit(const std::vector<Pt>& pts, std::vector<Pt>* used) const {
+        Line2 L;
+        const int n = (int)pts.size();
+        if (n < 4) { L.n = n; return L; }
+        unsigned st = 2654435761u * (unsigned)(pts.back().seq + 1) + (unsigned)n;
+        auto rnd = [&]() { st = st * 1664525u + 1013904223u; return st >> 8; };
+        int best_in = -1; float best_res = 1e30f, bdx = 1, bdy = 0, bx = 0, by = 0;
+        for (int k = 0; k < ransac_lines; ++k) {
+            int i = (int)(rnd() % (unsigned)n), j = (int)(rnd() % (unsigned)n);
+            if (i == j) continue;
+            float dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, len = std::sqrt(dx * dx + dy * dy);
+            if (len < 0.02f) continue;  // two points too close give no direction
+            dx /= len; dy /= len;
+            int in = 0; float res = 0.0f;
+            for (const auto& p : pts) {
+                float r = std::abs(dx * (p.y - pts[i].y) - dy * (p.x - pts[i].x));
+                if (r <= ransac_thr_m) { ++in; res += r; }
+            }
+            if (in > best_in || (in == best_in && res < best_res)) { best_in = in; best_res = res; bdx = dx; bdy = dy; bx = pts[i].x; by = pts[i].y; }
+        }
+        if (best_in < 4) { L = Fit(pts); if (used) *used = pts; return L; }
+        std::vector<Pt> kept;
+        for (const auto& p : pts)
+            if (std::abs(bdx * (p.y - by) - bdy * (p.x - bx)) <= ransac_thr_m) kept.push_back(p);
+        L = Fit(kept);
+        if (used) *used = kept;
+        return L;
+    }
+
     Line2 RobustFit(const std::vector<Pt>& pts, std::vector<Pt>* used = nullptr) const {
+        if (fit_method == 2) {
+            Line2 L = RansacFit(pts, used);
+            L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
+            return L;
+        }
         Line2 L = Fit(pts);
         if (used) *used = pts;
         if (!L.ok) return L;
@@ -422,9 +471,9 @@ struct LineFitBrain {
         float turn = std::clamp(turn_req, -max_v, max_v);
         float sf = std::clamp(fb_slow, 0.0f, 1.0f);
         float base = fb_base * top_v * (1.0f - sf * std::abs(turn) / max_v);
-        sat = std::abs(turn_req) > max_v || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
+        sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost to the clamps
     }
 
     // NAVIGATING only: choose the wheel speeds.
@@ -437,12 +486,13 @@ struct LineFitBrain {
             bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
             if (want && !in_fallback) { fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; }
             in_fallback = want;
-            if (in_fallback) { FallbackPid(dists, dt_, v_l, v_r); return; }
+            if (in_fallback) { h_has_prev = false; h_int = 0.0f; FallbackPid(dists, dt_, v_l, v_r); return; }
         }
 
         if (!axis_known) {
             // Nothing fitted yet: steer with the fallback PID law on the side readings. (It used to turn in place
             // to sweep for walls: impossible in a 20-25 cm corridor and removed, Nov 2026.)
+            h_has_prev = false; h_int = 0.0f;
             FallbackPid(dists, dt_, v_l, v_r);
             return;
         }
@@ -484,8 +534,16 @@ struct LineFitBrain {
 
         float aim = axis + std::clamp(k_center * centre_err, -max_aim_offset_rad, max_aim_offset_rad);
         float heading_err = Wrap(aim - oth);
-        float turn = std::clamp(k_heading * heading_err, -max_v, max_v);
-        sat = std::abs(k_heading * heading_err) > max_v;
+        float turn_req = k_heading * heading_err;
+        if (heading_pid) {  // JOB 4: PID on the heading error (anti-windup clamp, derivative low-passed like the PID's)
+            h_int = std::clamp(h_int + heading_err * dt_, -0.5f, 0.5f);
+            float raw_d = h_has_prev ? Wrap(heading_err - h_prev) / dt_ : 0.0f;
+            float a = 1.0f - std::pow(0.7f, dt_ / 0.05f);
+            h_d = a * raw_d + (1.0f - a) * h_d;
+            h_prev = heading_err; h_has_prev = true;
+            turn_req += ki_heading * h_int + kd_heading * h_d;
+        }
+        float turn = std::clamp(turn_req, -max_v, max_v);
 
         // Drive forward only as much as we are pointing along the track: at 80 deg off, nearly turn in place.
         float along = std::max(0.0f, std::cos(Wrap(oth - axis)));
@@ -495,9 +553,9 @@ struct LineFitBrain {
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
-        sat = sat || std::abs(base - turn) > max_v || std::abs(base + turn) > max_v;
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
+        sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
     }
 
     // Distance along a sensor's ray to a fitted line, or -1 if the ray does not hit it.
@@ -537,6 +595,12 @@ struct LineFitBrain {
             if (window_m > 0.0f) window_m = std::clamp(window_m * std::exp(step(rng)), 0.05f, 3.0f);
             else window_s = std::clamp(window_s * std::exp(step(rng)), 0.2f, 10.0f);
         }
+        // Experiment parameters (only when the model uses them; the draws above are unchanged for old models).
+        if (heading_pid) {
+            if (chance(rng) < 0.5f) ki_heading = std::clamp(std::max(ki_heading, 1e-3f) * std::exp(step(rng)), 0.0f, 20.0f);
+            if (chance(rng) < 0.5f) kd_heading = std::clamp(std::max(kd_heading, 1e-4f) * std::exp(step(rng)), 0.0f, 5.0f);
+        }
+        if (fit_method == 2 && chance(rng) < 0.5f) ransac_thr_m = std::clamp(ransac_thr_m * std::exp(step(rng)), 0.002f, 0.05f);
     }
 
     bool Save(const std::string& filename) const {
@@ -547,6 +611,8 @@ struct LineFitBrain {
         f << "k_center " << k_center << "\n";
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
+        if (heading_pid) f << "ki_heading " << ki_heading << "\nkd_heading " << kd_heading << "\n";
+        if (fit_method) f << "fit_method " << fit_method << "\nransac_thr_m " << ransac_thr_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -568,6 +634,10 @@ struct LineFitBrain {
             else if (key == "window_m") { window_m = v; c = true; }
             else if (key == "window") { window_s = v * 0.05f / 2.0f; c = true; }  // legacy: points at 50 ms
             else if (key == "track_width") hw.track_width = v;
+            else if (key == "ki_heading") { ki_heading = v; heading_pid = true; }
+            else if (key == "kd_heading") { kd_heading = v; heading_pid = true; }
+            else if (key == "fit_method") fit_method = (int)v;
+            else if (key == "ransac_thr_m") ransac_thr_m = v;
         }
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";
