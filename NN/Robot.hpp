@@ -27,6 +27,10 @@ struct Robot {
     // Saturation counters (experiments, docs/results/speed_sweep): navigating ticks, ticks where the controller's
     // requested turn was cut by a wheel ceiling, ticks where a wheel PID sat at the PWM limit.
     long n_nav{0}, n_sat_cmd{0}, n_sat_pwm{0};
+    // JOB 11 fixed-clock sensor schedule (cfg.fixed_clock; per episode)
+    float fc_t{0.0f}, fc_phase[3]{0, 0, 0}, fc_T[3]{0.025f, 0.025f, 0.025f}, fc_held[3]{0, 0, 0};
+    long fc_last_k[3]{-2, -2, -2};
+    bool fc_new[3]{true, true, true};
     float nn_prev_d[3]{0, 0, 0};  // JOB 10: the previous tick's readings (NN in_mode 2)
     bool nn_prev_ok{false};
     bool ctrl_sat{false};
@@ -114,7 +118,8 @@ struct Robot {
         alive = true;
         fitness = 0.0f;
         state = RobotState::NAVIGATING;
-        n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false; nn_prev_ok = false;
+        n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false;
+        fc_t = 0.0f; for (int i = 0; i < 3; ++i) { fc_last_k[i] = -2; fc_new[i] = true; } nn_prev_ok = false;
         performed_scan = false;
         emergency.Reset();
         reflex.Reset();
@@ -147,6 +152,11 @@ struct Robot {
     // Draw this run's systematic error. Call after Reset, with the episode's rng, so each episode
     // gets a different "build" of the robot. With all three std values at 0 this is a no-op.
     void SampleHardwareBias(const SimConfig& cfg, std::mt19937& rng) {
+        if (cfg.fixed_clock) {  // JOB 11: each sensor's own period and phase (drawn only in this mode)
+            std::normal_distribution<float> tol(0.0f, cfg.fc_clock_tol);
+            std::uniform_real_distribution<float> ph(0.0f, 1.0f);
+            for (int i = 0; i < 3; ++i) { fc_T[i] = cfg.tof_period_s * (1.0f + tol(rng)); fc_phase[i] = ph(rng) * fc_T[i]; }
+        }
         if (cfg.sensor_angle_bias_std_deg > 0.0f) {
             std::normal_distribution<float> d(0.0f, cfg.sensor_angle_bias_std_deg);
             for (int i = 0; i < 3; ++i) sensor_angle_bias_deg[i] = d(rng);
@@ -323,7 +333,23 @@ struct Robot {
                 if (cfg.tof_latency_jitter_s > 0.0f) { std::uniform_real_distribution<float> j(0.0f, cfg.tof_latency_jitter_s); age += j(rng); }
                 PastPose(age, sp, sth);
             }
-            float raw_dist = DelayedToF(i, SampleToFSensorAtMount(sp, sth, mount, track, cfg, rng), cfg);
+            float raw_dist;
+            if (cfg.fixed_clock) {
+                // Newest sample usable at this tick (completed at phase + k T, read fc_read_s later). A new one is ranged
+                // from the pose at its exposure centre (budget/2 before completion); an old one is held unchanged.
+                long k = (long)std::floor((fc_t - fc_phase[i] - cfg.fc_read_s) / fc_T[i]);
+                if (k < -1) k = -1;  // before the first sample: the one completing at the phase (as if just before start)
+                fc_new[i] = k > fc_last_k[i];
+                if (fc_new[i]) {
+                    float age = fc_t - (fc_phase[i] + (float)k * fc_T[i] - 0.5f * cfg.tof_timing_budget_s);
+                    PastPose(std::max(0.0f, age), sp, sth);
+                    fc_held[i] = SampleToFSensorAtMount(sp, sth, mount, track, cfg, rng);
+                    fc_last_k[i] = k;
+                }
+                raw_dist = fc_held[i];
+            } else {
+                raw_dist = DelayedToF(i, SampleToFSensorAtMount(sp, sth, mount, track, cfg, rng), cfg);
+            }
             raw_dists[i] = raw_dist;
             if (i == 1) {
                 last_raw_center_dist = raw_dist;
@@ -443,7 +469,7 @@ struct Robot {
             slow.enabled = cfg.slow_on; slow.slow_m = cfg.slow_m; slow.slow_frac = cfg.slow_frac; slow.keep_turn = cfg.slow_keep_turn;
             slow.Apply(dists, v_l, v_r);  // benchmark only (reflex.h)
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
-            steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.steer_max_step;
+            steer.p.turn_accel = cfg.steer_turn_accel; steer.p.lin_accel = cfg.steer_lin_accel; steer.p.max_step = cfg.fixed_clock ? cfg.steer_max_step * SIMULATION_DT / 0.025f : cfg.steer_max_step;
             steer.Apply(v_l, v_r, SIMULATION_DT);
             emerg::NoReverse(v_l, v_r);  // never drive backwards (emergency.h)
             ++n_nav; if (ctrl_sat) ++n_sat_cmd;
@@ -493,6 +519,7 @@ struct Robot {
         // Keep theta in (-pi, pi] like a real IMU, so sim and firmware agree on what a heading is.
         while (theta > PI_F) theta -= 2.0f * PI_F;
         while (theta <= -PI_F) theta += 2.0f * PI_F;
+        fc_t += SIMULATION_DT;
 
         if (finish && !finished) {
             Vec2 corners[4];

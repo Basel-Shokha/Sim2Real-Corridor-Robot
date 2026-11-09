@@ -48,6 +48,11 @@ struct PidBrain {
     // tick's requested turn could not be applied in full (a wheel at the ceiling).
     float top_speed = 0.0f, wheel_max = 0.0f;
     bool sat = false;
+    // JOB 10 (simulator experiment): the controller chooses its speed, speed = clamp(top - k_slow |err| - k_slow_d |d err/dt|,
+    // v_min, top), all three trained by the GA. Used only when the model file has k_slow (speed_law).
+    bool fc_new_reading = true;  // JOB 11: false = no new side reading this tick: the D term is not updated
+    bool speed_law = false;
+    float k_slow = 0.5f, k_slow_d = 0.05f, v_min = 0.06f;
 
     // --- Fixed shaping, from pid_params.txt (not trained, not saved) --------------------------------
     bool train_base_speed = false;
@@ -132,6 +137,15 @@ struct PidBrain {
         integral = std::clamp(integral + err * dt, -integral_limit, integral_limit);
 
         // D: rate of change, low-pass filtered because differentiating noisy readings amplifies noise.
+        if (!fc_new_reading && has_prev) {  // JOB 11 fixed clock: hold the D term until a new reading
+            float turn_h = std::clamp(kp * err + ki * integral + kd * d_filtered, -max_v, max_v);
+            float base_h = base_speed_frac * top_v * (1.0f - slowdown_frac * std::abs(turn_h) / max_v);
+            if (speed_law) base_h = std::clamp(top_v - k_slow * std::abs(err) - k_slow_d * std::abs(d_filtered), std::min(v_min, top_v), top_v);
+            v_l = std::clamp(base_h - turn_h, -max_v, max_v);
+            v_r = std::clamp(base_h + turn_h, -max_v, max_v);
+            sat = std::abs((kp * err + ki * integral + kd * d_filtered) - 0.5f * (v_r - v_l)) > 0.002f;
+            return;
+        }
         float raw_d = has_prev ? (err - prev_err) / dt : 0.0f;
         // d_filter_alpha is defined per 50 ms (the period it was tuned at). For another period the same
         // filter time constant needs alpha_dt = 1 - (1 - alpha)^(dt / 0.05).
@@ -145,6 +159,7 @@ struct PidBrain {
 
         // Slow down while turning hard (like a driver in a sharp bend), then split into wheels.
         float base = base_speed_frac * top_v * (1.0f - slowdown_frac * std::abs(turn) / max_v);
+        if (speed_law) base = std::clamp(top_v - k_slow * std::abs(err) - k_slow_d * std::abs(d_filtered), std::min(v_min, top_v), top_v);
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         // Saturated: more than 2 mm/s of the requested turn was lost to the turn or wheel clamps.
@@ -169,6 +184,11 @@ struct PidBrain {
             std::normal_distribution<float> speed_step(0.0f, 0.05f);
             base_speed_frac = std::clamp(base_speed_frac + speed_step(rng), 0.2f, 1.0f);
         }
+        if (speed_law) {  // JOB 10 (only these models draw more numbers)
+            if (chance(rng) < 0.5f) k_slow = std::clamp(std::max(k_slow, 1e-3f) * std::exp(step(rng)), 0.0f, 20.0f);
+            if (chance(rng) < 0.5f) k_slow_d = std::clamp(std::max(k_slow_d, 1e-4f) * std::exp(step(rng)), 0.0f, 5.0f);
+            if (chance(rng) < 0.5f) { std::normal_distribution<float> vs(0.0f, 0.01f); v_min = std::clamp(v_min + vs(rng), 0.03f, 0.15f); }
+        }
     }
 
     bool Save(const std::string& filename) const {
@@ -180,6 +200,7 @@ struct PidBrain {
         f << "kd " << kd << "\n";
         f << "base_speed_frac " << base_speed_frac << "\n";
         f << "error_clip_m " << error_clip_m << "\n";
+        if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -210,7 +231,10 @@ struct PidBrain {
             else if (key == "kd") { kd = v; got_kd = true; }
             else if (key == "base_speed_frac") file_base = v;
             else if (key == "track_width") hw.track_width = v;
-            else if (key == "error_clip_m") error_clip_m = v;  // optional: overrides pid_params.txt (narrow-corridor models)
+            else if (key == "error_clip_m") error_clip_m = v;
+            else if (key == "k_slow") { k_slow = v; speed_law = true; }
+            else if (key == "k_slow_d") { k_slow_d = v; speed_law = true; }
+            else if (key == "v_min") { v_min = v; speed_law = true; }  // optional: overrides pid_params.txt (narrow-corridor models)
         }
         if (!got_kp || !got_ki || !got_kd) {
             std::cerr << "Load: " << filename << " is missing kp, ki or kd.\n";

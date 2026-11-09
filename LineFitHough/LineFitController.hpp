@@ -90,6 +90,7 @@ struct LineFitBrain {
     // tick's requested turn could not be applied in full (a wheel at the ceiling).
     float top_speed = 0.0f, wheel_max = 0.0f;
     bool sat = false;
+    const bool* fc_new_ptr = nullptr;  // JOB 11 (Robot sets it in fixed-clock mode): which readings are new this tick
     bool cone_from_start = true;        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     // --- Hough line finding (this folder only; Dr. David Dovrat's suggestion) --------------------------------
     // The wall lines come from a Hough transform instead of "split by side + least squares": every point votes, for
@@ -324,6 +325,7 @@ struct LineFitBrain {
             // emergency-stop sensor in Robot.hpp.
             if (i == center_idx) continue;
             if (dists[i] > max_point_range_m) continue;  // too far: an opening, a dropout, or noise
+            if (fc_new_ptr && !fc_new_ptr[i]) continue;  // JOB 11 fixed clock: a held (old) reading is no new point
             const SensorMount& m = mounts[i];
             float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
             float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;

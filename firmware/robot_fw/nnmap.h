@@ -73,6 +73,7 @@ struct Params {
     float top_speed = 0.156f;   // m/s, wheel speed that out0 -> 1 maps to (and the encoder input scale)
     float v_top = 0.0f;         // simulator experiments only: forward top speed (0 = top_speed)
     float wheel_max = 0.0f;     // simulator experiments only: wheel ceiling of the rescale (0 = top_speed)
+    float v_min = 0.0f;         // simulator experiments only (JOB 10): speed = v_min + (top - v_min) * sigmoid (0 = as before)
     float track_w = 0.1242f;    // m, for v/w -> wheels and for odometry
     float omega_max = 2.5f;     // rad/s at tanh(out1) = 1 (default: turning in place at top speed)
     float sx[S] = {0.10076f, 0.105f, 0.09864f};   // sensor positions (m, robot frame)
@@ -193,7 +194,7 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
 inline void Wheels(const Params& P, const float out[NO], float& v_l, float& v_r, bool* sat = 0) {
     const float vt = P.v_top > 0.0f ? P.v_top : P.top_speed;
     const float wm = P.wheel_max > 0.0f ? P.wheel_max : P.top_speed;
-    float v = vt / (1.0f + expf(-out[0]));
+    float v = P.v_min > 0.0f ? P.v_min + (vt - P.v_min) / (1.0f + expf(-out[0])) : vt / (1.0f + expf(-out[0]));
     float w = P.omega_max * tanhf(out[1]);
     v_l = v - 0.5f * w * P.track_w;
     v_r = v + 0.5f * w * P.track_w;

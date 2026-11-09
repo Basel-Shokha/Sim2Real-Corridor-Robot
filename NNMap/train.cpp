@@ -130,7 +130,7 @@ static void SetupEpisode(Episode& e, const LoadedTrack& t, const SimConfig& cfg,
 
 static void TeacherWheels(const MapBrain& b, float v, float w, float& vl, float& vr) {
     float o[2];
-    float fv = std::clamp(v / b.P.top_speed, 1e-4f, 1.0f - 1e-4f);
+    float fv = std::clamp((v - b.P.v_min) / (b.P.top_speed - b.P.v_min), 1e-4f, 1.0f - 1e-4f);
     o[0] = std::log(fv / (1.0f - fv));
     o[1] = std::atanh(std::clamp(w / b.P.omega_max, -0.9999f, 0.9999f));
     nnmap::Wheels(b.P, o, vl, vr);  // exactly the network's output mapping
@@ -278,7 +278,7 @@ static void Collect(const MapBrain& brain, const std::vector<LoadedTrack>& track
             if (s % a.rec_every == 0) {
                 maptrain::Sample smp;
                 e.bot.brain.BuildInputs(smp.in);
-                smp.tv = v / brain.P.top_speed;
+                smp.tv = std::clamp((v - brain.P.v_min) / (brain.P.top_speed - brain.P.v_min), 0.0f, 1.0f);
                 smp.tw = w / brain.P.omega_max;
                 my.push_back(smp);
             }

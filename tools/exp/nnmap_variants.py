@@ -45,11 +45,16 @@ V = {
     "deep":     ({"NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),    # head 32-32-16-2
     "both":     ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),
     "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
+    # JOB 10: speed range [v_min, top] instead of [0, top]; v_min chosen by training three values (the imitation target
+    # cannot learn a floor through the sigmoid, so the floor is a trained hyper-parameter: the best of 3 is kept)
+    "vmin03":   ({}, None, {"nnmap_v_min": 0.03}),
+    "vmin06":   ({}, None, {"nnmap_v_min": 0.06}),
+    "vmin09":   ({}, None, {"nnmap_v_min": 0.09}),
 }
 
 
 def defs(name):
-    d, _ = V[name]
+    d = V[name][0]
     return [f"-D{k}={v}" for k, v in sorted(d.items())]
 
 
@@ -68,8 +73,13 @@ def _exe(kind, name):
 
 def overrides(name):
     ov = {"sim_config.txt": {"train_tracks": ", ".join(C.RW)}}
+    ep = {}
     if V[name][1]:
-        ov["error_params.txt"] = {"nnmap_step_m": V[name][1]}
+        ep["nnmap_step_m"] = V[name][1]
+    if len(V[name]) > 2:
+        ep.update(V[name][2])
+    if ep:
+        ov["error_params.txt"] = ep
     return ov
 
 
@@ -120,7 +130,8 @@ def train(name, a):
     os.makedirs(MODELS, exist_ok=True)
     open(os.path.join(MODELS, f"{name}.txt"), "w").write(best[2])
     meta = dict(variant=name, chosen=best[0], train_minutes=round((time.time() - t0) / 60, 1), dagger_minutes=round(t_dag / 60, 1),
-                iters=a.iters, episodes=a.episodes, es_gens=a.es_gens, seed=a.seed, defines=V[name][0], step_m=V[name][1])
+                iters=a.iters, episodes=a.episodes, es_gens=a.es_gens, seed=a.seed, defines=V[name][0], step_m=V[name][1],
+                extra=V[name][2] if len(V[name]) > 2 else {})
     json.dump(meta, open(os.path.join(MODELS, f"{name}.json"), "w"), indent=1)
     print(f"{name}: trained in {meta['train_minutes']} min, chose {best[0]}", flush=True)
 

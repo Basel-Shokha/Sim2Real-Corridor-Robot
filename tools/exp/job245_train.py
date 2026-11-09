@@ -62,7 +62,8 @@ def ga(folder, tag, start_text, gens, seed=1, pso=False, resume=True):
     if not os.path.exists(os.path.join(d, "ga.txt")):
         print(p.stdout[-1500:], p.stderr[-1500:])
         raise SystemExit("training wrote no model")
-    return open(os.path.join(d, "ga.txt")).read(), list(csv.DictReader(open(curve))), time.time() - t0
+    rows = list(csv.DictReader(open(curve))) if os.path.exists(curve) else []  # NN/train.cpp writes no curve
+    return open(os.path.join(d, "ga.txt")).read(), rows, time.time() - t0
 
 
 def train_method(folder, tag, extra, gens):

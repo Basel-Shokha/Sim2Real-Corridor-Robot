@@ -262,7 +262,10 @@ int main(int argc, char** argv) {
         net.InitDefaultWeights(4242);
     }
     // Teacher for DAgger: the same PID model and shaping knobs as PID/ (read from its files).
-    auto pm = ReadKV("../PID/best_pid_model.txt"), pp = ReadKV("../PID/pid_params.txt");
+    const char* pdir = std::getenv("IMITATE_PID_DIR");  // default: ../PID (run inside NN/)
+    std::string pd = pdir ? pdir : "../PID";
+    auto pm = ReadKV(pd + "/best_pid_model.txt"), pp = ReadKV(pd + "/pid_params.txt");
+    if (pm.empty() || pp.empty()) { std::fprintf(stderr, "cannot read the PID teacher in %s\n", pd.c_str()); return 2; }
     fw::Mount m[3];
     for (int i = 0; i < 3; ++i) m[i] = {base.sensors[i].x_m, base.sensors[i].y_m, base.sensors[i].angle_deg};
     fw::PidCtrl pid;

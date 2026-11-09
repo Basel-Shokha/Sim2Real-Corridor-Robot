@@ -138,6 +138,11 @@ struct SimConfig {
     // exp_wheel_max_mps: the wheel speed ceiling the controllers clamp to (with a stronger motor = a virtual max).
     float exp_top_speed_mps = 0.0f;
     float exp_wheel_max_mps = 0.0f;
+    // JOB 11 (comparison only, 0 = off): the controller runs on a fixed clock (control_period_s) and takes the NEWEST
+    // reading of each sensor; each sensor ranges on its own (period tof_period_s x (1 + N(0, fc_clock_tol)), random phase),
+    // a sample is usable fc_read_s after it completes and describes the pose budget/2 before completion.
+    int fixed_clock = 0;
+    float fc_clock_tol = 0.01f, fc_read_s = 0.002f;
 
     // --- ToF field of view ----------------------------------------------------------------------
     // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
@@ -388,6 +393,9 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "tof_rays") ss >> config.tof_rays;
             else if (key == "exp_top_speed_mps") ss >> config.exp_top_speed_mps;
             else if (key == "exp_wheel_max_mps") ss >> config.exp_wheel_max_mps;
+            else if (key == "fixed_clock") ss >> config.fixed_clock;
+            else if (key == "fc_clock_tol") ss >> config.fc_clock_tol;
+            else if (key == "fc_read_s") ss >> config.fc_read_s;
             else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;

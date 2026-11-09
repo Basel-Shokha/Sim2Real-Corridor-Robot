@@ -35,7 +35,8 @@ struct MapBrain {
         P.track_w = cfg.track_width_m;
         P.omega_max = 2.0f * P.top_speed / P.track_w;
         P.v_top = cfg.exp_top_speed_mps; P.wheel_max = cfg.exp_wheel_max_mps;  // experiments only (0 = off)
-        if (cfg.nnmap_step_m > 0.0f) P.step_m = cfg.nnmap_step_m;  // history spacing (experiments; saved in the model)
+        if (cfg.nnmap_step_m > 0.0f) P.step_m = cfg.nnmap_step_m;
+        if (cfg.nnmap_v_min > 0.0f) P.v_min = cfg.nnmap_v_min;  // JOB 10 (saved in the model)  // history spacing (experiments; saved in the model)
         for (int i = 0; i < 3; ++i) {
             P.sx[i] = cfg.sensors[i].x_m; P.sy[i] = cfg.sensors[i].y_m;
             P.sa[i] = cfg.sensors[i].angle_deg * PI_F / 180.0f;
@@ -93,6 +94,7 @@ struct MapBrain {
         const float* w = Flat();
         for (int i = 0; i < nnmap::NW; ++i) f << w[i] << ((i + 1) % 16 ? " " : "\n");
         f << "\nmap " << P.map_range_m << " " << P.norm_m << " " << P.step_m << " " << P.step_rad << "\n";
+        if (P.v_min > 0.0f) f << "v_min " << P.v_min << "\n";  // JOB 10 experiment
         return true;
     }
 
@@ -118,6 +120,7 @@ struct MapBrain {
             std::cerr << "Load: " << fn << " is truncated.\n";
             return false;
         }
+        if (f >> tag && tag == "v_min") f >> P.v_min;
         return true;
     }
 };

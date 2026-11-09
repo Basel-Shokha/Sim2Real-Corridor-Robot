@@ -78,6 +78,12 @@ struct LineFitBrain {
     // 2-point lines, inliers within ransac_thr_m, TLS refit on the inliers). Used only when the model file has
     // fit_method; ransac_thr_m is trained (saved in the model). Simulator experiment.
     int fit_method = 0;
+    // JOB 10: the cos^2 slow-down made trainable: speed = clamp(top - k_slow |rel| - k_slow_d |d rel/dt|, v_min, top), rel =
+    // heading relative to the fitted axis (rad). Used only when the model file has k_slow (speed_law).
+    bool speed_law = false;
+    float k_slow = 0.15f, k_slow_d = 0.02f, v_min = 0.06f;
+    float sl_prev = 0.0f, sl_d = 0.0f;
+    bool sl_has_prev = false;
     float ransac_thr_m = 0.01f;
     int ransac_lines = 50;
 
@@ -100,6 +106,7 @@ struct LineFitBrain {
     // tick's requested turn could not be applied in full (a wheel at the ceiling).
     float top_speed = 0.0f, wheel_max = 0.0f;
     bool sat = false;
+    const bool* fc_new_ptr = nullptr;  // JOB 11 (Robot sets it in fixed-clock mode): which readings are new this tick
     bool cone_from_start = true;
     bool drop_moved = true;             // lf_drop_moved (sim only, A3 test): 0 = never forget a side's old points on a step        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
@@ -210,6 +217,7 @@ struct LineFitBrain {
         path_s = 0.0f;
         fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; in_fallback = false; quality = 0.0f;
         h_int = h_prev = h_d = 0.0f; h_has_prev = false;
+        sl_prev = sl_d = 0.0f; sl_has_prev = false;
         axis_known = false;
         axis = 0.0f;
         corridor_half = 0.0f;
@@ -371,6 +379,7 @@ struct LineFitBrain {
             // emergency-stop sensor in Robot.hpp.
             if (i == center_idx) continue;
             if (dists[i] > max_point_range_m) continue;  // too far: an opening, a dropout, or noise
+            if (fc_new_ptr && !fc_new_ptr[i]) continue;  // JOB 11 fixed clock: a held (old) reading is no new point
             const SensorMount& m = mounts[i];
             float sx = ox + std::cos(oth) * m.x_m - std::sin(oth) * m.y_m;
             float sy = oy + std::sin(oth) * m.x_m + std::cos(oth) * m.y_m;
@@ -548,6 +557,13 @@ struct LineFitBrain {
         // Drive forward only as much as we are pointing along the track: at 80 deg off, nearly turn in place.
         float along = std::max(0.0f, std::cos(Wrap(oth - axis)));
         float base = base_speed_frac * top_v * along * along;
+        if (speed_law) {
+            float rel_now = Wrap(oth - axis);
+            float raw = sl_has_prev ? Wrap(rel_now - sl_prev) / dt_ : 0.0f;
+            float a = 1.0f - std::pow(0.7f, dt_ / 0.05f);
+            sl_d = a * raw + (1.0f - a) * sl_d; sl_prev = rel_now; sl_has_prev = true;
+            base = std::clamp(top_v - k_slow * std::abs(rel_now) - k_slow_d * std::abs(sl_d), std::min(v_min, top_v), top_v);
+        }
 
         // Brake reflex: a side sensor reading clearly shorter than its fitted wall predicts means the
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
@@ -600,6 +616,11 @@ struct LineFitBrain {
             if (chance(rng) < 0.5f) ki_heading = std::clamp(std::max(ki_heading, 1e-3f) * std::exp(step(rng)), 0.0f, 20.0f);
             if (chance(rng) < 0.5f) kd_heading = std::clamp(std::max(kd_heading, 1e-4f) * std::exp(step(rng)), 0.0f, 5.0f);
         }
+        if (speed_law) {
+            if (chance(rng) < 0.5f) k_slow = std::clamp(std::max(k_slow, 1e-3f) * std::exp(step(rng)), 0.0f, 5.0f);
+            if (chance(rng) < 0.5f) k_slow_d = std::clamp(std::max(k_slow_d, 1e-4f) * std::exp(step(rng)), 0.0f, 2.0f);
+            if (chance(rng) < 0.5f) { std::normal_distribution<float> vs(0.0f, 0.01f); v_min = std::clamp(v_min + vs(rng), 0.03f, 0.15f); }
+        }
         if (fit_method == 2 && chance(rng) < 0.5f) ransac_thr_m = std::clamp(ransac_thr_m * std::exp(step(rng)), 0.002f, 0.05f);
     }
 
@@ -612,6 +633,7 @@ struct LineFitBrain {
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
         if (heading_pid) f << "ki_heading " << ki_heading << "\nkd_heading " << kd_heading << "\n";
+        if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
         if (fit_method) f << "fit_method " << fit_method << "\nransac_thr_m " << ransac_thr_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
@@ -637,6 +659,9 @@ struct LineFitBrain {
             else if (key == "ki_heading") { ki_heading = v; heading_pid = true; }
             else if (key == "kd_heading") { kd_heading = v; heading_pid = true; }
             else if (key == "fit_method") fit_method = (int)v;
+            else if (key == "k_slow") { k_slow = v; speed_law = true; }
+            else if (key == "k_slow_d") { k_slow_d = v; speed_law = true; }
+            else if (key == "v_min") { v_min = v; speed_law = true; }
             else if (key == "ransac_thr_m") ransac_thr_m = v;
         }
         if (!a || !b || !c) {
