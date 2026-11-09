@@ -1,0 +1,15 @@
+{
+ "variant": "wide",
+ "chosen": "es.txt",
+ "train_minutes": 75.4,
+ "dagger_minutes": 45.8,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNMAP_H1": 32,
+  "NNMAP_H2": 32
+ },
+ "step_m": null
+}
