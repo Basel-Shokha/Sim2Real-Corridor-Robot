@@ -1,0 +1,15 @@
+{
+ "variant": "nnlf",
+ "chosen": "dagger.txt",
+ "train_minutes": 3.4,
+ "dagger_minutes": 0.8,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNLF": 1
+ },
+ "step_m": null,
+ "extra": {}
+}
