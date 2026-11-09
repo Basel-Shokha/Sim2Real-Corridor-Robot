@@ -29,8 +29,9 @@ on:
         default: "false"
 # Runs one at a time: two launches would upload the shared code dataset at the same moment, and a notebook started
 # while its dataset version is still processing gets no code (that crashed both runs on 5 Nov).
+# Experiment runs (cmd set) upload their own dataset src-<notebook>, so they only queue behind the same notebook.
 concurrency:
-  group: kaggle-dataset-${{ github.event.inputs.account }}
+  group: kaggle-dataset-${{ github.event.inputs.account }}-${{ github.event.inputs.cmd != '' && github.event.inputs.notebook || 'shared' }}
   cancel-in-progress: false
 jobs:
   push-kernel:
@@ -68,22 +69,26 @@ jobs:
           fi
       - name: Upload the code as a private Kaggle dataset (the notebook needs no GitHub token to get it)
         env:
+          EXP_CMD: ${{ github.event.inputs.cmd }}
           KAGGLE_USERNAME: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_USERNAME_2' || 'KAGGLE_USERNAME'] }}
           TOKEN: ${{ secrets[github.event.inputs.account == '2' && 'KAGGLE_TOKEN_2' || 'KAGGLE_TOKEN'] }}
         run: |
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; else export KAGGLE_API_TOKEN="$TOKEN"; fi
+          DS=str-robot-src
+          if [ -n "$EXP_CMD" ]; then DS="src-${{ github.event.inputs.notebook }}"; fi
+          echo "DS=$DS" >> "$GITHUB_ENV"
           mkdir -p ds && git archive --format=tar.gz -o ds/repo.tar.gz HEAD
-          printf '{"title":"str-robot-src","id":"%s/str-robot-src","licenses":[{"name":"other"}]}' "$KAGGLE_USERNAME" > ds/dataset-metadata.json
-          if kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" >/dev/null 2>&1; then
+          printf '{"title":"%s","id":"%s/%s","licenses":[{"name":"other"}]}' "$DS" "$KAGGLE_USERNAME" "$DS" > ds/dataset-metadata.json
+          if kaggle datasets status "$KAGGLE_USERNAME/$DS" >/dev/null 2>&1; then
             kaggle datasets version -p ds -m "code ${GITHUB_SHA::7}"
           else
             kaggle datasets create -p ds
           fi
           sleep 20  # the status of the PREVIOUS version still reads "ready" right after the upload
-          ok=0; for i in $(seq 1 60); do s=$(kaggle datasets status "$KAGGLE_USERNAME/str-robot-src" 2>/dev/null || true); echo "dataset: $s"; [ "$s" = "ready" ] && { ok=1; break; }; sleep 10; done  # status fails while the new dataset is processing
+          ok=0; for i in $(seq 1 60); do s=$(kaggle datasets status "$KAGGLE_USERNAME/$DS" 2>/dev/null || true); echo "dataset: $s"; [ "$s" = "ready" ] && { ok=1; break; }; sleep 10; done  # status fails while the new dataset is processing
           [ $ok = 1 ] || { echo "::error::The code dataset is not ready after 10 min; start the workflow again"; exit 1; }
           sleep 30  # let the new version settle before the notebook attaches it
-          sed -i "s#\"dataset_sources\": \[\]#\"dataset_sources\": [\"$KAGGLE_USERNAME/str-robot-src\"]#" kaggle/kernel-metadata.json
+          sed -i "s#\"dataset_sources\": \[\]#\"dataset_sources\": [\"$KAGGLE_USERNAME/$DS\"]#" kaggle/kernel-metadata.json
           cat kaggle/kernel-metadata.json
       - name: Push and run it on Kaggle
         env:
