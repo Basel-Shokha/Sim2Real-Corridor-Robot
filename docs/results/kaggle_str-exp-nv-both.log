@@ -1,0 +1,24 @@
+  both: [DAgger 0] teacher share 1.00: 200/288 episodes crashed while collecting, 53023 samples (0 s)
+  both: [DAgger 0] network alone: crash 55/288, finished 225, mean finish 14.79 s  -> saved
+  both: [DAgger 1] teacher share 0.50: 135/288 episodes crashed while collecting, 123185 samples (6 s)
+  both: [DAgger 1] network alone: crash 55/288, finished 225, mean finish 14.71 s  -> saved
+  both: [DAgger 2] teacher share 0.25: 108/288 episodes crashed while collecting, 200442 samples (9 s)
+  both: [DAgger 2] network alone: crash 46/288, finished 234, mean finish 14.69 s  -> saved
+  both: [DAgger 3] teacher share 0.12: 89/288 episodes crashed while collecting, 250000 samples (11 s)
+  both: [DAgger 3] network alone: crash 50/288, finished 230, mean finish 14.71 s
+  both: [DAgger 4] teacher share 0.06: 56/288 episodes crashed while collecting, 250000 samples (13 s)
+  both: [DAgger 4] network alone: crash 44/288, finished 236, mean finish 14.81 s  -> saved
+  both: [DAgger 5] teacher share 0.03: 47/288 episodes crashed while collecting, 250000 samples (14 s)
+  both: [DAgger 5] network alone: crash 41/288, finished 239, mean finish 14.75 s  -> saved
+  both: [ES start] crash 41/288, finished 239
+  both: [ES gen 5 | 256s] mean reward 10765, crashed 313/1152 perturbed episodes
+  both: [ES gen 10 | 516s] mean reward 12290, crashed 259/1152 perturbed episodes | eval crash 42/288, finished 238, mean finish 14.65 s
+  both: [ES gen 15 | 810s] mean reward 11130, crashed 318/1152 perturbed episodes
+  both: [ES gen 20 | 1093s] mean reward 13082, crashed 190/1152 perturbed episodes | eval crash 43/288, finished 237, mean finish 14.57 s
+  both: [ES gen 25 | 1356s] mean reward 10118, crashed 317/1152 perturbed episodes
+  both: [ES gen 30 | 1692s] mean reward 12710, crashed 232/1152 perturbed episodes | eval crash 43/288, finished 237, mean finish 14.58 s
+  both: [ES done] best: crash 41/288, mean finish 14.75 s -> es.txt
+  both: dagger.txt training-track crash 1x (seed 7) 10.3 %
+  both: es.txt training-track crash 1x (seed 7) 10.3 %
+both: trained in 75.4 min, chose dagger.txt
+both: train: 0x 2.0 ± 0.3 %, 1x 12.9 ± 0.5 %, 2x 52.1 ± 2.5 % | finish 1x 18.5 s || held-out: 0x 0.1 ± 0.1 %, 1x 18.1 ± 2.3 %, 2x 66.4 ± 2.5 % | finish 1x 19.7 s
