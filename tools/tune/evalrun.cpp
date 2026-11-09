@@ -6,6 +6,9 @@
 // (sim_config.txt, error_params.txt, *_params.txt, tracks/); see tools/tune/tune.py.
 //
 //   evalrun --tracks train|heldout|all|a,b,c --trials N --mults 1,2 --model FILE [--breakdown]
+//           [--nocap]     ignore max_noise_mult: every track at every multiplier (docs/results 2026-11: 2x everywhere)
+//           [--seed0 S]   evaluation seed: trial k uses rng 2000 + S*100003 + k and spawn 777 + (S*100003 + k)*31 + track
+//                         (S = 0, the default, is the historical set); use S = 0,1,2 for three independent seeds
 //
 // Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
@@ -107,7 +110,7 @@ static const char* Cause(const Robot& b, const SimConfig& cfg, const LoadedTrack
 
 int main(int argc, char** argv) {
     std::string set = "train", model, mults_s = "1,2";
-    int trials = 20; bool breakdown = false; bool random_spawn = true;
+    int trials = 20; bool breakdown = false; bool random_spawn = true, nocap = false; long seed0 = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--tracks" && i + 1 < argc) set = argv[++i];
@@ -116,6 +119,8 @@ int main(int argc, char** argv) {
         else if (a == "--model" && i + 1 < argc) model = argv[++i];
         else if (a == "--breakdown") breakdown = true;
         else if (a == "--fixed-spawn") random_spawn = false;
+        else if (a == "--nocap") nocap = true;
+        else if (a == "--seed0" && i + 1 < argc) seed0 = std::atol(argv[++i]);
     }
     SimConfig base = LoadConfig("sim_config.txt");
     std::vector<std::string> names;
@@ -140,7 +145,7 @@ int main(int argc, char** argv) {
             }
         }
     }
-    auto allowed = [&](int ti, int mi) { auto it = cap.find(tracks[ti].name); return it == cap.end() || mults[mi] <= it->second + 1e-6f; };
+    auto allowed = [&](int ti, int mi) { if (nocap) return true; auto it = cap.find(tracks[ti].name); return it == cap.end() || mults[mi] <= it->second + 1e-6f; };
 
     BrainT brain(base);
     if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
@@ -158,14 +163,15 @@ int main(int argc, char** argv) {
         const Job& jb = jobs[j];
         const LoadedTrack& t = tracks[jb.t];
         SimConfig cfg = Scaled(base, mults[jb.m]);
-        std::mt19937 rng(2000 + jb.trial);
+        const long tk = seed0 * 100003L + jb.trial;  // seed0 0: the historical seeds
+        std::mt19937 rng((unsigned)(2000 + tk));
         auto active = PerturbTrack(t.walls, cfg.wall_noise_std_m, rng);
         Robot bot;
         bot.brain = brain;
         // Trial 0: the track file's spawn. Others: a random pose (Spawn.hpp), the same draw for every model.
         Vec2 sp = Robot::SpawnAxle(cfg, t.spawn, t.spawn_heading);
         float sh = t.spawn_heading;
-        if (jb.trial > 0 && random_spawn) { std::mt19937 srng(777 + jb.trial * 31 + jb.t); RandomSpawn(t, cfg, active, srng, sp, sh); }
+        if ((jb.trial > 0 || seed0 > 0) && random_spawn) { std::mt19937 srng((unsigned)(777 + tk * 31 + jb.t)); RandomSpawn(t, cfg, active, srng, sp, sh); }
         bot.Reset(sp, sh, cfg.tof_max_range_m);
         bot.SampleHardwareBias(cfg, rng);
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
