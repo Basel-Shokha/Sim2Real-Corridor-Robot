@@ -22,7 +22,8 @@ real-width tracks `hr_*` (1 080 runs per cell).
 ES did not improve NN-LineFit over its imitation model (chosen: `dagger.txt`).
 
 **Conclusion.** Learning the steering on top of LineFit's outputs is a big step up from LineFit's own law (25 % vs 38 % at
-1x) - the network learns when to trust the fit and what to do in corners from the front reading - but it is far behind
-NN-map (14 %) on every track set and noise level, and twice as bad on new layouts (33 vs 17 %). LineFit's outputs throw away
-what NN-map needs most: the SHAPE of the walls ahead (a bend, a gap), which a single fitted line cannot describe. NN-map stays
+1x), but it is far behind
+NN-map (14 %) on every track set and noise level, and twice as bad on new layouts (33 vs 17 %). A likely reason (not separately
+measured): LineFit's outputs summarise the walls as one straight line per side, so the shape ahead (a bend, a gap) that
+NN-map sees in its point map is lost. NN-map stays
 the better design; NN-LineFit is the cheapest network (~450 multiply-adds vs ~20 000).

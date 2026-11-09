@@ -31,8 +31,10 @@ k_center 2, window 0.3 m, threshold 1 cm. (The committed LineFit model, trained 
 Tilt is the same for all three (the remaining tilt is the slanted 19 cm tiles and ToF noise, `../linefit_tilt`): the fit
 method does not change it.
 
-**Conclusion.** Hough and RANSAC are ~3 points better than least squares at 0x (fewer crooked-start and gap crashes:
-they pick the wall among outliers instead of averaging over them) and 1-3 points better at 1x, but **Hough is the worst at
-2x** (70 % vs 65 %: under heavy noise the vote picks wrong lines). RANSAC is the best compromise: better than TLS at 0x and
+**Conclusion.** Hough and RANSAC are ~3 points better than least squares at 0x and 1-3 points better at 1x
+(both choose the wall among the points instead of averaging over all of them; the crash causes were not recorded in this
+run, so where exactly they gain is not measured), but **Hough is the worst at
+2x** (70 % vs 65 %). RANSAC is the best compromise: better than TLS at 0x and
 1x, equal at 2x, the smoothest centring (9.9 mm), and ~2 ms per tick on the ESP32 (estimate; Hough ~4 ms is close to the
-budget). None of the three fixes LineFit's real problem, the 90-degree corners (~450 of 2 160 runs at 1x for every method).
+budget). LineFit's main failure, the 90-degree corners (~450 of 2 160 runs at 1x for the committed model, `../speed_sweep`), is a
+straight-line limit that no fitting method removes.
