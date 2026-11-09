@@ -98,5 +98,7 @@ jobs:
           # A legacy kaggle.json key is 32 hex characters (KAGGLE_KEY); anything else is a new API token.
           if echo "$TOKEN" | grep -Eq '^[0-9a-f]{32}$'; then export KAGGLE_KEY="$TOKEN"; echo "credential: legacy key";
           else export KAGGLE_API_TOKEN="$TOKEN"; echo "credential: API token"; fi
-          kaggle kernels push -p kaggle
+          kaggle kernels push -p kaggle 2>&1 | tee push.txt
+          # The CLI exits 0 even when Kaggle refuses the run (e.g. "Maximum batch CPU session count of 5 reached").
+          if grep -qi "error" push.txt; then echo "::error::Kaggle did not start the notebook (see above)"; exit 1; fi
           echo "Started. Status: kaggle kernels status ${KAGGLE_USERNAME}/${{ github.event.inputs.notebook }} (or the Kaggle website)."
