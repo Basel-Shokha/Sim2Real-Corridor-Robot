@@ -1,0 +1,24 @@
+  D30: [DAgger 0] teacher share 1.00: 200/288 episodes crashed while collecting, 53023 samples (0 s)
+  D30: [DAgger 0] network alone: crash 72/288, finished 208, mean finish 14.51 s  -> saved
+  D30: [DAgger 1] teacher share 0.50: 141/288 episodes crashed while collecting, 122457 samples (3 s)
+  D30: [DAgger 1] network alone: crash 54/288, finished 226, mean finish 14.86 s  -> saved
+  D30: [DAgger 2] teacher share 0.25: 109/288 episodes crashed while collecting, 201193 samples (4 s)
+  D30: [DAgger 2] network alone: crash 53/288, finished 227, mean finish 14.78 s  -> saved
+  D30: [DAgger 3] teacher share 0.12: 96/288 episodes crashed while collecting, 250000 samples (5 s)
+  D30: [DAgger 3] network alone: crash 44/288, finished 236, mean finish 14.77 s  -> saved
+  D30: [DAgger 4] teacher share 0.06: 58/288 episodes crashed while collecting, 250000 samples (6 s)
+  D30: [DAgger 4] network alone: crash 44/288, finished 236, mean finish 14.84 s  -> saved
+  D30: [DAgger 5] teacher share 0.03: 50/288 episodes crashed while collecting, 250000 samples (6 s)
+  D30: [DAgger 5] network alone: crash 39/288, finished 241, mean finish 14.69 s  -> saved
+  D30: [ES start] crash 39/288, finished 241
+  D30: [ES gen 5 | 103s] mean reward 10416, crashed 331/1152 perturbed episodes
+  D30: [ES gen 10 | 207s] mean reward 12526, crashed 228/1152 perturbed episodes | eval crash 46/288, finished 234, mean finish 14.51 s
+  D30: [ES gen 15 | 330s] mean reward 11263, crashed 299/1152 perturbed episodes
+  D30: [ES gen 20 | 447s] mean reward 13350, crashed 167/1152 perturbed episodes | eval crash 40/288, finished 240, mean finish 14.58 s
+  D30: [ES gen 25 | 554s] mean reward 10290, crashed 312/1152 perturbed episodes
+  D30: [ES gen 30 | 697s] mean reward 12731, crashed 211/1152 perturbed episodes | eval crash 45/288, finished 235, mean finish 14.55 s
+  D30: [ES done] best: crash 39/288, mean finish 14.69 s -> es.txt
+  D30: dagger.txt training-track crash 1x (seed 7) 11.4 %
+  D30: es.txt training-track crash 1x (seed 7) 11.4 %
+D30: trained in 31.7 min, chose dagger.txt
+D30: train: 0x 3.3 ± 0.1 %, 1x 14.7 ± 0.7 %, 2x 51.4 ± 1.7 % | finish 1x 18.4 s || held-out: 0x 0.7 ± 0.3 %, 1x 21.2 ± 2.1 %, 2x 69.0 ± 3.6 % | finish 1x 19.6 s

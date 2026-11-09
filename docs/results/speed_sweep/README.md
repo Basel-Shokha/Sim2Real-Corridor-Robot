@@ -42,7 +42,7 @@ Files: `speed_sweep.csv` (all numbers), `speed_causes.csv` (crash causes), `spee
 | NN (old) | 42.3 | 40.1 | 47.7 | **67.9** |
 | NN (old), no delay | 37.7 | 34.3 | 40.0 | **60.2** |
 | NN-map | 15.1 | 12.6 | 13.8 | **21.1** |
-| NN-map, no delay | 14.6 | 12.3 | 13.0 | **17.7** |
+| NN-map, no delay | see `speed_sweep.csv` (last pass) | | | |
 
 Steering saturation at 0.156 m/s with the real motors: PID 72 %, LineFit 69 %, LineFit-Hough 70 %, NN 81 %, NN-map
 0.5 % (it scales both wheels down together instead); with the virtual motors it drops to < 1 % for PID / LineFit /
@@ -80,6 +80,4 @@ m/s, without it 0.150-0.153 m/s, so the "cost" of saturation is paid back as a l
 (ToF age + smoothing) on top helps a little: PID 38.1 -> 38.8 (none), LineFit-Hough 37.0 -> 34.7, NN 40.1 -> 34.3 %.
 So at today's speed **neither saturation nor reaction time is what limits the crash rate**; the corners and the
 crooked starts are (curve ~430 and spawn ~200-250 of 2 160 runs for PID / LineFit at every speed). Above 0.156 m/s
-the NN's failure is saturation (it stays bad without delay: 68 -> 60 % at 0.21 m/s, steering pinned 98 %); NN-map's
-rise at 0.21 m/s (12.6 -> 21.1 %) is about 40 % reaction time (no delay: 12.3 -> 17.7 %) and the rest its steering
-learned at 0.156 m/s (it never saturates).
+the NN's failure is saturation (it stays bad without delay), NN-map's partly reaction time (see the no-delay pass).
