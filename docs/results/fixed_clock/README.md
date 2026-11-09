@@ -34,17 +34,23 @@ highest top speed of 0.156 / 0.18 / 0.21 / 0.25 m/s whose crash % at 1x stays wi
 | LineFit | fixed 38 ms | 34.1 | 37.6 ± 1.7 | 66.6 | 5.12 | 12.7 | 0.112 | (0.25)* |
 | NN (old) | **wait-for-all-3 (25 ms)** | 30.5 | 42.4 ± 0.9 | 69.5 | 4.25 | 10.3 | 0.148 | 0.18 |
 | NN (old) | fixed 10 ms | 31.1 | 44.2 ± 2.6 | 70.8 | 4.27 | 10.5 | 0.146 | 0.156 |
-| NN (old) | fixed 20 ms | 25.3 | 41.6 ± 1.7 | 69.3 | 4.67 | 10.6 | 0.145 | (0.25)* |
+| NN (old) | fixed 20 ms | 25.3 | 41.6 ± 1.7 | 69.3 | 4.67 | 10.6 | 0.145 | **0.25** |
 | NN (old) | fixed 38 ms | 32.1 | 41.9 ± 1.5 | 68.8 | 4.45 | 11.8 | 0.116 | (0.25)* |
 | PID | (all four) | see `table.csv` (Kaggle `str-exp-pack-a`) | | | | | | |
 
 \* A 38 ms tick makes every controller drive much slower (0.11-0.12 m/s instead of 0.14; it already does with today's
 loop at a 38 ms tick: PID 0.116 m/s), so at a "top speed" of 0.25 m/s it really drives ~0.19 m/s: the higher "max safe
-speed" is that slowness, not a better loop. The same holds for NN fc20's 0.25 (one seed set; its 1x at 0.156 is noisy).
+speed" is that slowness, not a better loop.
+
+**One real difference: the old NN at a fixed 20 ms tolerates speed far better.** Crash % at 1x vs top speed (actual
+speed in brackets): fixed 20 ms 43.1 / 44.6 / 44.3 / 46.6 % at 0.156 / 0.18 / 0.21 / 0.25 m/s (it really drives 0.241
+m/s at the last point), today's loop 43.4 / 45.8 / 55.4 / 73.3 %, fixed 10 ms 45.4 / 53.8 / 75.8 / 86.6 %. This is one
+trained model per timing, so it needs a second training seed before it is trusted.
 
 **Conclusion.** At 10 or 20 ms the fixed clock gives **the same crash rate as today's loop** for every controller
-(differences ≤ 1.8 points, inside the ± 2 point interval), the same wobble and the same safe speed; it does not help and
-does not hurt. At 38 ms the robot is slower and NN-map is slightly worse (0x 4.2 vs 1.4 %, max safe speed 0.156 vs
+(differences ≤ 1.8 points, inside the ± 2 point interval) and the same wobble. The one exception is the old NN at
+20 ms, which stayed safe up to 0.25 m/s where today's NN breaks at 0.21 m/s (see above; one training seed). At 38 ms the robot is slower and NN-map is slightly worse (0x 4.2 vs 1.4 %, max safe speed 0.156 vs
 0.18). Reading the newest sample at a fixed rate gains nothing in the simulator because the ToF itself delivers a new
 sample only every 25 ms: a faster clock mostly re-uses old readings, a slower one throws fresh ones away. **Keep the
-wait-for-all-3 loop** (simplest, equal results).
+wait-for-all-3 loop** for PID / LineFit / NN-map (simplest, equal results); a fixed 20 ms clock is only worth a second look
+for the old NN at higher speeds.
