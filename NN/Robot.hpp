@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "MotorModel.hpp"
@@ -27,6 +27,8 @@ struct Robot {
     // Saturation counters (experiments, docs/results/speed_sweep): navigating ticks, ticks where the controller's
     // requested turn was cut by a wheel ceiling, ticks where a wheel PID sat at the PWM limit.
     long n_nav{0}, n_sat_cmd{0}, n_sat_pwm{0};
+    float nn_prev_d[3]{0, 0, 0};  // JOB 10: the previous tick's readings (NN in_mode 2)
+    bool nn_prev_ok{false};
     bool ctrl_sat{false};
     float prev_v_r{0.0f};
     float dists[3]{4.0f, 4.0f, 4.0f};
@@ -112,7 +114,7 @@ struct Robot {
         alive = true;
         fitness = 0.0f;
         state = RobotState::NAVIGATING;
-        n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false;
+        n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false; nn_prev_ok = false;
         performed_scan = false;
         emergency.Reset();
         reflex.Reset();
@@ -398,28 +400,46 @@ struct Robot {
         } else {
             state = RobotState::NAVIGATING;
 
-            float in[5] = {
-                dists[0] / brain.hw.input_range_m,
-                dists[1] / brain.hw.input_range_m,
-                dists[2] / brain.hw.input_range_m,
-                (enc_l / brain.hw.max_linear_speed + 1.0f) * 0.5f,
-                (enc_r / brain.hw.max_linear_speed + 1.0f) * 0.5f
-            };
-
-            float out[2];
-            brain.Forward(in, out);
-            if (cfg.exp_top_speed_mps > 0.0f || cfg.exp_wheel_max_mps > 0.0f) {
-                // Speed experiments: both wheel outputs scaled to the forward top speed, clamped to the wheel ceiling.
+            if (brain.in_mode != 0 || brain.out_mode != 0) {
+                // JOB 10 variants (simulator only): other inputs and / or (speed, turn) outputs.
+                if (!nn_prev_ok) { for (int i = 0; i < 3; ++i) nn_prev_d[i] = dists[i]; nn_prev_ok = true; }
+                float vin[NeuralBrain::NI_MAX], vout[2];
+                brain.BuildInputs(dists, nn_prev_d, enc_l, enc_r, prev_v_l, prev_v_r, vin);
+                for (int i = 0; i < 3; ++i) nn_prev_d[i] = dists[i];
+                brain.Forward(vin, vout);
                 float top = cfg.exp_top_speed_mps > 0.0f ? cfg.exp_top_speed_mps : brain.hw.max_linear_speed;
                 float wm = cfg.exp_wheel_max_mps > 0.0f ? cfg.exp_wheel_max_mps : brain.hw.max_linear_speed;
-                v_l = std::clamp(out[0] * top, -wm, wm);
-                v_r = std::clamp(out[1] * top, -wm, wm);
+                if (brain.out_mode == 1) {
+                    brain.SpeedTurnWheels(vout, top, wm, v_l, v_r, ctrl_sat);
+                } else {
+                    v_l = std::clamp(vout[0] * top, -wm, wm);
+                    v_r = std::clamp(vout[1] * top, -wm, wm);
+                    ctrl_sat = std::max(std::abs(vout[0]), std::abs(vout[1])) > 0.98f;
+                }
             } else {
-                v_l = out[0] * brain.hw.max_linear_speed;
-                v_r = out[1] * brain.hw.max_linear_speed;
+                float in[5] = {
+                    dists[0] / brain.hw.input_range_m,
+                    dists[1] / brain.hw.input_range_m,
+                    dists[2] / brain.hw.input_range_m,
+                    (enc_l / brain.hw.max_linear_speed + 1.0f) * 0.5f,
+                    (enc_r / brain.hw.max_linear_speed + 1.0f) * 0.5f
+                };
+
+                float out[2];
+                brain.Forward(in, out);
+                if (cfg.exp_top_speed_mps > 0.0f || cfg.exp_wheel_max_mps > 0.0f) {
+                    // Speed experiments: both wheel outputs scaled to the forward top speed, clamped to the wheel ceiling.
+                    float top = cfg.exp_top_speed_mps > 0.0f ? cfg.exp_top_speed_mps : brain.hw.max_linear_speed;
+                    float wm = cfg.exp_wheel_max_mps > 0.0f ? cfg.exp_wheel_max_mps : brain.hw.max_linear_speed;
+                    v_l = std::clamp(out[0] * top, -wm, wm);
+                    v_r = std::clamp(out[1] * top, -wm, wm);
+                } else {
+                    v_l = out[0] * brain.hw.max_linear_speed;
+                    v_r = out[1] * brain.hw.max_linear_speed;
+                }
+                // A wheel output pinned at its limit: the network cannot ask for more turn on that side.
+                ctrl_sat = std::max(std::abs(out[0]), std::abs(out[1])) > 0.98f;
             }
-            // A wheel output pinned at its limit: the network cannot ask for more turn on that side.
-            ctrl_sat = std::max(std::abs(out[0]), std::abs(out[1])) > 0.98f;
             slow.enabled = cfg.slow_on; slow.slow_m = cfg.slow_m; slow.slow_frac = cfg.slow_frac; slow.keep_turn = cfg.slow_keep_turn;
             slow.Apply(dists, v_l, v_r);  // benchmark only (reflex.h)
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;

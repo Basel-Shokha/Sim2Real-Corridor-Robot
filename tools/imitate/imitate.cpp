@@ -28,13 +28,10 @@
 #include <string>
 #include <vector>
 
-struct Sample { float in[5]; float t[2]; };
-
-// The NN's input vector for these readings / encoder speeds (= NN/Robot.hpp NAVIGATING).
-static void NnInputs(const float d[3], float enc_l, float enc_r, float range, float vmax, float in[5]) {
-    in[0] = d[0] / range; in[1] = d[1] / range; in[2] = d[2] / range;
-    in[3] = (enc_l / vmax + 1.0f) * 0.5f; in[4] = (enc_r / vmax + 1.0f) * 0.5f;
-}
+// Raw signals of one tick (so every input variant of JOB 10 can be built from the same data): filtered ToF, the
+// previous tick's ToF, encoders, the previous wheel command (m/s); t = the teacher's wheel command (m/s).
+struct Sample { float d[3], pd[3], el, er, pl, pr; float t[2]; };
+struct FitSample { float in[8]; float t[2]; };
 
 static std::map<std::string, float> ReadKV(const std::string& path) {
     std::map<std::string, float> m;
@@ -87,23 +84,24 @@ int main(int argc, char** argv) {
         pid.integral_limit = brain.integral_limit; pid.d_filter_alpha = brain.d_filter_alpha;
         pid.slowdown_frac = brain.slowdown_frac; pid.SetMounts(m);
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
+        float pd[3] = {-1, -1, -1};
         for (int s = 0; s < cfg.MaxSteps(); ++s) {
             bot.Step(walls, cfg, rng, fin);
             if (!bot.alive || bot.finished) break;
-            if (bot.state != RobotState::NAVIGATING) { pid.ResetState(); continue; }
+            if (pd[0] < 0) for (int i = 0; i < 3; ++i) pd[i] = bot.dists[i];
             Sample smp;
-            NnInputs(bot.dists, bot.enc_l, bot.enc_r, range, vmax, smp.in);
-            float vl, vr;
-            pid.Control(bot.dists, SIMULATION_DT, vl, vr);
-            smp.t[0] = std::clamp(vl / vmax, -0.98f, 0.98f);
-            smp.t[1] = std::clamp(vr / vmax, -0.98f, 0.98f);
+            for (int i = 0; i < 3; ++i) { smp.d[i] = bot.dists[i]; smp.pd[i] = pd[i]; pd[i] = bot.dists[i]; }
+            if (bot.state != RobotState::NAVIGATING) { pid.ResetState(); continue; }
+            smp.el = bot.enc_l; smp.er = bot.enc_r; smp.pl = bot.prev_v_l; smp.pr = bot.prev_v_r;
+            pid.Control(bot.dists, SIMULATION_DT, smp.t[0], smp.t[1]);
             out[j].push_back(smp);
         }
     }
     FILE* f = std::fopen(argv[1], "w");
     long n = 0;
     for (auto& v : out) for (auto& s : v) {
-        std::fprintf(f, "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", s.in[0], s.in[1], s.in[2], s.in[3], s.in[4], s.t[0], s.t[1]);
+        std::fprintf(f, "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", s.d[0], s.d[1], s.d[2], s.pd[0], s.pd[1],
+                     s.pd[2], s.el, s.er, s.pl, s.pr, s.t[0], s.t[1]);
         ++n;
     }
     std::fclose(f);
@@ -113,11 +111,36 @@ int main(int argc, char** argv) {
 
 #elif defined(IMITATE_FIT)
 // ---------------------------------------------------------------------------------------------- fit (NN folder)
-static double Fit(NeuralBrain& b, const std::vector<Sample>& data, int epochs, unsigned seed) {
-    // Adam on the 66 parameters, mini-batches of 256, mean squared error of the two tanh outputs.
-    const int P = 5 * 8 + 8 + 8 * 2 + 2;
+// Inputs and tanh-space targets of this network's variant (in_mode / out_mode, NN/Brain.hpp).
+static FitSample Prepare(const NeuralBrain& b, const Sample& s) {
+    FitSample f;
+    b.BuildInputs(s.d, s.pd, s.el, s.er, s.pl, s.pr, f.in);
+    if (b.in_mode == 0) {  // the original inputs, exactly as NN/Robot.hpp builds them
+        const float R = b.hw.input_range_m, V = b.hw.max_linear_speed;
+        f.in[0] = s.d[0] / R; f.in[1] = s.d[1] / R; f.in[2] = s.d[2] / R;
+        f.in[3] = (s.el / V + 1.0f) * 0.5f; f.in[4] = (s.er / V + 1.0f) * 0.5f;
+    }
+    const float vmax = b.hw.max_linear_speed;
+    if (b.out_mode == 1) {
+        float v = 0.5f * (s.t[0] + s.t[1]), w = (s.t[1] - s.t[0]) / b.hw.track_width, wmax = 2.0f * vmax / b.hw.track_width;
+        f.t[0] = std::clamp(2.0f * (v - b.v_min) / (vmax - b.v_min) - 1.0f, -0.98f, 0.98f);
+        f.t[1] = std::clamp(w / wmax, -0.98f, 0.98f);
+    } else {
+        f.t[0] = std::clamp(s.t[0] / vmax, -0.98f, 0.98f);
+        f.t[1] = std::clamp(s.t[1] / vmax, -0.98f, 0.98f);
+    }
+    return f;
+}
+
+static double Fit(NeuralBrain& b, const std::vector<Sample>& raw, int epochs, unsigned seed) {
+    // Adam on the parameters, mini-batches of 256, mean squared error of the two tanh outputs.
+    std::vector<FitSample> data;
+    data.reserve(raw.size());
+    for (const auto& r : raw) data.push_back(Prepare(b, r));
+    const int NI = b.n_in;
+    const int P = NI * 8 + 8 + 8 * 2 + 2;
     std::vector<float*> prm;
-    for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) prm.push_back(&b.w1[i][j]);
+    for (int i = 0; i < NI; ++i) for (int j = 0; j < 8; ++j) prm.push_back(&b.w1[i][j]);
     for (int j = 0; j < 8; ++j) prm.push_back(&b.b1[j]);
     for (int i = 0; i < 8; ++i) for (int k = 0; k < 2; ++k) prm.push_back(&b.w2[i][k]);
     for (int k = 0; k < 2; ++k) prm.push_back(&b.b2[k]);
@@ -135,11 +158,11 @@ static double Fit(NeuralBrain& b, const std::vector<Sample>& data, int epochs, u
             std::fill(g.begin(), g.end(), 0.0);
             size_t s1 = std::min(idx.size(), s0 + 256);
             for (size_t q = s0; q < s1; ++q) {
-                const Sample& sm = data[idx[q]];
+                const FitSample& sm = data[idx[q]];
                 float h[8], z[8], out[2];
                 for (int j = 0; j < 8; ++j) {
                     float a = b.b1[j];
-                    for (int i = 0; i < 5; ++i) a += sm.in[i] * b.w1[i][j];
+                    for (int i = 0; i < NI; ++i) a += sm.in[i] * b.w1[i][j];
                     z[j] = a; h[j] = std::tanh(a);
                 }
                 float dout[2];
@@ -155,7 +178,7 @@ static double Fit(NeuralBrain& b, const std::vector<Sample>& data, int epochs, u
                 int p = 0;
                 float dh[8];
                 for (int j = 0; j < 8; ++j) dh[j] = (dout[0] * b.w2[j][0] + dout[1] * b.w2[j][1]) * (1.0f - h[j] * h[j]);
-                for (int i = 0; i < 5; ++i) for (int j = 0; j < 8; ++j) g[p++] += dh[j] * sm.in[i];
+                for (int i = 0; i < NI; ++i) for (int j = 0; j < 8; ++j) g[p++] += dh[j] * sm.in[i];
                 for (int j = 0; j < 8; ++j) g[p++] += dh[j];
                 for (int j = 0; j < 8; ++j) for (int k = 0; k < 2; ++k) g[p++] += dout[k] * h[j];
                 for (int k = 0; k < 2; ++k) g[p++] += dout[k];
@@ -178,7 +201,6 @@ static double Fit(NeuralBrain& b, const std::vector<Sample>& data, int epochs, u
 // The network drives; the PID law (firmware copy) labels every navigating tick. Returns the new samples.
 static std::vector<Sample> Dagger(const NeuralBrain& net, const SimConfig& base, const std::vector<LoadedTrack>& tracks,
                                   const fw::PidCtrl& proto, int eps, int round, int* crashes, int* runs) {
-    const float range = net.hw.input_range_m, vmax = net.hw.max_linear_speed;
     std::vector<std::vector<Sample>> out(tracks.size() * eps);
     std::vector<int> crashed(out.size(), 0);
 #pragma omp parallel for schedule(dynamic, 1)
@@ -195,17 +217,17 @@ static std::vector<Sample> Dagger(const NeuralBrain& net, const SimConfig& base,
         fw::PidCtrl pid = proto;
         pid.ResetState();
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
+        float pd[3] = {-1, -1, -1};
         for (int s = 0; s < cfg.MaxSteps(); ++s) {
             bot.Step(walls, cfg, rng, fin);
             if (!bot.alive) { crashed[j] = 1; break; }
             if (bot.finished) break;
-            if (bot.state != RobotState::NAVIGATING) { pid.ResetState(); continue; }
+            if (pd[0] < 0) for (int i = 0; i < 3; ++i) pd[i] = bot.dists[i];
             Sample smp;
-            NnInputs(bot.dists, bot.enc_l, bot.enc_r, range, vmax, smp.in);
-            float vl, vr;
-            pid.Control(bot.dists, SIMULATION_DT, vl, vr);
-            smp.t[0] = std::clamp(vl / vmax, -0.98f, 0.98f);
-            smp.t[1] = std::clamp(vr / vmax, -0.98f, 0.98f);
+            for (int i = 0; i < 3; ++i) { smp.d[i] = bot.dists[i]; smp.pd[i] = pd[i]; pd[i] = bot.dists[i]; }
+            if (bot.state != RobotState::NAVIGATING) { pid.ResetState(); continue; }
+            smp.el = bot.enc_l; smp.er = bot.enc_r; smp.pl = bot.prev_v_l; smp.pr = bot.prev_v_r;
+            pid.Control(bot.dists, SIMULATION_DT, smp.t[0], smp.t[1]);
             out[j].push_back(smp);
         }
     }
@@ -217,20 +239,28 @@ static std::vector<Sample> Dagger(const NeuralBrain& net, const SimConfig& base,
 }
 
 int main(int argc, char** argv) {
-    if (argc < 3) { std::fprintf(stderr, "usage: fit data.csv out_model.txt [dagger_rounds]\n"); return 2; }
+    if (argc < 3) { std::fprintf(stderr, "usage: fit data.csv out_model.txt [dagger_rounds [in_mode out_mode]]\n"); return 2; }
     int rounds = argc > 3 ? std::atoi(argv[3]) : 3;
+    int in_mode = argc > 5 ? std::atoi(argv[4]) : 0, out_mode = argc > 5 ? std::atoi(argv[5]) : 0;  // JOB 10 variants
     std::vector<Sample> data;
     {
         FILE* f = std::fopen(argv[1], "r");
         if (!f) { std::fprintf(stderr, "cannot open %s\n", argv[1]); return 2; }
         Sample s;
-        while (std::fscanf(f, "%f,%f,%f,%f,%f,%f,%f", &s.in[0], &s.in[1], &s.in[2], &s.in[3], &s.in[4], &s.t[0], &s.t[1]) == 7)
+        while (std::fscanf(f, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &s.d[0], &s.d[1], &s.d[2], &s.pd[0], &s.pd[1], &s.pd[2], &s.el,
+                           &s.er, &s.pl, &s.pr, &s.t[0], &s.t[1]) == 12)
             data.push_back(s);
         std::fclose(f);
     }
     SimConfig base = LoadConfig("sim_config.txt");
     auto tracks = LoadTrackSet(base.train_tracks);
-    NeuralBrain net(base, 4242);
+    NeuralBrain net;
+    {
+        NeuralBrain probe(base, 4242);
+        net = probe;
+        net.SetModes(in_mode, out_mode);
+        net.InitDefaultWeights(4242);
+    }
     // Teacher for DAgger: the same PID model and shaping knobs as PID/ (read from its files).
     auto pm = ReadKV("../PID/best_pid_model.txt"), pp = ReadKV("../PID/pid_params.txt");
     fw::Mount m[3];
