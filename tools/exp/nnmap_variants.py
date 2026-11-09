@@ -44,6 +44,7 @@ V = {
     "wide":     ({"NNMAP_H1": 32, "NNMAP_H2": 32}, None),                    # per-point 32-32
     "deep":     ({"NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),    # head 32-32-16-2
     "both":     ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),
+    "wide_k25": ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_K": 25}, None),    # JOB 9: best capacity + best history (JOB 7)
     "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
     # JOB 10: speed range [v_min, top] instead of [0, top]; v_min chosen by training three values (the imitation target
     # cannot learn a floor through the sigmoid, so the floor is a trained hyper-parameter: the best of 3 is kept)
