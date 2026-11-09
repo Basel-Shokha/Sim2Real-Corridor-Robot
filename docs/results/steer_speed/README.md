@@ -45,34 +45,6 @@ new layouts at 1x (why was not measured; presumably it loses the option of a nea
 
 ## Old NN (B1, B2)
 
-The 5-8-2 network, variants in `NN/Brain.hpp` (`in_mode` / `out_mode`, model trailer `modes`; default unchanged):
-* **B1** outputs (speed, turn) instead of two wheel speeds: speed = v_min + (top - v_min) x sigmoid(out0), turn rate =
-  omega_max x tanh(out1) (as NN-map); v_min mutated by the GA (>= 0.03 m/s).
-* **B2** inputs: 3 ToF only / 3 ToF + 2 encoders (today) / + the previous tick's 3 ToF / + the previous wheel command.
-Training (same for all): imitation of the trained PID (the PID drives the 72 real-width tracks, 20 episodes each, then 3
-DAgger rounds where the network drives and the PID labels; `tools/imitate`, now storing raw signals so every variant learns
-from the same data), then the GA 15 generations; the GA model won the selection for every variant. `job10.py nn` on
-Kaggle (`str-exp-pack-b`).
-
-| variant | inputs -> outputs | 0x | 1x | 2x | mean speed | heading std (deg) | lateral std (mm) |
-|---|---|---|---|---|---|---|---|
-| base (today, retrained) | 3 ToF + 2 enc -> 2 wheels | 30.5 ± 0.4 | 42.4 ± 0.9 | 69.5 ± 2.5 | 0.148 | 4.3 | 10.3 |
-| **B1** speed + turn | 3 ToF + 2 enc -> speed, turn | 33.1 ± 0.8 | 42.5 ± 0.9 | 68.9 ± 2.1 | 0.144 | 6.5 | 11.5 |
-| B2: 3 ToF only | 3 ToF -> 2 wheels | 31.2 ± 0.0 | 38.9 ± 0.7 | 65.5 ± 1.0 | 0.146 | 4.8 | 9.7 |
-| **B2: + previous ToF** | 3 ToF + 2 enc + 3 previous ToF -> 2 wheels | **27.7 ± 0.3** | **36.2 ± 0.5** | **64.4 ± 1.4** | 0.147 | 5.2 | 10.6 |
-| B2: + previous command | 3 ToF + 2 enc + 2 previous wheels -> 2 wheels | 34.6 ± 0.9 | 41.3 ± 0.4 | 70.2 ± 2.9 | 0.147 | 3.4 | 9.6 |
-
-(The committed NN, trained longer on the older track set: 27.2 / 37.7 / 67.1 %.)
-
-**B1**: the (speed, turn) output is no better than two wheel outputs (42.5 vs 42.4 % at 1x), slightly slower (0.144 vs
-0.148 m/s) and wobblier; with this small network and a PID teacher, the output form is not what limits it.
-**B2**: the previous ToF readings help most (36.2 vs 42.4 % at 1x, and best at 0x and 2x): presumably because with two consecutive
-readings the network can see how fast the walls approach, which the 5-input network cannot (not tested separately). Dropping the encoders
-does not hurt (38.9 %), and the previous command does not help (41.3 %).
-
-## Conclusion
-
-Letting the controller choose its speed buys safety only without noise (PID 33 -> 25 % at 0x) and nothing at the real
-noise; nobody becomes slower or faster on average (0.141-0.148 m/s everywhere). For the old NN, giving it the previous
-readings is the one change that helps (-6 points at 1x); the speed/turn output does not. None of them comes near NN-map
-(13.9 % at 1x, same budget).
+Pending: Kaggle `str-exp-pack-b` (`job10.py nn base b1 tof prevtof prevcmd`): B1 = outputs (speed, turn) instead of two wheel
+speeds; B2 = inputs 3 ToF only / + encoders (today) / + previous ToF / + previous command. Results will be in
+`nn_<variant>.json` and this table.

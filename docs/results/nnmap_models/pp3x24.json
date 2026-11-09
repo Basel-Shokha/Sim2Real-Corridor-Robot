@@ -1,0 +1,17 @@
+{
+ "variant": "pp3x24",
+ "chosen": "es.txt",
+ "train_minutes": 79.7,
+ "dagger_minutes": 49.0,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNMAP_H1": 24,
+  "NNMAP_H2": 24,
+  "NNMAP_H3": 24
+ },
+ "step_m": null,
+ "extra": {}
+}

@@ -18,19 +18,6 @@ Evaluation code: `tools/exp/common.py` (C++ `evalrun --nocap --seed0`). Topic fo
 | LineFit (tilt fixed) | 33.8 ± 0.1 | 37.8 ± 0.6 | 65.2 ± 1.5 | 0.143 | corners (~455), starts (~255) |
 | NN (old 5-8-2) | 27.2 ± 1.0 | 37.7 ± 1.3 | 67.1 ± 1.3 | 0.147 | corners (~300), starts (~270), width changes (~190) |
 
-## Best variant per controller (same evaluation; trained in this batch unless noted)
-
-| controller / variant | 0x | 1x | 2x | mean speed | where / why it still fails |
-|---|---|---|---|---|---|
-| **NN-map, wide per-point net (32-32)** | **1.4** | **11.2 ± 0.5** | **51.2** | 0.144 | corners and S-bends; new layouts 16.2 % at 1x; ~3.4 ms/tick on the ESP32 (estimate) |
-| NN-map, committed | 2.8 | 12.7 | 51.4 | 0.143 | same; new layouts 19.4 % |
-| PID, committed | 33.3 | 33.9 | 61.4 | 0.141 | corners (sees only left - right), crooked starts; best 2x of the classic controllers |
-| PID + speed law | 24.6 | 34.0 | 67.4 | 0.144 | same at 1x; slowing helps only without noise |
-| LineFit + RANSAC fit | 32.7 | 38.1 | 66.0 | not recorded | corners (a straight line cannot follow a bend) |
-| LineFit-Hough, committed | 31.2 | 36.2 | 71.0 | 0.146 | corners; worst under heavy noise |
-| old NN + previous ToF input | 27.7 | 36.2 | 64.4 | 0.147 | corners, starts, width changes |
-| NN-LineFit | 7.6 | 25.1 | 59.1 | 0.145 | new layouts 32.7 % (likely: the line summary loses the shape of the walls ahead) |
-
 ## Results per job
 
 | job | result | folder |
@@ -46,6 +33,6 @@ Evaluation code: `tools/exp/common.py` (C++ `evalrun --nocap --seed0`). Topic fo
 | 6 NN-LineFit | 25.1 % at 1x: much better than LineFit (38 %), far behind NN-map (13.9 %, same budget); new layouts 32.7 vs 16.9 % | `nnlf` |
 | 2 fit methods | RANSAC best compromise (0x/1x/2x 32.7 / 38.1 / 66.0 vs least squares 35.9 / 39.5 / 65.0 %, ~2 ms/tick est.); Hough best at 0x/1x but worst at 2x (70 %), ~4 ms; tilt equal for all three | `linefit_fit_methods` |
 | 4 heading PID | PID on the heading error helps only at 0x (33.2 vs 35.9 %); 1x equal (39.5 %), slightly more wobble: keep the P law | `linefit_heading_pid` |
-| 5 PSO vs GA | no meaningful difference (3 seeds each, same budget): PID 1x PSO 33.4 vs GA 34.2 %, LineFit 40.9 vs 40.0 %, within the seed spread; the start population matters more than the optimiser | `pso_vs_ga` |
-| 10 steering + speed | controller-chosen speed helps only without noise (PID 0x 33 -> 25 %, 1x equal, 2x worse); LineFit law no change; NN-map v_min floor worse on new layouts (21 vs 17 %); old NN: speed+turn output no gain (42.5 vs 42.4 %), **previous ToF input helps** (36.2 %), ToF-only 38.9 %, previous command no gain; speeds 0.141-0.148 m/s everywhere | `steer_speed` |
+| 5 PSO vs GA | pending (Kaggle `str-exp-hpid-pso`) | `pso_vs_ga` |
+| 10 steering + speed | pending (Kaggle `str-exp-j10-*`, `str-exp-nv-vmin*`) | `steer_speed` |
 | 11 fixed clock | at 10/20 ms the same crash rate as wait-for-all-3 for every controller (within ± 2 points); 38 ms makes the robot slower; one exception: the old NN at 20 ms stayed safe up to 0.25 m/s (one training seed) | `fixed_clock` |
