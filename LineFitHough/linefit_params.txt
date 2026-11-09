@@ -33,3 +33,6 @@ lf_fb_base_frac 1.0
 # ToF cone correction: place each wall point where the cone's nearest return came from (fixes a heading-dependent
 # tilt of the fitted lines). 0 = along the sensor axis (old).
 lf_cone_correct 1
+# 1 = also place the points seen BEFORE the first line with the cone correction (heading as the axis guess).
+# 0 = old: those points along the sensor axis, ~13 mm off, which tilted the first lines by up to 4-5 deg.
+lf_cone_from_start 1

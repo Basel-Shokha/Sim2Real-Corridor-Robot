@@ -240,8 +240,9 @@ struct LineFitCtrl {
     }
 
     float PointDirection(float sensor_axis, bool left_side) const {
-        if (cone_half_rad <= 0.0f || !axis_known) return sensor_axis;
-        float normal = axis + (left_side ? 0.5f * PI_F : -0.5f * PI_F);
+        if (cone_half_rad <= 0.0f) return sensor_axis;
+        float ax = axis_known ? axis : oth;  // before the first line: the heading (tilt fix, = LineFitController.hpp)
+        float normal = ax + (left_side ? 0.5f * PI_F : -0.5f * PI_F);
         float diff = Wrap(normal - sensor_axis);
         if (fabsf(diff) <= cone_half_rad) return normal;
         return sensor_axis + (diff > 0.0f ? cone_half_rad : -cone_half_rad);
