@@ -21,6 +21,7 @@ multiply-add and ~0.5 us per tanh at 240 MHz (an ESTIMATE: the firmware logs `co
 | deep (head 32-32-16-2) | 21 856 | 2 000 | ~1.4 ms | 2.7 | 13.4 ± 1.2 | 51.4 | 0.6 | 20.4 ± 1.9 | 66.2 | 0.143 |
 | both | 72 800 | 3 920 | ~3.4 ms | 2.0 | 12.9 ± 0.5 | 52.1 | 0.1 | 18.1 ± 2.3 | 66.4 | 0.143 |
 | wide_k25 | 88 400 | 4 840 | ~4.2 ms | 2.8 | 12.7 ± 0.6 | **50.3** | 0.0 | 19.1 ± 1.0 | 67.2 | 0.142 |
+| pp3x24 (per-point 24-24-24, 3 layers) | 76 496 | 4 360 | ~3.7 ms | 1.9 | 11.6 ± 0.7 | 50.5 | 0.0 | 16.0 ± 1.8 | 65.7 | 0.143 |
 
 All are under the 5 ms per tick limit (wide_k25 the closest).
 
@@ -35,6 +36,11 @@ does not need to be bigger.
 wide + 25 readings (the second-best history) is worse than wide alone at 0x/1x on the training tracks (2.8 / 12.7 vs
 1.4 / 11.2 %) and on new layouts (19.1 vs 16.2 %), equal at 2x, and costs 25 % more compute (~4.2 ms, close to the limit).
 
+**Wider and deeper per-point net (pp3x24, added later).** Three shared per-point layers of 24 instead of two of 32
+(fewer weights: 2 978 vs 3 258; slightly more compute, ~3.7 vs ~3.4 ms, because of more tanh). Kaggle `str-exp-nv-pp3x24`,
+same budget as the others (ES model chosen). Result: a tie with wide - training 1x 11.6 vs 11.2 %, new layouts 16.0 vs
+16.2 %, 2x 50.5 vs 51.2 %, all within the seed spread. A third per-point layer does not buy anything measurable.
+
 **Conclusion.** Use the **wide per-point network (32-32) with 20 readings**: -2.7 points at 1x on the training tracks, no worse on new
-layouts, ~3.4 ms per tick on the ESP32 (estimate, under 5 ms). A deeper head over-fits. Not in the firmware yet (the
+layouts, ~3.4 ms per tick on the ESP32 (estimate, under 5 ms). A deeper head over-fits; a third per-point layer (24-24-24) ties with wide at slightly more compute. Not in the firmware yet (the
 firmware's `nnmap.h` would need `NNMAP_H1/H2 32` and the new model in `nnmap_model.h`; the equivalence test must then pass).
