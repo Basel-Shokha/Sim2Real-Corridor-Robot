@@ -1,0 +1,12 @@
+  tls: grid best k_heading 1.0 k_center 3.5 window 0.3 m: 35.6 % (1x, train, seed 7)
+  tls: GA checkpoint 35.8 %
+TLS (least squares): 0x 35.9 ± 0.4 %, 1x 39.5 ± 0.6 %, 2x 65.0 ± 2.0 % | finish 1x 20.4 s {'grid_best': 35.55555555555556, 'ga': 35.833333333333336, 'chose': 'grid', 'minutes': 22.6, 'model': 'k_heading 1 k_center 3.5 window_m 0.3 track_width 0.1242', 'host_us_median': 8.44, 'host_us_p99': 14.91}
+wrote docs/results/linefit_fit_methods/fit_methods.csv
+  hough: grid best k_heading 1.0 k_center 3.5 window 0.3 m: 33.1 % (1x, train, seed 7)
+  hough: GA checkpoint 36.4 %
+Hough: 0x 32.4 ± 0.1 %, 1x 36.7 ± 1.4 %, 2x 70.0 ± 1.7 % | finish 1x 20.0 s {'grid_best': 33.05555555555556, 'ga': 36.388888888888886, 'chose': 'grid', 'minutes': 116.6, 'model': 'k_heading 1 k_center 3.5 window_m 0.3 track_width 0.1242 hough_band_m 0.012 hough_search_deg 45', 'host_us_median': 93.01, 'host_us_p99': 141.01}
+wrote docs/results/linefit_fit_methods/fit_methods.csv
+  ransac: grid best k_heading 1.0 k_center 2.0 window 0.3 m: 34.7 % (1x, train, seed 7)
+  ransac: GA checkpoint 39.7 %
+RANSAC: 0x 32.7 ± 0.5 %, 1x 38.1 ± 1.1 %, 2x 66.0 ± 1.7 % | finish 1x 20.0 s {'grid_best': 34.72222222222222, 'ga': 39.72222222222222, 'chose': 'grid', 'minutes': 70.7, 'model': 'k_heading 1 k_center 2 window_m 0.3 track_width 0.1242 fit_method 2 ransac_thr_m 0.01', 'host_us_median': 48.07, 'host_us_p99': 80.77}
+wrote docs/results/linefit_fit_methods/fit_methods.csv

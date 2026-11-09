@@ -1,0 +1,7 @@
+controller linefit
+k_heading 1
+k_center 2
+window_m 0.3
+track_width 0.1242
+fit_method 2
+ransac_thr_m 0.01
