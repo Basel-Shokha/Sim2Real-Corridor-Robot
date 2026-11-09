@@ -62,6 +62,9 @@ def run_raw(folder, d, tracks, trials, mults, seed0, extra=()):
         if t[0] == "R":
             rows[(t[1], float(t[2]))] = dict(trials=int(t[3]), crashes=int(t[4]), finishes=int(t[5]), finish_s=float(t[6]),
                                              centre_mm=float(t[7]), jerk=float(t[8]))
+        elif t[0] == "W":
+            k = (t[1], float(t[2]))
+            rows.setdefault(k, {})["W"] = [float(x) for x in t[3:12]]
         elif t[0] == "C":
             causes[(t[1], float(t[2]), t[3])] = causes.get((t[1], float(t[2]), t[3]), 0) + int(t[4])
     return rows, causes
@@ -84,6 +87,7 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=MUL
         per_seed[s] = rows
     for m in mults:
         cs, ns, seed_pct, ft, fn, cm, jk, nq = 0, 0, [], 0.0, 0, 0.0, 0.0, 0
+        Wt = [0.0] * 9
         for s in seeds:
             c = sum(r["crashes"] for (tr, mm), r in per_seed[s].items() if mm == m)
             n = sum(r["trials"] for (tr, mm), r in per_seed[s].items() if mm == m)
@@ -93,10 +97,16 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=MUL
                 if mm != m:
                     continue
                 ft += r["finish_s"] * r["finishes"]; fn += r["finishes"]
+                for q, v in enumerate(r.get("W", [0.0] * 9)):
+                    Wt[q] += v
                 cm += r["centre_mm"]; jk += r["jerk"]; nq += 1
         res[m] = dict(crash=100.0 * cs / ns if ns else float("nan"), std=statistics.pstdev(seed_pct) if len(seed_pct) > 1 else 0.0,
                       seeds=seed_pct, ci=wilson(cs, ns), n=ns, c=cs, finish_s=ft / fn if fn else float("nan"),
                       centre_mm=cm / nq if nq else 0.0, jerk=jk / nq if nq else 0.0)
+        n = Wt[0]
+        sd = lambda s1, s2: math.sqrt(max(0.0, s2 / n - (s1 / n) ** 2)) if n else float("nan")
+        res[m].update(he_std=sd(Wt[1], Wt[2]), lat_std=sd(Wt[3], Wt[4]), speed=Wt[5] / n if n else float("nan"),
+                      sat_cmd=100.0 * Wt[7] / Wt[6] if Wt[6] else float("nan"), sat_pwm=100.0 * Wt[8] / Wt[6] if Wt[6] else float("nan"))
     return res
 
 
@@ -111,10 +121,11 @@ def summary_line(label, r, mults=MULTS):
 
 def write_csv(path, header, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.write(",".join(header) + "\n")
-        for r in rows:
-            f.write(",".join(str(x) for x in r) + "\n")
+    import csv
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
     print("wrote", os.path.relpath(path, ROOT))
 
 
@@ -122,7 +133,8 @@ def result_row(label, r, mults=MULTS):
     out = [label]
     for m in mults:
         x = r[m]
-        out += [round(x["crash"], 2), round(x["std"], 2), round(x["ci"][0], 2), round(x["ci"][1], 2), x["n"]]
+        out += [round(x["crash"], 2), round(x["std"], 2), round(x["ci"][0], 2), round(x["ci"][1], 2), x["n"],
+                ";".join(f"{v:.2f}" for v in x["seeds"])]
     out += [round(r[1.0]["finish_s"], 2), round(r[1.0]["centre_mm"], 2), round(r[1.0]["jerk"], 4)]
     return out
 
@@ -130,7 +142,7 @@ def result_row(label, r, mults=MULTS):
 def result_header(mults=MULTS):
     h = ["variant"]
     for m in mults:
-        h += [f"crash_{m:g}x", f"seed_std_{m:g}x", f"ci95_lo_{m:g}x", f"ci95_hi_{m:g}x", f"runs_{m:g}x"]
+        h += [f"crash_{m:g}x", f"seed_std_{m:g}x", f"ci95_lo_{m:g}x", f"ci95_hi_{m:g}x", f"runs_{m:g}x", f"per_seed_{m:g}x"]
     return h + ["finish_s_1x", "centre_mm_1x", "jerk_1x"]
 
 

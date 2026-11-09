@@ -1,0 +1,19 @@
+variant,noise,spawn,emergency,curve,width_step,slant,shift_bump,gap_edge,straight_wall
+current: outlier refit + drop moved wall,0x,102,0,0,0,0,0,0,0
+current: outlier refit + drop moved wall,1x,145,0,0,0,14,6,24,2
+current: outlier refit + drop moved wall,2x,247,0,0,0,96,29,158,63
+no drop-moved-wall,0x,102,0,0,0,0,0,0,0
+no drop-moved-wall,1x,144,0,0,0,14,6,24,3
+no drop-moved-wall,2x,246,0,0,0,95,29,159,60
+no outlier refit,0x,102,0,0,0,0,0,0,0
+no outlier refit,1x,144,0,0,0,14,6,27,3
+no outlier refit,2x,246,0,0,0,96,27,158,61
+neither,0x,102,0,0,0,0,0,0,0
+neither,1x,144,0,0,0,14,6,27,3
+neither,2x,246,0,0,0,96,27,158,61
+current + PID fallback (0.3/0.5),0x,90,0,0,0,0,0,0,0
+current + PID fallback (0.3/0.5),1x,121,0,0,0,15,6,37,3
+current + PID fallback (0.3/0.5),2x,234,0,0,0,103,28,171,66
+tighter outlier 1.5 cm,0x,102,0,0,0,0,0,13,0
+tighter outlier 1.5 cm,1x,136,0,0,0,20,6,55,5
+tighter outlier 1.5 cm,2x,242,0,0,0,97,30,177,68

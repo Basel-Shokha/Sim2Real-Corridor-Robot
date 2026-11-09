@@ -5,26 +5,28 @@ Status: [ ] open   [~] in progress   [x] done
 ============================================================
 A. LineFit (Tom's feedback)
 ============================================================
-[ ] A1. Window-size sweep.
+[x] A1. Window-size sweep. Done Nov 2026 in METRES: docs/results/linefit_window (0.3 m best; 0.1 m 85 % at 1x).
         Benchmark LineFit with a fixed window (e.g. 10, 20, 30, 46, 80, 150 points) instead of the
         trained value, and plot crash rate vs window. The current 46 was picked by training
         (other runs gave 41-66), never checked directly.
         Note: the window counts POINTS, not metres. 46 points = ~0.5 m of wall only at 20 Hz and
         0.45 m/s. Consider defining the window in metres of travel instead.
 
-[ ] A2. Fit-quality score + fallback to PID.
+[x] A2. Fit-quality score + fallback to PID. Measured: docs/results/linefit_fallback (no real gain; kept off).
         Give each line fit a score (rms / R^2 / spread). When the score is low (e.g. right after a
         width change, where the window mixes two wall sections and the line "bridges" them, as in
         report figure 5), switch the robot to the PID controller until a good line is back.
 
-[ ] A3. Handle width changes / steps explicitly.
+[x] A3. Handle width changes / steps explicitly. Measured: docs/results/linefit_width_changes (handling makes no
+        difference on abrupt 1-2 cm steps at 18-20 cm; tools/gen_step_tracks.py).
         Options Tom listed: ignore outliers, start a new line when the wall jumps, or switch
         algorithm. Today: outlier refit + "drop old points when the newest ones all sit on one
         side". Measure which works best on straight_mixed_offset and straight_mixed_widths
         (LineFit's worst tracks: 54% and 22% crashes at 1x noise).
 
-[ ] A4. Replay: draw only the points actually used by the current fit (the last `window`),
+[x] A4. Replay: draw only the points actually used by the current fit (the last `window`),
         not the whole history, so the fitted line and its points can be compared by eye.
+        Done: replay layer 'Fit window only' (key O). It showed the tilt cause: docs/results/linefit_tilt (fixed).
 
 [x] A5. Firmware export for LineFit (linefit_controller.h), like pid_gains.h / weights.h.
         Needs odometry + point buffer + line fit in C, not just gains.

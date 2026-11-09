@@ -133,6 +133,11 @@ struct SimConfig {
     // tof_rays is how many rays span the cone in either model; 3 is the historical value.
     bool tof_signal_model = false;
     int tof_rays = 3;
+    // Experiments only (docs/results/speed_sweep): 0 = off (the trained behaviour, bit-exact with the firmware).
+    // exp_top_speed_mps: the controller's FORWARD top speed (PID / LineFit cruise, NN both outputs, NN-map v output).
+    // exp_wheel_max_mps: the wheel speed ceiling the controllers clamp to (with a stronger motor = a virtual max).
+    float exp_top_speed_mps = 0.0f;
+    float exp_wheel_max_mps = 0.0f;
 
     // --- ToF field of view ----------------------------------------------------------------------
     // Datasheets give the DIAGONAL FoV of the (square) receiver. Against vertical walls only the
@@ -205,6 +210,7 @@ struct SimConfig {
     float lf_acquire_turn_speed_mps = 0.12f;// wheel speed while turning in place to find the walls
     float lf_max_parallel_deg = 20.0f;      // two fitted lines further apart than this are not both side walls
     float lf_max_fit_rms_m = 0.02f;
+    int lf_drop_moved = 1;                  // sim only (A3 test): 0 = DropMovedWall off
     int lf_cone_from_start = 1;             // 1 = also correct the points seen before the first line (tilt fix, Nov 2026)
     int lf_cone_correct = 1;                // 1 = place each wall point where the ToF cone's nearest return came from         // a wall line whose points scatter more than this is rejected
     // Fit-quality fallback to the PID law (tasks.txt A2), see LineFitController.hpp.
@@ -380,6 +386,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "wall_noise_std_m") ss >> config.wall_noise_std_m;
             else if (key == "tof_signal_model") { int v = 0; ss >> v; config.tof_signal_model = (v != 0); }
             else if (key == "tof_rays") ss >> config.tof_rays;
+            else if (key == "exp_top_speed_mps") ss >> config.exp_top_speed_mps;
+            else if (key == "exp_wheel_max_mps") ss >> config.exp_wheel_max_mps;
             else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
@@ -434,6 +442,7 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "lf_max_fit_rms_m") ss >> config.lf_max_fit_rms_m;
             else if (key == "lf_cone_correct") ss >> config.lf_cone_correct;
             else if (key == "lf_cone_from_start") ss >> config.lf_cone_from_start;
+            else if (key == "lf_drop_moved") ss >> config.lf_drop_moved;
             else if (key == "lf_fallback") ss >> config.lf_fallback;
             else if (key == "lf_fb_q_low") ss >> config.lf_fb_q_low;
             else if (key == "lf_fb_q_high") ss >> config.lf_fb_q_high;

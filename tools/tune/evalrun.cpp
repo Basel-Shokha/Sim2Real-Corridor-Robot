@@ -12,6 +12,9 @@
 //
 // Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
+//                        W,<track>,<mult>,<n>,<sum he>,<sum he^2>,<sum lat>,<sum lat^2>,<sum v>,<nav ticks>,<sat cmd>,<sat pwm>
+//                          wobble / speed / saturation sums over navigating ticks after the first 3 s (he = heading error deg,
+//                          lat = off-centre mm, v = ground speed m/s); sat counts over all navigating ticks
 // Causes: spawn | emergency | curve | width_step | slant | shift_bump | gap_edge | straight_wall
 #include <fstream>
 #include "Robot.hpp"
@@ -151,7 +154,8 @@ int main(int argc, char** argv) {
     if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
 
     struct Job { int t, m, trial; };
-    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0; };
+    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0;
+                 double w[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; };
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi)
@@ -184,10 +188,16 @@ int main(int argc, char** argv) {
             StraightGuide::Query q = t.guide.At(bot.pos, bot.theta);
             float turn = 0.5f * (bot.v_r - bot.v_l);
             if (q.ok && bot.state == RobotState::NAVIGATING) { csum += std::min(std::abs(q.center_err), q.half_width);  // a guide glitch cannot explode it
-                 jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n; }
+                 jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n;
+                 if (s * SIMULATION_DT >= 3.0f) {
+                     double he = q.heading_err * 180.0 / PI_F, lat = 1000.0 * std::min(std::abs(q.center_err), q.half_width) * (q.center_err < 0 ? -1 : 1);
+                     double* W = res[j].w; W[0] += 1; W[1] += he; W[2] += he * he; W[3] += lat; W[4] += lat * lat;
+                     W[5] += 0.5 * (bot.last_eff_v_l + bot.last_eff_v_r);
+                 } }
             prev_turn = turn;
         }
         Res& r = res[j];
+        r.w[6] = bot.n_nav; r.w[7] = bot.n_sat_cmd; r.w[8] = bot.n_sat_pwm;
         r.centre_mm = n ? 1000.0 * csum / n : 0; r.jerk = n ? jsum / n : 0;
         r.time = (s + 1) * SIMULATION_DT;
         if (!bot.alive) { r.crash = true; r.cause = Cause(bot, cfg, t, active, r.time); }
@@ -205,6 +215,11 @@ int main(int argc, char** argv) {
                 cm += res[j].centre_mm / trials; jk += res[j].jerk / trials;
             }
             std::printf("R,%s,%g,%d,%d,%d,%.2f,%.2f,%.4f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0, cm, jk);
+            double W[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            for (size_t j = 0; j < jobs.size(); ++j)
+                if (jobs[j].t == ti && jobs[j].m == mi) for (int q = 0; q < 9; ++q) W[q] += res[j].w[q];
+            std::printf("W,%s,%g,%.0f,%.6g,%.6g,%.6g,%.6g,%.6g,%.0f,%.0f,%.0f\n", tracks[ti].name.c_str(), mults[mi], W[0], W[1], W[2], W[3],
+                        W[4], W[5], W[6], W[7], W[8]);
             if (breakdown) for (auto& kv : causes) std::printf("C,%s,%g,%s,%d\n", tracks[ti].name.c_str(), mults[mi], kv.first.c_str(), kv.second);
         }
     return 0;
