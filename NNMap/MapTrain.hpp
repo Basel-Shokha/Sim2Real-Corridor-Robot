@@ -57,9 +57,12 @@ constexpr float TURN_WEIGHT = 2.0f;  // steering matters more than the exact spe
 inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* pv = nullptr, float* pw = nullptr) {
     const Inputs& in = s.in;
     static thread_local float h1[NP][H1], h2[NP][H2];
-    float mx[H2], mean[H2];
-    int arg[H2];
-    for (int j = 0; j < H2; ++j) { mx[j] = -2.0f; mean[j] = 0.0f; arg[j] = 0; }
+#if NNMAP_H3 > 0
+    static thread_local float h3[NP][H3];
+#endif
+    float mx[HP], mean[HP];
+    int arg[HP];
+    for (int j = 0; j < HP; ++j) { mx[j] = -2.0f; mean[j] = 0.0f; arg[j] = 0; }
     for (int p = 0; p < in.n; ++p) {
         for (int j = 0; j < H1; ++j) {
             float z = W.c1[j];
@@ -71,14 +74,26 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
             for (int i = 0; i < H1; ++i) z += h1[p][i] * W.a2[i][j];
             float h = tanhf(z);
             h2[p][j] = h;
+#if NNMAP_H3 == 0
+            if (h > mx[j]) { mx[j] = h; arg[j] = p; }
+            mean[j] += h;
+#endif
+        }
+#if NNMAP_H3 > 0
+        for (int j = 0; j < H3; ++j) {
+            float z = W.c3p[j];
+            for (int i = 0; i < H2; ++i) z += h2[p][i] * W.a3p[i][j];
+            float h = tanhf(z);
+            h3[p][j] = h;
             if (h > mx[j]) { mx[j] = h; arg[j] = p; }
             mean[j] += h;
         }
+#endif
     }
     float x[HI];
     float invn = in.n > 0 ? 1.0f / (float)in.n : 0.0f;
-    for (int j = 0; j < H2; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[H2 + j] = mean[j] * invn; }
-    x[2 * H2] = in.wheels[0]; x[2 * H2 + 1] = in.wheels[1];
+    for (int j = 0; j < HP; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[HP + j] = mean[j] * invn; }
+    x[2 * HP] = in.wheels[0]; x[2 * HP + 1] = in.wheels[1];
     float u1[G1], u2[G2], o[NO];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }
@@ -137,10 +152,24 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     // Pooling: max sends its gradient to the arg-max point only, mean to every point.
     for (int p = 0; p < in.n; ++p) {
         float dz2[H2];
+#if NNMAP_H3 > 0
+        float dz3[H3];
+        for (int j = 0; j < H3; ++j) {
+            float g = dx[HP + j] * invn + (arg[j] == p ? dx[j] : 0.0f);
+            dz3[j] = g * (1.0f - h3[p][j] * h3[p][j]);
+        }
+        for (int i = 0; i < H2; ++i) {
+            float a = 0.0f;
+            for (int j = 0; j < H3; ++j) { G.a3p[i][j] += h2[p][i] * dz3[j]; a += W.a3p[i][j] * dz3[j]; }
+            dz2[i] = a * (1.0f - h2[p][i] * h2[p][i]);
+        }
+        for (int j = 0; j < H3; ++j) G.c3p[j] += dz3[j];
+#else
         for (int j = 0; j < H2; ++j) {
             float g = dx[H2 + j] * invn + (arg[j] == p ? dx[j] : 0.0f);
             dz2[j] = g * (1.0f - h2[p][j] * h2[p][j]);
         }
+#endif
         float dz1[H1];
         for (int i = 0; i < H1; ++i) {
             float a = 0.0f;

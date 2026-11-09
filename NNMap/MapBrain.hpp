@@ -57,6 +57,9 @@ struct MapBrain {
         using namespace nnmap;
         fill(&W.a1[0][0], FI * H1, FI, 1.0f); for (float& b : W.c1) b = 0.0f;
         fill(&W.a2[0][0], H1 * H2, H1, 1.0f); for (float& b : W.c2) b = 0.0f;
+#if NNMAP_H3 > 0
+        fill(&W.a3p[0][0], H2 * H3, H2, 1.0f); for (float& b : W.c3p) b = 0.0f;
+#endif
         fill(&W.g1[0][0], HI * G1, HI, 1.0f); for (float& b : W.d1) b = 0.0f;
         fill(&W.g2[0][0], G1 * G2, G1, 1.0f); for (float& b : W.d2) b = 0.0f;
 #if NNMAP_GX > 0
@@ -89,6 +92,7 @@ struct MapBrain {
         f << "topology nnmap " << nnmap::K << " " << nnmap::FI << " " << nnmap::H1 << " " << nnmap::H2 << " "
           << nnmap::G1 << " " << nnmap::G2 << " " << nnmap::NO;
         if (nnmap::GX > 0) f << " gx " << nnmap::GX;  // experiments only (NNMAP_GX)
+        if (nnmap::H3 > 0) f << " h3 " << nnmap::H3;  // experiments only (NNMAP_H3)
         f << "\n";
         f.precision(9);
         const float* w = Flat();
@@ -112,6 +116,10 @@ struct MapBrain {
         if (nnmap::GX > 0) {
             std::string tg; int gx = 0;
             if (!(f >> tg >> gx) || tg != "gx" || gx != nnmap::GX) { std::cerr << "Load: " << fn << ": head layer size differs.\n"; return false; }
+        }
+        if (nnmap::H3 > 0) {
+            std::string tg; int h3 = 0;
+            if (!(f >> tg >> h3) || tg != "h3" || h3 != nnmap::H3) { std::cerr << "Load: " << fn << ": per-point layer size differs.\n"; return false; }
         }
         float* w = Flat();
         for (int i = 0; i < nnmap::NW; ++i) f >> w[i];

@@ -38,6 +38,9 @@ namespace nnmap {
 #ifndef NNMAP_H2
 #define NNMAP_H2 16
 #endif
+#ifndef NNMAP_H3
+#define NNMAP_H3 0               // > 0: a third shared per-point layer of this size (experiments only)
+#endif
 #ifndef NNMAP_G1
 #define NNMAP_G1 24
 #endif
@@ -52,7 +55,9 @@ constexpr int S = 3;             // sensors (index 0 right, 1 front, 2 left, as 
 constexpr int NP = K * S;        // points
 constexpr int FI = 4;            // per-point inputs: x, y, age, valid
 constexpr int H1 = NNMAP_H1, H2 = NNMAP_H2;  // shared per-point layers
-constexpr int HI = 2 * H2 + 2;   // head input: max pool + mean pool + 2 wheel speeds
+constexpr int H3 = NNMAP_H3;
+constexpr int HP = H3 > 0 ? H3 : H2;  // width of the last per-point layer (what is pooled)
+constexpr int HI = 2 * HP + 2;   // head input: max pool + mean pool + 2 wheel speeds
 constexpr int G1 = NNMAP_G1, G2 = NNMAP_G2, NO = 2;
 constexpr int GX = NNMAP_GX;
 constexpr int GL = GX > 0 ? GX : G2;  // size of the last hidden head layer
@@ -60,6 +65,9 @@ constexpr int GL = GX > 0 ? GX : G2;  // size of the last hidden head layer
 struct Weights {  // order = order in the model file
     float a1[FI][H1]; float c1[H1];
     float a2[H1][H2]; float c2[H2];
+#if NNMAP_H3 > 0
+    float a3p[H2][H3]; float c3p[H3];
+#endif
     float g1[HI][G1]; float d1[G1];
     float g2[G1][G2]; float d2[G2];
 #if NNMAP_GX > 0
@@ -155,8 +163,8 @@ struct Memory {
 
 // Network: raw outputs (out0 -> speed through sigmoid, out1 -> turn through tanh).
 inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
-    float mx[H2], mean[H2];
-    for (int j = 0; j < H2; ++j) { mx[j] = -2.0f; mean[j] = 0.0f; }
+    float mx[HP], mean[HP];
+    for (int j = 0; j < HP; ++j) { mx[j] = -2.0f; mean[j] = 0.0f; }
     for (int p = 0; p < in.n; ++p) {
         float h1[H1];
         for (int j = 0; j < H1; ++j) {
@@ -164,6 +172,21 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
             for (int i = 0; i < FI; ++i) z += in.p[p][i] * W.a1[i][j];
             h1[j] = tanhf(z);
         }
+#if NNMAP_H3 > 0
+        float h2[H2];
+        for (int j = 0; j < H2; ++j) {
+            float z = W.c2[j];
+            for (int i = 0; i < H1; ++i) z += h1[i] * W.a2[i][j];
+            h2[j] = tanhf(z);
+        }
+        for (int j = 0; j < H3; ++j) {
+            float z = W.c3p[j];
+            for (int i = 0; i < H2; ++i) z += h2[i] * W.a3p[i][j];
+            float h = tanhf(z);
+            if (h > mx[j]) mx[j] = h;
+            mean[j] += h;
+        }
+#else
         for (int j = 0; j < H2; ++j) {
             float z = W.c2[j];
             for (int i = 0; i < H1; ++i) z += h1[i] * W.a2[i][j];
@@ -171,11 +194,12 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
             if (h > mx[j]) mx[j] = h;
             mean[j] += h;
         }
+#endif
     }
     float x[HI];
     float invn = in.n > 0 ? 1.0f / (float)in.n : 0.0f;
-    for (int j = 0; j < H2; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[H2 + j] = mean[j] * invn; }
-    x[2 * H2] = in.wheels[0]; x[2 * H2 + 1] = in.wheels[1];
+    for (int j = 0; j < HP; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[HP + j] = mean[j] * invn; }
+    x[2 * HP] = in.wheels[0]; x[2 * HP + 1] = in.wheels[1];
     float u1[G1], u2[G2];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }

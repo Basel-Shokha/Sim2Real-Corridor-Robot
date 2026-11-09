@@ -44,6 +44,7 @@ V = {
     "wide":     ({"NNMAP_H1": 32, "NNMAP_H2": 32}, None),                    # per-point 32-32
     "deep":     ({"NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),    # head 32-32-16-2
     "both":     ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_G1": 32, "NNMAP_G2": 32, "NNMAP_GX": 16}, None),
+    "pp3x24":   ({"NNMAP_H1": 24, "NNMAP_H2": 24, "NNMAP_H3": 24}, None),    # per-point 24-24-24 (3 layers), head as today
     "wide_k25": ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_K": 25}, None),    # JOB 9: best capacity + best history (JOB 7)
     "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
     # JOB 10: speed range [v_min, top] instead of [0, top]; v_min chosen by training three values (the imitation target
@@ -90,12 +91,13 @@ def macs(name):
     if d.get("NNLF"):  # 10-16-16-2 MLP (+ LineFit's own fit, not counted)
         return 10 * 16 + 16 * 16 + 16 * 2, 32, 10 * 16 + 16 + 16 * 16 + 16 + 16 * 2 + 2
     K = d.get("NNMAP_K", 20); H1 = d.get("NNMAP_H1", 16); H2 = d.get("NNMAP_H2", 16)
-    G1 = d.get("NNMAP_G1", 24); G2 = d.get("NNMAP_G2", 16); GX = d.get("NNMAP_GX", 0)
+    G1 = d.get("NNMAP_G1", 24); G2 = d.get("NNMAP_G2", 16); GX = d.get("NNMAP_GX", 0); H3 = d.get("NNMAP_H3", 0)
     NP = 3 * K
-    per_point = 4 * H1 + H1 * H2
-    head = (2 * H2 + 2) * G1 + G1 * G2 + (G2 * GX + GX * 2 if GX else G2 * 2)
-    weights = 4 * H1 + H1 + H1 * H2 + H2 + (2 * H2 + 2) * G1 + G1 + G1 * G2 + G2 + ((G2 * GX + GX + GX * 2) if GX else G2 * 2) + 2
-    return NP * per_point + head, NP * (H1 + H2) + G1 + G2 + GX, weights
+    per_point = 4 * H1 + H1 * H2 + H2 * H3
+    HP = H3 or H2
+    head = (2 * HP + 2) * G1 + G1 * G2 + (G2 * GX + GX * 2 if GX else G2 * 2)
+    weights = 4 * H1 + H1 + H1 * H2 + H2 + H2 * H3 + H3 + (2 * HP + 2) * G1 + G1 + G1 * G2 + G2 + ((G2 * GX + GX + GX * 2) if GX else G2 * 2) + 2
+    return NP * per_point + head, NP * (H1 + H2 + H3) + G1 + G2 + GX, weights
 
 
 def train(name, a):
