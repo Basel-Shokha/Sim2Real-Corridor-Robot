@@ -1,0 +1,17 @@
+{
+ "variant": "wide_k25",
+ "chosen": "dagger.txt",
+ "train_minutes": 111.5,
+ "dagger_minutes": 68.5,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNMAP_H1": 32,
+  "NNMAP_H2": 32,
+  "NNMAP_K": 25
+ },
+ "step_m": null,
+ "extra": {}
+}
