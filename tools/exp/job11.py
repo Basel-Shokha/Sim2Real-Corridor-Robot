@@ -66,12 +66,19 @@ def train(ctrl, t):
         T.J.OV = J.OV
         os.environ["J11_TAG"] = t
         T.cmd_nn(["base"], type("A", (), {"episodes": 20, "gens": 15, "trials": 10})())  # writes steer_speed/model_nn_base.txt
-        return open(os.path.join(T.OUT, "model_nn_base.txt")).read(), {}
+        text = open(os.path.join(T.OUT, "model_nn_base.txt")).read()
+        info = json.load(open(os.path.join(T.OUT, "nn_base.json")))["info"]
+        for f in ("model_nn_base.txt", "nn_base.json"):  # not JOB 10's result
+            os.remove(os.path.join(T.OUT, f))
+        return text, info
     import nnmap_variants as N
     base_ov = N.overrides
     N.overrides = lambda name: merge(base_ov(name), tov)
     N.train("base", type("A", (), {"iters": 6, "episodes": 4, "es_gens": 30, "seed": 11})())
-    return open(os.path.join(N.MODELS, "base.txt")).read(), json.load(open(os.path.join(N.MODELS, "base.json")))
+    text, info = open(os.path.join(N.MODELS, "base.txt")).read(), json.load(open(os.path.join(N.MODELS, "base.json")))
+    for f in ("base.txt", "base.json"):  # not JOB 7's result
+        os.remove(os.path.join(N.MODELS, f))
+    return text, info
 
 
 def main():
