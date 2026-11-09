@@ -1,0 +1,7 @@
+controller pid
+kp 0.441514
+ki 0.00892364
+kd 0.478249
+base_speed_frac 1
+error_clip_m 0.08
+track_width 0.1242
