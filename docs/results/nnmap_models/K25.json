@@ -1,0 +1,14 @@
+{
+ "variant": "K25",
+ "chosen": "dagger.txt",
+ "train_minutes": 38.4,
+ "dagger_minutes": 23.9,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNMAP_K": 25
+ },
+ "step_m": null
+}
