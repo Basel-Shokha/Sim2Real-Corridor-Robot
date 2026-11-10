@@ -1,0 +1,24 @@
+  slot4: [DAgger 0] teacher share 1.00: 200/288 episodes crashed while collecting, 53023 samples (0 s)
+  slot4: [DAgger 0] network alone: crash 81/288, finished 199, mean finish 14.57 s  -> saved
+  slot4: [DAgger 1] teacher share 0.50: 142/288 episodes crashed while collecting, 122264 samples (1 s)
+  slot4: [DAgger 1] network alone: crash 52/288, finished 228, mean finish 14.74 s  -> saved
+  slot4: [DAgger 2] teacher share 0.25: 106/288 episodes crashed while collecting, 199292 samples (2 s)
+  slot4: [DAgger 2] network alone: crash 39/288, finished 241, mean finish 14.73 s  -> saved
+  slot4: [DAgger 3] teacher share 0.12: 87/288 episodes crashed while collecting, 250000 samples (2 s)
+  slot4: [DAgger 3] network alone: crash 39/288, finished 241, mean finish 14.69 s  -> saved
+  slot4: [DAgger 4] teacher share 0.06: 50/288 episodes crashed while collecting, 250000 samples (2 s)
+  slot4: [DAgger 4] network alone: crash 39/288, finished 241, mean finish 14.79 s  -> saved
+  slot4: [DAgger 5] teacher share 0.03: 46/288 episodes crashed while collecting, 250000 samples (2 s)
+  slot4: [DAgger 5] network alone: crash 39/288, finished 241, mean finish 14.75 s  -> saved
+  slot4: [ES start] crash 39/288, finished 241
+  slot4: [ES gen 5 | 26s] mean reward 11357, crashed 293/1152 perturbed episodes
+  slot4: [ES gen 10 | 54s] mean reward 13351, crashed 223/1152 perturbed episodes | eval crash 40/288, finished 240, mean finish 14.73 s
+  slot4: [ES gen 15 | 89s] mean reward 11693, crashed 283/1152 perturbed episodes
+  slot4: [ES gen 20 | 120s] mean reward 13479, crashed 168/1152 perturbed episodes | eval crash 37/288, finished 243, mean finish 14.75 s  -> saved
+  slot4: [ES gen 25 | 148s] mean reward 10992, crashed 271/1152 perturbed episodes
+  slot4: [ES gen 30 | 190s] mean reward 13036, crashed 219/1152 perturbed episodes | eval crash 36/288, finished 244, mean finish 14.73 s  -> saved
+  slot4: [ES done] best: crash 36/288, mean finish 14.73 s -> es.txt
+  slot4: dagger.txt training-track crash 1x (seed 7) 10.6 %
+  slot4: es.txt training-track crash 1x (seed 7) 8.9 %
+slot4: trained in 7.9 min, chose es.txt
+slot4: train: 0x 3.1 ± 0.3 %, 1x 13.0 ± 1.4 %, 2x 49.7 ± 2.0 % | finish 1x 18.4 s || held-out: 0x 8.3 ± 0.0 %, 1x 16.9 ± 2.0 %, 2x 65.8 ± 3.5 % | finish 1x 19.6 s
