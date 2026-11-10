@@ -4,6 +4,7 @@ All numbers: simulator, the **72 real-width tracks** (18-20 cm incl. `w20_*`; th
 0x / 1x / 2x on every track, **3 seeds x 10 runs per track** (2 160 runs per cell). ± = std between the 3 seeds; the 95 %
 interval of one cell is about ± 2 points. Mean speed = mean ground speed while driving (1x, finished runs).
 Evaluation code: `tools/exp/common.py` (C++ `evalrun --nocap --seed0`). Topic folders: `docs/results/<topic>/README.md`.
+Diagrams of every network with these numbers: `docs/results/networks/nn_atlas.html`.
 
 **Cleanup.** L1 / least-absolute-deviations line fitting: no mention of it was found anywhere in the repository
 (tasks.txt, docs, code comments; checked with `git grep`), so there was nothing to remove and it was not implemented.
