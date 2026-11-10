@@ -1,0 +1,15 @@
+{
+ "variant": "slot1",
+ "chosen": "dagger.txt",
+ "train_minutes": 4.0,
+ "dagger_minutes": 1.9,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "seed": 11,
+ "defines": {
+  "NNSLOT": 1
+ },
+ "step_m": null,
+ "extra": {}
+}
