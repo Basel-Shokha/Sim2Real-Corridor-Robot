@@ -61,6 +61,9 @@ tr.row.sel td{background:var(--chip)}
 .best{color:var(--good);font-weight:600}
 .steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
 .steps b{font-weight:600}
+.refs{margin:0;font-size:13px;color:var(--muted);max-width:90ch}
+.refs b{color:var(--ink);font-weight:600}
+.refs a{color:var(--out)}
 .foot{color:var(--muted);font-size:12.5px;max-width:90ch}
 svg text{font-family:var(--body)}
 @media (max-width:560px){.fam-name{width:100%}}
@@ -78,6 +81,7 @@ svg text{font-family:var(--body)}
   <section class="panel" aria-live="polite">
     <div class="head"><h2 id="title"></h2><span class="shape" id="shape"></span></div>
     <p class="note" id="note"></p>
+    <p class="refs" id="refs"></p>
     <div class="diagram" id="diagram"></div>
     <div class="legend">
       <span><i class="dot" style="background:var(--in)"></i>input (sensor / encoder)</span>
@@ -160,6 +164,13 @@ const nets = [
   {id:"widek25", fam:"NN-map", name:"Wide + 25 readings", kind:"map", K:25,H1:32,H2:32,H3:0,G1:24,G2:16,GX:0,
    crash:[2.8,12.7,50.3], held:19.1,
    note:"Wide net with the longer map. Worse than wide with 20 readings and closest to the 5 ms limit."},
+  // ---------- NN-slot ----------
+  {id:"slot1", fam:"NN-slot", name:"A: 1 own node per point", tag:"running", kind:"slot", U:1,
+   crash:null, held:null,
+   note:"Same 60 map points as NN-map, but each point is wired to its own single node with its own weights (not shared), and nothing is pooled: the fully connected head gets all 60 values and knows which point each came from. Training on Kaggle now."},
+  {id:"slot4", fam:"NN-slot", name:"B: 4 own nodes per point", tag:"running", kind:"slot", U:4,
+   crash:null, held:null,
+   note:"As A, but 4 own nodes per point, so each point is described by 4 numbers instead of 1. Training on Kaggle now."},
   // ---------- NN-LineFit ----------
   {id:"nnlf", fam:"NN-LineFit", name:"NN-LineFit", kind:"dense",
    layers:[{n:10,names:["axis known","heading err","centre err","left wall","right wall","front","fit quality","walls seen","encoder L","encoder R"]},{n:16,act:"tanh"},{n:16,act:"tanh"},{n:2,act:"sigmoid / tanh",names:["speed","turn rate"]}],
@@ -174,6 +185,7 @@ function cost(n){
     for(let i=1;i<L.length;i++){ w+=(L[i-1].n+1)*L[i].n; m+=L[i-1].n*L[i].n; if(i<L.length-1) t+=L[i].n; }
     if(n.id==="nnlf") t+=0; return {w,m,t};
   }
+  if(n.kind==="slot"){ const U=n.U, HI=60*U+2; return {w:60*5*U+HI*24+24+24*16+16+34, m:240*U+HI*24+24*16+32, t:60*U+40}; }
   const NP=3*n.K, HP=n.H3||n.H2, HI=2*HP+2;
   const pp=4*n.H1+n.H1*n.H2+n.H2*n.H3;
   const head=HI*n.G1+n.G1*n.G2+(n.GX? n.G2*n.GX+n.GX*2 : n.G2*2);
@@ -183,6 +195,7 @@ function cost(n){
 const ms=c=>(c.m*0.02+c.t*0.5)/1000;
 function shapeOf(n){
   if(n.kind==="dense") return n.layers.map(l=>l.n).join(" → ");
+  if(n.kind==="slot") return `60 pts × (4→${n.U}, own weights) → ${60*n.U}+2 → 24→16→2`;
   const pp=[4,n.H1,n.H2].concat(n.H3?[n.H3]:[]).join("→"), HP=n.H3||n.H2;
   return `${3*n.K} pts × (${pp}) → pool ${2*HP}+2 → ${[n.G1,n.G2].concat(n.GX?[n.GX]:[]).join("→")}→2`;
 }
@@ -206,6 +219,21 @@ function draw(net){
       role:()=> i===0?"in":i===L.length-1?"out":"hid",
       label: i===0?`${l.n} inputs`:i===L.length-1?`${l.n} outputs`:`${l.n} hidden`}));
     for(let i=1;i<L.length;i++) links.push({a:i-1,b:i,type:"dense"});
+  } else if(net.kind==="slot"){
+    const U=net.U, NG=6, x0=150;
+    const names=[]; for(let g=0;g<NG;g++) names.push(...[`x${g+1}`,`y${g+1}`,`age${g+1}`,`valid${g+1}`]);
+    cols.push({n:NG*4,x:x0,names,act:null,role:()=>"in",label:"60 points × 4 (6 drawn)"});
+    cols.push({n:NG*U+2,x:x0+190,act:"tanh",role:j=>j>=NG*U?"in":"hid",label:`${U} own node${U>1?"s":""} per point`,
+      sideNames:[[NG*U+0.5,"wheels"]]});
+    const hx=[x0+380,x0+500,x0+620];
+    cols.push({n:24,x:hx[0],act:"tanh",role:()=>"hid",label:"24"});
+    cols.push({n:16,x:hx[1],act:"tanh",role:()=>"hid",label:"16"});
+    cols.push({n:2,x:hx[2],act:"sigmoid / tanh",role:()=>"out",names:["speed","turn rate"],label:"2 outputs"});
+    W=hx[2]+130;
+    links.push({a:0,b:1,type:"group",U});
+    links.push({a:1,b:2,type:"dense"},{a:2,b:3,type:"dense"},{a:3,b:4,type:"dense"});
+    boxes.push({a:0,b:1,label:"own wiring per point, nothing pooled",flat:true});
+    boxes.push({a:2,b:4,label:"head: fully connected",thin:true});
   } else {
     const pp=[4,net.H1,net.H2].concat(net.H3?[net.H3]:[]), HP=net.H3||net.H2;
     const head=[net.G1,net.G2].concat(net.GX?[net.GX]:[]);
@@ -232,12 +260,12 @@ function draw(net){
   // boxes
   boxes.forEach((b,bi)=>{
     const xa=cols[b.a].x-(b.thin?34:62), xb=cols[b.b].x+(b.thin?34:34);
-    if(!b.thin){ for(let k=2;k>=1;k--) el("rect",{x:xa+k*7,y:TOP-34+k*7,width:xb-xa,height:H-TOP-BOT+58,rx:10,fill:"var(--panel)",stroke:"var(--box)","stroke-opacity":.45,"stroke-dasharray":"4 4"},svg); }
+    if(!b.thin && !b.flat){ for(let k=2;k>=1;k--) el("rect",{x:xa+k*7,y:TOP-34+k*7,width:xb-xa,height:H-TOP-BOT+58,rx:10,fill:"var(--panel)",stroke:"var(--box)","stroke-opacity":.45,"stroke-dasharray":"4 4"},svg); }
     el("rect",{x:xa,y:TOP-34,width:xb-xa,height:H-TOP-BOT+58,rx:10,fill:b.thin?"none":"var(--panel)",stroke:"var(--box)","stroke-dasharray":b.thin?"2 5":"6 4"},svg);
     const t=el("text",{x:xa+10,y:TOP-40,"font-size":12,fill:"var(--muted)"},svg); t.textContent=b.label;
   });
   // links
-  const g=el("g",{stroke:"var(--edge)",fill:"none"},svg);
+  const g=el("g",{stroke:"var(--edge)",fill:"none"},svg), g0links=g;
   links.forEach(l=>{
     const A=cols[l.a],B=cols[l.b];
     if(l.type==="dense"){
@@ -245,6 +273,9 @@ function draw(net){
       const sw=A.n*B.n>400?0.6:1;
       for(let i=0;i<A.n;i++)for(let j=0;j<B.n;j++)
         el("line",{x1:A.x,y1:A.ys[i],x2:B.x,y2:B.ys[j],"stroke-opacity":op,"stroke-width":sw},g);
+    } else if(l.type==="group"){
+      for(let i=0;i<A.n;i++){const g=Math.floor(i/4); for(let k=0;k<l.U;k++)
+        el("line",{x1:A.x,y1:A.ys[i],x2:B.x,y2:B.ys[g*l.U+k],"stroke-opacity":.55,"stroke-width":1},g0links);}
     } else {
       for(let i=0;i<A.n;i++){ for(const j of [i,l.HP+i])
         el("line",{x1:A.x,y1:A.ys[i],x2:B.x,y2:B.ys[j],stroke:"var(--pool)","stroke-opacity":.35,"stroke-width":.8},g); }
@@ -277,6 +308,26 @@ function draw(net){
 const best1x=Math.min(...nets.filter(n=>n.crash).map(n=>n.crash[1]));
 const bestHeld=Math.min(...nets.filter(n=>n.held!=null).map(n=>n.held));
 const fmtMs=v=>v<0.1?"< 0.1 ms":`~${v.toFixed(1)} ms`;
+
+const R={
+  floreano:["Floreano & Mondada 1994, GA-evolved neural robot controller","https://www.research-collection.ethz.ch/bitstream/handle/20.500.11850/82611/1/eth-8405-01.pdf"],
+  pfeiffer:["Pfeiffer et al. 2017, laser ranges to steering, trained in simulation","https://arxiv.org/abs/1609.07910"],
+  mnih:["Mnih et al. 2015, last frames stacked as input (Nature)",null],
+  pointnet:["Qi et al. 2017, PointNet","https://arxiv.org/abs/1612.00593"],
+  deepsets:["Zaheer et al. 2017, Deep Sets","https://arxiv.org/abs/1703.06114"],
+  dagger:["Ross et al. 2011, DAgger","https://arxiv.org/abs/1011.0686"],
+  es:["Salimans et al. 2017, evolution strategies","https://arxiv.org/abs/1703.03864"],
+  deepface:["Taigman et al. 2014, DeepFace: locally connected layers, no weight sharing","https://openaccess.thecvf.com/content_cvpr_2014/html/Taigman_DeepFace_Closing_the_2014_CVPR_paper.html"],
+  pnablate:["PointNet ablation: MLP on ordered points 45.0 % vs max pooling 87.1 % (3D shapes)","https://arxiv.org/abs/1612.00593"],
+  deepdriving:["Chen et al. 2015, DeepDriving: decide from a few driving indicators","https://openaccess.thecvf.com/content_iccv_2015/html/Chen_DeepDriving_Learning_Affordance_ICCV_2015_paper.html"],
+};
+const REFS={nn:["floreano"],nn_base:["floreano"],b1:["floreano","pfeiffer"],b2tof:["floreano"],b2prev:["floreano","mnih"],b2cmd:["floreano"],
+  map:["pointnet","deepsets","pfeiffer","dagger","es"],wide:["pointnet"],deep:["pointnet"],both:["pointnet"],pp3:["pointnet"],k25:["pointnet"],widek25:["pointnet"],
+  slot1:["deepface","pnablate"],slot4:["deepface","pnablate"],nnlf:["deepdriving"]};
+function showRefs(id){
+  const r=(REFS[id]||[]).map(k=>R[k][1]?`<a href="${R[k][1]}" target="_blank" rel="noopener">${R[k][0]}</a>`:R[k][0]);
+  document.getElementById("refs").innerHTML=r.length?`<b>Where the idea comes from:</b> ${r.join(" · ")}`:"";
+}
 let current=null;
 function select(id){
   const n=nets.find(x=>x.id===id); current=id;
@@ -285,6 +336,7 @@ function select(id){
   document.getElementById("title").textContent=n.name;
   document.getElementById("shape").textContent=shapeOf(n);
   document.getElementById("note").textContent=n.note;
+  showRefs(id);
   const d=document.getElementById("diagram"); d.replaceChildren(draw(n));
   const c=cost(n), extra=n.id==="nnlf"?" + LineFit's own fit":"";
   const S=[];

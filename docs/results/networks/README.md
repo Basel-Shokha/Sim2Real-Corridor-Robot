@@ -11,3 +11,5 @@ Also published at https://claude.ai/artifact/LYh6y2zqCUeE4KrzLbEKRb (private to 
   only). Numbers copied from `../steer_speed`, `../nnmap_history`, `../nnmap_capacity`, `../nnlf`.
 * "How NN-map wires a reading in": the per-point net drawn out for 6 of the 60 map points, to show that each reading is
   processed on its own (same weights for every point) and only the head after the pooling is fully connected.
+* References: where each design comes from (PointNet, locally connected layers, evolutionary robotics, ...) and how
+  ours differs: `REFERENCES.md` (also shown on the page under each network).

@@ -92,6 +92,15 @@ readings: 42 → 36 % at 1x, `../steer_speed`). What could make it worse: one no
 each point is summarised by one number; and with own weights per slot it has to learn the same thing 60 times (once
 per slot) instead of once, from the same amount of driving.
 
+## Does this idea exist? (references, details in `../networks/REFERENCES.md`)
+
+* Yes: a **locally connected layer** (each node wired to one part of the input, weights NOT shared between parts),
+  e.g. Taigman et al., *DeepFace*, CVPR 2014; LeCun 1989.
+* The **PointNet** paper (Qi et al., CVPR 2017, arXiv 1612.00593) compared "a network on the points in a fixed order"
+  with "shared net + pooling" for recognising 3D shapes: 45.0 % vs 87.1 % accuracy, pooling won clearly. But there the
+  order carried no meaning (sorted points). Here the slot does carry meaning (which sensor, how many cm ago), and that is
+  what NN-slot can use and NN-map cannot. So the outcome for our robot is open.
+
 ## The code
 
 Everything is in **`NNMap/SlotNet.hpp`** (simulator only, built with `-DNNSLOT=1` or `-DNNSLOT=4`; the firmware and the
