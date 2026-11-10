@@ -43,6 +43,13 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     for (int j = 0; j < H1; ++j) G.c1[j] += d1[j];
     return loss;
 }
+#elif defined(NNSLOT)
+// NN-slot: the same loss on SlotNet.hpp's network (forward + gradient live there).
+using namespace nnslot;
+struct Sample { Inputs in; float tv, tw; };
+inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* pv = nullptr, float* pw = nullptr) {
+    return nnslot::LossGrad(W, s.in, s.tv, s.tw, grad, pv, pw);
+}
 #else
 using namespace nnmap;
 
@@ -184,7 +191,7 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     return loss;
 }
 
-#endif  // NNLF
+#endif  // NNLF / NNSLOT
 
 struct Adam {
     std::vector<float> m, v;

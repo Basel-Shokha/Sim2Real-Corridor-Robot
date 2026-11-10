@@ -47,6 +47,10 @@ V = {
     "pp3x24":   ({"NNMAP_H1": 24, "NNMAP_H2": 24, "NNMAP_H3": 24}, None),    # per-point 24-24-24 (3 layers), head as today
     "wide_k25": ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_K": 25}, None),    # JOB 9: best capacity + best history (JOB 7)
     "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
+    # NN-slot (NNMap/SlotNet.hpp): every point slot its own layer of U nodes (connected to that point only), no pooling,
+    # then a fully connected head (60U + 2) -> 24 -> 16 -> 2. docs/results/nnslot
+    "slot1":    ({"NNSLOT": 1}, None),                                       # A: 1 node per point
+    "slot4":    ({"NNSLOT": 4}, None),                                       # B: 4 nodes per point
     # JOB 10: speed range [v_min, top] instead of [0, top]; v_min chosen by training three values (the imitation target
     # cannot learn a floor through the sigmoid, so the floor is a trained hyper-parameter: the best of 3 is kept)
     "vmin03":   ({}, None, {"nnmap_v_min": 0.03}),
@@ -90,6 +94,10 @@ def macs(name):
     d = V[name][0]
     if d.get("NNLF"):  # 10-16-16-2 MLP (+ LineFit's own fit, not counted)
         return 10 * 16 + 16 * 16 + 16 * 2, 32, 10 * 16 + 16 + 16 * 16 + 16 + 16 * 2 + 2
+    if d.get("NNSLOT"):  # locally connected 4 -> U per slot, head (60U + 2) -> 24 -> 16 -> 2
+        U = d["NNSLOT"]; NP = 60; HI = NP * U + 2
+        m = NP * 4 * U + HI * 24 + 24 * 16 + 16 * 2
+        return m, NP * U + 24 + 16, NP * (4 * U + U) + HI * 24 + 24 + 24 * 16 + 16 + 16 * 2 + 2
     K = d.get("NNMAP_K", 20); H1 = d.get("NNMAP_H1", 16); H2 = d.get("NNMAP_H2", 16)
     G1 = d.get("NNMAP_G1", 24); G2 = d.get("NNMAP_G2", 16); GX = d.get("NNMAP_GX", 0); H3 = d.get("NNMAP_H3", 0)
     NP = 3 * K
