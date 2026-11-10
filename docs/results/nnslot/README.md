@@ -1,6 +1,34 @@
 # NN-slot: one own small layer per reading, no pooling
 
-**Status: training on Kaggle (`str-exp-nv-slot1`, `str-exp-nv-slot4`). Results will be added here.**
+**Result in short:** as good as today's NN-map (B: 13.0 % at real noise vs 13.9 %, new layouts 16.9 vs 16.9 %) at about 1/5 of the compute, but not better than the wide NN-map (11.2 / 16.2 %). Details below.
+
+## Result (crash %; same evaluation as every NN-map variant)
+
+Kaggle `str-exp-nv-slot1` (account 1) and `str-exp-nv-slot4` (account 2). Training tracks: 72 real-width tracks, 3 seeds x
+10 runs per track (2 160 runs per cell). New layouts: the 12 held-out tracks, 3 x 30 runs (1 080 per cell). ± = spread
+between the 3 seeds; differences under ~2 points (training) / ~2.5 points (new layouts) are noise.
+
+| network | train 0x | **train 1x** | train 2x | new 0x | **new 1x** | new 2x | speed 1x | ESP32 / tick (est.) |
+|---|---|---|---|---|---|---|---|---|
+| NN-map, same budget (`base`) | 3.6 | 13.9 ± 1.1 | 51.5 | 0.0 | 16.9 ± 2.2 | 67.7 | 0.146 | ~1.4 ms |
+| NN-map wide 32-32 (best) | **1.4** | **11.2 ± 0.5** | 51.2 | 0.0 | **16.2 ± 1.4** | 65.6 | 0.144 | ~3.4 ms |
+| **NN-slot A** (1 own node per point) | 2.8 | 12.9 ± 0.8 | 50.2 | 0.0 | 19.8 ± 1.0 | 66.9 | 0.143 | **~0.09 ms** |
+| **NN-slot B** (4 own nodes per point) | 3.1 | 13.0 ± 1.4 | **49.7** | 8.3 | 16.9 ± 2.0 | 65.8 | 0.141 | ~0.3 ms |
+
+(B at 0x on new layouts: 8.3 % = one of the 12 held-out tracks failed in every noise-free run, std 0; with noise that
+track is driven like the others. Training time on Kaggle: A 4 min, B 8 min, vs ~35 min for NN-map: the network is much
+cheaper to run. A kept the imitation model, B the evolution-strategies model.)
+
+**What it means.**
+* **Your design works about as well as today's NN-map** on the training tracks: 12.9-13.0 % vs 13.9 % at real noise
+  (within noise), and B is equal on new layouts (16.9 vs 16.9 %).
+* **It does not beat the wide NN-map** (11.2 % training, 16.2 % new layouts), the best network so far.
+* **A (1 node per point) is worse on new layouts** (19.8 vs 16.9 %): with only one number per point and its own weights
+  for every slot, it learns the training tracks but generalises less. 4 nodes per point (B) fixes that.
+* **The big plus: compute.** B does the same job as NN-map with about 1/5 of the ESP32 time (~0.3 vs ~1.4 ms per tick,
+  estimate) and A with 1/15. If the 25 ms control tick ever gets tight, NN-slot B is the cheap alternative.
+* So knowing *which* reading said what (no pooling) is as good as pooling here, not better. Next step if wanted: B with
+  more nodes per point (e.g. 8) or a wider head, still far below the 5 ms limit.
 
 ## The idea in one sentence
 

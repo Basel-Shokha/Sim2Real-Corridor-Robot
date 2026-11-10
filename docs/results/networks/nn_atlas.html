@@ -165,12 +165,12 @@ const nets = [
    crash:[2.8,12.7,50.3], held:19.1,
    note:"Wide net with the longer map. Worse than wide with 20 readings and closest to the 5 ms limit."},
   // ---------- NN-slot ----------
-  {id:"slot1", fam:"NN-slot", name:"A: 1 own node per point", tag:"running", kind:"slot", U:1,
-   crash:null, held:null,
-   note:"Same 60 map points as NN-map, but each point is wired to its own single node with its own weights (not shared), and nothing is pooled: the fully connected head gets all 60 values and knows which point each came from. Training on Kaggle now."},
-  {id:"slot4", fam:"NN-slot", name:"B: 4 own nodes per point", tag:"running", kind:"slot", U:4,
-   crash:null, held:null,
-   note:"As A, but 4 own nodes per point, so each point is described by 4 numbers instead of 1. Training on Kaggle now."},
+  {id:"slot1", fam:"NN-slot", name:"A: 1 own node per point", kind:"slot", U:1,
+   crash:[2.8,12.9,50.2], held:19.8,
+   note:"Same 60 map points as NN-map, but each point is wired to its own single node with its own weights (not shared), and nothing is pooled: the fully connected head gets all 60 values and knows which point each came from. As good as NN-map on the training tracks (12.9 vs 13.9 %) but worse on new layouts (19.8 vs 16.9 %). One number per point is too little to generalise."},
+  {id:"slot4", fam:"NN-slot", name:"B: 4 own nodes per point", tag:"cheap", kind:"slot", U:4,
+   crash:[3.1,13.0,49.7], held:16.9,
+   note:"As A, but 4 own nodes per point, so each point is described by 4 numbers. Same as NN-map (13.0 vs 13.9 % at 1x, 16.9 vs 16.9 % on new layouts) at about 1/5 of the compute. Not better than wide."},
   // ---------- NN-LineFit ----------
   {id:"nnlf", fam:"NN-LineFit", name:"NN-LineFit", kind:"dense",
    layers:[{n:10,names:["axis known","heading err","centre err","left wall","right wall","front","fit quality","walls seen","encoder L","encoder R"]},{n:16,act:"tanh"},{n:16,act:"tanh"},{n:2,act:"sigmoid / tanh",names:["speed","turn rate"]}],

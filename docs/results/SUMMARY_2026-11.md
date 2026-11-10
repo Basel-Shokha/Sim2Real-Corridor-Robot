@@ -30,6 +30,7 @@ Diagrams of every network with these numbers: `docs/results/networks/nn_atlas.ht
 | LineFit + RANSAC fit | 32.7 | 38.1 | 66.0 | not recorded | corners (a straight line cannot follow a bend) |
 | LineFit-Hough, committed | 31.2 | 36.2 | 71.0 | 0.146 | corners; worst under heavy noise |
 | old NN + previous ToF input | 27.7 | 36.2 | 64.4 | 0.147 | corners, starts, width changes |
+| NN-slot B (4 own nodes per point, no pooling) | 3.1 | 13.0 | 49.7 | 0.141 | same as NN-map base (13.9 %) at ~0.3 ms/tick; new layouts 16.9 % (A, 1 node: 12.9 / 19.8 %) |
 | NN-LineFit | 7.6 | 25.1 | 59.1 | 0.145 | new layouts 32.7 % (likely: the line summary loses the shape of the walls ahead) |
 
 ## Results per job
@@ -44,6 +45,7 @@ Diagrams of every network with these numbers: `docs/results/networks/nn_atlas.ht
 | 8 what-if-faster replay | built: re-simulation at x speed or a ramp, ghost synced by time / distance, split > 2 cm and crash marked, labelled RE-SIMULATION (real runs: approximate) | `replay_resim` |
 | 7 NN-map history | window length barely matters on the training tracks (1x 13.9-14.7 %); today's 20 readings (~20 cm) is best on new layouts (16.9 %), 25 readings 18.9 %, 30-40 cm 21 %: keep 20 | `nnmap_history` |
 | 9 NN-map capacity | **wide per-point net (32-32) best**: 1x 11.2 vs 13.9 % (training), 16.2 vs 16.9 % (new layouts), ~3.4 ms/tick (est.); deeper head over-fits (better on training, 18-20 % on new layouts); per-point 24-24-24 ties with wide (11.6 / 16.0 %, ~3.7 ms); wide + 25 readings worse than wide + 20 | `nnmap_capacity` |
+| NN-slot | own node(s) per map point, no pooling, fully connected head: B 13.0 % at 1x (16.9 % new layouts) = NN-map base, ~1/5 of the compute; A 12.9 / 19.8 %; not better than wide | `nnslot` |
 | 6 NN-LineFit | 25.1 % at 1x: much better than LineFit (38 %), far behind NN-map (13.9 %, same budget); new layouts 32.7 vs 16.9 % | `nnlf` |
 | 2 fit methods | RANSAC best compromise (0x/1x/2x 32.7 / 38.1 / 66.0 vs least squares 35.9 / 39.5 / 65.0 %, ~2 ms/tick est.); Hough best at 0x/1x but worst at 2x (70 %), ~4 ms; tilt equal for all three | `linefit_fit_methods` |
 | 4 heading PID | PID on the heading error helps only at 0x (33.2 vs 35.9 %); 1x equal (39.5 %), slightly more wobble: keep the P law | `linefit_heading_pid` |
