@@ -205,9 +205,9 @@ static uint32_t g_log_seq = 0;
 static String g_last_tel = "";  // latest telemetry line (for /tel)
 // Live map for the web page (/map): every control tick's odometry pose + the three ToF ranges, newest MAPN ticks.
 // Written by controlTask, read by the /map handler; both copy under the mux (a few dozen bytes).
-struct MapTick { uint32_t seq; uint16_t run; uint8_t ok; float x, y, th, r[3]; };  // ok bit k: sensor k fresh + valid return
-static const int MAPN = 256;  // ~17 s at the 68 ms tick: the page polls every 200 ms
-static MapTick g_map_buf[MAPN];
+struct MapTick { uint32_t seq; uint16_t run; uint8_t ok; float x, y, th; uint16_t mm[3]; };  // ok bit k: sensor k fresh + valid return; mm = range after bias
+static const int MAPN = 64;   // 2.3 s at 36 ms, 4.4 s at 68 ms: the page polls every 200 ms. Heap, not static (static DRAM is full)
+static MapTick* g_map_buf = nullptr;
 static uint32_t g_map_seq = 0;  // ticks written so far (entry seq-1 is the newest)
 
 // ---- Profiles (LOAD FINAL / LOAD SENSORS, kept in NVS) ----
@@ -872,10 +872,10 @@ static void controlTask(void*) {
         {   // live map tick (pose after this tick's motion, ranges of this tick's sample set)
             MapTick t; t.run = g_run_id; t.x = g_odo[0]; t.y = g_odo[1]; t.th = g_odo[2]; t.ok = 0;
             for (int k = 0; k < 3; ++k) {
-                t.r[k] = g_tofs.m[k];
+                t.mm[k] = (uint16_t)fw::clampv(g_tofs.m[k] * 1000.0f + 0.5f, 0.0f, 65535.0f);
                 if ((g_tofs.fresh & (1 << k)) && g_tofs.status[k] == VL53L1X::RangeValid && g_tofs.m[k] < P.tof_max) t.ok |= 1 << k;
             }
-            portENTER_CRITICAL(&mux); t.seq = g_map_seq; g_map_buf[g_map_seq % MAPN] = t; g_map_seq++; portEXIT_CRITICAL(&mux);
+            if (g_map_buf) { portENTER_CRITICAL(&mux); t.seq = g_map_seq; g_map_buf[g_map_seq % MAPN] = t; g_map_seq++; portEXIT_CRITICAL(&mux); }
         }
 
         // MANUAL link watchdog: no command or heartbeat for link_to_s -> stop.
@@ -1529,10 +1529,11 @@ static void setupWeb() {
         String chunk; char b[112]; bool first = true;
         for (uint32_t i = since; i < seq; ++i) {
             MapTick t;
+            if (!g_map_buf) break;
             portENTER_CRITICAL(&mux); t = g_map_buf[i % MAPN]; portEXIT_CRITICAL(&mux);
             if (t.seq != i) continue;                             // overwritten meanwhile: skip it
-            snprintf(b, sizeof b, "%s[%lu,%u,%u,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f]", first ? "" : ",", (unsigned long)t.seq,
-                     (unsigned)t.run, (unsigned)t.ok, t.x, t.y, t.th, t.r[0], t.r[1], t.r[2]);
+            snprintf(b, sizeof b, "%s[%lu,%u,%u,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f]", first ? "" : ",", (unsigned long)t.seq,
+                     (unsigned)t.run, (unsigned)t.ok, t.x, t.y, t.th, t.mm[0] / 1000.0f, t.mm[1] / 1000.0f, t.mm[2] / 1000.0f);
             chunk += b; first = false;
             if (chunk.length() > 1500) { web.sendContent(chunk); chunk = ""; }
         }
@@ -1709,6 +1710,7 @@ void setup() {
     setupWifi();
     setupWeb();
 
+    g_map_buf = (MapTick*)calloc(MAPN, sizeof(MapTick));  // live map (/map); nullptr = map off, nothing else affected
     xTaskCreatePinnedToCore(wheelTask, "wheel", 4096, nullptr, 4, nullptr, 1);
     xTaskCreatePinnedToCore(controlTask, "control", 12288, nullptr, 3, nullptr, 1);
     xTaskCreatePinnedToCore(stopTask, "stop", 4096, nullptr, 2, nullptr, 0);
