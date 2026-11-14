@@ -105,6 +105,7 @@ static const char* resetReasonText() {
     }
 }
 static String g_wifi_ss, g_wifi_pw;          // the network the robot tries to join (empty = own access point only)
+static String g_wifi_ss2, g_wifi_pw2;        // second network (WIFI ALT, kept in NVS only): tried when the first is not there
 static volatile uint8_t g_wifi_reason = 0;   // last station disconnect reason (ESP-IDF code), 0 = none yet
 static const char* wifiReasonText(uint8_t r) {
     switch (r) {
@@ -1017,7 +1018,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI AP | WIFI STA <ssid> <password> | WIFI STATUS | WIFI SCAN | REBOOT\n"
+    "WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1454,8 +1455,9 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         char* a = arg(); if (!a) { out.println("ERR WIFI AP | WIFI STA <ssid> <pass>"); return; }
         String s = String(a); s.toUpperCase();
         if (s == "STATUS") {
-            out.printf("WiFi: target %s, %s, ip %s, last disconnect reason %u (%s)\n", g_wifi_ss.length() ? g_wifi_ss.c_str() : "(own access point only)",
-                       WiFi.status() == WL_CONNECTED ? "CONNECTED" : "not connected", g_ip.c_str(), (unsigned)g_wifi_reason,
+            out.printf("WiFi: target %s (2nd: %s), %s%s%s, ip %s, last disconnect reason %u (%s)\n", g_wifi_ss.length() ? g_wifi_ss.c_str() : "(own access point only)",
+                       g_wifi_ss2.length() ? g_wifi_ss2.c_str() : "none", WiFi.status() == WL_CONNECTED ? "CONNECTED to " : "not connected",
+                       WiFi.status() == WL_CONNECTED ? WiFi.SSID().c_str() : "", "", g_ip.c_str(), (unsigned)g_wifi_reason,
                        wifiReasonText(g_wifi_reason));
             return;
         }
@@ -1482,6 +1484,14 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
             prefs.putString("ssid", ss); prefs.putString("pass", pw ? pw : "");
             P.wifi_sta = 1; prefs.putFloat("wifi_sta", 1);
             out.println("OK station mode after REBOOT (falls back to the access point if it cannot connect)");
+        }
+        else if (s == "ALT") {  // second network, tried when the first is not found within 5 s
+            char* ss = arg(); char* pw = arg();
+            if (!ss) { out.println("ERR WIFI ALT <ssid> <pass> | WIFI ALT OFF"); prefs.end(); return; }
+            String o = String(ss); o.toUpperCase();
+            if (o == "OFF") { prefs.remove("ssid2"); prefs.remove("pass2"); g_wifi_ss2 = ""; g_wifi_pw2 = ""; out.println("OK 2nd network removed"); }
+            else { prefs.putString("ssid2", ss); prefs.putString("pass2", pw ? pw : ""); g_wifi_ss2 = ss; g_wifi_pw2 = pw ? pw : "";
+                   out.printf("OK 2nd network '%s' saved: tried when '%s' is not there for 5 s (now: REBOOT)\n", ss, g_wifi_ss.c_str()); }
         }
         prefs.end(); return;
     }
@@ -1605,6 +1615,7 @@ static void setupWifi() {
         prefs.putFloat("wifi_sta", 1); prefs.putUInt("wifi_v", 2); P.wifi_sta = 1;
     }
     String ss = prefs.getString("ssid", WIFI_DEFAULT_SSID), pw = prefs.getString("pass", WIFI_DEFAULT_PASS);
+    g_wifi_ss2 = prefs.getString("ssid2", ""); g_wifi_pw2 = prefs.getString("pass2", "");
     // The WiFi mode is read here directly: loadParams() ignores ALL saved values while the parameter format is
     // older than this build, which reset wifi_sta to "own access point" on every boot after the first one (the
     // robot joined the hotspot once, then never again). Only WIFI AP / WIFI STA change it.
@@ -1618,7 +1629,15 @@ static void setupWifi() {
     WiFi.setAutoReconnect(true);
     if (P.wifi_sta > 0.5f && ss.length()) {
         WiFi.mode(WIFI_STA); WiFi.begin(ss.c_str(), pw.c_str());
-        for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);  // up to 10 s
+        int wait = g_wifi_ss2.length() ? 50 : 100;  // 5 s when there is a 2nd network to try, else 10 s
+        for (int i = 0; i < wait && WiFi.status() != WL_CONNECTED; ++i) delay(100);
+        if (WiFi.status() != WL_CONNECTED && g_wifi_ss2.length()) {
+            Serial.printf("WiFi: %s not there after 5 s, trying %s\n", ss.c_str(), g_wifi_ss2.c_str());
+            WiFi.disconnect(false); delay(100);
+            WiFi.begin(g_wifi_ss2.c_str(), g_wifi_pw2.c_str());
+            for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);  // up to 10 s
+            if (WiFi.status() == WL_CONNECTED) ss = g_wifi_ss2;
+        }
         sta_ok = WiFi.status() == WL_CONNECTED;
         if (sta_ok) g_ip = WiFi.localIP().toString();
     }
@@ -1659,7 +1678,10 @@ static void checkWifi() {
             g_wifi_ss.c_str(), wifiReasonText(g_wifi_reason));
         if (!(WiFi.getMode() & WIFI_STA)) WiFi.mode(WIFI_AP_STA);
         WiFi.disconnect(false);
-        WiFi.begin(g_wifi_ss.c_str(), g_wifi_pw.c_str());
+        static bool second = false;  // with a 2nd network: alternate between the two at every attempt
+        second = g_wifi_ss2.length() ? !second : false;
+        if (second) WiFi.begin(g_wifi_ss2.c_str(), g_wifi_pw2.c_str());
+        else WiFi.begin(g_wifi_ss.c_str(), g_wifi_pw.c_str());
     }
 }
 
