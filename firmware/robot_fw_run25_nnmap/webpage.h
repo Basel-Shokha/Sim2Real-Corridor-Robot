@@ -1,5 +1,5 @@
 // webpage.h - the tuning page served at http://<robot>/ . Plain HTML/JS, no internet needed.
-// It only talks to the robot through /cmd (the same text commands as serial/TCP), /params, /tel, /log, /nnw.
+// It only talks to the robot through /cmd (the same text commands as serial/TCP), /params, /tel, /log, /nnw, /map.
 #pragma once
 static const char WEB_PAGE[] = R"WEBPAGE(<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,6 +52,13 @@ reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value 
 <div class="row"><button data-c="CAL APPLY">Apply suggestion</button><button data-c="CAL STOP">Abort</button><button data-c="SAVE">SAVE</button></div></section>
 <section><h2>Log</h2><div id="log"></div>
 <div class="row"><input id="cmd" placeholder="command, e.g. STATUS" style="flex:1"><button id="send">send</button></div></section>
+<section style="grid-column:1/-1"><h2>Live map: how the robot sees the world (odometry + ToF)</h2>
+<div class="row"><button id="mclr">Clear</button><button id="mzi">+</button><button id="mzo">&minus;</button>
+<label class="mut"><input type="checkbox" id="mfol" checked> follow robot</label>
+<label class="mut"><input type="checkbox" id="mbeam" checked> beams</label>
+<span class="mut"><b style="color:#ff9f1c">&#9632;</b> right ToF &nbsp;<b style="color:#e64980">&#9632;</b> front ToF &nbsp;<b style="color:#4dabf7">&#9632;</b> left ToF &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;grid 10 cm &middot; <span id="minfo">waiting for data</span></span></div>
+<canvas id="map" style="display:block;width:100%;height:460px;background:#020617;border-radius:6px"></canvas>
+<div class="mut">Odometry starts at (0,0) facing right at every START and drifts over time; each dot is one ToF return placed at the robot's estimated pose at that tick. Faded beams = no return (beyond max range).</div></section>
 <section style="grid-column:1/-1"><h2>Parameters</h2>
 <div class="row"><button id="reload">reload</button><button data-c="SAVE">SAVE to flash</button><button id="defaults">reset to defaults</button>
 <span class="mut">Edited values apply at once (Enter); SAVE keeps them after a reboot.</span></div>
@@ -119,5 +126,68 @@ async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode
   L+=`<span>ToF L F R mm</span><span>${g('filt_l_mm')} ${g('filt_f_mm')} ${g('filt_r_mm')}</span>`;$('live').innerHTML=L;}
  if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
 }catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}
+// ---- live map (/map): pose + ToF ranges per control tick -> world points
+const MC=['#ff9f1c','#e64980','#4dabf7'];  // sensor 0 right, 1 front, 2 left (firmware order)
+const M={next:0,run:-1,pts:[],path:[],last:null,geo:null,max:1.3,zoom:300,dirty:true};
+const MAXPTS=40000;
+function mClear(){M.pts=[];M.path=[];M.last=null;M.dirty=true;}
+function mAdd(t){  // t = [seq,run,ok,x,y,th,rR,rF,rL]
+ const [,rn,ok,x,y,th]=t;
+ if(rn!==M.run){M.run=rn;mClear();}  // a new START resets the odometry to (0,0,0): start a new map
+ const c=Math.cos(th),s=Math.sin(th);M.last=t;
+ const pl=M.path[M.path.length-1];if(!pl||Math.hypot(pl[0]-x,pl[1]-y)>0.005)M.path.push([x,y]);
+ if(!M.geo)return;
+ for(let k=0;k<3;k++){if(!(ok&(1<<k)))continue;
+  const [px,py,ad]=M.geo[k],a=th+ad*Math.PI/180,r=t[6+k];
+  const sx=x+c*px-s*py,sy=y+s*px+c*py;M.pts.push([sx+r*Math.cos(a),sy+r*Math.sin(a),k]);}
+ if(M.pts.length>MAXPTS)M.pts.splice(0,M.pts.length-MAXPTS);
+}
+async function mpoll(){try{const j=await (await fetch('/map?since='+M.next,{cache:'no-store'})).json();
+ if(j.next<M.next){M.run=-1;mClear();}  // robot rebooted
+ M.geo=j.geo;M.max=j.max;j.t.forEach(mAdd);M.next=j.next;M.dirty=M.dirty||j.t.length>0;
+ const L=M.last;$('minfo').textContent=L?`run ${L[1]} · x ${L[3].toFixed(2)} y ${L[4].toFixed(2)} m · heading ${(L[5]*180/Math.PI).toFixed(0)}° · ${M.pts.length} points`:'no ticks yet';
+}catch(e){$('minfo').textContent='no map data (link lost?)';}setTimeout(mpoll,200);}
+function mDraw(){requestAnimationFrame(mDraw);if(!M.dirty)return;M.dirty=false;
+ const cv=$('map'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ // view: follow = robot in the centre at the chosen zoom; otherwise fit everything seen
+ let cx=0,cy=0,k=M.zoom;
+ if($('mfol').checked&&M.last){cx=M.last[3];cy=M.last[4];}
+ else{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;const ext=p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);};
+  M.pts.forEach(ext);M.path.forEach(ext);
+  if(x0===Infinity){x0=-0.5;x1=0.5;y0=-0.5;y1=0.5;}
+  cx=(x0+x1)/2;cy=(y0+y1)/2;k=Math.min(W/Math.max(x1-x0+0.3,0.5),H/Math.max(y1-y0+0.3,0.5));}
+ const X=x=>W/2+(x-cx)*k,Y=y=>H/2-(y-cy)*k;  // world y points up on screen
+ // grid: 10 cm, every metre brighter
+ const gx0=cx-W/2/k,gx1=cx+W/2/k,gy0=cy-H/2/k,gy1=cy+H/2/k;
+ if(k*0.1>=6){for(let i=Math.floor(gx0*10);i<=gx1*10;i++){g.strokeStyle=i%10?'#111c33':'#24324d';g.beginPath();g.moveTo(X(i/10),0);g.lineTo(X(i/10),H);g.stroke();}
+  for(let i=Math.floor(gy0*10);i<=gy1*10;i++){g.strokeStyle=i%10?'#111c33':'#24324d';g.beginPath();g.moveTo(0,Y(i/10));g.lineTo(W,Y(i/10));g.stroke();}}
+ // start marker
+ g.strokeStyle='#64748b';g.beginPath();g.arc(X(0),Y(0),5,0,2*Math.PI);g.stroke();
+ // path
+ if(M.path.length>1){g.strokeStyle='#94a3b8';g.lineWidth=1.5;g.beginPath();g.moveTo(X(M.path[0][0]),Y(M.path[0][1]));
+  for(const p of M.path)g.lineTo(X(p[0]),Y(p[1]));g.stroke();g.lineWidth=1;}
+ // ToF points, colour per sensor
+ const d=Math.max(2,Math.min(4,k*0.006));
+ for(const p of M.pts){g.fillStyle=MC[p[2]];g.fillRect(X(p[0])-d/2,Y(p[1])-d/2,d,d);}
+ // robot body + beams of the newest tick
+ const L=M.last;if(L&&M.geo){const [,,ok,x,y,th]=L,c=Math.cos(th),s=Math.sin(th),W2=(p,q)=>[x+c*p-s*q,y+s*p+c*q];
+  const fr=M.geo[3],re=M.geo[4],hw=M.geo[5]/2;
+  if($('mbeam').checked)for(let i=0;i<3;i++){const [px,py,ad]=M.geo[i],a=th+ad*Math.PI/180,[sx,sy]=W2(px,py),hit=ok&(1<<i),r=hit?L[6+i]:M.max;
+   g.strokeStyle=MC[i];g.globalAlpha=hit?0.9:0.25;g.setLineDash(hit?[]:[4,4]);g.beginPath();g.moveTo(X(sx),Y(sy));g.lineTo(X(sx+r*Math.cos(a)),Y(sy+r*Math.sin(a)));g.stroke();}
+  g.globalAlpha=1;g.setLineDash([]);
+  const C=[W2(fr,hw),W2(fr,-hw),W2(-re,-hw),W2(-re,hw)];
+  g.fillStyle='rgba(56,189,248,0.25)';g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();C.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.fill();g.stroke();
+  const [nx,ny]=W2(fr,0);g.beginPath();g.moveTo(X(x),Y(y));g.lineTo(X(nx),Y(ny));g.stroke();g.lineWidth=1;}
+ // scale bar
+ g.fillStyle='#94a3b8';g.font='12px system-ui';const sb=k>=200?0.1:k>=40?0.5:1;g.fillRect(10,H-14,sb*k,3);g.fillText((sb*100)+' cm',10,H-20);
+}
+$('mclr').onclick=()=>{mClear();};
+$('mzi').onclick=()=>{M.zoom=Math.min(M.zoom*1.4,3000);$('mfol').checked=true;M.dirty=true;};
+$('mzo').onclick=()=>{M.zoom=Math.max(M.zoom/1.4,20);$('mfol').checked=true;M.dirty=true;};
+['mfol','mbeam'].forEach(id=>$(id).onchange=()=>M.dirty=true);
+window.addEventListener('resize',()=>M.dirty=true);
+mpoll();requestAnimationFrame(mDraw);
 loadParams();poll();
 </script></body></html>)WEBPAGE";

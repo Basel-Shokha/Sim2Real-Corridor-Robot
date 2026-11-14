@@ -203,6 +203,12 @@ static const int LOGN = 48;
 static String g_log[LOGN];
 static uint32_t g_log_seq = 0;
 static String g_last_tel = "";  // latest telemetry line (for /tel)
+// Live map for the web page (/map): every control tick's odometry pose + the three ToF ranges, newest MAPN ticks.
+// Written by controlTask, read by the /map handler; both copy under the mux (a few dozen bytes).
+struct MapTick { uint32_t seq; uint16_t run; uint8_t ok; float x, y, th, r[3]; };  // ok bit k: sensor k fresh + valid return
+static const int MAPN = 256;  // ~17 s at the 68 ms tick: the page polls every 200 ms
+static MapTick g_map_buf[MAPN];
+static uint32_t g_map_seq = 0;  // ticks written so far (entry seq-1 is the newest)
 
 // ---- Profiles (LOAD FINAL / LOAD SENSORS, kept in NVS) ----
 // FINAL  : normal driving firmware (NN / PID / LF / MANUAL, calibration).
@@ -862,6 +868,14 @@ static void controlTask(void*) {
             g_odo[0] += v * cosf(g_odo[2]) * dt; g_odo[1] += v * sinf(g_odo[2]) * dt;
             g_odo[2] = fw::LineFitCtrl::Wrap(g_odo[2] + w * dt);
         }
+        {   // live map tick (pose after this tick's motion, ranges of this tick's sample set)
+            MapTick t; t.run = g_run_id; t.x = g_odo[0]; t.y = g_odo[1]; t.th = g_odo[2]; t.ok = 0;
+            for (int k = 0; k < 3; ++k) {
+                t.r[k] = g_tofs.m[k];
+                if ((g_tofs.fresh & (1 << k)) && g_tofs.status[k] == VL53L1X::RangeValid && g_tofs.m[k] < P.tof_max) t.ok |= 1 << k;
+            }
+            portENTER_CRITICAL(&mux); t.seq = g_map_seq; g_map_buf[g_map_seq % MAPN] = t; g_map_seq++; portEXIT_CRITICAL(&mux);
+        }
 
         // MANUAL link watchdog: no command or heartbeat for link_to_s -> stop.
         if (g_run && g_mode == Mode::MANUAL && (millis() - g_last_link_ms) > (uint32_t)(P.link_to_s * 1000)) {
@@ -1496,6 +1510,33 @@ static void setupWeb() {
                    ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rst\":\"" + String(g_reset_why) + "\",\"up_s\":" + String((unsigned long)(millis() / 1000)) + ",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
                    ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
         web.send(200, "application/json", j);
+    });
+    // Live map: ticks newer than ?since=<seq>, as [seq,run,ok,x,y,th,rR,rF,rL] (m, rad). "next" = the since for the next
+    // poll; if the page fell more than MAPN ticks behind, the oldest ones are gone (it just continues).
+    web.on("/map", HTTP_GET, []() {
+        uint32_t since = web.hasArg("since") ? (uint32_t)strtoul(web.arg("since").c_str(), nullptr, 10) : 0;
+        uint32_t seq;
+        portENTER_CRITICAL(&mux); seq = g_map_seq; portEXIT_CRITICAL(&mux);
+        if (since > seq) since = 0;                               // the robot rebooted: start over
+        if (seq - since > (uint32_t)MAPN - 8) since = seq - (MAPN - 8);  // keep clear of the entries being overwritten
+        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        char g[200];  // geometry for drawing (robot frame, m / deg): sensor poses R, F, L, then body front, rear, width
+        snprintf(g, sizeof g, "[[%.5f,%.5f,%.2f],[%.5f,%.5f,%.2f],[%.5f,%.5f,%.2f],%.4f,%.4f,%.4f]",
+                 TOF_POSE_RIGHT, TOF_POSE_FRONT, TOF_POSE_LEFT, BODY_FRONT_M, BODY_REAR_M, BODY_WIDTH_M);
+        web.send(200, "application/json", String("{\"next\":") + String((unsigned long)seq) + ",\"max\":" + String(P.tof_max, 3) +
+                 ",\"geo\":" + g + ",\"t\":[");
+        String chunk; char b[112]; bool first = true;
+        for (uint32_t i = since; i < seq; ++i) {
+            MapTick t;
+            portENTER_CRITICAL(&mux); t = g_map_buf[i % MAPN]; portEXIT_CRITICAL(&mux);
+            if (t.seq != i) continue;                             // overwritten meanwhile: skip it
+            snprintf(b, sizeof b, "%s[%lu,%u,%u,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f]", first ? "" : ",", (unsigned long)t.seq,
+                     (unsigned)t.run, (unsigned)t.ok, t.x, t.y, t.th, t.r[0], t.r[1], t.r[2]);
+            chunk += b; first = false;
+            if (chunk.length() > 1500) { web.sendContent(chunk); chunk = ""; }
+        }
+        chunk += "]}";
+        web.sendContent(chunk);
     });
     web.on("/log", HTTP_GET, []() {
         uint32_t since = web.hasArg("since") ? web.arg("since").toInt() : 0;

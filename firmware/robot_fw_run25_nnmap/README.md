@@ -59,3 +59,11 @@ the end of the file, so once the file held a few thousand records each save took
 every ~7 s, including its crash. `run_log.h` is now robot_fw's: one append-only file per run (`/r/<run>.bin`, oldest
 runs deleted past 640 KB), so a save only writes the new bytes. The old `/runlog.bin` is deleted at the first boot.
 LOG GET, LOG CLEAR, the web downloads and the CSV columns are unchanged.
+
+## Live map on the web page (14 Nov 2026)
+
+Section "Live map" draws how the robot sees the world: the odometry path and every valid ToF return placed at the
+robot's estimated pose (orange = right, pink = front, blue = left), the robot outline and the current beams (dashed =
+no return). Data: `/map?since=<seq>` returns the newest ticks (pose + three ranges) from a 256-tick buffer filled by
+the control task; the page polls it every 200 ms. A new START clears the map (odometry restarts at 0,0). Odometry
+drift makes long runs smear; that is the robot's own estimate, not an error of the drawing.
