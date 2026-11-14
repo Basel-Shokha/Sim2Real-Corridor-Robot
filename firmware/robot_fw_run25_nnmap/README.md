@@ -51,3 +51,11 @@ untouched.)
 * As in run25: pressing a mode button while running stops the run (mode change).
 * Log columns in MAP mode: c0 speed fraction (0-1 of 0.156 m/s), c1 turn fraction (-1..1), c2 points in the map
   (3 at the start, 60 when full), c3 odometry heading (rad).
+
+## Run log fix (14 Nov 2026)
+
+The run log was one 700 KB ring-buffer file rewritten in place. LittleFS copies everything from the changed spot to
+the end of the file, so once the file held a few thousand records each save took seconds: run 96 lost ~6.5 s of log
+every ~7 s, including its crash. `run_log.h` is now robot_fw's: one append-only file per run (`/r/<run>.bin`, oldest
+runs deleted past 640 KB), so a save only writes the new bytes. The old `/runlog.bin` is deleted at the first boot.
+LOG GET, LOG CLEAR, the web downloads and the CSV columns are unchanged.

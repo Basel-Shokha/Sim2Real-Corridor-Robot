@@ -212,7 +212,7 @@ enum class Profile : uint8_t { FINAL = 0, SENSORS = 1 };
 static volatile Profile g_profile = Profile::FINAL;
 static QueueHandle_t g_recQ;          // control task -> loop(): SensRec
 static QueueHandle_t g_runQ;          // control task -> loop(): RunRec (FINAL profile, every tick of a run)
-static RunLog g_rlog("/runlog.bin");
+static RunLog g_rlog;  // run_log.h RunFiles: one append-only file per run
 static volatile uint16_t g_run_id = 0; // increments at every START (NVS "runid")
 static volatile uint32_t g_run_dropped = 0;
 static float g_cterms[4] = {0, 0, 0, 0};  // controller terms of the last tick (OLED / web / run log)
@@ -1116,11 +1116,10 @@ static void serviceLogGet() {
 // ---- FINAL profile: LOG GET of the run log (paced like the sensor log)
 static bool g_rget_active = false, g_rget_tcp = false;
 static uint32_t g_rget_i = 0, g_rget_n = 0;
-static File g_rget_file;
+static RunLog::Iter g_rget_it;
 static void startRunGet(bool on_tcp) {
-    if (g_rget_active) g_rget_file.close();
-    g_rget_file = g_rlog.openRead();
-    g_rget_active = (bool)g_rget_file; g_rget_tcp = on_tcp; g_rget_i = 0; g_rget_n = g_rlog.count();
+    g_rlog.iterBegin(g_rget_it, -1);
+    g_rget_active = true; g_rget_tcp = on_tcp; g_rget_i = 0; g_rget_n = g_rlog.count();
     char b[64]; snprintf(b, sizeof b, "RLOG BEGIN %lu", (unsigned long)g_rget_n);
     if (on_tcp) { tcpQueueLine(b, false); tcpQueueLine((String("RLH,") + RUN_HEADER).c_str(), false); }
     else { Serial.println(b); Serial.print("RLH,"); Serial.println(RUN_HEADER); }
@@ -1131,13 +1130,15 @@ static void serviceRunGet() {
     for (int k = 0; k < 32 && g_rget_i < g_rget_n; ++k) {
         if (g_rget_tcp ? (g_tx_len > sizeof g_tx / 2) : (Serial.availableForWrite() < 380)) return;
         RunRec r;
-        if (!g_rlog.read(g_rget_file, g_rget_i++, r)) break;
+        if (!g_rlog.next(g_rget_it, r)) { g_rget_n = g_rget_i; break; }
+        ++g_rget_i;
         b[0] = 'R'; b[1] = 'L'; b[2] = ',';
         RunRow(b + 3, sizeof b - 3, r);
         if (g_rget_tcp) tcpQueueLine(b, false); else Serial.println(b);
     }
     if (g_rget_i >= g_rget_n) {
-        g_rget_file.close(); g_rget_active = false;
+        if (g_rget_it.f) g_rget_it.f.close();
+        g_rget_active = false;
         char e[48]; snprintf(e, sizeof e, "RLOG END %lu", (unsigned long)g_rget_n);
         if (g_rget_tcp) tcpQueueLine(e, false); else Serial.println(e);
     }
@@ -1153,6 +1154,7 @@ static void serviceRunRecords() {
         if (nb == 16) { g_rlog.append(batch, nb); nb = 0; last_flush = millis(); }
     }
     if (nb && (millis() - last_flush > 500 || !g_run)) { g_rlog.append(batch, nb); nb = 0; last_flush = millis(); }
+    if (!g_run && !nb && uxQueueMessagesWaiting(g_runQ) == 0) g_rlog.endRun();  // run over: close its file
 }
 static bool pcPresent() {
     return (tcpClient && tcpClient.connected()) || (millis() - g_last_serial_rx < 3000);
@@ -1510,15 +1512,8 @@ static void setupWeb() {
     // robot_run<N>_<mode>.csv. Streams in chunks; blocks loop() meanwhile (control, wheels and STOP on port 81 go on).
     web.on("/runlog.csv", HTTP_GET, []() {
         long want = -1;
-        if (web.hasArg("run")) want = web.arg("run") == "last" ? -2 : web.arg("run").toInt();
-        File f = g_rlog.openRead();
-        RunRec r; const uint32_t n = g_rlog.count();
-        int mode = 0;
-        if (want == -2) {  // newest segment: the run number of the newest record
-            want = -1;
-            if (f && n && g_rlog.read(f, n - 1, r)) want = r.run;
-        }
-        if (want >= 0) for (uint32_t i = 0; f && i < n; ++i) if (g_rlog.read(f, i, r) && r.run == want) { mode = r.mode; break; }
+        if (web.hasArg("run")) want = web.arg("run") == "last" ? g_rlog.newestRun() : web.arg("run").toInt();
+        int mode = want >= 0 ? g_rlog.modeOf(want) : 0;
         String name = want >= 0 ? String("robot_run") + String(want) + "_" + modeName((Mode)mode) + ".csv" : String("robot_runlog_all.csv");
         web.sendHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
         web.sendHeader("Access-Control-Allow-Origin", "*");
@@ -1527,18 +1522,17 @@ static void setupWeb() {
         const char* named = want >= 0 ? RunNamedHeader(mode) : "";
         if (*named) { head += ","; head += named; }
         web.send(200, "text/csv", head + "\n");
-        String chunk; char b[480]; uint32_t rows = 0;
-        for (uint32_t i = 0; f && i < n; ++i) {
-            if (!g_rlog.read(f, i, r)) break;
-            if (want >= 0 && r.run != want) continue;
+        String chunk; char b[480]; RunRec r;
+        RunLog::Iter it; g_rlog.iterBegin(it, want);
+        while (g_rlog.next(it, r)) {
             int k = RunRow(b, sizeof b, r);
             if (want >= 0 && k > 0 && k < (int)sizeof b) RunNamedRow(b + k, sizeof b - k, r, P.model_vmax);
-            chunk += b; chunk += '\n'; ++rows;
+            chunk += b; chunk += '\n';
             if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
         }
+        if (it.f) it.f.close();
         if (chunk.length()) web.sendContent(chunk);
         web.sendContent("");
-        if (f) f.close();
     });
     web.on("/senslog.csv", HTTP_GET, []() {  // the whole flash log as CSV (chunked; blocks loop() while it runs)
         web.setContentLength(CONTENT_LENGTH_UNKNOWN);
@@ -1643,12 +1637,12 @@ void setup() {
     g_msgQ = xQueueCreate(24, sizeof(Line));
     g_recQ = xQueueCreate(128, sizeof(SensRec));
     g_runQ = xQueueCreate(256, sizeof(RunRec));  // ~10 s of ticks: a log download during a run blocks loop()
-    if (!g_rlog.begin()) Serial.println("WARNING: LittleFS not available: runs cannot be logged to flash");
     if (!g_slog.begin()) Serial.println("WARNING: LittleFS not available: the SENSORS profile cannot store offline logs");
     prefs.begin("robot", true);
     g_profile = prefs.getInt("profile", 0) == 1 ? Profile::SENSORS : Profile::FINAL;
     g_run_id = (uint16_t)prefs.getUInt("runid", 0);
     prefs.end();
+    if (!g_rlog.begin(g_run_id)) Serial.println("WARNING: LittleFS not available: runs cannot be logged to flash");
     Serial.printf("Profile %s (LOAD FINAL / LOAD SENSORS to switch)\n", g_profile == Profile::SENSORS ? "SENSORS: motors disabled" : "FINAL");
     g_telQ = xQueueCreate(16, sizeof(Line));
     loadParams();
