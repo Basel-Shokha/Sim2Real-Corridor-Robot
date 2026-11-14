@@ -1480,7 +1480,7 @@ static String jsonEscape(const String& in) {
     return o;
 }
 static void setupWeb() {
-    web.on("/", HTTP_GET, []() { web.send(200, "text/html", String(WEB_PAGE)); });
+    web.on("/", HTTP_GET, []() { web.send(200, "text/html", WEB_PAGE); });
     web.on("/cmd", HTTP_ANY, []() {
         StrPrint sp; String c = web.hasArg("c") ? web.arg("c") : web.arg("plain");
         handleCommand(c, sp, nullptr);

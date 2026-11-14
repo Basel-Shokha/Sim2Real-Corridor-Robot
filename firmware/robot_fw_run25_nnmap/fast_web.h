@@ -60,7 +60,14 @@ public:
         put(h.c_str(), h.length());
         if (chunked_) sendContent(body); else put(body.c_str(), body.length());
     }
-    void send(int code, const char* type, const char* body) { send(code, type, String(body)); }
+    void send(int code, const char* type, const char* body) {  // straight from flash: no RAM copy of a big page
+        if (chunked_) { send(code, type, String(body)); return; }
+        size_t n = strlen(body);
+        String h = String("HTTP/1.1 ") + code + (code == 200 ? " OK" : " Not Found") + "\r\nContent-Type: " + type +
+                   "\r\nCache-Control: no-store\r\nConnection: close\r\n" + extra_ + "Content-Length: " + n + "\r\n\r\n";
+        put(h.c_str(), h.length());
+        put(body, n);
+    }
     void sendContent(const String& part) {
         if (!chunked_) { put(part.c_str(), part.length()); return; }
         char hx[12]; snprintf(hx, sizeof hx, "%X\r\n", (unsigned)part.length());
