@@ -34,7 +34,7 @@ class Link:
     back-off (0.5 s .. 5 s). on_reconnect() is called after every successful reconnect (to re-enable telemetry).
     The robot keeps running while the PC reconnects (only MANUAL mode stops on link loss, by design)."""
 
-    def __init__(self, port=None, host=None, tcp_port=3333, baud=921600, say=print):
+    def __init__(self, port=None, host=None, tcp_port=3333, baud=115200, say=print):
         self.port, self.host, self.tcp_port, self.baud, self.say = port, host, tcp_port, baud, say
         self.sock = self.ser = None
         self.buf = b""
@@ -382,7 +382,7 @@ def reader(link, logger, stop, say, quiet_tel=True, sens=None):
 
 def run_link(a):
     con = Console()
-    link = Link(port=a.port, host=a.host, tcp_port=a.tcp_port, baud=a.baud, say=con.print)
+    link = Link(port=a.port, host=a.host, tcp_port=a.tcp_port, say=con.print)
     logger = Logger()
     stop = threading.Event()
     hb = threading.Event()
@@ -508,7 +508,6 @@ def main():
         return tofstats(sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", help="serial port, e.g. COM3 or /dev/ttyUSB0")
-    ap.add_argument("--baud", type=int, default=921600, help="serial baud (firmware: 921600; older builds 115200)")
     ap.add_argument("--host", help="robot IP (access point: 192.168.4.1)")
     ap.add_argument("--tcp-port", type=int, default=3333)
     ap.add_argument("--log", help="write telemetry CSV here")

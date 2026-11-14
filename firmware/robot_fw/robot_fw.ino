@@ -1733,7 +1733,7 @@ void setup() {
     // A real TX buffer: without it availableForWrite() reports only the 128-byte UART FIFO, and LOG GET over USB
     // (which waits for >= 380 free bytes per row) never sent a single row.
     Serial.setTxBufferSize(4096);
-    Serial.begin(921600);  // USB: 8x faster LOG GET than 115200 (set the Serial Monitor to 921600)
+    Serial.begin(115200);
     delay(50);
     Serial.println("\nrobot_fw starting (motors stopped)");
 
