@@ -22,7 +22,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
 </style></head><body>
 <header><b>Robot</b>
-<button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="MAP">NN-map</button><button data-m="MANUAL">Manual</button>
+<button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="LFH" title="LineFit with Hough wall finding">LF-Hough</button><button data-m="MAP">NN-map</button><button data-m="MANUAL">Manual</button>
 <button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
 <button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><button id="dlast" title="Download the newest log segment">Download last log</button><label class="mut"><input type="checkbox" id="autodl" checked> auto-download on STOP / CUT</label>
 <span id="hdr" class="mut"></span></header>
@@ -118,7 +118,7 @@ async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode
  const show=['mode','state','tof_r_mm','tof_f_mm','tof_l_mm','vel_l','vel_r','cmd_l','cmd_r','pwm_l','pwm_r','ticks_l','ticks_r','bat','odo_x','odo_y','odo_th','c0','c1','c2','c3','compute_us','period_us','age_r_ms','age_f_ms','age_l_ms'];
  hdr.forEach((n,i)=>{if(show.includes(n))h+=`<span>${n}</span><span>${v[i]??''}</span>`;});$('tel').innerHTML=h;
  {const g=n=>v[hdr.indexOf(n)],f=(x,d=3)=>isNaN(+x)?'-':(+x).toFixed(d),ST=['navigating','EMERGENCY stop','EMERGENCY reverse'];
-  const T={PID:['error L-R m','integral','D (filtered)','turn m/s'],LF:['axis rad','walls seen','centre err m','brake'],NN:['in R','in F','in L','in enc L'],MAP:['speed frac','turn frac','map points','odo heading rad']}[g('mode')]||['c0','c1','c2','c3'];
+  const T={PID:['error L-R m','integral','D (filtered)','turn m/s'],LF:['axis rad','walls seen','centre err m','brake'],LFH:['axis rad','walls seen','centre err m','brake'],NN:['in R','in F','in L','in enc L'],MAP:['speed frac','turn frac','map points','odo heading rad']}[g('mode')]||['c0','c1','c2','c3'];
   const bar=(t,m)=>`${f(t)} / ${f(m)} <span style="color:${Math.abs(t-m)>0.03?'var(--bad)':'var(--ok)'}">Δ${f(m-t)}</span>`;
   let L=`<span>mode / state</span><span>${g('mode')} · ${ST[+g('state')]??g('state')}</span>`;
   T.forEach((n,i)=>L+=`<span>${n}</span><span>${f(g('c'+i),4)}</span>`);

@@ -172,6 +172,7 @@ static TcpOut g_tcpOut;
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile Mode g_mode = Mode::IDLE;     // selected controller
 static volatile bool g_run = false;           // a run is active
+static volatile bool g_lf_hough = false;   // MODE LFH = Mode::LINEFIT with Hough wall finding (logged as mode 7)
 static volatile bool g_start_req = false;     // controlTask resets the logic before the first tick
 static volatile uint32_t g_last_link_ms = 0;  // last command/heartbeat (MANUAL watchdog)
 static volatile float g_manual_l = 0, g_manual_r = 0;
@@ -261,7 +262,7 @@ static inline float pidPeriodS() { return fw::clampv((float)lroundf(P.w_period_m
 static inline float t50ToMps(int w, float t50) { return fw::TpToMps(t50, mPerTick(w), 0.05f); }
 static inline float mpsToTp(int w, float v) { return fw::MpsToTp(v, mPerTick(w), pidPeriodS()); }
 static const char* modeName(Mode m) {
-    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return "LF"; case Mode::NNMAP: return "MAP";
+    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return g_lf_hough ? "LFH" : "LF"; case Mode::NNMAP: return "MAP";
                  case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
 }
 
@@ -303,6 +304,9 @@ static void applyParams() {  // controlTask only
     g_lf.brake_frac = P.lf_brake; g_lf.brake_margin_m = P.lf_brake_m;
     g_lf.front_slow_m = P.lf_front_m; g_lf.front_stop_m = P.lf_fstop_m;
     g_lf.window_m = P.lf_window_m;
+    g_lf.use_hough = g_lf_hough;  // MODE LFH: Hough wall finding + its own trained gains
+    if (g_lf_hough) { g_lf.k_heading = P.lfh_kh; g_lf.k_center = P.lfh_kc; g_lf.window_m = P.lfh_win_m;
+                      g_lf.hough_band_m = P.lfh_band_m; g_lf.hough_search_deg = P.lfh_search; }
     g_lf.fallback_enabled = P.lf_fallback > 0.5f; g_lf.fb_q_low = P.lf_fb_qlo; g_lf.fb_q_high = P.lf_fb_qhi;
     g_lf.fb_pid = g_pid;  // same shaping as the PID controller (clip, integral limit, D filter, slowdown, mounts)
     g_lf.fb_pid.kp = P.lf_fb_kp; g_lf.fb_pid.ki = P.lf_fb_ki; g_lf.fb_pid.kd = P.lf_fb_kd; g_lf.fb_pid.base_speed_frac = P.lf_fb_base;
@@ -954,7 +958,7 @@ static void controlTask(void*) {
         WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
         if (g_profile == Profile::FINAL && g_run && m != Mode::CALIB) {
             RunRec r;
-            r.t_us = t_start; r.run = g_run_id; r.mode = (uint8_t)m; r.state = (uint8_t)g_logic.state;
+            r.t_us = t_start; r.run = g_run_id; r.mode = (m == Mode::LINEFIT && g_lf_hough) ? 7 : (uint8_t)m; r.state = (uint8_t)g_logic.state;
             for (int k = 0; k < 3; ++k) {
                 r.in_m[k] = g_tofs.m[k]; r.mm[k] = g_tofs.mm[k]; r.st[k] = g_tofs.status[k];
                 r.age_10us[k] = (uint16_t)fw::minv<uint32_t>(age_us[k] / 10u, 65535u);
@@ -1249,7 +1253,9 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         String s = String(a); s.toUpperCase();
         if (g_run) stopAll("mode change");
         if (s == "NN") g_mode = Mode::NN; else if (s == "PID") g_mode = Mode::PID;
-        else if (s == "LF" || s == "LINEFIT") g_mode = Mode::LINEFIT; else if (s == "MANUAL") g_mode = Mode::MANUAL;
+        else if (s == "LF" || s == "LINEFIT" || s == "LFH" || s == "HOUGH") {
+            g_mode = Mode::LINEFIT; g_lf_hough = (s == "LFH" || s == "HOUGH"); g_params_dirty = true;
+        } else if (s == "MANUAL") g_mode = Mode::MANUAL;
         else if (s == "MAP" || s == "NNMAP") {
             if (!NNMAP_TRAINED) { out.println("ERR no trained NN-map model in this build (tools/gen_nnmap_header.py)"); return; }
             g_mode = Mode::NNMAP;

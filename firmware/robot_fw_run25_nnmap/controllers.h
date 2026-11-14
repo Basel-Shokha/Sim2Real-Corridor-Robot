@@ -141,6 +141,13 @@ struct LineFitCtrl {
     float min_fit_spread_m = 0.12f, outlier_m = 0.03f, acquire_turn_speed = 0.12f, max_parallel_deg = 20.0f;
     float max_fit_rms_m = 0.02f, brake_frac = 0.35f, brake_margin_m = 0.04f;
     float front_slow_m = 0.0f, front_stop_m = 0.08f;  // front brake (= LineFit/LineFitController.hpp), off at 0
+    // Hough wall finding (= LineFitHough/LineFitController.hpp HoughWalls / UpdateLinesHough; Dr. David Dovrat's
+    // suggestion): every point votes for a wall direction + distance, the best pair (one wall each side) wins and its
+    // inliers (+-hough_band_m) are fitted as before. MODE LFH turns it on; MODE LF uses the least-squares split.
+    bool use_hough = false;
+    float hough_band_m = 0.02f, hough_search_deg = 30.0f;
+    static constexpr float HOUGH_TH_STEP_DEG = 2.0f, HOUGH_RHO_STEP_M = 0.01f, HOUGH_RHO_MAX_M = 1.0f;
+    static const int HOUGH_HALF = 100, HOUGH_NR = 2 * HOUGH_HALF + 1;  // = lround(RHO_MAX / RHO_STEP)
     float cone_half_rad = 0.0f;  // ToF cone correction (= LineFitController.hpp PointDirection); 0 = off
     int center_idx = 1;
     Mount mounts[3];
@@ -278,7 +285,78 @@ struct LineFitCtrl {
         UpdateLines();
     }
 
+    bool HoughWalls(int n, float guess, bool full, Line2& A, Line2& B) {
+        const float dth = HOUGH_TH_STEP_DEG * (PI_F / 180.0f);
+        int nth = full ? (int)lroundf(PI_F / dth) : 2 * (int)lroundf(hough_search_deg / HOUGH_TH_STEP_DEG) + 1;
+        float th0 = full ? 0.0f : guess - (float)(nth / 2) * dth;
+        const int half = HOUGH_HALF, nr = HOUGH_NR;
+        const int bw = maxv(1, (int)lroundf(hough_band_m / HOUGH_RHO_STEP_M));
+        int acc[HOUGH_NR + 1], pre[HOUGH_NR + 1];
+        int best = 0; float bth = 0, brl = 0, brr = 0; bool hasl = false, hasr = false;
+        for (int t = 0; t < nth; ++t) {
+            float th = th0 + t * dth, nx = -sinf(th), ny = cosf(th);
+            for (int b = 0; b <= nr; ++b) acc[b] = 0;
+            for (int i = 0; i < n; ++i) {
+                int b = (int)lroundf(((s_pts[i].x - ox) * nx + (s_pts[i].y - oy) * ny) / HOUGH_RHO_STEP_M) + half;
+                if (b >= 0 && b < nr) ++acc[b];
+            }
+            pre[0] = 0;
+            for (int b = 0; b < nr; ++b) pre[b + 1] = pre[b] + acc[b];
+            int vl = 0, vr = 0, il = -1, ir = -1;
+            for (int b = half + 1; b < nr; ++b) { int v = pre[minv(nr, b + bw + 1)] - pre[maxv(0, b - bw)]; if (v > vl) { vl = v; il = b; } }
+            for (int b = 0; b < half; ++b) { int v = pre[minv(nr, b + bw + 1)] - pre[maxv(0, b - bw)]; if (v > vr) { vr = v; ir = b; } }
+            if (vl + vr > best) {
+                best = vl + vr; bth = th; hasl = il >= 0; hasr = ir >= 0;
+                brl = (il - half) * HOUGH_RHO_STEP_M; brr = (ir - half) * HOUGH_RHO_STEP_M;
+            }
+        }
+        if (best == 0) return false;
+        float nx = -sinf(bth), ny = cosf(bth);
+        int nl = 0, nrp = 0;
+        for (int i = 0; i < n; ++i) {
+            float r = (s_pts[i].x - ox) * nx + (s_pts[i].y - oy) * ny;
+            if (hasl && fabsf(r - brl) <= hough_band_m) s_lp[nl++] = s_pts[i];
+            else if (hasr && fabsf(r - brr) <= hough_band_m) s_rp[nrp++] = s_pts[i];
+        }
+        A = RobustFit(s_lp, nl);
+        B = RobustFit(s_rp, nrp);
+        return A.ok || B.ok;
+    }
+    void UpdateLinesHough() {
+        int n = cloud_n;
+        if (n < 8) return;
+        memcpy(s_pts, cloud, sizeof(Pt) * n);
+        float guess = axis_known ? axis : oth;
+        Line2 A, B;
+        if (!HoughWalls(n, guess, !axis_known, A, B)) return;
+        float new_axis;
+        if (A.ok && B.ok) {
+            float aa = AlignTo(atan2f(A.dy, A.dx), guess), ab = AlignTo(atan2f(B.dy, B.dx), guess);
+            if (fabsf(Wrap(aa - ab)) * (180.0f / PI_F) <= max_parallel_deg) {
+                float wa = A.spread, wb = B.spread;
+                new_axis = atan2f(wa * sinf(aa) + wb * sinf(ab), wa * cosf(aa) + wb * cosf(ab));
+            } else {
+                new_axis = A.spread >= B.spread ? aa : ab;
+                (A.spread >= B.spread ? B : A).ok = false;
+            }
+        } else {
+            const Line2& one = A.ok ? A : B;
+            new_axis = AlignTo(atan2f(one.dy, one.dx), guess);
+        }
+        axis = AlignTo(new_axis, axis_known ? axis : oth);
+        axis_known = true;
+        float nx = -sinf(axis), ny = cosf(axis);  // left / right relative to the final axis
+        Line2 Lf, Rf;
+        if (A.ok) { if ((A.cx - ox) * nx + (A.cy - oy) * ny > 0.0f) Lf = A; else Rf = A; }
+        if (B.ok) { if ((B.cx - ox) * nx + (B.cy - oy) * ny > 0.0f) Lf = B; else Rf = B; }
+        DropMovedWall(Lf, true);
+        DropMovedWall(Rf, false);
+        left_line = Lf;
+        right_line = Rf;
+        walls_seen = (Lf.ok ? 1 : 0) + (Rf.ok ? 1 : 0);
+    }
     void UpdateLines() {
+        if (use_hough) { UpdateLinesHough(); return; }
         int n = cloud_n;
         if (n < 8) return;
         memcpy(s_pts, cloud, sizeof(Pt) * n);

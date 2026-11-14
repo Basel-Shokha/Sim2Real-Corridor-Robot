@@ -22,6 +22,7 @@ struct Params {
     // --- LineFit controller
     float lf_kh, lf_kc, lf_window_s, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
     float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m, lf_cone_deg, lf_front_m, lf_fstop_m;
+    float lfh_kh, lfh_kc, lfh_win_m, lfh_band_m, lfh_search;
     float lf_fallback, lf_fb_qlo, lf_fb_qhi, lf_fb_kp, lf_fb_ki, lf_fb_kd, lf_fb_base;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
@@ -98,6 +99,13 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lf_brake_m,  0.08, 0, 1, "linefit", "side brake margin m: a side reading this much shorter than the fitted wall = brake (0.04 braked 51 % of run 103; sim best 0.08)"),
     PD(lf_front_m,  0.30, 0, 1, "linefit", "front brake: full speed with this much free ahead (m), slower below; 0 = off"),
     PD(lf_fstop_m,  0.08, 0, 1, "linefit", "front brake: no forward speed at this front distance (m), turning still allowed"),
+    // MODE LFH (LineFit with Hough wall finding): its own trained gains (LineFitHough/best_linefit_model.txt); the
+    // other lf_* values (speed, brakes, ranges) are shared with LineFit.
+    PD(lfh_kh,      0.548224, 0, 20, "linefit", "LF-Hough k_heading"),
+    PD(lfh_kc,      3.2086, 0, 100, "linefit", "LF-Hough k_center"),
+    PD(lfh_win_m,   0.27809, 0.05, 2, "linefit", "LF-Hough window (metres driven)"),
+    PD(lfh_band_m,  0.00976994, 0.005, 0.05, "linefit", "LF-Hough: a wall's votes within +- this (m)"),
+    PD(lfh_search,  42.2817, 8, 90, "linefit", "LF-Hough: search +- this many deg around the known axis"),
     PD(lf_window_m, DEF_LF_WINDOW_M, 0, 3, "linefit", "window in METRES of wall driven (0 = use lf_window_s)"),
     PD(lf_fallback, DEF_LF_FALLBACK, 0, 1, "linefit", "1 = PID steering when the wall fit is poor (tasks.txt A2)"),
     PD(lf_fb_qlo,   DEF_LF_FB_Q_LOW, 0, 1, "linefit", "fallback: switch to PID below this fit quality"),

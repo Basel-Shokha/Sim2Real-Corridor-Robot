@@ -217,7 +217,7 @@ static inline const char* RunNamedHeader(int mode) {
     switch (mode) {
         case 1: return "nn_in_r,nn_in_f,nn_in_l,nn_in_enc_l,nn_in_enc_r,nn_out_l,nn_out_r";
         case 2: return "pid_err_LminusR_m,pid_integral,pid_deriv,pid_turn_mps";
-        case 3: return "lf_axis_rad,lf_walls_seen,lf_centre_err_m,lf_brake";
+        case 3: case 7: return "lf_axis_rad,lf_walls_seen,lf_centre_err_m,lf_brake";
         default: return "";
     }
 }
@@ -228,7 +228,7 @@ static inline int RunNamedRow(char* b, size_t n, const RunRec& r, float nn_max_s
             return snprintf(b, n, ",%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f", r.c[0], r.c[1], r.c[2], r.c[3],
                             (r.enc[1] / ms + 1.0f) * 0.5f, r.raw[0] / ms, r.raw[1] / ms);
         }
-        case 2: case 3: return snprintf(b, n, ",%.6g,%.6g,%.6g,%.6g", r.c[0], r.c[1], r.c[2], r.c[3]);
+        case 2: case 3: case 7: return snprintf(b, n, ",%.6g,%.6g,%.6g,%.6g", r.c[0], r.c[1], r.c[2], r.c[3]);
         default: return snprintf(b, n, "%s", "");
     }
 }
