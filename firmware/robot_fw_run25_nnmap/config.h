@@ -52,8 +52,8 @@
 
 // ---- Drive train defaults ----
 #define DEF_TICKS_PER_REV            8291.5f  // MEASURED
-#define DEF_WHEEL_SCALE_L            1.0f  // MEASURED
-#define DEF_WHEEL_SCALE_R            1.0f  // MEASURED
+#define DEF_WHEEL_SCALE_L            0.972f  // MEASURED
+#define DEF_WHEEL_SCALE_R            0.972f  // MEASURED
 #define DEF_MAX_SPEED_MPS            0.156f  // MEASURED
 #define DEF_PWM_LIMIT                255  // MEASURED
 #define DEF_WHEEL_PID_PERIOD_MS      10
@@ -63,7 +63,7 @@
 #define DEF_WHEEL_KD                 5.0f  // = 0.2 per 50 ms sample
 #define DEF_WHEEL_FF_STATIC          4.0f  // TUNED
 #define DEF_WHEEL_FF_GAIN            2.785f  // = 0.557 per tick/50ms
-#define DEF_TRACK_W_M                0.1242f  // MEASURED (effective, odometry)
+#define DEF_TRACK_W_M                0.1249f  // MEASURED (effective, odometry)
 #define DEF_TOF_BIAS_RIGHT_M         0.0000f  // PLACEHOLDER
 #define DEF_TOF_BIAS_FRONT_M         0.0070f  // MEASURED
 #define DEF_TOF_BIAS_LEFT_M          0.0000f  // PLACEHOLDER

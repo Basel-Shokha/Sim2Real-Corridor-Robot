@@ -29,7 +29,7 @@ based on.
    term replaces Tom's PWM deadband (see below). WiFi, WebServer and Preferences come with the ESP32 core.
 3. Open `firmware/robot_fw/robot_fw.ino`. Board **ESP32 Dev Module**, port **COM3**, defaults for everything
    else (partition scheme "Default 4MB with spiffs" is fine).
-4. Upload. Open the Serial Monitor at **115200** baud, line ending **Newline**. You should see the ToF sensors
+4. Upload. Open the Serial Monitor at **921600** baud, line ending **Newline**. You should see the ToF sensors
    come up at 0x30/0x31/0x32, the WiFi access point name, then `Ready. Motors STOPPED.`
 
 > This firmware was checked on a PC (the controller code is compiled and tested bit-for-bit against the
@@ -57,7 +57,7 @@ Values you tune at runtime are saved in NVS and **override** the compiled-in def
   not there, the robot ALSO opens its own access point `STR-Robot-XXXX` (password `robot1234`, <http://192.168.4.1>)
   and keeps trying; the web page log says when it joins. Other network: `WIFI STA <ssid> <password>` + `REBOOT`;
   own access point only: `WIFI AP` + `REBOOT`. (Defaults in `config.h`: `WIFI_DEFAULT_SSID` / `WIFI_DEFAULT_PASS`.)
-- **USB serial**: 115200 baud, same commands.
+- **USB serial**: 921600 baud, same commands. Fastest way to get a run log onto the PC: `python tools/robot_link.py --port COM3`, then `LOG GET` (saved as `runlog_<time>.csv`).
 - **TCP**, port 3333: same commands plus telemetry streaming; used by the PC script:
 
 ```bash

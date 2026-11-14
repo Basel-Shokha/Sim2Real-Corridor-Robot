@@ -60,7 +60,7 @@ body_front_mm           140   # MEASURED  180 long, axle 40 mm from the rear edg
 body_rear_mm             40   # MEASURED
 body_width_mm           140   # MEASURED  = 120 + 20, wheels sit inside at the outer edges
 caster_x_mm             105   # MEASURED  35 mm behind the front edge, centred
-track_w_effective_mm  124.2   # MEASURED  Nov 4 evening: CAL SPIN 10/20/50 turns after the spin fix (asymmetry 0.0 %,
+track_w_effective_mm  124.9   # MEASURED  Nov 14: CAL SPIN 10 -> 9.667 real turns with wscale 0.972 -> 124.9 mm. Before, Nov 4 evening: CAL SPIN 10/20/50 turns after the spin fix (asymmetry 0.0 %,
                               #           never at the PWM clamp); repeated runs 123.8-124.5 mm, mean ~124.2
 caster_diameter_mm       15   # MEASURED  passive metal ball
 
@@ -86,8 +86,8 @@ tof_left_backshift_mm     3   # MEASURED
 # Drive train
 # ======================================================================================
 enc_ticks_per_rev    8291.5   # MEASURED  CAL TICKS 2026-11-04: left 8290, right 8293 (0.04 %)
-wheel_scale_left        1.0   # MEASURED  CAL DRIVE 1 m: encoders 1.0037 m vs real 1.00 m -> 0.9963 would fit; kept 1.0 (0.4 %)
-wheel_scale_right       1.0   # MEASURED  CAL DRIVE 1 m: encoders 1.0009 m -> 0.9991 would fit; kept 1.0
+wheel_scale_left      0.972   # MEASURED  Nov 14: CAL DRIVE 1.8 m twice -> 1.75 m real, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0037 m vs real 1.00 m -> 0.9963 would fit; kept 1.0 (0.4 %)
+wheel_scale_right     0.972   # MEASURED  Nov 14: same runs, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0009 m -> 0.9991 would fit; kept 1.0
 max_speed_mps         0.156   # MEASURED  CAL MAXSPEED PWM 255, wheels up: 0.156 / 0.157 m/s (heavy gearbox)
 pwm_limit               255   # MEASURED  raised on the robot: 120 capped it at ~0.07 m/s
 wheel_pid_period_ms      10   # ASSUMED   firmware wheel task period; the *_50ms gains below are converted to it
