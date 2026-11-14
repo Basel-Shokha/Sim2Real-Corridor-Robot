@@ -111,6 +111,11 @@ struct LineFitBrain {
     bool drop_moved = true;             // lf_drop_moved (sim only, A3 test): 0 = never forget a side's old points on a step        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
+    // Front brake (Nov 15): forward speed x clamp((front - front_stop_m) / (front_slow_m - front_stop_m), 0, 1), so the
+    // robot is at full speed with >= front_slow_m free ahead and stops moving forward at front_stop_m (it can still turn).
+    // The side-only surprise brake above never looks ahead: real run 103 drove into a wall at 82 mm with it off.
+    // Off (0) unless the model file sets front_slow_m.
+    float front_slow_m = 0.0f, front_stop_m = 0.08f;
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
 
     // --- Fit quality + PID fallback (tasks.txt A2; linefit_params.txt lf_fallback*) ----------------------
@@ -569,6 +574,8 @@ struct LineFitBrain {
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
+        if (front_slow_m > front_stop_m)
+            base *= std::clamp((dists[center_idx] - front_stop_m) / (front_slow_m - front_stop_m), 0.0f, 1.0f);
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
@@ -634,6 +641,8 @@ struct LineFitBrain {
         else f << "window_s " << window_s << "\n";
         if (heading_pid) f << "ki_heading " << ki_heading << "\nkd_heading " << kd_heading << "\n";
         if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
+        if (front_slow_m > 0.0f) f << "front_slow_m " << front_slow_m << "\nfront_stop_m " << front_stop_m << "\n";
+        if (brake_margin_m != 0.04f) f << "brake_margin_m " << brake_margin_m << "\n";
         if (fit_method) f << "fit_method " << fit_method << "\nransac_thr_m " << ransac_thr_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
@@ -663,6 +672,10 @@ struct LineFitBrain {
             else if (key == "k_slow_d") { k_slow_d = v; speed_law = true; }
             else if (key == "v_min") { v_min = v; speed_law = true; }
             else if (key == "ransac_thr_m") ransac_thr_m = v;
+            else if (key == "front_slow_m") front_slow_m = v;
+            else if (key == "front_stop_m") front_stop_m = v;
+            else if (key == "brake_margin_m") brake_margin_m = v;
+            else if (key == "brake_frac") brake_frac = v;
         }
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";

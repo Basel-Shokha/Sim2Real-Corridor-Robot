@@ -105,6 +105,7 @@ struct LineFitBrain {
     float hough_rho_max_m = 1.0f;       // walls farther than this from the robot are ignored
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
+    float front_slow_m = 0.0f, front_stop_m = 0.08f;  // front brake, as LineFit/LineFitController.hpp (off at 0)
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
 
     // --- Fit quality + PID fallback (tasks.txt A2; linefit_params.txt lf_fallback*) ----------------------
@@ -586,6 +587,8 @@ struct LineFitBrain {
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
+        if (front_slow_m > front_stop_m)
+            base *= std::clamp((dists[center_idx] - front_stop_m) / (front_slow_m - front_stop_m), 0.0f, 1.0f);
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(k_heading * heading_err - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
@@ -642,6 +645,8 @@ struct LineFitBrain {
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
         f << "track_width " << hw.track_width << "\n";
+        if (front_slow_m > 0.0f) f << "front_slow_m " << front_slow_m << "\nfront_stop_m " << front_stop_m << "\n";
+        if (brake_margin_m != 0.04f) f << "brake_margin_m " << brake_margin_m << "\n";
         f << "hough_band_m " << hough_band_m << "\n";
         f << "hough_search_deg " << hough_search_deg << "\n";
         return true;
@@ -668,6 +673,9 @@ struct LineFitBrain {
             else if (key == "hough_band_m") hough_band_m = v;
             else if (key == "hough_search_deg") hough_search_deg = v;
             else if (key == "track_width") hw.track_width = v;
+            else if (key == "front_slow_m") front_slow_m = v;
+            else if (key == "front_stop_m") front_stop_m = v;
+            else if (key == "brake_margin_m") brake_margin_m = v;
         }
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";

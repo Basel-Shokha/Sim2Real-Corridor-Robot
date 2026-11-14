@@ -140,6 +140,7 @@ struct LineFitCtrl {
     float base_speed_frac = 1.0f, max_point_range_m = 1.0f, max_aim_offset_rad = 0.35f;
     float min_fit_spread_m = 0.12f, outlier_m = 0.03f, acquire_turn_speed = 0.12f, max_parallel_deg = 20.0f;
     float max_fit_rms_m = 0.02f, brake_frac = 0.35f, brake_margin_m = 0.04f;
+    float front_slow_m = 0.0f, front_stop_m = 0.08f;  // front brake (= LineFit/LineFitController.hpp), off at 0
     float cone_half_rad = 0.0f;  // ToF cone correction (= LineFitController.hpp PointDirection); 0 = off
     int center_idx = 1;
     Mount mounts[3];
@@ -378,6 +379,7 @@ struct LineFitCtrl {
         float base = base_speed_frac * max_v * along * along;
         last_brake = SurpriseAhead(d);
         if (last_brake) base *= brake_frac;
+        if (front_slow_m > front_stop_m) base *= clampv((d[center_idx] - front_stop_m) / (front_slow_m - front_stop_m), 0.0f, 1.0f);
         v_l = clampv(base - turn, -max_v, max_v);
         v_r = clampv(base + turn, -max_v, max_v);
         last_centre_err = centre_err;
