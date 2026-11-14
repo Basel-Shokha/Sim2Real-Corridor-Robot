@@ -71,7 +71,7 @@ header{padding:10px 16px;background:#020617;display:flex;gap:16px;flex-wrap:wrap
 button{background:#334155;color:var(--fg);border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
 </style></head><body>
 <header><b>Run log viewer</b><span class="mut" id="src"></span>
-<span class="leg"><b style="color:#ff9f1c">&#9632;</b> right ToF &nbsp;<b style="color:#e64980">&#9632;</b> front ToF &nbsp;<b style="color:#4dabf7">&#9632;</b> left ToF &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;<span class="mut">grid 10 cm</span></span></header>
+<span class="leg">show: <label><input type="checkbox" class="sens" data-k="2" checked> <b style="color:#4dabf7">&#9632;</b> left</label> &nbsp;<label><input type="checkbox" class="sens" data-k="1" checked> <b style="color:#e64980">&#9632;</b> front</label> &nbsp;<label><input type="checkbox" class="sens" data-k="0" checked> <b style="color:#ff9f1c">&#9632;</b> right</label> &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;<span class="mut">grid 10 cm</span></span></header>
 <div id="grid"></div>
 <div id="big"><div class="row"><b id="title"></b><button id="play">&#9654; play</button>
 <input type="range" id="sl" min="0" max="0" value="0"><span id="tinfo" class="mut"></span></div>
@@ -79,7 +79,7 @@ button{background:#334155;color:var(--fg);border:0;border-radius:6px;padding:6px
 <span>Scroll = zoom, drag = move, double-click = fit</span></div><canvas id="bc"></canvas></div>
 <script>
 const D=__DATA__;const $=id=>document.getElementById(id);
-const MC=['#ff9f1c','#e64980','#4dabf7'];
+const MC=['#ff9f1c','#e64980','#4dabf7'];const SHOW=[true,true,true];  // sensor 0 right, 1 front, 2 left
 // world points of a run: [x,y,sensor,rowIndex]
 function points(run){const P=[];run.rows.forEach((r,i)=>{const [,x,y,th]=r,c=Math.cos(th),s=Math.sin(th);
  for(let k=0;k<3;k++){if(!(r[7]&(1<<k)))continue;const [px,py,ad]=D.sensors[k],a=th+ad*Math.PI/180,d=r[4+k];
@@ -99,10 +99,10 @@ function draw(cv,run,upto,view,detail){const dpr=window.devicePixelRatio||1,W=cv
  g.strokeStyle='#94a3b8';g.lineWidth=detail?1.5:1;g.beginPath();g.moveTo(X(R[0][1]),Y(R[0][2]));
  for(let i=1;i<=n;i++)g.lineTo(X(R[i][1]),Y(R[i][2]));g.stroke();g.lineWidth=1;
  const d=detail?Math.max(2,Math.min(4,k*0.006)):1.6;
- for(const p of run.pts){if(p[3]>n)continue;g.fillStyle=MC[p[2]];g.fillRect(X(p[0])-d/2,Y(p[1])-d/2,d,d);}
+ for(const p of run.pts){if(p[3]>n||!SHOW[p[2]])continue;g.fillStyle=MC[p[2]];g.fillRect(X(p[0])-d/2,Y(p[1])-d/2,d,d);}
  g.strokeStyle='#64748b';g.beginPath();g.arc(X(R[0][1]),Y(R[0][2]),detail?5:3,0,2*Math.PI);g.stroke();
  const r=R[n],[,x,y,th]=r,c=Math.cos(th),s=Math.sin(th),T=(p,q)=>[x+c*p-s*q,y+s*p+c*q];
- if(detail)for(let i=0;i<3;i++){const [px,py,ad]=D.sensors[i],a=th+ad*Math.PI/180,[sx,sy]=T(px,py),hit=r[7]&(1<<i),L=hit?r[4+i]:D.tofmax;
+ if(detail)for(let i=0;i<3;i++){if(!SHOW[i])continue;const [px,py,ad]=D.sensors[i],a=th+ad*Math.PI/180,[sx,sy]=T(px,py),hit=r[7]&(1<<i),L=hit?r[4+i]:D.tofmax;
   g.strokeStyle=MC[i];g.globalAlpha=hit?0.9:0.25;g.setLineDash(hit?[]:[4,4]);g.beginPath();g.moveTo(X(sx),Y(sy));g.lineTo(X(sx+L*Math.cos(a)),Y(sy+L*Math.sin(a)));g.stroke();}
  g.globalAlpha=1;g.setLineDash([]);
  const B=D.body,hw=B.width/2,C=[T(B.front,hw),T(B.front,-hw),T(-B.rear,-hw),T(-B.rear,hw)];
@@ -147,6 +147,7 @@ window.onmouseup=()=>drag=null;
 window.onmousemove=e=>{if(!drag||!cur)return;view.cx=drag.cx-(e.clientX-drag.x)/view.k;view.cy=drag.cy+(e.clientY-drag.y)/view.k;renderBig();};
 bc.ondblclick=()=>{if(cur){view=fit(bc,cur,cur.rows.length-1);renderBig();}};
 window.onresize=()=>{drawTiles();renderBig();};
+document.querySelectorAll('.sens').forEach(c=>c.onchange=()=>{SHOW[+c.dataset.k]=c.checked;drawTiles();renderBig();});
 $('src').textContent=D.src+' · '+D.runs.length+' run(s) · click a run';
 drawTiles();if(D.runs.length)select(D.runs.length-1);
 </script></body></html>"""

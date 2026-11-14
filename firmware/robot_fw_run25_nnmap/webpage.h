@@ -56,7 +56,7 @@ reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value 
 <div class="row"><label><input type="checkbox" id="mon"> <b>map ON</b></label><button id="mclr">Clear</button><button id="mzi">+</button><button id="mzo">&minus;</button>
 <label class="mut"><input type="checkbox" id="mfol" checked> follow robot</label>
 <label class="mut"><input type="checkbox" id="mbeam" checked> beams</label>
-<span class="mut"><b style="color:#ff9f1c">&#9632;</b> right ToF &nbsp;<b style="color:#e64980">&#9632;</b> front ToF &nbsp;<b style="color:#4dabf7">&#9632;</b> left ToF &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;grid 10 cm &middot; <span id="minfo">off (tick "map ON")</span></span></div>
+<span class="mut"><label><input type="checkbox" class="msens" data-k="2" checked> <b style="color:#4dabf7">&#9632;</b> left</label> &nbsp;<label><input type="checkbox" class="msens" data-k="1" checked> <b style="color:#e64980">&#9632;</b> front</label> &nbsp;<label><input type="checkbox" class="msens" data-k="0" checked> <b style="color:#ff9f1c">&#9632;</b> right</label> &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;grid 10 cm &middot; <span id="minfo">off (tick "map ON")</span></span></div>
 <canvas id="map" style="display:block;width:100%;height:460px;background:#020617;border-radius:6px"></canvas>
 <div class="mut">Odometry starts at (0,0) facing right at every START and drifts over time; each dot is one ToF return placed at the robot's estimated pose at that tick. Faded beams = no return (beyond max range).</div></section>
 <section style="grid-column:1/-1"><h2>Parameters</h2>
@@ -127,7 +127,7 @@ async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode
  if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
 }catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}
 // ---- live map (/map): pose + ToF ranges per control tick -> world points
-const MC=['#ff9f1c','#e64980','#4dabf7'];  // sensor 0 right, 1 front, 2 left (firmware order)
+const MC=['#ff9f1c','#e64980','#4dabf7'];const MSHOW=[true,true,true];  // sensor 0 right, 1 front, 2 left (firmware order)
 const M={next:0,run:-1,pts:[],path:[],last:null,geo:null,max:1.3,zoom:300,dirty:true};
 const MAXPTS=40000;
 function mClear(){M.pts=[];M.path=[];M.last=null;M.dirty=true;}
@@ -170,11 +170,11 @@ function mDraw(){requestAnimationFrame(mDraw);if(!M.dirty||!$('mon').checked)ret
   for(const p of M.path)g.lineTo(X(p[0]),Y(p[1]));g.stroke();g.lineWidth=1;}
  // ToF points, colour per sensor
  const d=Math.max(2,Math.min(4,k*0.006));
- for(const p of M.pts){g.fillStyle=MC[p[2]];g.fillRect(X(p[0])-d/2,Y(p[1])-d/2,d,d);}
+ for(const p of M.pts){if(!MSHOW[p[2]])continue;g.fillStyle=MC[p[2]];g.fillRect(X(p[0])-d/2,Y(p[1])-d/2,d,d);}
  // robot body + beams of the newest tick
  const L=M.last;if(L&&M.geo){const [,,ok,x,y,th]=L,c=Math.cos(th),s=Math.sin(th),W2=(p,q)=>[x+c*p-s*q,y+s*p+c*q];
   const fr=M.geo[3],re=M.geo[4],hw=M.geo[5]/2;
-  if($('mbeam').checked)for(let i=0;i<3;i++){const [px,py,ad]=M.geo[i],a=th+ad*Math.PI/180,[sx,sy]=W2(px,py),hit=ok&(1<<i),r=hit?L[6+i]:M.max;
+  if($('mbeam').checked)for(let i=0;i<3;i++){if(!MSHOW[i])continue;const [px,py,ad]=M.geo[i],a=th+ad*Math.PI/180,[sx,sy]=W2(px,py),hit=ok&(1<<i),r=hit?L[6+i]:M.max;
    g.strokeStyle=MC[i];g.globalAlpha=hit?0.9:0.25;g.setLineDash(hit?[]:[4,4]);g.beginPath();g.moveTo(X(sx),Y(sy));g.lineTo(X(sx+r*Math.cos(a)),Y(sy+r*Math.sin(a)));g.stroke();}
   g.globalAlpha=1;g.setLineDash([]);
   const C=[W2(fr,hw),W2(fr,-hw),W2(-re,-hw),W2(-re,hw)];
@@ -187,6 +187,7 @@ $('mclr').onclick=()=>{mClear();};
 $('mzi').onclick=()=>{M.zoom=Math.min(M.zoom*1.4,3000);$('mfol').checked=true;M.dirty=true;};
 $('mzo').onclick=()=>{M.zoom=Math.max(M.zoom/1.4,20);$('mfol').checked=true;M.dirty=true;};
 ['mfol','mbeam','mon'].forEach(id=>$(id).onchange=()=>M.dirty=true);
+document.querySelectorAll('.msens').forEach(c=>c.onchange=()=>{MSHOW[+c.dataset.k]=c.checked;M.dirty=true;});
 window.addEventListener('resize',()=>M.dirty=true);
 mpoll();requestAnimationFrame(mDraw);
 loadParams();poll();
