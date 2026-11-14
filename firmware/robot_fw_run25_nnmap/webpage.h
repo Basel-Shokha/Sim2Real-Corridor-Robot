@@ -53,10 +53,10 @@ reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value 
 <section><h2>Log</h2><div id="log"></div>
 <div class="row"><input id="cmd" placeholder="command, e.g. STATUS" style="flex:1"><button id="send">send</button></div></section>
 <section style="grid-column:1/-1"><h2>Live map: how the robot sees the world (odometry + ToF)</h2>
-<div class="row"><button id="mclr">Clear</button><button id="mzi">+</button><button id="mzo">&minus;</button>
+<div class="row"><label><input type="checkbox" id="mon"> <b>map ON</b></label><button id="mclr">Clear</button><button id="mzi">+</button><button id="mzo">&minus;</button>
 <label class="mut"><input type="checkbox" id="mfol" checked> follow robot</label>
 <label class="mut"><input type="checkbox" id="mbeam" checked> beams</label>
-<span class="mut"><b style="color:#ff9f1c">&#9632;</b> right ToF &nbsp;<b style="color:#e64980">&#9632;</b> front ToF &nbsp;<b style="color:#4dabf7">&#9632;</b> left ToF &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;grid 10 cm &middot; <span id="minfo">waiting for data</span></span></div>
+<span class="mut"><b style="color:#ff9f1c">&#9632;</b> right ToF &nbsp;<b style="color:#e64980">&#9632;</b> front ToF &nbsp;<b style="color:#4dabf7">&#9632;</b> left ToF &nbsp;<b style="color:#94a3b8">&mdash;</b> path &nbsp;grid 10 cm &middot; <span id="minfo">off (tick "map ON")</span></span></div>
 <canvas id="map" style="display:block;width:100%;height:460px;background:#020617;border-radius:6px"></canvas>
 <div class="mut">Odometry starts at (0,0) facing right at every START and drifts over time; each dot is one ToF return placed at the robot's estimated pose at that tick. Faded beams = no return (beyond max range).</div></section>
 <section style="grid-column:1/-1"><h2>Parameters</h2>
@@ -142,12 +142,12 @@ function mAdd(t){  // t = [seq,run,ok,x,y,th,rR,rF,rL]
   const sx=x+c*px-s*py,sy=y+s*px+c*py;M.pts.push([sx+r*Math.cos(a),sy+r*Math.sin(a),k]);}
  if(M.pts.length>MAXPTS)M.pts.splice(0,M.pts.length-MAXPTS);
 }
-async function mpoll(){try{const j=await (await fetch('/map?since='+M.next,{cache:'no-store'})).json();
+async function mpoll(){if(!$('mon').checked){setTimeout(mpoll,500);return;}try{const j=await (await fetch('/map?since='+M.next,{cache:'no-store'})).json();
  if(j.next<M.next){M.run=-1;mClear();}  // robot rebooted
  M.geo=j.geo;M.max=j.max;j.t.forEach(mAdd);M.next=j.next;M.dirty=M.dirty||j.t.length>0;
  const L=M.last;$('minfo').textContent=L?`run ${L[1]} · x ${L[3].toFixed(2)} y ${L[4].toFixed(2)} m · heading ${(L[5]*180/Math.PI).toFixed(0)}° · ${M.pts.length} points`:'no ticks yet';
-}catch(e){$('minfo').textContent='no map data (link lost?)';}setTimeout(mpoll,200);}
-function mDraw(){requestAnimationFrame(mDraw);if(!M.dirty)return;M.dirty=false;
+}catch(e){$('minfo').textContent='no map data (link lost?)';}setTimeout(mpoll,500);}
+function mDraw(){requestAnimationFrame(mDraw);if(!M.dirty||!$('mon').checked)return;M.dirty=false;
  const cv=$('map'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -186,7 +186,7 @@ function mDraw(){requestAnimationFrame(mDraw);if(!M.dirty)return;M.dirty=false;
 $('mclr').onclick=()=>{mClear();};
 $('mzi').onclick=()=>{M.zoom=Math.min(M.zoom*1.4,3000);$('mfol').checked=true;M.dirty=true;};
 $('mzo').onclick=()=>{M.zoom=Math.max(M.zoom/1.4,20);$('mfol').checked=true;M.dirty=true;};
-['mfol','mbeam'].forEach(id=>$(id).onchange=()=>M.dirty=true);
+['mfol','mbeam','mon'].forEach(id=>$(id).onchange=()=>M.dirty=true);
 window.addEventListener('resize',()=>M.dirty=true);
 mpoll();requestAnimationFrame(mDraw);
 loadParams();poll();
