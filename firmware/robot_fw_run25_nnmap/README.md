@@ -67,3 +67,18 @@ robot's estimated pose (orange = right, pink = front, blue = left), the robot ou
 no return). Data: `/map?since=<seq>` returns the newest ticks (pose + three ranges) from a 256-tick buffer filled by
 the control task; the page polls it every 200 ms. A new START clears the map (odometry restarts at 0,0). Odometry
 drift makes long runs smear; that is the robot's own estimate, not an error of the drawing.
+
+## 15 Nov 2026 additions
+
+* **LF-Hough** (web button "LF-Hough", `MODE LFH`): LineFit with the simulator's Hough wall finder and its trained gains
+  (`lfh_*` parameters). Same LineFit object, so no extra RAM; logged as mode 7. `tools/equiv/hough_equiv.cpp` checks
+  the firmware's Hough against the simulator's (8000 random corridors, identical).
+* **LineFit brakes**: front brake (`lf_front_m` 0.30: full speed with 30 cm free, `lf_fstop_m` 0.08: no forward speed at
+  8 cm) and side-brake margin `lf_brake_m` 0.04 -> 0.08. PARAMS_VERSION 5: older saved values are ignored once.
+* **Control tick 68 ms** (`ctrl_min_ms`): the timing NN-map was trained and run25 tuned at. 0 = as fast as the ToF.
+* **Second WiFi network**: `WIFI ALT <ssid> <password>` then `REBOOT`. Kept in the robot's NVS only (never in the repo).
+  Tried when the first network is not there for 5 s; later retries alternate. `WIFI STATUS` shows both, `WIFI ALT OFF`
+  removes it.
+* **Live map**: off by default ("map ON"); left / front / right toggles.
+* **PC tools**: `get_log.bat` (download the run log over USB, finds the port) and `view_log.bat` (draw a run log: all
+  runs as previews, click one for the large view with slider, play, zoom, sensor toggles).
