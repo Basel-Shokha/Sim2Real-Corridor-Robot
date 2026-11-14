@@ -820,11 +820,15 @@ static void controlTask(void*) {
         uint32_t t_start = (uint32_t)esp_timer_get_time();
         bool complete = ok_mask && (g_tofs.fresh & ok_mask) == ok_mask;
         bool timeout = (t_start - prev_start) > (uint32_t)TOF_PERIOD_MS * 3000u;
-        if (!complete && !timeout) { vTaskDelay(1); continue; }
+        // Pace the tick to ctrl_min_ms (default 68 ms): run25's ticks were 68 ms (slow flash saves stretched them),
+        // NN-map was trained and PID / LineFit were tuned at that. Since the log fix the ToF alone would give ~36 ms.
+        // While waiting, pollTof() keeps replacing the samples, so the tick uses the newest ones.
+        bool early = (t_start - prev_start) < (uint32_t)(P.ctrl_min_ms * 1000.0f);
+        if ((!complete || early) && !timeout) { vTaskDelay(1); continue; }
         uint32_t per = t_start - prev_start;
         g_ctrl_period_us = per;
         if (per > g_ctrl_period_max_us) g_ctrl_period_max_us = per;
-        if (per > TOF_PERIOD_MS * 1000u * 3 / 2) g_ctrl_overruns++;
+        if (per > (uint32_t)(fmaxf((float)TOF_PERIOD_MS, P.ctrl_min_ms) * 1500.0f)) g_ctrl_overruns++;  // 1.5x the intended tick
         prev_start = t_start;
         const float dt = fw::clampv(per / 1e6f, 0.005f, 0.2f);  // the controller integrates over the real period
         uint32_t age_us[3];

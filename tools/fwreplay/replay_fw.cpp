@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
             g_logic.Step(raw, std::strtof(v[el].c_str(), nullptr), std::strtof(v[er].c_str(), nullptr), std::strtof(v[cdt].c_str(), nullptr));
             double d = std::fmax(std::fabs(g_logic.v_l - std::strtod(v[ol].c_str(), nullptr)), std::fabs(g_logic.v_r - std::strtod(v[orr].c_str(), nullptr)));
             bool ok = d < 1e-6 && (cs < 0 || std::atoi(v[cs].c_str()) == (int)g_logic.state);
-            if (!ok && bad < 3) std::printf("  differs: run %d mode %d tick %ld: robot %s %s, firmware %.9g %.9g\n", run, mode, n, v[ol].c_str(), v[orr].c_str(), g_logic.v_l, g_logic.v_r);
+            if (!ok && (bad < 3 || getenv("FWREPLAY_ALL"))) std::printf("  differs: run %d mode %d tick %ld: robot %s %s, firmware %.9g %.9g\n", run, mode, n, v[ol].c_str(), v[orr].c_str(), g_logic.v_l, g_logic.v_r);
             bad += !ok; ++n; ++modes[mode]; maxd = std::fmax(maxd, d);
         }
         std::fclose(f);
