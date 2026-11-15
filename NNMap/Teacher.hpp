@@ -34,6 +34,7 @@ struct TeacherParams {
     float clear_need = 0.003f;    // closer than this to a wall = a collision in the plan
     float clear_worth = 0.5f;     // m of progress one m of clearance is worth (up to clear_cap)
     float clear_cap = 0.02f;
+    float centre_worth = 0.0f;    // m of progress lost per m of mean |centre error| along the plan (0 = off)
 };
 
 struct Teacher {
@@ -108,8 +109,8 @@ struct Teacher {
                 float wa = w_max * (-1.0f + 2.0f * ia / (tp.n_w - 1));
                 for (int ib = 0; ib < tp.n_w; ++ib) {
                     float wb = w_max * (-1.0f + 2.0f * ib / (tp.n_w - 1));
-                    float x = pos.x, y = pos.y, th = theta, vl = vl0, vr = vr0, minc = 1e9f;
-                    int crash_at = -1;
+                    float x = pos.x, y = pos.y, th = theta, vl = vl0, vr = vr0, minc = 1e9f, cen = 0.0f;
+                    int crash_at = -1, ncen = 0;
                     for (int k = 0; k < tp.horizon; ++k) {
                         float vv = top * sf, ww = k < tp.split ? wa : wb;
                         float tl = std::clamp(vv - ww * tp.track_w * 0.5f, -top, top);
@@ -121,13 +122,17 @@ struct Teacher {
                         float cl = Clearance(x, y, th, near);
                         minc = std::min(minc, cl);
                         if (cl < tp.clear_need) { crash_at = k; break; }
+                        if (tp.centre_worth > 0.0f && (k % 4 == 3 || k == tp.horizon - 1)) {
+                            StraightGuide::Query qc = g.At(Vec2{x, y}, th);
+                            if (qc.ok) { cen += std::abs(qc.center_err); ++ncen; }
+                        }
                     }
                     float sc;
                     if (crash_at >= 0) sc = -100.0f + 0.01f * crash_at;
                     else {
                         StraightGuide::Query q1 = g.At(Vec2{x, y}, th);
                         float prog = q1.ok ? q1.s - q0.s : 0.0f;
-                        sc = prog + tp.clear_worth * std::min(minc, tp.clear_cap);
+                        sc = prog + tp.clear_worth * std::min(minc, tp.clear_cap) - tp.centre_worth * (ncen ? cen / ncen : 0.0f);
                     }
                     if (sc > best) { best = sc; bv = top * sf; bw = wa; }
                 }

@@ -55,6 +55,7 @@ struct Args {
     int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
     int t_plan = 0, t_horizon = 22, t_nw = 11;
+    float t_centre = 0.0f;
     float crash_extra = 3000.0f;
     int sel_centre = 0;  // ES checkpoints: 1 = also keep a model that centres better at no more crashes (Nov 15)
     float max_s = 90.0f, sigma = 0.01f, lr = 0.003f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
@@ -95,6 +96,7 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--t-plan") a.t_plan = std::stoi(nx());
         else if (k == "--t-horizon") a.t_horizon = std::stoi(nx());
         else if (k == "--t-nw") a.t_nw = std::stoi(nx());
+        else if (k == "--t-centre") a.t_centre = std::stof(nx());
         else if (k == "--t-true") a.t_true = std::stof(nx());
         else if (k == "--t-look") a.t_look = std::stof(nx());
         else if (k == "--t-slow") a.t_slow = std::stof(nx());
@@ -537,6 +539,7 @@ int main(int argc, char** argv) {
         T.tp.front = cfg.chassis_front_m > 0 ? cfg.chassis_front_m : 0.6f * cfg.chassis_length_m;
         T.tp.rear = cfg.chassis_rear_m > 0 ? cfg.chassis_rear_m : 0.4f * cfg.chassis_length_m;
         T.tp.half_w = 0.5f * cfg.chassis_width_m;
+        T.tp.centre_worth = a.t_centre;
         std::printf("planning teacher: %d ticks x %.0f ms, %d x %d turn rates x 4 speeds, body +%.3f/-%.3f m, width %.3f m\n",
                     T.tp.horizon, T.tp.dt * 1000, T.tp.n_w, T.tp.n_w, T.tp.front, T.tp.rear, 2 * T.tp.half_w);
     }
