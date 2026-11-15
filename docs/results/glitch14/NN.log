@@ -1,0 +1,44 @@
+# NN: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 0.0 | 0.0 | 1.7 | 32.5 | 41.0 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 197.1 |
+| tight broken | train | 2 | 2.5 | 12.5 | 32.5 | - | 50.3 |
+| tight broken | held-out | 2 | 0.0 | 0.0 | 0.0 | 0.0 | 202.1 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 5.0 | - | 21.8 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 13.8 | - | 21.6 |
+| 20 cm errors/gaps | train | 18 | 86.4 | 86.9 | 87.2 | - | 24.1 |
+| openings | train | 24 | 96.7 | 95.2 | 93.3 | - | 21.1 |
+| corner 90 | train | 8 | 51.2 | 68.8 | 75.0 | - | 18.4 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_NN.md
+NN committed model: 1x 61.7 % 2x 26.2 % (train 1x 63.2, held-out 1x 0.0), centre 7.9 mm, steering change 0.056 m/s/s
+  NN chunk 1/10 (15.6 min): 1x 43.5 % 2x 36.2 % (train 1x 42.0, held-out 1x 100.0), centre 7.9 mm, steering change 0.042 m/s/s
+  NN chunk 2/10 (30.9 min): 1x 42.8 % 2x 37.1 % (train 1x 41.3, held-out 1x 100.0), centre 8.3 mm, steering change 0.030 m/s/s
+  NN chunk 3/10 (46.3 min): 1x 42.2 % 2x 37.5 % (train 1x 40.8, held-out 1x 100.0), centre 7.9 mm, steering change 0.035 m/s/s
+  NN chunk 4/10 (61.5 min): 1x 42.6 % 2x 40.0 % (train 1x 41.2, held-out 1x 100.0), centre 7.8 mm, steering change 0.039 m/s/s
+  NN chunk 5/10 (76.6 min): 1x 42.6 % 2x 44.2 % (train 1x 41.2, held-out 1x 100.0), centre 7.5 mm, steering change 0.031 m/s/s
+  NN chunk 6/10 (92.0 min): 1x 40.4 % 2x 40.8 % (train 1x 39.0, held-out 1x 100.0), centre 7.7 mm, steering change 0.037 m/s/s
+  NN chunk 7/10 (107.4 min): 1x 40.1 % 2x 37.5 % (train 1x 38.6, held-out 1x 98.3), centre 8.4 mm, steering change 0.037 m/s/s
+  NN chunk 8/10 (122.8 min): 1x 39.6 % 2x 42.1 % (train 1x 38.1, held-out 1x 100.0), centre 7.7 mm, steering change 0.038 m/s/s
+  NN chunk 9/10 (138.1 min): 1x 39.5 % 2x 41.7 % (train 1x 38.0, held-out 1x 100.0), centre 7.3 mm, steering change 0.052 m/s/s
+  NN chunk 10/10 (153.4 min): 1x 38.7 % 2x 43.3 % (train 1x 37.2, held-out 1x 100.0), centre 7.4 mm, steering change 0.043 m/s/s
+wrote docs/results/narrow/nn_chunks.csv
+NN (chunk 7): IMPROVED 1x 61.7 % 2x 26.2 % (train 1x 63.2, held-out 1x 0.0), centre 7.9 mm, steering change 0.056 m/s/s -> 1x 40.1 % 2x 37.5 % (train 1x 38.6, held-out 1x 98.3), centre 8.4 mm, steering change 0.037 m/s/s; model updated
+NN: training wall time 153.4 min on 2 CPU threads (10 chunks of 900 s)
+# NN: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 5.8 | 5.8 | 7.5 | 15.0 | 40.3 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 193.8 |
+| tight broken | train | 2 | 22.5 | 20.0 | 25.0 | - | 49.7 |
+| tight broken | held-out | 2 | 100.0 | 100.0 | 97.5 | 97.5 | 200.0 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 5.0 | - | 20.9 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 10.6 | - | 20.8 |
+| 20 cm errors/gaps | train | 18 | 34.2 | 33.9 | 41.1 | - | 23.4 |
+| openings | train | 24 | 29.8 | 32.3 | 41.2 | - | 21.2 |
+| corner 90 | train | 8 | 100.0 | 96.9 | 92.5 | - | 18.7 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_NN.md
