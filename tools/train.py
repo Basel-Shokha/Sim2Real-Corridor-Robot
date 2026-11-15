@@ -390,7 +390,7 @@ def main():
     if w == "pid":
         resume_ga("PID", a, 20) if a.resume else train_pid(a)
     elif w in ("linefithough", "lfh"):
-        train_linefit_hough(a)
+        resume_ga("LineFitHough", a, 10) if a.resume else train_linefit_hough(a)
     elif w in ("linefit", "lf"):
         resume_ga("LineFit", a, 10) if a.resume else train_linefit(a)
     elif w == "loop":  # until Ctrl+C / kill: PID, LineFit, NN in turn, each resumed from the current best

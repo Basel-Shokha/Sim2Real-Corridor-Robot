@@ -1,0 +1,47 @@
+# Runs a simulator training / experiment command on a GitHub-hosted runner (no Kaggle needed) and commits its results
+# (docs/results/<dir>) to the branch sim-results-<name>. Manual: Actions -> "Sim training" -> Run workflow.
+# GitHub-hosted jobs stop at 6 h: the command is given 5 h 30 min, then whatever it wrote is still committed.
+name: Sim training
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Short run name (branch sim-results-<name>)"
+        required: true
+      cmd:
+        description: "Shell command run from the repository root"
+        required: true
+      results:
+        description: "Results directory to commit"
+        default: "docs/results/glitch14"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run (5 h 30 min at most)
+        env:
+          CMD: ${{ github.event.inputs.cmd }}
+        run: |
+          echo "cores: $(nproc)"
+          timeout 330m bash -c "$CMD" || echo "command ended with $?"
+      - name: Commit the results to sim-results-${{ github.event.inputs.name }}
+        env:
+          NAME: ${{ github.event.inputs.name }}
+          RES: ${{ github.event.inputs.results }}
+        run: |
+          git config user.name "sim-training"
+          git config user.email "sim-training@users.noreply.github.com"
+          B="sim-results-$NAME"
+          git checkout -b "$B"
+          git add -f "$RES" || true
+          git commit -qm "Sim training $NAME: $RES" || { echo "nothing to commit"; exit 0; }
+          git push -f origin "$B"
