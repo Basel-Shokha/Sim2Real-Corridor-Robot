@@ -160,6 +160,9 @@ def main():
     else:
         cands = sorted(glob.glob(os.path.join(ROOT, "logs", "*.csv")) + glob.glob(os.path.join(ROOT, "*.csv")),
                        key=os.path.getmtime)
+        alls = [c for c in cands if c.endswith("_all.csv")]  # get_log.bat writes _all.csv, then _run<N>.csv
+        if alls:
+            cands = alls
         if not cands:
             sys.exit("No CSV given and none in logs/. Usage: python tools/view_log.py <runlog.csv>")
         paths = [cands[-1]]
