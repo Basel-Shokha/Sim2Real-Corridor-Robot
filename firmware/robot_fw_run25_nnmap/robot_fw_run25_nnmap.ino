@@ -105,6 +105,7 @@ static const char* resetReasonText() {
     }
 }
 static String g_wifi_ss, g_wifi_pw;          // the network the robot tries to join (empty = own access point only)
+static bool g_wifi_on = false;              // WiFi radio on at all (NVS "wifi_on", default OFF: USB only). WIFI ON / WIFI OFF + REBOOT
 static String g_wifi_ss2, g_wifi_pw2;        // second network (WIFI ALT, kept in NVS only): tried when the first is not there
 static volatile uint8_t g_wifi_reason = 0;   // last station disconnect reason (ESP-IDF code), 0 = none yet
 static const char* wifiReasonText(uint8_t r) {
@@ -1026,7 +1027,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
+    "WIFI ON | WIFI OFF (default; + REBOOT) | WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1464,6 +1465,11 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
     if (C0 == "WIFI") {
         char* a = arg(); if (!a) { out.println("ERR WIFI AP | WIFI STA <ssid> <pass>"); return; }
         String s = String(a); s.toUpperCase();
+        if (s == "ON" || s == "OFF") {
+            prefs.begin("robot", false); prefs.putUInt("wifi_on", s == "ON" ? 1 : 0); prefs.end();
+            out.printf("OK WiFi %s after REBOOT\n", s == "ON" ? "ON" : "OFF (USB serial only)"); return;
+        }
+        if (!g_wifi_on) { out.println("WiFi is OFF (WIFI ON + REBOOT turns it on). Other WIFI settings are kept for then."); if (s == "STATUS" || s == "SCAN") return; }
         if (s == "STATUS") {
             out.printf("WiFi: target %s (2nd: %s), %s%s%s, ip %s, last disconnect reason %u (%s)\n", g_wifi_ss.length() ? g_wifi_ss.c_str() : "(own access point only)",
                        g_wifi_ss2.length() ? g_wifi_ss2.c_str() : "none", WiFi.status() == WL_CONNECTED ? "CONNECTED to " : "not connected",
@@ -1743,8 +1749,12 @@ void setup() {
     g_map.SetFlat(NNMAP_WEIGHTS);
     applyParams(); g_params_dirty = false;
 
-    setupWifi();
-    setupWeb();
+    prefs.begin("robot", true); g_wifi_on = prefs.getUInt("wifi_on", 0) == 1; prefs.end();
+    if (g_wifi_on) { setupWifi(); setupWeb(); }
+    else {  // default: no radio at all. Everything goes over the USB cable (get_log.bat, robot_link.py, Serial Monitor).
+        WiFi.mode(WIFI_OFF); g_ip = "WiFi off";
+        Serial.println("WiFi OFF (USB serial only). WIFI ON + REBOOT turns it on.");
+    }
 
     g_map_buf = (MapTick*)calloc(MAPN, sizeof(MapTick));  // live map (/map); nullptr = map off, nothing else affected
     xTaskCreatePinnedToCore(wheelTask, "wheel", 4096, nullptr, 4, nullptr, 1);
@@ -1785,7 +1795,7 @@ static void serviceStopPort() {
 // Runs on core 0, apart from loop() (flash writes, the port-80 web server) and the control / wheel tasks on core 1,
 // so nothing on the robot can delay a STOP that reached port 81 by more than ~5 ms.
 static void stopTask(void*) {
-    for (;;) { serviceStopPort(); vTaskDelay(pdMS_TO_TICKS(5)); }
+    for (;;) { if (g_wifi_on) serviceStopPort(); vTaskDelay(pdMS_TO_TICKS(5)); }
 }
 
 void loop() {
@@ -1798,7 +1808,7 @@ void loop() {
         else if (serLine.length() < 1200) serLine += c;
     }
     // Commands: TCP (one client at a time; a new client replaces the old one)
-    if (tcpServer.hasClient()) {
+    if (g_wifi_on && tcpServer.hasClient()) {
         WiFiClient n = tcpServer.accept();
         if (tcpClient) tcpClient.stop();
         tcpClient = n; tcpClient.setNoDelay(true); g_tel_tcp = false; g_tx_len = 0;
@@ -1814,7 +1824,7 @@ void loop() {
         g_tel_tcp = false;
         if (g_run && g_mode == Mode::MANUAL) stopAll("TCP link closed");
     }
-    web.handleClient();
+    if (g_wifi_on) web.handleClient();
 
     // Messages and telemetry from the tasks
     Line l;
@@ -1836,7 +1846,7 @@ void loop() {
     if (millis() - lastBat > 1000) {
         lastBat = millis();
         g_battery = readBattery();
-        checkWifi();
+        if (g_wifi_on) checkWifi();
         digitalWrite(PIN_LED_LOWBAT, g_battery < BATTERY_LOW_V ? HIGH : LOW);
     }
     delay(1);

@@ -82,3 +82,10 @@ drift makes long runs smear; that is the robot's own estimate, not an error of t
 * **Live map**: off by default ("map ON"); left / front / right toggles.
 * **PC tools**: `get_log.bat` (download the run log over USB, finds the port) and `view_log.bat` (draw a run log: all
   runs as previews, click one for the large view with slider, play, zoom, sensor toggles).
+
+## WiFi OFF by default (15 Nov 2026)
+
+WiFi dropped out whenever the motors ran (STOP answered after 8-19 s or never). The radio is now **off** unless
+`WIFI ON` + `REBOOT` (`WIFI OFF` + `REBOOT` turns it off again; the network settings, including WIFI ALT, are kept).
+With WiFi off: no web page, no port 81 / TCP; commands, START / STOP and telemetry go over USB serial
+(`python tools/robot_link.py --port COMx` or the Serial Monitor), logs via `get_log.bat`.

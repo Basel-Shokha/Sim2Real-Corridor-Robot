@@ -1,5 +1,6 @@
 #pragma once
 #include "Arduino.h"
+#define WIFI_OFF 0
 #define WIFI_AP 1
 #define WIFI_STA 2
 #define WIFI_AP_STA 3
