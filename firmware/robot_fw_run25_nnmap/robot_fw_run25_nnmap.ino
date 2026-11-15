@@ -1607,6 +1607,10 @@ static void setupWifi() {
     }
     String ss = prefs.getString("ssid", WIFI_DEFAULT_SSID), pw = prefs.getString("pass", WIFI_DEFAULT_PASS);
     g_wifi_ss2 = prefs.getString("ssid2", ""); g_wifi_pw2 = prefs.getString("pass2", "");
+    if (g_wifi_ss2.length()) {  // the WIFI ALT network (home WiFi) is tried FIRST, the hotspot (WIFI STA, "A") second
+        String t = ss; ss = g_wifi_ss2; g_wifi_ss2 = t;
+        t = pw; pw = g_wifi_pw2; g_wifi_pw2 = t;
+    }
     // The WiFi mode is read here directly: loadParams() ignores ALL saved values while the parameter format is
     // older than this build, which reset wifi_sta to "own access point" on every boot after the first one (the
     // robot joined the hotspot once, then never again). Only WIFI AP / WIFI STA change it.

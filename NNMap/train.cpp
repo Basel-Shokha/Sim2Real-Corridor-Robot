@@ -137,7 +137,9 @@ static void TeacherWheels(const MapBrain& b, float v, float w, float& vl, float&
 }
 
 // ---- evaluation: who drives = network (teacher == nullptr) or the teacher --------------------------------------
-struct EvalResult { int n = 0, crashes = 0, finishes = 0; double time_sum = 0; };
+// Centring (Nov 15): |centre error| over the ticks the robot drives roughly parallel to the track (|heading error| < 8 deg)
+// after its first second: on straights that is "how far from the middle it holds itself".
+struct EvalResult { int n = 0, crashes = 0, finishes = 0; double time_sum = 0, c_abs = 0, c_sq = 0; long c_n = 0; };
 
 static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const std::vector<LoadedTrack>& tracks,
                                                   const SimConfig& cfg, int trials, int seed_base, const Teacher* teacher,
@@ -147,6 +149,8 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
     for (int ti = 0; ti < (int)tracks.size(); ++ti) for (int k = 0; k < trials; ++k) jobs.push_back({ti, k});
     std::vector<int> crash(jobs.size()), fin(jobs.size());
     std::vector<float> tm(jobs.size());
+    std::vector<double> cab(jobs.size()), csq(jobs.size());
+    std::vector<long> cnn(jobs.size());
     int steps_cap = std::min(cfg.MaxSteps(), (int)(max_s / SIMULATION_DT));
 #pragma omp parallel for schedule(dynamic, 1)
     for (int j = 0; j < (int)jobs.size(); ++j) {
@@ -165,6 +169,12 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
             }
             e.bot.Step(e.walls, cfg, e.rng, f);
             if (!e.bot.alive || e.bot.finished) break;
+            if ((s + 1) * SIMULATION_DT > 1.0f) {
+                auto q = t.guide.At(e.bot.pos, e.bot.theta);
+                if (q.ok && std::abs(q.heading_err) < 8.0f * (PI_F / 180.0f)) {
+                    cab[j] += std::abs(q.center_err); csq[j] += q.center_err * q.center_err; cnn[j]++;
+                }
+            }
         }
         if (teacher && !e.bot.alive && std::getenv("NNMAP_DEBUG")) {
             auto q = t.guide.At(e.bot.pos, e.bot.theta);
@@ -178,7 +188,7 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
     std::map<std::string, EvalResult> r;
     for (size_t j = 0; j < jobs.size(); ++j) {
         EvalResult& x = r[tracks[jobs[j].t].name];
-        x.n++; x.crashes += crash[j]; x.finishes += fin[j];
+        x.n++; x.crashes += crash[j]; x.finishes += fin[j]; x.c_abs += cab[j]; x.c_sq += csq[j]; x.c_n += cnn[j];
         if (fin[j]) x.time_sum += tm[j];
     }
     return r;
@@ -186,7 +196,8 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
 
 static EvalResult Total(const std::map<std::string, EvalResult>& r) {
     EvalResult t;
-    for (auto& kv : r) { t.n += kv.second.n; t.crashes += kv.second.crashes; t.finishes += kv.second.finishes; t.time_sum += kv.second.time_sum; }
+    for (auto& kv : r) { t.n += kv.second.n; t.crashes += kv.second.crashes; t.finishes += kv.second.finishes; t.time_sum += kv.second.time_sum;
+                         t.c_abs += kv.second.c_abs; t.c_sq += kv.second.c_sq; t.c_n += kv.second.c_n; }
     return t;
 }
 
@@ -198,6 +209,8 @@ static void PrintEval(const std::map<std::string, EvalResult>& r, bool per_track
     EvalResult t = Total(r);
     std::printf("TOTAL crash %d/%d = %.1f %%, finished %d, mean finish %.2f s\n", t.crashes, t.n, 100.0 * t.crashes / std::max(1, t.n),
                 t.finishes, t.finishes ? t.time_sum / t.finishes : 0.0);
+    if (t.c_n) std::printf("CENTRE mean |err| %.2f mm, rms %.2f mm over %ld parallel ticks\n", 1000.0 * t.c_abs / t.c_n,
+                           1000.0 * std::sqrt(t.c_sq / t.c_n), t.c_n);
     std::fflush(stdout);
 }
 
@@ -216,6 +229,7 @@ static int GradCheck(const SimConfig& cfg) {
     s.in.n = 23;
     for (int p = 0; p < s.in.n; ++p) for (int i = 0; i < nnmap::FI; ++i) s.in.p[p][i] = N(r);
     s.in.wheels[0] = 0.4f; s.in.wheels[1] = 0.7f; s.tv = 0.8f; s.tw = -0.3f;
+    for (int i = 0; i < nnmap::XI; ++i) s.in.extra[i] = N(r);  // NNMAP_XI experiments
 #endif
     net::Weights g{};
     std::memset(&g, 0, sizeof g);
@@ -482,6 +496,7 @@ static void Es(MapBrain& brain, const std::vector<LoadedTrack>& tracks, const Si
         std::fflush(stdout);
     }
     std::printf("[ES done] best: crash %d/%d, mean finish %.2f s -> %s\n", best.crashes, best.n, best_time, a.out.c_str());
+    brain.Save(a.out + ".last");  // the final weights too: a better-centred model may tie on crashes and lose on time
 }
 
 int main(int argc, char** argv) {

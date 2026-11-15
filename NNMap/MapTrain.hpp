@@ -101,6 +101,7 @@ inline float LossGrad(const Weights& W, const Sample& s, Weights* grad, float* p
     float invn = in.n > 0 ? 1.0f / (float)in.n : 0.0f;
     for (int j = 0; j < HP; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[HP + j] = mean[j] * invn; }
     x[2 * HP] = in.wheels[0]; x[2 * HP + 1] = in.wheels[1];
+    for (int i = 0; i < XI; ++i) x[2 * HP + 2 + i] = in.extra[i];
     float u1[G1], u2[G2], o[NO];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }

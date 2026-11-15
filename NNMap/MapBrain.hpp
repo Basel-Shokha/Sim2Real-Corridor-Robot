@@ -95,6 +95,7 @@ struct MapBrain {
           << nnmap::G1 << " " << nnmap::G2 << " " << nnmap::NO;
         if (nnmap::GX > 0) f << " gx " << nnmap::GX;  // experiments only (NNMAP_GX)
         if (nnmap::H3 > 0) f << " h3 " << nnmap::H3;  // experiments only (NNMAP_H3)
+        if (nnmap::XI > 0) f << " xi " << nnmap::XI;  // experiments only (NNMAP_XI)
         f << "\n";
         f.precision(9);
         const float* w = Flat();
@@ -122,6 +123,10 @@ struct MapBrain {
         if (nnmap::H3 > 0) {
             std::string tg; int h3 = 0;
             if (!(f >> tg >> h3) || tg != "h3" || h3 != nnmap::H3) { std::cerr << "Load: " << fn << ": per-point layer size differs.\n"; return false; }
+        }
+        if (nnmap::XI > 0) {
+            std::string tg; int xi = 0;
+            if (!(f >> tg >> xi) || tg != "xi" || xi != nnmap::XI) { std::cerr << "Load: " << fn << ": extra head inputs differ.\n"; return false; }
         }
         float* w = Flat();
         for (int i = 0; i < nnmap::NW; ++i) f >> w[i];
