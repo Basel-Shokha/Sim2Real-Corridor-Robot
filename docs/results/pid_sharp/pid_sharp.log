@@ -1,0 +1,7 @@
+PID resume from the current model: 1x 59.4 % 2x 81.4 % (train 1x 60.3, held-out 1x 0.0), centre 9.6 mm, steering change 0.078 m/s/s
+  r_PID gen 0: 1x 59.38 % 2x 81.44 %
+  r_PID gen 20: fitness 16720.0, 1x 44.20 % 2x 59.67 %
+  r_PID gen 40: fitness 15449.4, 1x 43.23 % 2x 60.44 %
+  r_PID gen 60: fitness 14427.7, 1x 44.08 % 2x 59.39 %
+PID: IMPROVED 1x 59.4 % 2x 81.4 % (train 1x 60.3, held-out 1x 0.0), centre 9.6 mm, steering change 0.078 m/s/s -> 1x 44.1 % 2x 59.4 % (train 1x 44.7, held-out 1x 0.0), centre 10.4 mm, steering change 0.047 m/s/s; model updated
+PID_resume: training wall time 31.5 min on 2 CPU threads
