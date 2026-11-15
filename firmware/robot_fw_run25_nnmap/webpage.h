@@ -24,7 +24,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 <header><b>Robot</b>
 <button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="LFH" title="LineFit with Hough wall finding">LF-Hough</button><button data-m="MAP">NN-map</button><button data-m="MANUAL">Manual</button>
 <button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
-<button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><button id="dlast" title="Download the newest log segment">Download last log</button><label class="mut"><input type="checkbox" id="autodl" checked> auto-download on STOP / CUT</label>
+<button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><span class="mut">Logs: USB cable only (get_log.bat)</span>
 <span id="hdr" class="mut"></span></header>
 <main>
 <section><h2>Live controller</h2><div class="kv" id="live"></div>
@@ -40,7 +40,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 the records stream to the PC; otherwise (also with only this page open) they go to the flash log. The summary gives
 reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value for the sim.</div>
 <div class="row"><button data-c="LOG SUMMARY">Summary</button><button data-c="LOG STATUS">Log status</button>
-<a href="/senslog.csv" download="senslog.csv"><button>Download sensor log (CSV)</button></a><a href="/runlog.csv" download="runlog_all.csv"><button>Download ALL runs (CSV)</button></a>
+<span class="mut">Log downloads: USB cable only (get_log.bat / robot_link.py LOG GET), never over WiFi.</span>
 <button id="lclear">Clear log</button></div></section>
 <section><h2>Calibration</h2>
 <div class="row"><button data-c="CAL DIR">a0 Direction check</button><button data-c="CAL TICKS">a Ticks/rev (turn by hand)</button><button data-c="CAL END">a: done</button></div>
@@ -80,15 +80,13 @@ $('start').onclick=()=>cmd('START');
 function dl(n){const a=document.createElement('a');const t=new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
  a.href='/runlog.csv?run='+n;a.download=`robot_run${n}_${mode}_${t}.csv`;document.body.appendChild(a);a.click();a.remove();
  addLog('> downloading log of run '+n);}
-$('dlast').onclick=()=>dl('last');
-async function cut(){const t=await cmd('CUT');const m=t.match(/CUT log (\d+) ended/);if(m&&$('autodl').checked)setTimeout(()=>dl(m[1]),300);}
+async function cut(){await cmd('CUT');}
 $('cut').onclick=cut;
 // STOP: port 81 (never queued behind other requests, see robot_fw.ino) three times, plus the normal /cmd path.
 // The answer from port 81 is shown: "STOP acknowledged in N ms" = the robot stopped its motors at that moment.
 // No answer = the robot did not get it (WiFi) -- use the robot's power switch.
 let stopAck=0;
 function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> STOP sent');
- const wasRun=run,rid=runid;if(wasRun&&$('autodl').checked)setTimeout(()=>dl(rid),1500);
  [0,150,400,900].forEach(d=>setTimeout(()=>{if(ok)return;fetch('http://'+location.hostname+':81/stop',{cache:'no-store'})
   .then(r=>r.text()).then(()=>{if(!ok&&id===stopAck){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms');}}).catch(()=>{});},d));
  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);

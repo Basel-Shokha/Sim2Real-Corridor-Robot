@@ -105,7 +105,7 @@ static const char* resetReasonText() {
     }
 }
 static String g_wifi_ss, g_wifi_pw;          // the network the robot tries to join (empty = own access point only)
-static bool g_wifi_on = false;              // WiFi radio on at all (NVS "wifi_on", default OFF: USB only). WIFI ON / WIFI OFF + REBOOT
+static bool g_wifi_on = true;               // WiFi radio on at all (NVS "wifi_on", default ON). WIFI OFF / WIFI ON + REBOOT
 static String g_wifi_ss2, g_wifi_pw2;        // second network (WIFI ALT, kept in NVS only): tried when the first is not there
 static volatile uint8_t g_wifi_reason = 0;   // last station disconnect reason (ESP-IDF code), 0 = none yet
 static const char* wifiReasonText(uint8_t r) {
@@ -1037,7 +1037,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
-    "WIFI ON | WIFI OFF (default; + REBOOT) | WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
+    "WIFI ON (default) | WIFI OFF (+ REBOOT) | WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
     "Positive = forward everywhere. ToF order in telemetry: right, front, left.";
@@ -1358,6 +1358,7 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         char* a2 = arg(); String which = a2 ? String(a2) : String(g_profile == Profile::FINAL ? "RUN" : "SENS"); which.toUpperCase();
         if (which == "RUN") {  // FINAL profile: the run log (every control tick of every run, flash)
             if (s == "CLEAR") { out.println(g_rlog.clear() ? "OK run log cleared" : "ERR flash log not available"); return; }
+            if (s == "GET" && &out == (Print*)&g_tcpOut) { out.println("ERR logs over USB only (get_log.bat)"); return; }
             if (s == "GET") { startRunGet(&out == (Print*)&g_tcpOut); out.printf("OK sending %lu run records\n", (unsigned long)g_rlog.count()); return; }
             out.printf("run log: %s, %lu records (ring of %lu, ~%.1f min at 26 Hz), last run %u, %lu dropped in RAM\n",
                        g_rlog.ok() ? "flash OK" : "NO FLASH", (unsigned long)g_rlog.count(), (unsigned long)RunLog::CAPACITY,
@@ -1367,6 +1368,7 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         }
         if (s == "CLEAR") { out.println(g_slog.clear() ? "OK sensor log cleared" : "ERR flash log not available"); return; }
         if (s == "SUMMARY") { g_slog.summary(out, TOF_TIMING_BUDGET_US / 1000.0f); return; }
+        if (s == "GET" && &out == (Print*)&g_tcpOut) { out.println("ERR logs over USB only (get_log.bat)"); return; }
         if (s == "GET") { startLogGet(&out == (Print*)&g_tcpOut); out.printf("OK sending %lu records\n", (unsigned long)g_slog.count()); return; }
         out.printf("sensor log: %s, %lu records (ring of %lu), %lu dropped in RAM\n", g_slog.ok() ? "flash OK" : "NO FLASH",
                    (unsigned long)g_slog.count(), (unsigned long)SensLog::CAPACITY, (unsigned long)g_rec_dropped);
@@ -1589,44 +1591,7 @@ static void setupWeb() {
     // The FINAL run log as CSV. /runlog.csv = everything in flash; /runlog.csv?run=N = only run (log segment) N, with
     // readable controller columns added; ?run=last = the newest segment that has records. Download file name:
     // robot_run<N>_<mode>.csv. Streams in chunks; blocks loop() meanwhile (control, wheels and STOP on port 81 go on).
-    web.on("/runlog.csv", HTTP_GET, []() {
-        long want = -1;
-        if (web.hasArg("run")) want = web.arg("run") == "last" ? g_rlog.newestRun() : web.arg("run").toInt();
-        int mode = want >= 0 ? g_rlog.modeOf(want) : 0;
-        String name = want >= 0 ? String("robot_run") + String(want) + "_" + modeName((Mode)mode) + ".csv" : String("robot_runlog_all.csv");
-        web.sendHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
-        web.sendHeader("Access-Control-Allow-Origin", "*");
-        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
-        String head = String(RUN_HEADER);
-        const char* named = want >= 0 ? RunNamedHeader(mode) : "";
-        if (*named) { head += ","; head += named; }
-        web.send(200, "text/csv", head + "\n");
-        String chunk; char b[480]; RunRec r;
-        RunLog::Iter it; g_rlog.iterBegin(it, want);
-        while (g_rlog.next(it, r)) {
-            int k = RunRow(b, sizeof b, r);
-            if (want >= 0 && k > 0 && k < (int)sizeof b) RunNamedRow(b + k, sizeof b - k, r, P.model_vmax);
-            chunk += b; chunk += '\n';
-            if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
-        }
-        if (it.f) it.f.close();
-        if (chunk.length()) web.sendContent(chunk);
-        web.sendContent("");
-    });
-    web.on("/senslog.csv", HTTP_GET, []() {  // the whole flash log as CSV (chunked; blocks loop() while it runs)
-        web.setContentLength(CONTENT_LENGTH_UNKNOWN);
-        web.send(200, "text/csv", String(SENS_HEADER) + "\n");
-        File f = g_slog.openRead();
-        String chunk; char b[220]; SensRec r;
-        for (uint32_t i = 0; f && i < g_slog.count(); ++i) {
-            if (!g_slog.read(f, i, r)) break;
-            SensRow(b, sizeof b, r); chunk += b; chunk += '\n';
-            if (chunk.length() > 2000) { web.sendContent(chunk); chunk = ""; }
-        }
-        if (chunk.length()) web.sendContent(chunk);
-        web.sendContent("");
-        if (f) f.close();
-    });
+    // Log downloads are USB only (get_log.bat / robot_link.py LOG GET): no /runlog.csv, /senslog.csv over WiFi.
     web.on("/nnw", HTTP_POST, []() { StrPrint sp; parseNnWeights(web.arg("plain").c_str(), sp); web.send(200, "text/plain", sp.s); });
     web.begin();
     tcpServer.begin();
@@ -1759,7 +1724,7 @@ void setup() {
     g_map.SetFlat(NNMAP_WEIGHTS);
     applyParams(); g_params_dirty = false;
 
-    prefs.begin("robot", true); g_wifi_on = prefs.getUInt("wifi_on", 0) == 1; prefs.end();
+    prefs.begin("robot", true); g_wifi_on = prefs.getUInt("wifi_on", 1) == 1; prefs.end();
     if (g_wifi_on) { setupWifi(); setupWeb(); }
     else {  // default: no radio at all. Everything goes over the USB cable (get_log.bat, robot_link.py, Serial Monitor).
         WiFi.mode(WIFI_OFF); g_ip = "WiFi off";
