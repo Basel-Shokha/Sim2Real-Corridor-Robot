@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """nnmap_sharp.py - teach NN-map sharp turns like the real track (15 Nov photo: 70-110 deg corners, a ~120 deg bend).
 
-    python tools/exp/nnmap_sharp.py run [HOLD]      # HOLD = tof_glitch_max_hold_s (default 2.0, the trained value)
+    python tools/exp/nnmap_sharp.py run [HOLD] [full]   # HOLD = tof_glitch_max_hold_s (default 2.0, the trained value)
+
+    full (15 Nov, user): also horseshoe turns (165 / 180 deg, the tightest drivable U) and EVERY sharp track driven
+    both ways (tools/gen_reversed_tracks.py: start <-> end), so left and right, entry and exit are all seen.
 
 1. Generates sharp-turn tracks into tracks/ (this checkout only): one turn of 60 / 75 / 90 / 105 / 120 / 135 / 150 deg
    at the tightest drivable radius (0.22 m), left and right, corridors 20 and 22 cm; S-bends of two 90 deg turns.
@@ -31,12 +34,12 @@ BASE = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
 TEACHER = ["--t-ref", "0.11", "--t-look", "0.04"]
 
 
-def make_tracks():
+def make_tracks(full=False):
     made = []
     for W in (0.20, 0.22):
         w = int(round(W * 100))
         R = max(0.22, g.rc_min(W, 0.010))
-        for ang in (60, 75, 90, 105, 120, 135, 150):
+        for ang in (60, 75, 90, 105, 120, 135, 150) + ((165, 180) if full else ()):
             for s, side in ((1, "l"), (-1, "r")):
                 nm = f"sx_{ang}_{side}_{w}"
                 try:
@@ -53,7 +56,15 @@ def make_tracks():
                 made.append(nm)
             except BaseException as e:
                 print("skip", nm, str(e)[-80:])
-    held = [t for t in made if "_105_" in t or "_135_" in t or t.startswith("sx_s90_") and t.endswith("_22")]
+    if full:  # every track also from its end back to its start
+        import gen_reversed_tracks as gr
+        for nm in list(made):
+            r, why = gr.reverse(nm)
+            if r:
+                made.append(r)
+            else:
+                print("no reverse for", nm, why)
+    held = [t for t in made if "_105_" in t or "_135_" in t or "_165_" in t or t.startswith("sx_s90_") and "_22" in t]
     return [t for t in made if t not in held], held
 
 
@@ -81,10 +92,12 @@ def main():
     if len(sys.argv) < 2 or sys.argv[1] != "run":
         sys.exit(__doc__)
     hold = sys.argv[2] if len(sys.argv) > 2 else "2.0"
+    full = "full" in sys.argv[3:]
     os.makedirs(OUT, exist_ok=True)
-    log = os.path.join(OUT, f"hold{hold}.log")
+    tag = f"hold{hold}" + ("_full" if full else "")
+    log = os.path.join(OUT, tag + ".log")
     t0 = time.time()
-    sharp_train, sharp_held = make_tracks()
+    sharp_train, sharp_held = make_tracks(full)
     usual_train, usual_held = tune.track_sets("NNMap")
     exe = tune.build_train("NNMap")
     d = tune.workdir("NNMap", "sh_train", cfg(hold, usual_train + sharp_train))
@@ -95,10 +108,10 @@ def main():
     open(log, "a").write(p.stdout + p.stderr)
     print(p.stdout[-2000:], flush=True)
     model = os.path.join(d, "out.txt") if os.path.exists(os.path.join(d, "out.txt")) else BASE
-    dst = os.path.join(OUT, f"hold{hold}.txt")
+    dst = os.path.join(OUT, tag + ".txt")
     shutil.copy(model, dst)
     sets = (("sharp, trained on", sharp_train), ("sharp, HELD OUT", sharp_held), ("usual tracks (train + held-out)", usual_train + usual_held))
-    L = [f"# NN-map on sharp turns (glitch hold {hold} s)", "",
+    L = [f"# NN-map on sharp turns (glitch hold {hold} s{', horseshoes + both directions' if full else ''})", "",
          f"DAgger from the run25 model at the run25 clocks, usual training tracks + {len(sharp_train)} sharp ones; {time.time() - t0:.0f} s.",
          f"Held-out sharp tracks: {', '.join(sharp_held)}. 20 runs per track, measured noise.", "",
          "| tracks | n | baseline crash % | new crash % | baseline centre mm | new centre mm |", "|---|---|---|---|---|---|"]
@@ -107,7 +120,7 @@ def main():
         n = evaluate(exe, dst, ts, hold, "n" + str(len(L)), log)
         L.append(f"| {lab} | {len(ts)} | {b[0]} | {n[0]} | {b[1]} | {n[1]} |")
         print(L[-1], flush=True)
-    open(os.path.join(OUT, f"hold{hold}.md"), "w").write("\n".join(L) + "\n")
+    open(os.path.join(OUT, tag + ".md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
 
