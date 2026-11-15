@@ -840,6 +840,16 @@ static void controlTask(void*) {
         for (int k = 0; k < 3; ++k) age_us[k] = t_start - g_tofs.t_us[k];  // since data-ready seen (+ budget/2 exposure)
 
         if (g_params_dirty) { g_params_dirty = false; applyParams(); }
+        // Hand stop (no WiFi needed): cover all three ToF with a hand -> every raw reading under hand_stop_mm for 3
+        // ticks in a row (~0.2 s) stops the run. Raw mm, whatever the range status: a covered VL53L1X is below its
+        // 4 cm minimum and often flags the reading invalid. Only sensors with a new sample this tick count.
+        {
+            static int hand_n = 0;
+            bool all = P.hand_stop_mm > 0.0f && g_run && ok_mask == 7 && (g_tofs.fresh & 7) == 7;
+            for (int k = 0; all && k < 3; ++k) all = g_tofs.mm[k] < P.hand_stop_mm;
+            hand_n = all ? hand_n + 1 : 0;
+            if (hand_n >= 3) { hand_n = 0; stopAll("hand stop (all ToF covered)"); }
+        }
         // Calibration requests from commands (loop()) are taken over here, so C has one writer while active.
         if (g_cal_req) {
             CalState old = C;
