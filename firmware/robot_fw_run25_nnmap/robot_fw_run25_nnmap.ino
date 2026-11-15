@@ -1643,9 +1643,13 @@ static void setupWifi() {
         for (int i = 0; i < wait && WiFi.status() != WL_CONNECTED; ++i) delay(100);
         if (WiFi.status() != WL_CONNECTED && g_wifi_ss2.length()) {
             Serial.printf("WiFi: %s not there after 5 s, trying %s\n", ss.c_str(), g_wifi_ss2.c_str());
-            WiFi.disconnect(false); delay(100);
-            WiFi.begin(g_wifi_ss2.c_str(), g_wifi_pw2.c_str());
-            for (int i = 0; i < 100 && WiFi.status() != WL_CONNECTED; ++i) delay(100);  // up to 10 s
+            // Give the first attempt time to wind down before asking the second router: switching within ~100 ms
+            // made a home router refuse ("Association refused too many times"). One more try if it refuses.
+            for (int attempt = 0; attempt < 2 && WiFi.status() != WL_CONNECTED; ++attempt) {
+                WiFi.disconnect(false); delay(attempt ? 1500 : 800);
+                WiFi.begin(g_wifi_ss2.c_str(), g_wifi_pw2.c_str());
+                for (int i = 0; i < 80 && WiFi.status() != WL_CONNECTED; ++i) delay(100);  // up to 8 s
+            }
             if (WiFi.status() == WL_CONNECTED) ss = g_wifi_ss2;
         }
         sta_ok = WiFi.status() == WL_CONNECTED;
@@ -1657,8 +1661,8 @@ static void setupWifi() {
         if (P.wifi_sta > 0.5f && ss.length()) {
             // Hotspot not there (yet): own access point AND keep trying to join it (loop() reports when it does).
             WiFi.mode(WIFI_AP_STA); WiFi.softAP(ap, "robot1234"); WiFi.begin(ss.c_str(), pw.c_str());
-            Serial.printf("WiFi: %s not found yet, still trying. Meanwhile access point %s (password robot1234), http://%s\n",
-                          ss.c_str(), ap, WiFi.softAPIP().toString().c_str());
+            Serial.printf("WiFi: %s%s%s not joined yet, still trying (every 15 s). Meanwhile access point %s (password robot1234), http://%s\n",
+                          ss.c_str(), g_wifi_ss2.length() ? " / " : "", g_wifi_ss2.c_str(), ap, WiFi.softAPIP().toString().c_str());
         } else {
             WiFi.mode(WIFI_AP); WiFi.softAP(ap, "robot1234");
             Serial.printf("WiFi access point %s, password robot1234, http://%s\n", ap, WiFi.softAPIP().toString().c_str());
@@ -1684,8 +1688,8 @@ static void checkWifi() {
     static uint32_t last_try = millis();
     if (!now && g_wifi_ss.length() && millis() - last_try > 15000) {
         last_try = millis();
-        msg("WiFi: not joined to %s yet (last reason: %s); trying again. WIFI SCAN lists what the robot sees.",
-            g_wifi_ss.c_str(), wifiReasonText(g_wifi_reason));
+        msg("WiFi: not joined to %s%s%s yet (last reason: %s); trying again. WIFI SCAN lists what the robot sees.",
+            g_wifi_ss.c_str(), g_wifi_ss2.length() ? " / " : "", g_wifi_ss2.c_str(), wifiReasonText(g_wifi_reason));
         if (!(WiFi.getMode() & WIFI_STA)) WiFi.mode(WIFI_AP_STA);
         WiFi.disconnect(false);
         static bool second = false;  // with a 2nd network: alternate between the two at every attempt
