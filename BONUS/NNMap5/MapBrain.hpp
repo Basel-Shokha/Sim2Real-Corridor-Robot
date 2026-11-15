@@ -39,13 +39,10 @@ struct MapBrain {
         P.v_top = cfg.exp_top_speed_mps; P.wheel_max = cfg.exp_wheel_max_mps;  // experiments only (0 = off)
         if (cfg.nnmap_step_m > 0.0f) P.step_m = cfg.nnmap_step_m;
         if (cfg.nnmap_v_min > 0.0f) P.v_min = cfg.nnmap_v_min;  // JOB 10 (saved in the model)  // history spacing (experiments; saved in the model)
-        for (int i = 0; i < 3; ++i) {
+        static_assert(nnmap::S == NS, "BONUS: nnmap5.h and SimConfig must agree on the sensor count");
+        for (int i = 0; i < NS; ++i) {
             P.sx[i] = cfg.sensors[i].x_m; P.sy[i] = cfg.sensors[i].y_m;
             P.sa[i] = cfg.sensors[i].angle_deg * PI_F / 180.0f;
-        }
-        for (int i = 0; i < 2; ++i) {  // BONUS side sensors
-            P.sx[3 + i] = cfg.extra[i].x_m; P.sy[3 + i] = cfg.extra[i].y_m;
-            P.sa[3 + i] = cfg.extra[i].angle_deg * PI_F / 180.0f;
         }
         Init(seed);
     }

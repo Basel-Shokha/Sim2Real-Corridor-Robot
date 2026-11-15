@@ -371,7 +371,7 @@ int main(int argc, char** argv) {
 
         ticks << (s ? "," : "") << "[" << Num(s * SIMULATION_DT) << "," << Num(pos.x) << "," << Num(pos.y) << ","
               << Num(theta) << "," << Num(bot.v_l) << "," << Num(bot.v_r) << "," << (int)bot.state;
-        for (int i = 0; i < 3; ++i) ticks << "," << Num(bot.dists[i]);
+        for (int i = 0; i < NS; ++i) ticks << "," << Num(bot.dists[i]);
         // Hit points, with this robot's real (biased) sensor angles. A reading at max range is no return.
         for (int i = 0; i < 3; ++i) {
             const SensorMount& m = cfg.sensors[i];

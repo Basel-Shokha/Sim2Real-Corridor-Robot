@@ -33,12 +33,12 @@ struct Robot {
     // requested turn was cut by a wheel ceiling, ticks where a wheel PID sat at the PWM limit.
     long n_nav{0}, n_sat_cmd{0}, n_sat_pwm{0};
     // JOB 11 fixed-clock sensor schedule (cfg.fixed_clock; per episode)
-    float fc_t{0.0f}, fc_phase[3]{0, 0, 0}, fc_T[3]{0.025f, 0.025f, 0.025f}, fc_held[3]{0, 0, 0};
-    long fc_last_k[3]{-2, -2, -2};
-    bool fc_new[3]{true, true, true};
+    float fc_t{0.0f}, fc_phase[NS]{}, fc_T[NS]{0.025f, 0.025f, 0.025f, 0.025f, 0.025f}, fc_held[NS]{};
+    long fc_last_k[NS]{-2, -2, -2, -2, -2};
+    bool fc_new[NS]{true, true, true, true, true};
     bool ctrl_sat{false};
     float prev_v_r{0.0f};
-    float dists[3]{4.0f, 4.0f, 4.0f};
+    float dists[NS]{4.0f, 4.0f, 4.0f, 4.0f, 4.0f};
     bool alive{true};
     float fitness{0.0f};
 
@@ -60,8 +60,8 @@ struct Robot {
     float left_recorded_dist{0.0f};
     float right_recorded_dist{0.0f};
 
-    float last_valid_dists[3]{4.0f, 4.0f, 4.0f};
-    int glitch_hold_count[3]{0, 0, 0};
+    float last_valid_dists[NS]{4.0f, 4.0f, 4.0f, 4.0f, 4.0f};
+    int glitch_hold_count[NS]{};
     float last_raw_center_dist{4.0f};
     float last_eff_v_l{0.0f};
     float last_eff_v_r{0.0f};
@@ -74,9 +74,9 @@ struct Robot {
     float enc_l{0.0f};
     float enc_r{0.0f};
     // Raw (unfiltered, possibly delayed) ToF readings of this tick, for logging / equivalence tests.
-    float raw_dists[3]{4.0f, 4.0f, 4.0f};
+    float raw_dists[NS]{4.0f, 4.0f, 4.0f, 4.0f, 4.0f};
     static constexpr int TOF_HIST = 4;
-    float tof_hist[TOF_HIST][3]{};
+    float tof_hist[TOF_HIST][NS]{};
     int tof_hist_n{0};
     bool scan_motion{false};  // the motion just executed was part of a scan turn
     float resume_left{0.0f};  // s of straight driving left after a scan
@@ -105,7 +105,7 @@ struct Robot {
 
     // Per-run systematic error: fixed for a whole episode, so the robot must cope with a machine
     // that is consistently wrong rather than noisily wrong. All neutral until SampleHardwareBias.
-    float sensor_angle_bias_deg[3]{0.0f, 0.0f, 0.0f};
+    float sensor_angle_bias_deg[NS]{};
     float wheel_scale_l{1.0f};
     float wheel_scale_r{1.0f};
 
@@ -126,7 +126,7 @@ struct Robot {
         fitness = 0.0f;
         state = RobotState::NAVIGATING;
         n_nav = n_sat_cmd = n_sat_pwm = 0; ctrl_sat = false;
-        fc_t = 0.0f; for (int i = 0; i < 3; ++i) { fc_last_k[i] = -2; fc_new[i] = true; }
+        fc_t = 0.0f; for (int i = 0; i < NS; ++i) { fc_last_k[i] = -2; fc_new[i] = true; }
         performed_scan = false;
         emergency.Reset();
         reflex.Reset();
@@ -164,11 +164,11 @@ struct Robot {
         if (cfg.fixed_clock) {  // JOB 11: each sensor's own period and phase (drawn only in this mode)
             std::normal_distribution<float> tol(0.0f, cfg.fc_clock_tol);
             std::uniform_real_distribution<float> ph(0.0f, 1.0f);
-            for (int i = 0; i < 3; ++i) { fc_T[i] = cfg.tof_period_s * (1.0f + tol(rng)); fc_phase[i] = ph(rng) * fc_T[i]; }
+            for (int i = 0; i < NS; ++i) { fc_T[i] = cfg.tof_period_s * (1.0f + tol(rng)); fc_phase[i] = ph(rng) * fc_T[i]; }
         }
         if (cfg.sensor_angle_bias_std_deg > 0.0f) {
             std::normal_distribution<float> d(0.0f, cfg.sensor_angle_bias_std_deg);
-            for (int i = 0; i < 3; ++i) sensor_angle_bias_deg[i] = d(rng);
+            for (int i = 0; i < NS; ++i) sensor_angle_bias_deg[i] = d(rng);
         }
         if (cfg.wheel_scale_bias_std > 0.0f) {
             std::normal_distribution<float> d(0.0f, cfg.wheel_scale_bias_std);
@@ -215,7 +215,7 @@ struct Robot {
         if (delay == 0) return fresh;
         if (i == 0) {  // shift once per tick
             for (int k = TOF_HIST - 1; k > 0; --k)
-                for (int j = 0; j < 3; ++j) tof_hist[k][j] = tof_hist[k - 1][j];
+                for (int j = 0; j < NS; ++j) tof_hist[k][j] = tof_hist[k - 1][j];
             tof_hist_n = std::min(tof_hist_n + 1, TOF_HIST);
         }
         tof_hist[0][i] = fresh;
@@ -332,7 +332,7 @@ struct Robot {
         pose_hist_p[0] = pos; pose_hist_th[0] = theta;
         pose_hist_n = std::min(pose_hist_n + 1, POSE_HIST);
 
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < NS; ++i) {  // BONUS: all 5 sensors: same noise, reading age, mount error, glitch filter
             SensorMount mount = cfg.sensors[i];
             mount.angle_deg += sensor_angle_bias_deg[i];  // this build's mounting error
             // The reading describes where the robot was tof_latency_s (+ jitter) ago, not where it is now.
@@ -413,19 +413,7 @@ struct Robot {
         // needs a 313 mm wide corridor; the real ones are 200-250 mm.
         // Every tick, whatever drives: odometry + this tick's points into the map.
         SetFcNew(brain, cfg.fixed_clock ? fc_new : nullptr);
-        {   // BONUS: the two 90 deg side sensors, same noise / reading age as the others (no glitch filter: NN-map only)
-            float d5[5] = {dists[0], dists[1], dists[2], 0.0f, 0.0f};
-            for (int e = 0; e < 2; ++e) {
-                Vec2 sp = pos; float sth = theta;
-                if (cfg.tof_latency_s > 0.0f) {
-                    float age = cfg.tof_latency_s;
-                    if (cfg.tof_latency_jitter_s > 0.0f) { std::uniform_real_distribution<float> j(0.0f, cfg.tof_latency_jitter_s); age += j(rng); }
-                    PastPose(age, sp, sth);
-                }
-                d5[3 + e] = SampleToFSensorAtMount(sp, sth, cfg.extra[e], track, cfg, rng);
-            }
-            brain.Observe(d5, enc_l, enc_r, SIMULATION_DT);
-        }
+        brain.Observe(dists, enc_l, enc_r, SIMULATION_DT);  // BONUS: all 5 readings
 
         emergency.p.enabled = cfg.emerg_on; emergency.p.front_m = cfg.emerg_front_m; emergency.p.side_m = cfg.emerg_side_m;
         emergency.p.stop_s = cfg.emerg_stop_s; emergency.p.back_speed = cfg.emerg_back_speed;

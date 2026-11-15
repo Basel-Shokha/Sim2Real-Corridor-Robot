@@ -17,6 +17,8 @@ struct SensorMount {
     float angle_deg{0.0f};
 };
 
+constexpr int NS = 5;  // BONUS: sensors in this simulator (the project: 3)
+
 struct SimConfig {
     // Episode length in control steps at the current SIMULATION_DT.
     int MaxSteps() const;
@@ -50,12 +52,14 @@ struct SimConfig {
     // Rates. The sim steps at SIMULATION_DT; these document the hardware and are checked against it.
     float tof_period_s = 0.05f;
     float control_period_s = 0.05f;
-    // BONUS: two extra side sensors at 90 deg (NN-map input only; safety logic keeps the 3 real ones)
-    SensorMount extra[2] = {{0.06f, -0.07f, -90.0f}, {0.06f, 0.07f, 90.0f}};
-    SensorMount sensors[3] = {
+    // BONUS: 5 sensors everywhere in this simulator: 0 right 45, 1 front, 2 left 45 (the real robot's three, same
+    // indices as the project, so the emergency / reflex code that reads 0..2 is unchanged) + 3 right 90, 4 left 90.
+    SensorMount sensors[NS] = {
         {0.0f, 0.0f, -45.0f}, // Sensor 0: Left
         {0.0f, 0.0f,   0.0f}, // Sensor 1: Center
-        {0.0f, 0.0f,  45.0f}  // Sensor 2: Right
+        {0.0f, 0.0f,  45.0f}, // Sensor 2: Right
+        {0.06f, -0.07f, -90.0f}, // Sensor 3: BONUS side, 90 deg right (sim_config sensor_3_pose)
+        {0.06f, 0.07f, 90.0f}    // Sensor 4: BONUS side, 90 deg left (sim_config sensor_4_pose)
     };
 
     // Noise & Physics
@@ -330,8 +334,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "sensor_0_pose") ss >> config.sensors[0].x_m >> config.sensors[0].y_m >> config.sensors[0].angle_deg;
             else if (key == "sensor_1_pose") ss >> config.sensors[1].x_m >> config.sensors[1].y_m >> config.sensors[1].angle_deg;
             else if (key == "sensor_2_pose") ss >> config.sensors[2].x_m >> config.sensors[2].y_m >> config.sensors[2].angle_deg;
-            else if (key == "sensor_3_pose") ss >> config.extra[0].x_m >> config.extra[0].y_m >> config.extra[0].angle_deg;
-            else if (key == "sensor_4_pose") ss >> config.extra[1].x_m >> config.extra[1].y_m >> config.extra[1].angle_deg;
+            else if (key == "sensor_3_pose") ss >> config.sensors[3].x_m >> config.sensors[3].y_m >> config.sensors[3].angle_deg;
+            else if (key == "sensor_4_pose") ss >> config.sensors[4].x_m >> config.sensors[4].y_m >> config.sensors[4].angle_deg;
         }
     }
 

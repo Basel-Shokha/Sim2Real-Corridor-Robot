@@ -396,7 +396,7 @@ static float Reward(const MapBrain& brain, const LoadedTrack& t, const SimConfig
             action_change += (dl * dl + dr * dr) * (0.05f / SIMULATION_DT);
         }
         prev_a_l = a_l; prev_a_r = a_r;
-        float md = std::min({bot.dists[0], bot.dists[1], bot.dists[2]});
+        float md = *std::min_element(bot.dists, bot.dists + NS);  // BONUS: closest of all 5
         if (step > 0) {
             float d = (md - prev_min) / SIMULATION_DT, db = cfg.approach_deadband_mps * (0.05f / SIMULATION_DT);
             if (d < -db) { float c = std::min(-d - db, 1.0f); approach += c * c * (SIMULATION_DT / 0.05f); }
