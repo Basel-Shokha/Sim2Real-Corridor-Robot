@@ -55,6 +55,7 @@ struct Args {
     int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
     float crash_extra = 3000.0f;
+    int sel_centre = 0;  // ES checkpoints: 1 = also keep a model that centres better at no more crashes (Nov 15)
     float max_s = 90.0f, sigma = 0.01f, lr = 0.003f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
 };
 
@@ -86,6 +87,7 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--lr") a.lr = std::stof(nx());
         else if (k == "--dagger-lr") a.dagger_lr = std::stof(nx());
         else if (k == "--crash-extra") a.crash_extra = std::stof(nx());
+        else if (k == "--sel-centre") a.sel_centre = std::stoi(nx());
         else if (k == "--dart") a.dart = std::stof(nx());
         else if (k == "--wd") a.wd = std::stof(nx());
         else if (k == "--t-ref") a.t_ref = std::stof(nx());
@@ -486,6 +488,11 @@ static void Es(MapBrain& brain, const std::vector<LoadedTrack>& tracks, const Si
             EvalResult t = Total(ev);
             double tt = t.finishes ? t.time_sum / t.finishes : 1e9;
             bool better = t.crashes < best.crashes || (t.crashes == best.crashes && tt < best_time);
+            if (a.sel_centre) {  // centring counts: fewer crashes without centring worse, or same crashes and clearly more centred
+                double cb = best.c_n ? 1000.0 * best.c_abs / best.c_n : 1e9, ct = t.c_n ? 1000.0 * t.c_abs / t.c_n : 1e9;
+                better = (t.crashes < best.crashes && ct <= cb + 0.5) || (t.crashes <= best.crashes && ct < cb - 0.3);
+                std::printf("  centre %.2f mm (best %.2f)\n", ct, cb);
+            }
             std::printf("[ES gen %d | %llds] mean reward %.0f, crashed %d/%d perturbed episodes | eval crash %d/%d, finished %d, "
                         "mean finish %.2f s%s\n", gen, (long long)el, mf, mc, 2 * P * M, t.crashes, t.n, t.finishes, tt,
                         better ? "  -> saved" : "");

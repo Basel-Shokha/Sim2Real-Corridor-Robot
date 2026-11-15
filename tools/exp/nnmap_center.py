@@ -46,16 +46,22 @@ def cfg(extra):
     return o
 
 
-def es_args(seconds):
-    return ["--phase", "es", "--gens", "1000000", "--seconds", str(seconds), "--crash-extra", "3000", "--eval-every", "10", "--eval-trials", "4"]
+def es_args(seconds, sel=0):
+    return ["--phase", "es", "--gens", "1000000", "--seconds", str(seconds), "--crash-extra", "3000", "--eval-every", "10", "--eval-trials", "4",
+            "--sel-centre", str(sel)]
 
 
 DAG = ["--phase", "dagger", "--iters", "6", "--episodes", "8", "--rec-every", "1", "--cap", "600000"]
-XI = {"xi_dag": 2, "xi_dag_es": 2, "xi_scratch": 2}  # topology variants: NNMAP_XI extra head inputs (side balance + flag)
+XI = {"xi_dag": 2, "xi_dag_es": 2, "xi_scratch": 2, "xi_c24s": 2}  # topology variants: NNMAP_XI extra head inputs (side balance + flag)
 V = {
     "es_c12":    [(cfg({"center_weight": "12", "center_sigma_frac": "0.20"}), lambda s: es_args(s))],
     "es_c24":    [(cfg({"center_weight": "24", "center_sigma_frac": "0.15"}), lambda s: es_args(s))],
     "dag_ref08": [(cfg({}), lambda s: DAG + ["--t-ref", "0.08", "--t-look", "0.04"])],
+    # Round 2 (15 Nov): heavier centring, and ES checkpoints that keep a better-centred model (--sel-centre 1)
+    "es_c24s":   [(cfg({"center_weight": "24", "center_sigma_frac": "0.15"}), lambda s: es_args(s, 1))],
+    "es_c48s":   [(cfg({"center_weight": "48", "center_sigma_frac": "0.10"}), lambda s: es_args(s, 1))],
+    "xi_c24s":   [(cfg({}), lambda s: DAG + TEACHER),  # the extra inputs (fewer crashes in round 1) + heavy centring
+                  (cfg({"center_weight": "24", "center_sigma_frac": "0.15"}), lambda s: es_args(s, 1))],
     # Topology (the user's idea, like the point map itself): the head also gets the side balance (mean lateral
     # position of this tick's left and right hits = offset from the middle) and a both-walls-seen flag. Starts from
     # the run25 weights with ZERO weights on the new inputs (drives exactly like it at first), then:
