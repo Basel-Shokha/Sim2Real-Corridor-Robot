@@ -57,7 +57,11 @@ constexpr int FI = 4;            // per-point inputs: x, y, age, valid
 constexpr int H1 = NNMAP_H1, H2 = NNMAP_H2;  // shared per-point layers
 constexpr int H3 = NNMAP_H3;
 constexpr int HP = H3 > 0 ? H3 : H2;  // width of the last per-point layer (what is pooled)
-constexpr int HI = 2 * HP + 2;   // head input: max pool + mean pool + 2 wheel speeds
+#ifndef NNMAP_XI
+#define NNMAP_XI 0               // > 0: extra head inputs (experiments only, docs/results/nnmap_center): side balance
+#endif
+constexpr int XI = NNMAP_XI;
+constexpr int HI = 2 * HP + 2 + XI;  // head input: max pool + mean pool + 2 wheel speeds (+ XI extras)
 constexpr int G1 = NNMAP_G1, G2 = NNMAP_G2, NO = 2;
 constexpr int GX = NNMAP_GX;
 constexpr int GL = GX > 0 ? GX : G2;  // size of the last hidden head layer
@@ -98,6 +102,7 @@ struct Inputs {
     int n = 0;                  // points in use (3 at the first tick, NP once the memory is full)
     float p[NP][FI];
     float wheels[2];
+    float extra[XI > 0 ? XI : 1];  // NNMAP_XI experiments: [0] side balance, [1] both side walls seen
 };
 
 struct Memory {
@@ -158,6 +163,14 @@ struct Memory {
         in.n = n;
         in.wheels[0] = enc_l / P.top_speed;
         in.wheels[1] = enc_r / P.top_speed;
+#if NNMAP_XI > 0
+        // Side balance from THIS tick's right (0) and left (2) hits, robot frame, /norm_m: their lateral positions
+        // are about -d_right and +d_left, so the mean is the offset from the middle (> 0: robot right of the middle).
+        bool both = cvalid[0] && cvalid[2];
+        in.extra[0] = both ? 0.5f * (in.p[0][1] + in.p[2][1]) : 0.0f;
+        if (XI > 1) in.extra[1] = both ? 1.0f : 0.0f;
+        for (int i = 2; i < XI; ++i) in.extra[i] = 0.0f;
+#endif
     }
 };
 
@@ -200,6 +213,7 @@ inline void Forward(const Weights& W, const Inputs& in, float out[NO]) {
     float invn = in.n > 0 ? 1.0f / (float)in.n : 0.0f;
     for (int j = 0; j < HP; ++j) { x[j] = in.n > 0 ? mx[j] : 0.0f; x[HP + j] = mean[j] * invn; }
     x[2 * HP] = in.wheels[0]; x[2 * HP + 1] = in.wheels[1];
+    for (int i = 0; i < XI; ++i) x[2 * HP + 2 + i] = in.extra[i];
     float u1[G1], u2[G2];
     for (int j = 0; j < G1; ++j) { float z = W.d1[j]; for (int i = 0; i < HI; ++i) z += x[i] * W.g1[i][j]; u1[j] = tanhf(z); }
     for (int j = 0; j < G2; ++j) { float z = W.d2[j]; for (int i = 0; i < G1; ++i) z += u1[i] * W.g2[i][j]; u2[j] = tanhf(z); }
