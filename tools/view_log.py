@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SENSORS = [[0.10076, -0.01024, -45.0], [0.10500, 0.0, 0.0], [0.09864, 0.00812, 45.0]]  # right, front, left
 BODY = {"front": 0.14, "rear": 0.04, "width": 0.14}
 TOF_MAX = 1.3
-MODES = {"0": "IDLE", "1": "PID", "2": "NN", "3": "LineFit", "4": "MANUAL", "5": "CALIB", "6": "NN-map", "7": "LF-Hough"}
+MODES = {"0": "IDLE", "1": "NN", "2": "PID", "3": "LineFit", "4": "MANUAL", "5": "CALIB", "6": "NN-map", "7": "LF-Hough"}
 
 
 def load(path):
