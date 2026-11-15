@@ -101,6 +101,8 @@ def download(s):
                 rows.append(ln[3:])
             elif ln.startswith("RLOG END"):
                 return header, rows, True
+            elif ln and not ln.startswith(("TEL", "T,", "R,", "RH,", "OK sending")):
+                print(f"\n  robot says: {ln}")  # anything else (a reboot, an error) explains a stalled download
         if time.time() - last_say > 0.5:
             last_say = time.time()
             print(f"\r  {len(rows)}" + (f" / {total}" if total else "") + " rows", end="", flush=True)
