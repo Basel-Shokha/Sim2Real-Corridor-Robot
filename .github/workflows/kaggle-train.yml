@@ -27,6 +27,9 @@ on:
       gpu_bench:
         description: "true = no training: run kaggle/gpu_kernel.py on a GPU (GPU simulator correctness + speed vs C++). Uses GPU quota."
         default: "false"
+      machine:
+        description: "cpu = normal CPU session; gpu = run the same command on a GPU session (its own CPU cores, counted apart from the 5 CPU sessions; uses GPU quota)"
+        default: "cpu"
 # Runs one at a time: two launches would upload the shared code dataset at the same moment, and a notebook started
 # while its dataset version is still processing gets no code (that crashed both runs on 5 Nov).
 # Experiment runs (cmd set) upload their own dataset src-<notebook>, so they only queue behind the same notebook.
@@ -63,6 +66,10 @@ jobs:
           CMD_B64=$(printf '%s' "$EXP_CMD" | base64 -w0)
           sed -i "s#__CMD_B64__#${CMD_B64}#" kaggle/train_kernel.py
           [ -n "$EXP_CMD" ] && echo "experiment command: $EXP_CMD" || true
+          if [ "${{ github.event.inputs.machine }}" = "gpu" ]; then
+            sed -i 's/"enable_gpu": false/"enable_gpu": true/' kaggle/kernel-metadata.json
+            echo "running on a GPU session (CPU code; extra parallel slot)"
+          fi
           if [ "${{ github.event.inputs.gpu_bench }}" = "true" ]; then
             sed -i 's/"code_file": "train_kernel.py"/"code_file": "gpu_kernel.py"/; s/"enable_gpu": false/"enable_gpu": true/' kaggle/kernel-metadata.json
             echo "GPU benchmark notebook (no training)"
