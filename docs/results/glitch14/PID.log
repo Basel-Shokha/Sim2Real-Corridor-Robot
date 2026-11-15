@@ -1,0 +1,36 @@
+# PID: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 2.5 | 2.5 | 8.3 | 40.0 | 41.4 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 195.1 |
+| tight broken | train | 2 | 55.0 | 42.5 | 62.5 | - | 50.7 |
+| tight broken | held-out | 2 | 0.0 | 0.0 | 0.0 | 0.0 | 208.5 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 7.5 | - | 20.8 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 15.6 | - | 20.9 |
+| 20 cm errors/gaps | train | 18 | 85.6 | 85.3 | 84.7 | - | 23.5 |
+| openings | train | 24 | 90.4 | 90.0 | 87.5 | - | 21.2 |
+| corner 90 | train | 8 | 50.0 | 63.8 | 76.2 | - | 18.7 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_PID.md
+PID resume from the current model: 1x 61.3 % 2x 31.2 % (train 1x 62.8, held-out 1x 0.0), centre 7.6 mm, steering change 0.082 m/s/s
+  r_PID gen 0: 1x 61.26 % 2x 31.25 %
+  r_PID gen 20: fitness 11589.7, 1x 59.80 % 2x 33.33 %
+  r_PID gen 40: fitness 11984.1, 1x 59.47 % 2x 32.50 %
+PID: no improvement (1x 61.3 % 2x 31.2 % (train 1x 62.8, held-out 1x 0.0), centre 7.6 mm, steering change 0.082 m/s/s vs current 1x 61.3 % 2x 31.2 % (train 1x 62.8, held-out 1x 0.0), centre 7.6 mm, steering change 0.082 m/s/s); model kept
+PID_resume: training wall time 11.1 min on 2 CPU threads
+# PID: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 2.5 | 2.5 | 8.3 | 40.0 | 41.4 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 195.1 |
+| tight broken | train | 2 | 55.0 | 42.5 | 62.5 | - | 50.7 |
+| tight broken | held-out | 2 | 0.0 | 0.0 | 0.0 | 0.0 | 208.5 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 7.5 | - | 20.8 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 15.6 | - | 20.9 |
+| 20 cm errors/gaps | train | 18 | 85.6 | 85.3 | 84.7 | - | 23.5 |
+| openings | train | 24 | 90.4 | 90.0 | 87.5 | - | 21.2 |
+| corner 90 | train | 8 | 50.0 | 63.8 | 76.2 | - | 18.7 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_PID.md
