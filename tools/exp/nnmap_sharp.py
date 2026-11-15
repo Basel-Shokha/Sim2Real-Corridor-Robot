@@ -3,6 +3,8 @@
 
     python tools/exp/nnmap_sharp.py run [HOLD] [full]   # HOLD = tof_glitch_max_hold_s (default 2.0, the trained value)
 
+    c24  (15 Nov, user): after the imitation, evolution strategies with the centring reward x4 (center_weight 24,
+         sigma 0.15) and centring-aware checkpoints (--sel-centre 1), for ES_SECONDS (default 2 h: GitHub's 6 h cap)
     full (15 Nov, user): also horseshoe turns (165 / 180 deg, the tightest drivable U) and EVERY sharp track driven
     both ways (tools/gen_reversed_tracks.py: start <-> end), so left and right, entry and exit are all seen.
 
@@ -93,8 +95,9 @@ def main():
         sys.exit(__doc__)
     hold = sys.argv[2] if len(sys.argv) > 2 else "2.0"
     full = "full" in sys.argv[3:]
+    c24 = "c24" in sys.argv[3:]
     os.makedirs(OUT, exist_ok=True)
-    tag = f"hold{hold}" + ("_full" if full else "")
+    tag = f"hold{hold}" + ("_full" if full else "") + ("_c24" if c24 else "")
     log = os.path.join(OUT, tag + ".log")
     t0 = time.time()
     sharp_train, sharp_held = make_tracks(full)
@@ -108,10 +111,23 @@ def main():
     open(log, "a").write(p.stdout + p.stderr)
     print(p.stdout[-2000:], flush=True)
     model = os.path.join(d, "out.txt") if os.path.exists(os.path.join(d, "out.txt")) else BASE
+    if c24:  # stage 2: heavy centring reward, keep a checkpoint that centres better at no more crashes
+        ov = cfg(hold, usual_train + sharp_train)
+        ov["sim_config.txt"].update({"center_weight": "24", "center_sigma_frac": "0.15"})
+        d2 = tune.workdir("NNMap", "sh_es", ov)
+        shutil.copy(model, os.path.join(d2, "start.txt"))
+        p = subprocess.run([exe, "--phase", "es", "--resume", "start.txt", "--gens", "1000000", "--seconds",
+                            os.environ.get("ES_SECONDS", "7200"), "--crash-extra", "3000", "--eval-every", "10",
+                            "--eval-trials", "4", "--sel-centre", "1", "--seed", "22", "--out", "out.txt"],
+                           cwd=d2, capture_output=True, text=True, env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
+        open(log, "a").write(p.stdout + p.stderr)
+        print(p.stdout[-1500:], flush=True)
+        if os.path.exists(os.path.join(d2, "out.txt")):
+            model = os.path.join(d2, "out.txt")
     dst = os.path.join(OUT, tag + ".txt")
     shutil.copy(model, dst)
     sets = (("sharp, trained on", sharp_train), ("sharp, HELD OUT", sharp_held), ("usual tracks (train + held-out)", usual_train + usual_held))
-    L = [f"# NN-map on sharp turns (glitch hold {hold} s{', horseshoes + both directions' if full else ''})", "",
+    L = [f"# NN-map on sharp turns (glitch hold {hold} s{', horseshoes + both directions' if full else ''}{', + ES centring x4' if c24 else ''})", "",
          f"DAgger from the run25 model at the run25 clocks, usual training tracks + {len(sharp_train)} sharp ones; {time.time() - t0:.0f} s.",
          f"Held-out sharp tracks: {', '.join(sharp_held)}. 20 runs per track, measured noise.", "",
          "| tracks | n | baseline crash % | new crash % | baseline centre mm | new centre mm |", "|---|---|---|---|---|---|"]
