@@ -1,0 +1,387 @@
+NN-map: 1626 weights, 132 tracks, 2 threads, control period 68 ms
+resumed from start.txt
+[DAgger start] resumed model: crash 124/528
+[DAgger 0] teacher share 0.50: 478/1056 episodes crashed while collecting, 255137 samples (3 s)
+    epoch 5: train loss 0.0088, validation loss 0.0089
+    epoch 10: train loss 0.0083, validation loss 0.0086
+    epoch 15: train loss 0.0081, validation loss 0.0081
+    epoch 20: train loss 0.0079, validation loss 0.0078
+    epoch 25: train loss 0.0077, validation loss 0.0078
+[DAgger 0] network alone: crash 106/528, finished 414, mean finish 21.41 s  -> saved
+[DAgger 1] teacher share 0.25: 359/1056 episodes crashed while collecting, 534940 samples (4 s)
+    epoch 5: train loss 0.0086, validation loss 0.0084
+    epoch 10: train loss 0.0083, validation loss 0.0084
+    epoch 15: train loss 0.0081, validation loss 0.0082
+    epoch 20: train loss 0.0080, validation loss 0.0080
+    epoch 25: train loss 0.0078, validation loss 0.0080
+[DAgger 1] network alone: crash 87/528, finished 433, mean finish 21.10 s  -> saved
+[DAgger 2] teacher share 0.12: 257/1056 episodes crashed while collecting, 700000 samples (5 s)
+    epoch 5: train loss 0.0079, validation loss 0.0079
+    epoch 10: train loss 0.0077, validation loss 0.0080
+    epoch 15: train loss 0.0075, validation loss 0.0077
+    epoch 20: train loss 0.0074, validation loss 0.0074
+    epoch 25: train loss 0.0073, validation loss 0.0074
+[DAgger 2] network alone: crash 94/528, finished 426, mean finish 21.10 s
+[DAgger 3] teacher share 0.06: 237/1056 episodes crashed while collecting, 700000 samples (5 s)
+    epoch 5: train loss 0.0080, validation loss 0.0084
+    epoch 10: train loss 0.0077, validation loss 0.0079
+    epoch 15: train loss 0.0075, validation loss 0.0077
+    epoch 20: train loss 0.0074, validation loss 0.0075
+    epoch 25: train loss 0.0073, validation loss 0.0075
+[DAgger 3] network alone: crash 91/528, finished 429, mean finish 21.05 s
+[DAgger 4] teacher share 0.03: 197/1056 episodes crashed while collecting, 700000 samples (5 s)
+    epoch 5: train loss 0.0079, validation loss 0.0083
+    epoch 10: train loss 0.0076, validation loss 0.0075
+    epoch 15: train loss 0.0074, validation loss 0.0076
+    epoch 20: train loss 0.0073, validation loss 0.0073
+    epoch 25: train loss 0.0071, validation loss 0.0071
+[DAgger 4] network alone: crash 90/528, finished 430, mean finish 21.07 s
+[DAgger 5] teacher share 0.02: 200/1056 episodes crashed while collecting, 700000 samples (5 s)
+    epoch 5: train loss 0.0078, validation loss 0.0077
+    epoch 10: train loss 0.0076, validation loss 0.0075
+    epoch 15: train loss 0.0074, validation loss 0.0073
+    epoch 20: train loss 0.0072, validation loss 0.0071
+    epoch 25: train loss 0.0071, validation loss 0.0070
+[DAgger 5] network alone: crash 109/528, finished 411, mean finish 21.17 s
+NN-map: 1626 weights, 52 tracks, 2 threads, control period 68 ms
+  sx_120_l_20            crash  4/20  finish 16  mean finish 15.2 s
+  sx_120_l_20_rev        crash 10/20  finish 10  mean finish 15.9 s
+  sx_120_l_22            crash  0/20  finish 20  mean finish 15.2 s
+  sx_120_l_22_rev        crash  7/20  finish 13  mean finish 15.9 s
+  sx_120_r_20            crash 15/20  finish  5  mean finish 15.1 s
+  sx_120_r_20_rev        crash 10/20  finish 10  mean finish 15.7 s
+  sx_120_r_22            crash  6/20  finish 14  mean finish 15.0 s
+  sx_120_r_22_rev        crash  2/20  finish 18  mean finish 15.8 s
+  sx_150_l_20            crash  4/20  finish 16  mean finish 16.6 s
+  sx_150_l_20_rev        crash 17/20  finish  3  mean finish 18.0 s
+  sx_150_l_22            crash  0/20  finish 20  mean finish 16.6 s
+  sx_150_l_22_rev        crash 14/20  finish  6  mean finish 17.8 s
+  sx_150_r_20            crash 19/20  finish  1  mean finish 16.7 s
+  sx_150_r_20_rev        crash 11/20  finish  9  mean finish 17.3 s
+  sx_150_r_22            crash 16/20  finish  4  mean finish 16.7 s
+  sx_150_r_22_rev        crash  5/20  finish 15  mean finish 17.3 s
+  sx_180_l_20            crash 15/20  finish  5  mean finish 18.2 s
+  sx_180_l_20_rev        crash 18/20  finish  2  mean finish 18.9 s
+  sx_180_l_22            crash  2/20  finish 18  mean finish 18.3 s
+  sx_180_l_22_rev        crash 14/20  finish  6  mean finish 19.1 s
+  sx_180_r_20            crash 20/20  finish  0  mean finish 0.0 s
+  sx_180_r_20_rev        crash 10/20  finish 10  mean finish 18.9 s
+  sx_180_r_22            crash 16/20  finish  4  mean finish 18.6 s
+  sx_180_r_22_rev        crash  2/20  finish 18  mean finish 19.1 s
+  sx_60_l_20             crash  1/20  finish 19  mean finish 12.7 s
+  sx_60_l_20_rev         crash  3/20  finish 17  mean finish 13.0 s
+  sx_60_l_22             crash  0/20  finish 20  mean finish 12.7 s
+  sx_60_l_22_rev         crash  0/20  finish 20  mean finish 13.0 s
+  sx_60_r_20             crash  7/20  finish 13  mean finish 13.1 s
+  sx_60_r_20_rev         crash  3/20  finish 17  mean finish 12.9 s
+  sx_60_r_22             crash  0/20  finish 20  mean finish 12.8 s
+  sx_60_r_22_rev         crash  0/20  finish 20  mean finish 12.8 s
+  sx_75_l_20             crash  1/20  finish 19  mean finish 13.4 s
+  sx_75_l_20_rev         crash  8/20  finish 12  mean finish 13.8 s
+  sx_75_l_22             crash  0/20  finish 20  mean finish 13.6 s
+  sx_75_l_22_rev         crash  0/20  finish 20  mean finish 13.8 s
+  sx_75_r_20             crash 12/20  finish  8  mean finish 13.7 s
+  sx_75_r_20_rev         crash  3/20  finish 17  mean finish 13.6 s
+  sx_75_r_22             crash  0/20  finish 20  mean finish 13.6 s
+  sx_75_r_22_rev         crash  1/20  finish 19  mean finish 13.6 s
+  sx_90_l_20             crash  2/20  finish 18  mean finish 14.4 s
+  sx_90_l_20_rev         crash 10/20  finish 10  mean finish 14.5 s
+  sx_90_l_22             crash  0/20  finish 20  mean finish 14.3 s
+  sx_90_l_22_rev         crash  0/20  finish 20  mean finish 14.4 s
+  sx_90_r_20             crash  9/20  finish 11  mean finish 14.2 s
+  sx_90_r_20_rev         crash  3/20  finish 17  mean finish 14.3 s
+  sx_90_r_22             crash  0/20  finish 20  mean finish 14.3 s
+  sx_90_r_22_rev         crash  1/20  finish 19  mean finish 14.3 s
+  sx_s90_lr_20           crash 12/20  finish  8  mean finish 18.7 s
+  sx_s90_lr_20_rev       crash 15/20  finish  5  mean finish 19.9 s
+  sx_s90_rl_20           crash 16/20  finish  4  mean finish 18.8 s
+  sx_s90_rl_20_rev       crash 16/20  finish  4  mean finish 20.3 s
+TOTAL crash 360/1040 = 34.6 %, finished 680, mean finish 14.90 s
+CENTRE mean |err| 7.87 mm, rms 10.96 mm over 152527 parallel ticks
+NN-map: 1626 weights, 52 tracks, 2 threads, control period 68 ms
+  sx_120_l_20            crash  4/20  finish 16  mean finish 16.3 s
+  sx_120_l_20_rev        crash  9/20  finish 11  mean finish 16.6 s
+  sx_120_l_22            crash  0/20  finish 20  mean finish 16.4 s
+  sx_120_l_22_rev        crash  0/20  finish 20  mean finish 17.0 s
+  sx_120_r_20            crash 11/20  finish  9  mean finish 16.3 s
+  sx_120_r_20_rev        crash  7/20  finish 13  mean finish 16.7 s
+  sx_120_r_22            crash  0/20  finish 20  mean finish 16.5 s
+  sx_120_r_22_rev        crash  1/20  finish 19  mean finish 16.9 s
+  sx_150_l_20            crash  8/20  finish 12  mean finish 17.9 s
+  sx_150_l_20_rev        crash  9/20  finish 11  mean finish 18.4 s
+  sx_150_l_22            crash  1/20  finish 19  mean finish 18.1 s
+  sx_150_l_22_rev        crash  2/20  finish 18  mean finish 18.7 s
+  sx_150_r_20            crash 13/20  finish  7  mean finish 17.8 s
+  sx_150_r_20_rev        crash 12/20  finish  8  mean finish 18.5 s
+  sx_150_r_22            crash  4/20  finish 16  mean finish 18.2 s
+  sx_150_r_22_rev        crash  2/20  finish 18  mean finish 18.7 s
+  sx_180_l_20            crash 17/20  finish  3  mean finish 20.5 s
+  sx_180_l_20_rev        crash 13/20  finish  7  mean finish 20.1 s
+  sx_180_l_22            crash  2/20  finish 18  mean finish 20.2 s
+  sx_180_l_22_rev        crash  1/20  finish 19  mean finish 20.7 s
+  sx_180_r_20            crash 20/20  finish  0  mean finish 0.0 s
+  sx_180_r_20_rev        crash 13/20  finish  7  mean finish 20.9 s
+  sx_180_r_22            crash  4/20  finish 16  mean finish 20.0 s
+  sx_180_r_22_rev        crash  2/20  finish 18  mean finish 20.9 s
+  sx_60_l_20             crash  0/20  finish 20  mean finish 13.1 s
+  sx_60_l_20_rev         crash  1/20  finish 19  mean finish 13.1 s
+  sx_60_l_22             crash  0/20  finish 20  mean finish 13.1 s
+  sx_60_l_22_rev         crash  0/20  finish 20  mean finish 13.1 s
+  sx_60_r_20             crash  1/20  finish 19  mean finish 13.2 s
+  sx_60_r_20_rev         crash  2/20  finish 18  mean finish 13.1 s
+  sx_60_r_22             crash  0/20  finish 20  mean finish 13.2 s
+  sx_60_r_22_rev         crash  0/20  finish 20  mean finish 13.1 s
+  sx_75_l_20             crash  0/20  finish 20  mean finish 14.2 s
+  sx_75_l_20_rev         crash  1/20  finish 19  mean finish 14.1 s
+  sx_75_l_22             crash  0/20  finish 20  mean finish 14.3 s
+  sx_75_l_22_rev         crash  0/20  finish 20  mean finish 14.2 s
+  sx_75_r_20             crash  1/20  finish 19  mean finish 14.1 s
+  sx_75_r_20_rev         crash  0/20  finish 20  mean finish 14.1 s
+  sx_75_r_22             crash  0/20  finish 20  mean finish 14.3 s
+  sx_75_r_22_rev         crash  0/20  finish 20  mean finish 14.2 s
+  sx_90_l_20             crash  2/20  finish 18  mean finish 15.3 s
+  sx_90_l_20_rev         crash  4/20  finish 16  mean finish 15.0 s
+  sx_90_l_22             crash  0/20  finish 20  mean finish 15.3 s
+  sx_90_l_22_rev         crash  0/20  finish 20  mean finish 15.2 s
+  sx_90_r_20             crash  3/20  finish 17  mean finish 15.0 s
+  sx_90_r_20_rev         crash  3/20  finish 17  mean finish 15.1 s
+  sx_90_r_22             crash  0/20  finish 20  mean finish 15.2 s
+  sx_90_r_22_rev         crash  0/20  finish 20  mean finish 15.2 s
+  sx_s90_lr_20           crash  5/20  finish 15  mean finish 20.8 s
+  sx_s90_lr_20_rev       crash  7/20  finish 13  mean finish 21.4 s
+  sx_s90_rl_20           crash  9/20  finish 11  mean finish 20.5 s
+  sx_s90_rl_20_rev       crash 12/20  finish  8  mean finish 21.6 s
+TOTAL crash 206/1040 = 19.8 %, finished 834, mean finish 16.12 s
+CENTRE mean |err| 7.87 mm, rms 10.70 mm over 195623 parallel ticks
+NN-map: 1626 weights, 28 tracks, 2 threads, control period 68 ms
+  sx_105_l_20            crash  3/20  finish 17  mean finish 14.6 s
+  sx_105_l_20_rev        crash  8/20  finish 12  mean finish 15.2 s
+  sx_105_l_22            crash  1/20  finish 19  mean finish 14.6 s
+  sx_105_l_22_rev        crash  0/20  finish 20  mean finish 15.1 s
+  sx_105_r_20            crash 12/20  finish  8  mean finish 14.5 s
+  sx_105_r_20_rev        crash  6/20  finish 14  mean finish 15.0 s
+  sx_105_r_22            crash  0/20  finish 20  mean finish 14.5 s
+  sx_105_r_22_rev        crash  0/20  finish 20  mean finish 15.1 s
+  sx_135_l_20            crash  5/20  finish 15  mean finish 15.8 s
+  sx_135_l_20_rev        crash 18/20  finish  2  mean finish 17.1 s
+  sx_135_l_22            crash  0/20  finish 20  mean finish 15.9 s
+  sx_135_l_22_rev        crash 14/20  finish  6  mean finish 16.8 s
+  sx_135_r_20            crash 19/20  finish  1  mean finish 15.9 s
+  sx_135_r_20_rev        crash 12/20  finish  8  mean finish 16.6 s
+  sx_135_r_22            crash 14/20  finish  6  mean finish 15.7 s
+  sx_135_r_22_rev        crash  4/20  finish 16  mean finish 16.6 s
+  sx_165_l_20            crash 11/20  finish  9  mean finish 17.6 s
+  sx_165_l_20_rev        crash 18/20  finish  2  mean finish 18.1 s
+  sx_165_l_22            crash  0/20  finish 20  mean finish 17.5 s
+  sx_165_l_22_rev        crash 12/20  finish  8  mean finish 18.5 s
+  sx_165_r_20            crash 20/20  finish  0  mean finish 0.0 s
+  sx_165_r_20_rev        crash 11/20  finish  9  mean finish 18.2 s
+  sx_165_r_22            crash 14/20  finish  6  mean finish 17.8 s
+  sx_165_r_22_rev        crash  2/20  finish 18  mean finish 18.3 s
+  sx_s90_lr_22           crash  2/20  finish 18  mean finish 19.2 s
+  sx_s90_lr_22_rev       crash  2/20  finish 18  mean finish 19.8 s
+  sx_s90_rl_22           crash  1/20  finish 19  mean finish 19.0 s
+  sx_s90_rl_22_rev       crash  2/20  finish 18  mean finish 19.7 s
+TOTAL crash 211/560 = 37.7 %, finished 349, mean finish 16.73 s
+CENTRE mean |err| 8.25 mm, rms 11.29 mm over 89169 parallel ticks
+NN-map: 1626 weights, 28 tracks, 2 threads, control period 68 ms
+  sx_105_l_20            crash  2/20  finish 18  mean finish 15.6 s
+  sx_105_l_20_rev        crash  8/20  finish 12  mean finish 15.8 s
+  sx_105_l_22            crash  0/20  finish 20  mean finish 15.6 s
+  sx_105_l_22_rev        crash  0/20  finish 20  mean finish 16.1 s
+  sx_105_r_20            crash  5/20  finish 15  mean finish 15.6 s
+  sx_105_r_20_rev        crash  5/20  finish 15  mean finish 15.9 s
+  sx_105_r_22            crash  0/20  finish 20  mean finish 15.6 s
+  sx_105_r_22_rev        crash  0/20  finish 20  mean finish 16.1 s
+  sx_135_l_20            crash  7/20  finish 13  mean finish 17.1 s
+  sx_135_l_20_rev        crash  9/20  finish 11  mean finish 17.7 s
+  sx_135_l_22            crash  0/20  finish 20  mean finish 17.2 s
+  sx_135_l_22_rev        crash  1/20  finish 19  mean finish 17.8 s
+  sx_135_r_20            crash 12/20  finish  8  mean finish 17.2 s
+  sx_135_r_20_rev        crash 10/20  finish 10  mean finish 17.6 s
+  sx_135_r_22            crash  3/20  finish 17  mean finish 17.3 s
+  sx_135_r_22_rev        crash  2/20  finish 18  mean finish 17.8 s
+  sx_165_l_20            crash 14/20  finish  6  mean finish 19.2 s
+  sx_165_l_20_rev        crash 14/20  finish  6  mean finish 19.4 s
+  sx_165_l_22            crash  2/20  finish 18  mean finish 19.3 s
+  sx_165_l_22_rev        crash  1/20  finish 19  mean finish 19.8 s
+  sx_165_r_20            crash 19/20  finish  1  mean finish 18.2 s
+  sx_165_r_20_rev        crash 12/20  finish  8  mean finish 20.0 s
+  sx_165_r_22            crash  4/20  finish 16  mean finish 19.2 s
+  sx_165_r_22_rev        crash  2/20  finish 18  mean finish 20.1 s
+  sx_s90_lr_22           crash  0/20  finish 20  mean finish 20.9 s
+  sx_s90_lr_22_rev       crash  1/20  finish 19  mean finish 21.6 s
+  sx_s90_rl_22           crash  2/20  finish 18  mean finish 20.7 s
+  sx_s90_rl_22_rev       crash  0/20  finish 20  mean finish 21.5 s
+TOTAL crash 135/560 = 24.1 %, finished 425, mean finish 18.07 s
+CENTRE mean |err| 8.42 mm, rms 11.32 mm over 113790 parallel ticks
+NN-map: 1626 weights, 82 tracks, 2 threads, control period 68 ms
+  c90_l_18               crash  7/20  finish 13  mean finish 19.8 s
+  c90_l_18_rev           crash  6/20  finish 14  mean finish 20.3 s
+  c90_l_20               crash  2/20  finish 18  mean finish 16.2 s
+  c90_l_20_rev           crash  7/20  finish 13  mean finish 16.4 s
+  c90_r_18               crash 11/20  finish  9  mean finish 19.9 s
+  c90_r_18_rev           crash  6/20  finish 14  mean finish 20.4 s
+  c90_r_20               crash 10/20  finish 10  mean finish 16.3 s
+  c90_r_20_rev           crash  3/20  finish 17  mean finish 16.2 s
+  long_track             crash  0/20  finish 20  mean finish 60.8 s
+  long_track_rev         crash  0/20  finish 20  mean finish 56.4 s
+  m_s90_18               crash 18/20  finish  2  mean finish 31.9 s
+  m_s90_18_rev           crash 15/20  finish  5  mean finish 32.5 s
+  m_s90_20               crash 17/20  finish  3  mean finish 25.8 s
+  m_s90_20_rev           crash 13/20  finish  7  mean finish 26.0 s
+  n_straight_short       crash  0/20  finish 20  mean finish 23.2 s
+  n_straight_short2      crash  0/20  finish 20  mean finish 45.5 s
+  n_straight_short2_rev  crash  0/20  finish 20  mean finish 40.6 s
+  n_straight_short_rev   crash  0/20  finish 20  mean finish 18.8 s
+  o_end_18               crash  1/20  finish 19  mean finish 20.4 s
+  o_end_18_rev           crash  1/20  finish 19  mean finish 20.4 s
+  o_end_20               crash  0/20  finish 20  mean finish 20.4 s
+  o_end_20_rev           crash  0/20  finish 20  mean finish 20.5 s
+  o_gap_l_18             crash  1/20  finish 19  mean finish 20.4 s
+  o_gap_l_18_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_l_20             crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_l_20_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_r_18             crash  1/20  finish 19  mean finish 20.3 s
+  o_gap_r_18_rev         crash  1/20  finish 19  mean finish 20.1 s
+  o_gap_r_20             crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_r_20_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gaps_18              crash  1/20  finish 19  mean finish 20.5 s
+  o_gaps_18_rev          crash  1/20  finish 19  mean finish 20.5 s
+  o_gaps_20              crash  0/20  finish 20  mean finish 20.5 s
+  o_gaps_20_rev          crash  0/20  finish 20  mean finish 20.5 s
+  o_start_l_18           crash  2/20  finish 18  mean finish 20.4 s
+  o_start_l_18_rev       crash  0/20  finish 20  mean finish 20.3 s
+  o_start_l_20           crash  1/20  finish 19  mean finish 20.5 s
+  o_start_l_20_rev       crash  0/20  finish 20  mean finish 20.4 s
+  o_start_r_18           crash  0/20  finish 20  mean finish 20.4 s
+  o_start_r_18_rev       crash  0/20  finish 20  mean finish 20.3 s
+  o_start_r_20           crash  0/20  finish 20  mean finish 20.4 s
+  o_start_r_20_rev       crash  0/20  finish 20  mean finish 20.4 s
+  smooth_loop            crash  0/20  finish 20  mean finish 194.2 s
+  smooth_loop_rev        crash  0/20  finish 20  mean finish 192.6 s
+  t18_angle_l            crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_l_rev        crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_off          crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_off_rev      crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_r            crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_r_rev        crash  1/20  finish 19  mean finish 20.5 s
+  t18_straight           crash  1/20  finish 19  mean finish 20.5 s
+  t18_straight_rev       crash  1/20  finish 19  mean finish 20.5 s
+  t19_angle_l            crash  2/20  finish 18  mean finish 20.6 s
+  t19_angle_l_rev        crash  3/20  finish 17  mean finish 20.5 s
+  t19_angle_off          crash  3/20  finish 17  mean finish 20.7 s
+  t19_angle_off_rev      crash  3/20  finish 17  mean finish 20.5 s
+  t19_angle_r            crash  2/20  finish 18  mean finish 20.7 s
+  t19_angle_r_rev        crash  4/20  finish 16  mean finish 20.5 s
+  t19_straight           crash  2/20  finish 18  mean finish 20.6 s
+  t19_straight_rev       crash  4/20  finish 16  mean finish 20.5 s
+  tight_broken           crash  1/20  finish 19  mean finish 54.2 s
+  tight_broken1          crash  0/20  finish 20  mean finish 215.4 s
+  tight_broken1_rev      crash 20/20  finish  0  mean finish 0.0 s
+  tight_broken_rev       crash  0/20  finish 20  mean finish 49.2 s
+  w20_bend_l             crash 20/20  finish  0  mean finish 0.0 s
+  w20_bend_l_rev         crash 13/20  finish  7  mean finish 20.1 s
+  w20_bend_r             crash 10/20  finish 10  mean finish 20.2 s
+  w20_bend_r_rev         crash  8/20  finish 12  mean finish 20.6 s
+  w20_bumps              crash  0/20  finish 20  mean finish 22.9 s
+  w20_bumps_rev          crash  0/20  finish 20  mean finish 23.4 s
+  w20_err_A              crash  2/20  finish 18  mean finish 22.9 s
+  w20_err_A_rev          crash  2/20  finish 18  mean finish 23.5 s
+  w20_err_B              crash  1/20  finish 19  mean finish 23.1 s
+  w20_err_B_rev          crash  2/20  finish 18  mean finish 23.7 s
+  w20_err_C              crash  0/20  finish 20  mean finish 23.1 s
+  w20_err_C_rev          crash  2/20  finish 18  mean finish 23.7 s
+  w20_gaps_A             crash  0/20  finish 20  mean finish 23.0 s
+  w20_gaps_A_rev         crash  0/20  finish 20  mean finish 23.6 s
+  w20_gaps_B             crash  0/20  finish 20  mean finish 23.2 s
+  w20_gaps_B_rev         crash  1/20  finish 19  mean finish 23.6 s
+  w20_s                  crash 20/20  finish  0  mean finish 0.0 s
+  w20_s_rev              crash 19/20  finish  1  mean finish 28.0 s
+TOTAL crash 277/1640 = 16.9 %, finished 1363, mean finish 31.48 s
+CENTRE mean |err| 15.75 mm, rms 44.69 mm over 646881 parallel ticks
+NN-map: 1626 weights, 82 tracks, 2 threads, control period 68 ms
+  c90_l_18               crash  8/20  finish 12  mean finish 20.0 s
+  c90_l_18_rev           crash  5/20  finish 15  mean finish 20.6 s
+  c90_l_20               crash  3/20  finish 17  mean finish 17.1 s
+  c90_l_20_rev           crash  3/20  finish 17  mean finish 17.0 s
+  c90_r_18               crash 12/20  finish  8  mean finish 20.0 s
+  c90_r_18_rev           crash  9/20  finish 11  mean finish 20.4 s
+  c90_r_20               crash  5/20  finish 15  mean finish 16.9 s
+  c90_r_20_rev           crash  3/20  finish 17  mean finish 17.0 s
+  long_track             crash  0/20  finish 20  mean finish 60.9 s
+  long_track_rev         crash  0/20  finish 20  mean finish 56.4 s
+  m_s90_18               crash 18/20  finish  2  mean finish 32.3 s
+  m_s90_18_rev           crash 16/20  finish  4  mean finish 32.8 s
+  m_s90_20               crash  8/20  finish 12  mean finish 27.2 s
+  m_s90_20_rev           crash  3/20  finish 17  mean finish 27.3 s
+  n_straight_short       crash  0/20  finish 20  mean finish 23.2 s
+  n_straight_short2      crash  0/20  finish 20  mean finish 45.5 s
+  n_straight_short2_rev  crash  0/20  finish 20  mean finish 40.9 s
+  n_straight_short_rev   crash  0/20  finish 20  mean finish 18.9 s
+  o_end_18               crash  1/20  finish 19  mean finish 20.5 s
+  o_end_18_rev           crash  1/20  finish 19  mean finish 20.4 s
+  o_end_20               crash  0/20  finish 20  mean finish 20.5 s
+  o_end_20_rev           crash  0/20  finish 20  mean finish 20.5 s
+  o_gap_l_18             crash  1/20  finish 19  mean finish 20.4 s
+  o_gap_l_18_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_l_20             crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_l_20_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_r_18             crash  0/20  finish 20  mean finish 20.2 s
+  o_gap_r_18_rev         crash  2/20  finish 18  mean finish 20.1 s
+  o_gap_r_20             crash  0/20  finish 20  mean finish 20.4 s
+  o_gap_r_20_rev         crash  0/20  finish 20  mean finish 20.4 s
+  o_gaps_18              crash  1/20  finish 19  mean finish 20.5 s
+  o_gaps_18_rev          crash  0/20  finish 20  mean finish 20.5 s
+  o_gaps_20              crash  0/20  finish 20  mean finish 20.5 s
+  o_gaps_20_rev          crash  0/20  finish 20  mean finish 20.5 s
+  o_start_l_18           crash  2/20  finish 18  mean finish 20.4 s
+  o_start_l_18_rev       crash  0/20  finish 20  mean finish 20.3 s
+  o_start_l_20           crash  1/20  finish 19  mean finish 20.4 s
+  o_start_l_20_rev       crash  0/20  finish 20  mean finish 20.4 s
+  o_start_r_18           crash  1/20  finish 19  mean finish 20.4 s
+  o_start_r_18_rev       crash  0/20  finish 20  mean finish 20.4 s
+  o_start_r_20           crash  1/20  finish 19  mean finish 20.5 s
+  o_start_r_20_rev       crash  0/20  finish 20  mean finish 20.4 s
+  smooth_loop            crash  0/20  finish 20  mean finish 195.8 s
+  smooth_loop_rev        crash  0/20  finish 20  mean finish 194.9 s
+  t18_angle_l            crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_l_rev        crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_off          crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_off_rev      crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_r            crash  1/20  finish 19  mean finish 20.5 s
+  t18_angle_r_rev        crash  1/20  finish 19  mean finish 20.5 s
+  t18_straight           crash  1/20  finish 19  mean finish 20.4 s
+  t18_straight_rev       crash  1/20  finish 19  mean finish 20.5 s
+  t19_angle_l            crash  2/20  finish 18  mean finish 20.7 s
+  t19_angle_l_rev        crash  3/20  finish 17  mean finish 20.5 s
+  t19_angle_off          crash  2/20  finish 18  mean finish 20.7 s
+  t19_angle_off_rev      crash  4/20  finish 16  mean finish 20.6 s
+  t19_angle_r            crash  2/20  finish 18  mean finish 20.7 s
+  t19_angle_r_rev        crash  3/20  finish 17  mean finish 20.5 s
+  t19_straight           crash  2/20  finish 18  mean finish 20.7 s
+  t19_straight_rev       crash  4/20  finish 16  mean finish 20.6 s
+  tight_broken           crash  0/20  finish 20  mean finish 54.0 s
+  tight_broken1          crash  0/20  finish 20  mean finish 199.1 s
+  tight_broken1_rev      crash  0/20  finish 20  mean finish 213.8 s
+  tight_broken_rev       crash  0/20  finish 20  mean finish 49.4 s
+  w20_bend_l             crash  6/20  finish 14  mean finish 20.8 s
+  w20_bend_l_rev         crash 11/20  finish  9  mean finish 21.1 s
+  w20_bend_r             crash  7/20  finish 13  mean finish 20.9 s
+  w20_bend_r_rev         crash  5/20  finish 15  mean finish 21.3 s
+  w20_bumps              crash  0/20  finish 20  mean finish 22.9 s
+  w20_bumps_rev          crash  0/20  finish 20  mean finish 23.4 s
+  w20_err_A              crash  1/20  finish 19  mean finish 22.9 s
+  w20_err_A_rev          crash  2/20  finish 18  mean finish 23.5 s
+  w20_err_B              crash  1/20  finish 19  mean finish 23.0 s
+  w20_err_B_rev          crash  2/20  finish 18  mean finish 23.5 s
+  w20_err_C              crash  1/20  finish 19  mean finish 22.9 s
+  w20_err_C_rev          crash  1/20  finish 19  mean finish 23.5 s
+  w20_gaps_A             crash  0/20  finish 20  mean finish 23.0 s
+  w20_gaps_A_rev         crash  0/20  finish 20  mean finish 23.6 s
+  w20_gaps_B             crash  0/20  finish 20  mean finish 22.9 s
+  w20_gaps_B_rev         crash  0/20  finish 20  mean finish 23.4 s
+  w20_s                  crash 15/20  finish  5  mean finish 28.9 s
+  w20_s_rev              crash 10/20  finish 10  mean finish 29.6 s
+TOTAL crash 196/1640 = 12.0 %, finished 1444, mean finish 33.60 s
+CENTRE mean |err| 26.53 mm, rms 63.72 mm over 702214 parallel ticks
