@@ -3,6 +3,8 @@
 
     python tools/exp/nnmap_sharp.py run [HOLD] [full]   # HOLD = tof_glitch_max_hold_s (default 2.0, the trained value)
 
+    cs24 (15 Nov, user): like c24 but the x4 centring reward ONLY on straight tracks (centre line turns < 10 deg in
+         total, found from the track files); curves and sharp turns keep the normal weight 6
     c24  (15 Nov, user): after the imitation, evolution strategies with the centring reward x4 (center_weight 24,
          sigma 0.15) and centring-aware checkpoints (--sel-centre 1), for ES_SECONDS (default 2 h: GitHub's 6 h cap)
     full (15 Nov, user): also horseshoe turns (165 / 180 deg, the tightest drivable U) and EVERY sharp track driven
@@ -70,6 +72,24 @@ def make_tracks(full=False):
     return [t for t in made if t not in held], held
 
 
+def straight_tracks(names, max_turn_deg=10.0):
+    """Tracks whose centre line turns less than max_turn_deg in total (sum of |heading changes| along it)."""
+    import math
+    out = []
+    for n in names:
+        try:
+            pts = [tuple(map(float, l.split()[1:3])) for l in open(os.path.join(ROOT, "tracks", n + ".track")) if l.startswith("center ")]
+        except OSError:
+            continue
+        if len(pts) < 3:
+            continue
+        hd = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(pts, pts[1:]) if math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6]
+        turn = sum(abs(math.remainder(b - a, 2 * math.pi)) for a, b in zip(hd, hd[1:]))
+        if math.degrees(turn) < max_turn_deg:
+            out.append(n)
+    return out
+
+
 def cfg(hold, train=None):
     o = {"sim_config.txt": {"control_period_s": "0.068"},
          "error_params.txt": {"steer_max_step": "0.03", "tof_latency_jitter_s": "0.044", "tof_glitch_max_hold_s": hold}}
@@ -95,9 +115,10 @@ def main():
         sys.exit(__doc__)
     hold = sys.argv[2] if len(sys.argv) > 2 else "2.0"
     full = "full" in sys.argv[3:]
-    c24 = "c24" in sys.argv[3:]
+    c24 = "c24" in sys.argv[3:] or "cs24" in sys.argv[3:]
+    straight_only = "cs24" in sys.argv[3:]
     os.makedirs(OUT, exist_ok=True)
-    tag = f"hold{hold}" + ("_full" if full else "") + ("_c24" if c24 else "")
+    tag = f"hold{hold}" + ("_full" if full else "") + (("_cs24" if straight_only else "_c24") if c24 else "")
     log = os.path.join(OUT, tag + ".log")
     t0 = time.time()
     sharp_train, sharp_held = make_tracks(full)
@@ -113,7 +134,13 @@ def main():
     model = os.path.join(d, "out.txt") if os.path.exists(os.path.join(d, "out.txt")) else BASE
     if c24:  # stage 2: heavy centring reward, keep a checkpoint that centres better at no more crashes
         ov = cfg(hold, usual_train + sharp_train)
-        ov["sim_config.txt"].update({"center_weight": "24", "center_sigma_frac": "0.15"})
+        if straight_only:
+            st = straight_tracks(usual_train + sharp_train)
+            print(f"straight tracks ({len(st)}): {', '.join(st)}", flush=True)
+            open(log, "a").write(f"straight tracks ({len(st)}): {', '.join(st)}\n")
+            ov["sim_config.txt"].update({"center_weight_straight": "24", "center_straight_tracks": ", ".join(st)})
+        else:
+            ov["sim_config.txt"].update({"center_weight": "24", "center_sigma_frac": "0.15"})
         d2 = tune.workdir("NNMap", "sh_es", ov)
         shutil.copy(model, os.path.join(d2, "start.txt"))
         p = subprocess.run([exe, "--phase", "es", "--resume", "start.txt", "--gens", "1000000", "--seconds",
@@ -127,7 +154,7 @@ def main():
     dst = os.path.join(OUT, tag + ".txt")
     shutil.copy(model, dst)
     sets = (("sharp, trained on", sharp_train), ("sharp, HELD OUT", sharp_held), ("usual tracks (train + held-out)", usual_train + usual_held))
-    L = [f"# NN-map on sharp turns (glitch hold {hold} s{', horseshoes + both directions' if full else ''}{', + ES centring x4' if c24 else ''})", "",
+    L = [f"# NN-map on sharp turns (glitch hold {hold} s{', horseshoes + both directions' if full else ''}{(', + ES centring x4 on straight tracks only' if straight_only else ', + ES centring x4') if c24 else ''})", "",
          f"DAgger from the run25 model at the run25 clocks, usual training tracks + {len(sharp_train)} sharp ones; {time.time() - t0:.0f} s.",
          f"Held-out sharp tracks: {', '.join(sharp_held)}. 20 runs per track, measured noise.", "",
          "| tracks | n | baseline crash % | new crash % | baseline centre mm | new centre mm |", "|---|---|---|---|---|---|"]

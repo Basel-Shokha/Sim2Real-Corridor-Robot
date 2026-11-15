@@ -207,6 +207,10 @@ struct SimConfig {
     // driven parallel and centred worth many times a sloppy one.
     float parallel_weight = 4.0f;
     float center_weight = 6.0f;
+    // Nov 15: a different centring weight on STRAIGHT tracks only (center_straight_tracks); < 0 = center_weight.
+    // On curves / sharp turns cutting toward the inside can be right, so heavy centring is kept to the straights.
+    float center_weight_straight = -1.0f;
+    std::vector<std::string> center_straight_tracks;
     float heading_sigma_deg = 12.0f;
     float center_sigma_frac = 0.30f;
     float crash_penalty = 200.0f;
@@ -268,6 +272,12 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "side_angle_max_deg") ss >> config.side_angle_max_deg;
             else if (key == "side_angle_start_deg") ss >> config.side_angle_start_deg;
             else if (key == "track_name") ss >> legacy_track_name;
+            else if (key == "center_weight_straight") ss >> config.center_weight_straight;
+            else if (key == "center_straight_tracks") {
+                std::string rest;
+                std::getline(ss, rest);
+                config.center_straight_tracks = SplitTrackList(rest);
+            }
             else if (key == "train_tracks") {
                 std::string rest;
                 std::getline(ss, rest);

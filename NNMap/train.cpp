@@ -369,6 +369,10 @@ static float Reward(const MapBrain& brain, const LoadedTrack& t, const SimConfig
     const int MAX_STEPS = std::min(cfg.MaxSteps(), (int)(max_s / SIMULATION_DT));
     const float PW = 100.0f, HALF_W = 0.5f * cfg.chassis_width_m;
     const float hs = cfg.heading_sigma_deg * (PI_F / 180.0f);
+    // centring weight of THIS track: center_weight_straight on the listed straight tracks (Nov 15), else center_weight
+    float cw = cfg.center_weight;
+    if (cfg.center_weight_straight >= 0.0f)
+        for (const auto& n : cfg.center_straight_tracks) if (n == t.name) { cw = cfg.center_weight_straight; break; }
     float prev_s = guide.At(bot.pos, bot.theta).s;
     for (int step = 0; step < MAX_STEPS; ++step) {
         bot.Step(active, cfg, rng, fin);
@@ -383,7 +387,7 @@ static float Reward(const MapBrain& brain, const LoadedTrack& t, const SimConfig
                 float p = std::exp(-(q.heading_err * q.heading_err) / (hs * hs));
                 float fh = std::max(0.02f, q.half_width - HALF_W);
                 float e = q.center_err / (cfg.center_sigma_frac * fh);
-                progress += ds * (1.0f + cfg.parallel_weight * p + cfg.center_weight * std::exp(-e * e));
+                progress += ds * (1.0f + cfg.parallel_weight * p + cw * std::exp(-e * e));
             } else backward_m -= ds;
         }
         float a_l = bot.v_l / bot.brain.hw.max_linear_speed, a_r = bot.v_r / bot.brain.hw.max_linear_speed;
@@ -408,7 +412,7 @@ static float Reward(const MapBrain& brain, const LoadedTrack& t, const SimConfig
         } else last_turn_sign = 0;
         if (bot.finished) { finished = true; break; }
     }
-    float score = progress * PW - backward_m * PW * (1.0f + cfg.parallel_weight + cfg.center_weight)
+    float score = progress * PW - backward_m * PW * (1.0f + cfg.parallel_weight + cw)
                 - action_change * cfg.smooth_weight - approach * 2.0f - wobble * cfg.wobble_weight
                 - (died ? cfg.crash_penalty : 0.0f);
     if (finished) {
