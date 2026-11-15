@@ -65,7 +65,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(steer_step,  DEF_STEER_MAX_STEP, 0, 0.2, "logic", "max change of each wheel target per control tick m/s (0 = off)"),
     PD(emerg_max_s, DEF_EMERG_MAX_S, 0.1, 5, "logic", "emergency: reverse phase time limit s"),
     PD(glitch_m,    DEF_GLITCH_THRESHOLD_M, 0, 4, "logic", "ToF glitch filter threshold m"),
-    PD(glitch_hold_s, 0.14, 0, 2, "logic", "ToF glitch filter max hold s: 0.14 = at most 2 readings at the 68 ms tick; a jump lasting 3+ readings is real (turn / opening). Trained with 2.0 (wall gaps), real tracks have no gaps"),
+    PD(glitch_hold_s, DEF_GLITCH_MAX_HOLD_S, 0, 2, "logic", "ToF glitch filter max hold s (2.0 = trained value; 0.14 = at most 2 readings at 68 ms: in sim today's models crash more with it, PID 35 -> 61 %, NN-map 11 -> 16 %)"),
     PD(tof_min,     TOF_MIN_RANGE_M, 0, 1, "logic", "ToF readings clamped up to this m"),
     PD(tof_max,     TOF_MAX_RANGE_M, 0.5, 4, "logic", "ToF max range m: farther = no return"),
     PD(tof_bias_r,  DEF_TOF_BIAS_RIGHT_M, -0.1, 0.1, "logic", "right ToF bias m (reading - true), subtracted"),
