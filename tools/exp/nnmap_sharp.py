@@ -36,6 +36,11 @@ import tune  # noqa: E402
 OUT = os.path.join(ROOT, "docs", "results", "nnmap_sharp")
 BASE = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
 TEACHER = ["--t-ref", "0.11", "--t-look", "0.04"]
+# PLAN=1 (env): the planning teacher (NNMap/Teacher.hpp, 15 Nov) with centring 3: in sim at 68 ms it crashes 1.2 %
+# on the sharp + horseshoe tracks (old teacher 10 %) and 5.5 % on the usual ones (9.1 %), centre 4.5-6 mm.
+if os.environ.get("PLAN") == "1":
+    TEACHER = TEACHER + ["--t-plan", "1", "--t-centre", os.environ.get("PLAN_CENTRE", "3.0")]
+SCRATCH = os.environ.get("SCRATCH") == "1"  # DAgger from scratch instead of from the run25 model
 
 
 def make_tracks(full=False):
@@ -118,7 +123,7 @@ def main():
     c24 = "c24" in sys.argv[3:] or "cs24" in sys.argv[3:]
     straight_only = "cs24" in sys.argv[3:]
     os.makedirs(OUT, exist_ok=True)
-    tag = f"hold{hold}" + ("_full" if full else "") + (("_cs24" if straight_only else "_c24") if c24 else "")
+    tag = ("plan_" if os.environ.get("PLAN") == "1" else "") + ("scratch_" if SCRATCH else "") + f"hold{hold}" + ("_full" if full else "") + (("_cs24" if straight_only else "_c24") if c24 else "")
     log = os.path.join(OUT, tag + ".log")
     t0 = time.time()
     sharp_train, sharp_held = make_tracks(full)
@@ -126,7 +131,7 @@ def main():
     exe = tune.build_train("NNMap")
     d = tune.workdir("NNMap", "sh_train", cfg(hold, usual_train + sharp_train))
     shutil.copy(BASE, os.path.join(d, "start.txt"))
-    p = subprocess.run([exe, "--phase", "dagger", "--resume", "start.txt", "--iters", "6", "--episodes", "8", "--rec-every", "1",
+    p = subprocess.run([exe, "--phase", "dagger", "--resume", "none" if SCRATCH else "start.txt", "--iters", "6", "--episodes", "8", "--rec-every", "1",
                         "--cap", "700000", "--seed", "21", "--out", "out.txt"] + TEACHER, cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
     open(log, "a").write(p.stdout + p.stderr)
