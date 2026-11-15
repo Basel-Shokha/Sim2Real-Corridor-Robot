@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""nnmap_sharp.py - teach NN-map sharp turns like the real track (15 Nov photo: 70-110 deg corners, a ~120 deg bend).
+
+    python tools/exp/nnmap_sharp.py run [HOLD]      # HOLD = tof_glitch_max_hold_s (default 2.0, the trained value)
+
+1. Generates sharp-turn tracks into tracks/ (this checkout only): one turn of 60 / 75 / 90 / 105 / 120 / 135 / 150 deg
+   at the tightest drivable radius (0.22 m), left and right, corridors 20 and 22 cm; S-bends of two 90 deg turns.
+   Geometries the body cannot pass are skipped (gen_narrow_tracks checks the sweep).
+   HELD OUT (never trained on, the honest test): every *_105_* and *_135_* track and the 22 cm S-bend.
+2. Fine-tunes the run25 NN-map (the firmware's model) at the run25 clocks (68 ms) by DAgger, with the usual training
+   tracks + the new sharp ones.
+3. Evaluates baseline vs new, 20 runs per track: on the sharp tracks (trained / held out) and on all usual tracks.
+Results: docs/results/nnmap_sharp/hold<HOLD>.md, the model hold<HOLD>.txt, the log.
+"""
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "tune"))
+import gen_narrow_tracks as g  # noqa: E402
+import tune  # noqa: E402
+
+OUT = os.path.join(ROOT, "docs", "results", "nnmap_sharp")
+BASE = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
+TEACHER = ["--t-ref", "0.11", "--t-look", "0.04"]
+
+
+def make_tracks():
+    made = []
+    for W in (0.20, 0.22):
+        w = int(round(W * 100))
+        R = max(0.22, g.rc_min(W, 0.010))
+        for ang in (60, 75, 90, 105, 120, 135, 150):
+            for s, side in ((1, "l"), (-1, "r")):
+                nm = f"sx_{ang}_{side}_{w}"
+                try:
+                    g.write_track(nm, g.Path(W).straight(0.7).arc(s * ang, R, margin=0.010).straight(0.9), False, {},
+                                  random.Random(7700 + ang * 3 + w + s), False)
+                    made.append(nm)
+                except BaseException as e:  # not drivable: skipped
+                    print("skip", nm, str(e)[-80:])
+        for s, side in ((1, "lr"), (-1, "rl")):
+            nm = f"sx_s90_{side}_{w}"
+            try:
+                g.write_track(nm, g.Path(W).straight(0.6).arc(s * 90, R, margin=0.010).straight(0.35)
+                              .arc(-s * 90, R, margin=0.010).straight(0.7), False, {}, random.Random(7800 + w + s), False)
+                made.append(nm)
+            except BaseException as e:
+                print("skip", nm, str(e)[-80:])
+    held = [t for t in made if "_105_" in t or "_135_" in t or t.startswith("sx_s90_") and t.endswith("_22")]
+    return [t for t in made if t not in held], held
+
+
+def cfg(hold, train=None):
+    o = {"sim_config.txt": {"control_period_s": "0.068"},
+         "error_params.txt": {"steer_max_step": "0.03", "tof_latency_jitter_s": "0.044", "tof_glitch_max_hold_s": hold}}
+    if train:
+        o["sim_config.txt"]["train_tracks"] = ", ".join(train)
+    return o
+
+
+def evaluate(exe, model, tracks, hold, tag, log):
+    d = tune.workdir("NNMap", "sh_eval_" + tag, cfg(hold))
+    shutil.copy(model, os.path.join(d, "best_nnmap_model.txt"))
+    p = subprocess.run([exe, "--phase", "eval", "--trials", os.environ.get("EVAL_TRIALS", "20"), "--tracks", ",".join(tracks),
+                        "--model", "best_nnmap_model.txt"], cwd=d, capture_output=True, text=True,
+                       env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
+    open(log, "a").write(p.stdout + p.stderr)
+    t = re.search(r"TOTAL crash (\d+)/(\d+) = ([\d.]+) %", p.stdout)
+    c = re.search(r"CENTRE mean \|err\| ([\d.]+) mm", p.stdout)
+    return (t.group(3) if t else "?"), (c.group(1) if c else "?")
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] != "run":
+        sys.exit(__doc__)
+    hold = sys.argv[2] if len(sys.argv) > 2 else "2.0"
+    os.makedirs(OUT, exist_ok=True)
+    log = os.path.join(OUT, f"hold{hold}.log")
+    t0 = time.time()
+    sharp_train, sharp_held = make_tracks()
+    usual_train, usual_held = tune.track_sets("NNMap")
+    exe = tune.build_train("NNMap")
+    d = tune.workdir("NNMap", "sh_train", cfg(hold, usual_train + sharp_train))
+    shutil.copy(BASE, os.path.join(d, "start.txt"))
+    p = subprocess.run([exe, "--phase", "dagger", "--resume", "start.txt", "--iters", "6", "--episodes", "8", "--rec-every", "1",
+                        "--cap", "700000", "--seed", "21", "--out", "out.txt"] + TEACHER, cwd=d, capture_output=True, text=True,
+                       env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
+    open(log, "a").write(p.stdout + p.stderr)
+    print(p.stdout[-2000:], flush=True)
+    model = os.path.join(d, "out.txt") if os.path.exists(os.path.join(d, "out.txt")) else BASE
+    dst = os.path.join(OUT, f"hold{hold}.txt")
+    shutil.copy(model, dst)
+    sets = (("sharp, trained on", sharp_train), ("sharp, HELD OUT", sharp_held), ("usual tracks (train + held-out)", usual_train + usual_held))
+    L = [f"# NN-map on sharp turns (glitch hold {hold} s)", "",
+         f"DAgger from the run25 model at the run25 clocks, usual training tracks + {len(sharp_train)} sharp ones; {time.time() - t0:.0f} s.",
+         f"Held-out sharp tracks: {', '.join(sharp_held)}. 20 runs per track, measured noise.", "",
+         "| tracks | n | baseline crash % | new crash % | baseline centre mm | new centre mm |", "|---|---|---|---|---|---|"]
+    for lab, ts in sets:
+        b = evaluate(exe, BASE, ts, hold, "b" + str(len(L)), log)
+        n = evaluate(exe, dst, ts, hold, "n" + str(len(L)), log)
+        L.append(f"| {lab} | {len(ts)} | {b[0]} | {n[0]} | {b[1]} | {n[1]} |")
+        print(L[-1], flush=True)
+    open(os.path.join(OUT, f"hold{hold}.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()
