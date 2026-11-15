@@ -1,0 +1,38 @@
+# LineFitHough: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 0.0 | 0.0 | 3.3 | 10.8 | 40.5 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 190.6 |
+| tight broken | train | 2 | 0.0 | 25.0 | 17.5 | - | 50.4 |
+| tight broken | held-out | 2 | 0.0 | 0.0 | 0.0 | 0.0 | 214.1 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 12.5 | - | 20.5 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 28.1 | - | 20.6 |
+| 20 cm errors/gaps | train | 18 | 43.6 | 43.6 | 45.8 | - | 23.2 |
+| openings | train | 24 | 94.8 | 91.7 | 89.6 | - | 21.5 |
+| corner 90 | train | 8 | 100.0 | 100.0 | 98.1 | - | 20.4 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_LineFitHough.md
+LineFitHough resume from the current model: 1x 55.2 % 2x 10.0 % (train 1x 56.5, held-out 1x 0.0), centre 6.6 mm, steering change 0.049 m/s/s
+  r_LineFitHough gen 0: 1x 55.16 % 2x 10.00 %
+  r_LineFitHough gen 10: fitness 16934.5, 1x 39.31 % 2x 7.50 %
+  r_LineFitHough gen 20: fitness 17939.9, 1x 37.03 % 2x 7.50 %
+  r_LineFitHough gen 30: fitness 17362.9, 1x 37.03 % 2x 12.08 %
+  r_LineFitHough gen 40: fitness 16973.7, 1x 36.54 % 2x 9.17 %
+LineFitHough: IMPROVED 1x 55.2 % 2x 10.0 % (train 1x 56.5, held-out 1x 0.0), centre 6.6 mm, steering change 0.049 m/s/s -> 1x 37.0 % 2x 7.5 % (train 1x 38.0, held-out 1x 0.0), centre 12.1 mm, steering change 0.046 m/s/s; model updated
+LineFitHough_resume: training wall time 204.8 min on 2 CPU threads
+# LineFitHough: crash % per track type (20 runs per track per noise level; trial 0 = file spawn, others random feasible start poses; '-' = not run: max_noise_mult in sim_config.txt)
+
+| Track type | Set | Tracks | 0x | 0.5x | 1x | 2x | mean finish s (1x) |
+|---|---|---|---|---|---|---|---|
+| straight | train | 6 | 0.8 | 0.0 | 1.7 | 6.7 | 40.7 |
+| loop | train | 2 | 0.0 | 0.0 | 0.0 | - | 190.7 |
+| tight broken | train | 2 | 0.0 | 2.5 | 5.0 | - | 51.3 |
+| tight broken | held-out | 2 | 0.0 | 0.0 | 0.0 | 0.0 | 223.9 |
+| narrow 18 cm | train | 8 | 0.0 | 0.0 | 12.5 | - | 20.6 |
+| tiles 19 cm | train | 8 | 0.0 | 0.0 | 11.9 | - | 20.6 |
+| 20 cm errors/gaps | train | 18 | 44.2 | 43.6 | 43.6 | - | 23.3 |
+| openings | train | 24 | 28.5 | 20.8 | 37.7 | - | 26.4 |
+| corner 90 | train | 8 | 100.0 | 100.0 | 98.1 | - | 20.0 |
+| mixed S90 | train | 4 | 100.0 | 100.0 | 100.0 | - | - |
+wrote docs/results/narrow/bench_LineFitHough.md
