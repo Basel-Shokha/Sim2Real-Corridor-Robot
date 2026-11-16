@@ -97,6 +97,10 @@ struct Teacher {
     }
     // filt (16 Nov): the robot's output smoothing as it is now; the plans run every command through a copy of it, like
     // the robot does (turn low-pass + accel limits + wheel step). Without it the teacher planned turns the robot could not make.
+    // Rewind search (16 Nov, user: "when it crashes undo the last steps and try other stuff"): the caller may forbid
+    // first moves (ban: ids si * n_w + ia) at this tick; the move taken is returned in choice.
+    static inline thread_local const std::vector<int>* ban = nullptr;
+    static inline thread_local int choice = -1;
     bool Plan(const StraightGuide& g, const std::vector<Wall>& walls, Vec2 pos, float theta, float top, float w_max,
               float vl0, float vr0, float& v, float& w, const smooth::Filter* filt = nullptr) const {
         std::vector<const Wall*> near;
@@ -115,6 +119,8 @@ struct Teacher {
         for (int si = 0; si < nsp; ++si) {
             const float sf = speeds[si];
             for (int ia = 0; ia < tp.n_w; ++ia) {
+                const int id = si * tp.n_w + ia;
+                if (ban && std::find(ban->begin(), ban->end(), id) != ban->end()) continue;
                 float wa = w_max * (-1.0f + 2.0f * ia / (tp.n_w - 1));
                 for (int ib = 0; ib < tp.n_w; ++ib) {
                     float wb = w_max * (-1.0f + 2.0f * ib / (tp.n_w - 1));
@@ -159,7 +165,7 @@ struct Teacher {
                         float prog = q1.ok ? q1.s - q0.s : 0.0f;
                         sc = prog + tp.clear_worth * std::min(minc, tp.clear_cap) - tp.centre_worth * (ncen ? cen / ncen : 0.0f);
                     }
-                    if (sc > best) { best = sc; bv = top * sf; bw = wa; }
+                    if (sc > best) { best = sc; bv = top * sf; bw = wa; choice = id; }
                 }
             }
         }

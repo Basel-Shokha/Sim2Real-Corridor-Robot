@@ -48,6 +48,8 @@ static inline unsigned SeedMix(unsigned a, unsigned b) {
     return h;
 }
 
+static int g_rewind = 0;  // rewind tries per run for the teacher (--t-rewind, 16 Nov)
+
 struct Args {
     std::string phase = "dagger", tracks = "train", out = "best_nnmap_model.txt", resume = "", model = "best_nnmap_model.txt";
     unsigned seed = 0;
@@ -98,6 +100,7 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--t-nw") a.t_nw = std::stoi(nx());
         else if (k == "--t-centre") a.t_centre = std::stof(nx());
         else if (k == "--t-slowplan") a.t_slow2 = std::stof(nx());
+        else if (k == "--t-rewind") g_rewind = std::stoi(nx());
         else if (k == "--t-halfw") a.t_halfw = std::stof(nx());
         else if (k == "--t-cap") a.t_cap = std::stof(nx());
         else if (k == "--t-filter") a.t_filter = std::stoi(nx());
@@ -176,15 +179,37 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
         SetupEpisode(e, t, cfg, brain, seed_base + k, 777 + k * 31 + jobs[j].t, k > 0);
         const Wall* f = t.finish.has_finish ? &t.finish.segment : nullptr;
         int s = 0;
+        // Rewind search (g_rewind > 0, teacher only): keep a copy of the episode at every tick; on a crash go back
+        // 2, 4, 8, 16, 32 ticks (growing with the tries) and forbid the moves already taken there, up to g_rewind tries.
+        std::vector<Episode> snap; std::vector<std::vector<int>> bans; std::vector<int> took;
+        int tries = 0;
         for (; s < steps_cap; ++s) {
             if (teacher) {
+                if (g_rewind > 0) {
+                    if ((int)snap.size() <= s) { snap.resize(s + 1); bans.resize(s + 1); took.resize(s + 1, -1); }
+                    snap[s] = e;
+                    Teacher::ban = &bans[s];
+                }
                 float v, w;
+                Teacher::choice = -1;
                 teacher->Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w,
                              e.bot.last_eff_v_l, e.bot.last_eff_v_r, &e.bot.steer);
+                Teacher::ban = nullptr;
+                if (g_rewind > 0) took[s] = Teacher::choice;
                 e.bot.teacher_drive = true;
                 TeacherWheels(e.bot.brain, v, w, e.bot.teacher_l, e.bot.teacher_r);
             }
             e.bot.Step(e.walls, cfg, e.rng, f);
+            if (teacher && g_rewind > 0 && !e.bot.alive && tries < g_rewind) {
+                const int back = 2 << std::min(tries / 3, 4);
+                const int r = std::max(0, s - back);
+                ++tries;
+                e = snap[r];
+                if (took[r] >= 0) bans[r].push_back(took[r]);
+                for (int q = r + 1; q <= s && q < (int)bans.size(); ++q) bans[q].clear();
+                s = r - 1;
+                continue;
+            }
             if (!e.bot.alive || e.bot.finished) break;
             if ((s + 1) * SIMULATION_DT > 1.0f) {
                 auto q = t.guide.At(e.bot.pos, e.bot.theta);
