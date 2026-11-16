@@ -358,3 +358,15 @@ planning teacher: 22 ticks x 68 ms, 11 x 11 turn rates x 4 speeds, body +0.140/-
   sx_s90_rl_22_rev       crash  0/5  finish  5  mean finish 18.9 s
 TOTAL crash 10/400 = 2.5 %, finished 390, mean finish 15.47 s
 CENTRE mean |err| 3.19 mm, rms 5.04 mm over 81333 parallel ticks
+
+== fixed: wheel cap 0.11 + robot smoothing / big
+NN-map: 1626 weights, 6 tracks, 4 threads, control period 68 ms
+planning teacher: 22 ticks x 68 ms, 11 x 11 turn rates x 4 speeds, body +0.140/-0.040 m, width 0.140 m
+  bonus_big_1            crash  0/5  finish  5  mean finish 115.3 s
+  bonus_big_1_rev        crash  0/5  finish  5  mean finish 115.5 s
+  bonus_big_2            crash  0/5  finish  5  mean finish 124.7 s
+  bonus_big_2_rev        crash  0/5  finish  5  mean finish 124.9 s
+  bonus_big_3            crash  0/5  finish  5  mean finish 115.9 s
+  bonus_big_3_rev        crash  0/5  finish  5  mean finish 115.8 s
+TOTAL crash 0/30 = 0.0 %, finished 30, mean finish 118.70 s
+CENTRE mean |err| 5.13 mm, rms 7.57 mm over 49914 parallel ticks
