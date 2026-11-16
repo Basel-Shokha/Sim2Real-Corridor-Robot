@@ -19,6 +19,22 @@ struct TeacherParams {
     float slow_per_rad = 0.45f;   // speed fraction lost per radian of bend ahead
     float slow_per_kappa = 0.03f; // speed fraction lost per 1/m of commanded curvature
     float min_frac = 0.35f;       // never slower than this fraction of the top speed
+    // ---- Planning teacher (Nov 15; plan = 1, else the pure pursuit above). Every tick it rolls out many short command
+    // plans in a model of the robot (the real tick, wheel speed-change limit, top speed, body outline) against the
+    // REAL walls, and takes the first command of the plan that gets furthest along the track without touching a wall
+    // (a little clearance is worth a little progress). It slows down only when no faster plan survives.
+    int plan = 0;
+    float dt = 0.068f;            // control tick (s), = SIMULATION_DT
+    int horizon = 22;             // ticks looked ahead (22 x 68 ms = 1.5 s)
+    int split = 5;                // plan = turn rate A for `split` ticks, then turn rate B
+    int n_w = 11;                 // turn-rate levels per segment, -w_max .. w_max
+    float max_step = 0.03f;       // wheel speed change per tick (m/s), = steer_max_step
+    float track_w = 0.1242f;      // wheel track (m)
+    float front = 0.14f, rear = 0.04f, half_w = 0.07f;  // body outline around the axle midpoint (m)
+    float clear_need = 0.003f;    // closer than this to a wall = a collision in the plan
+    float clear_worth = 0.5f;     // m of progress one m of clearance is worth (up to clear_cap)
+    float clear_cap = 0.02f;
+    float centre_worth = 0.0f;    // m of progress lost per m of mean |centre error| along the plan (0 = off)
 };
 
 struct Teacher {
@@ -48,9 +64,89 @@ struct Teacher {
         return true;
     }
 
+    static float SegDist2(Vec2 a, Vec2 b, Vec2 c, Vec2 d) {  // squared distance between segments ab and cd
+        auto cross = [](float ax, float ay, float bx, float by) { return ax * by - ay * bx; };
+        float rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y;
+        float den = cross(rx, ry, sx, sy);
+        if (std::abs(den) > 1e-12f) {
+            float t = cross(c.x - a.x, c.y - a.y, sx, sy) / den, u = cross(c.x - a.x, c.y - a.y, rx, ry) / den;
+            if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0.0f;  // they cross
+        }
+        auto pd = [](Vec2 p, Vec2 a, Vec2 b) {
+            float ex = b.x - a.x, ey = b.y - a.y, L = ex * ex + ey * ey;
+            float t = L > 0 ? std::clamp(((p.x - a.x) * ex + (p.y - a.y) * ey) / L, 0.0f, 1.0f) : 0.0f;
+            float dx = p.x - (a.x + t * ex), dy = p.y - (a.y + t * ey);
+            return dx * dx + dy * dy;
+        };
+        return std::min({pd(a, c, d), pd(b, c, d), pd(c, a, b), pd(d, a, b)});
+    }
+    // Clearance (m) between the body outline at (x, y, th) and the nearby walls.
+    float Clearance(float x, float y, float th, const std::vector<const Wall*>& near) const {
+        float c = std::cos(th), s = std::sin(th);
+        auto P = [&](float fx, float fy) { return Vec2{x + c * fx - s * fy, y + s * fx + c * fy}; };
+        Vec2 q[4] = {P(tp.front, tp.half_w), P(tp.front, -tp.half_w), P(-tp.rear, -tp.half_w), P(-tp.rear, tp.half_w)};
+        float best = 1e9f;
+        for (const Wall* wl : near)
+            for (int e = 0; e < 4; ++e) best = std::min(best, SegDist2(q[e], q[(e + 1) & 3], wl->p1, wl->p2));
+        return std::sqrt(best);
+    }
+    bool Plan(const StraightGuide& g, const std::vector<Wall>& walls, Vec2 pos, float theta, float top, float w_max,
+              float vl0, float vr0, float& v, float& w) const {
+        std::vector<const Wall*> near;
+        const float R = 0.35f + 0.16f * tp.dt * tp.horizon + tp.front;  // anything the body can reach in the horizon
+        for (const Wall& wl : walls) {
+            Vec2 a = wl.p1, b = wl.p2;
+            float d2 = SegDist2(pos, pos, a, b);
+            if (d2 < R * R) near.push_back(&wl);
+        }
+        StraightGuide::Query q0 = g.At(pos, theta);
+        if (!q0.ok) return false;
+        const float speeds[4] = {1.0f, 0.8f, 0.6f, 0.4f};
+        float best = -1e30f; float bv = 0.0f, bw = 0.0f;
+        const int SUB = 3;
+        for (float sf : speeds) {
+            for (int ia = 0; ia < tp.n_w; ++ia) {
+                float wa = w_max * (-1.0f + 2.0f * ia / (tp.n_w - 1));
+                for (int ib = 0; ib < tp.n_w; ++ib) {
+                    float wb = w_max * (-1.0f + 2.0f * ib / (tp.n_w - 1));
+                    float x = pos.x, y = pos.y, th = theta, vl = vl0, vr = vr0, minc = 1e9f, cen = 0.0f;
+                    int crash_at = -1, ncen = 0;
+                    for (int k = 0; k < tp.horizon; ++k) {
+                        float vv = top * sf, ww = k < tp.split ? wa : wb;
+                        float tl = std::clamp(vv - ww * tp.track_w * 0.5f, -top, top);
+                        float tr = std::clamp(vv + ww * tp.track_w * 0.5f, -top, top);
+                        vl += std::clamp(tl - vl, -tp.max_step, tp.max_step);
+                        vr += std::clamp(tr - vr, -tp.max_step, tp.max_step);
+                        float h = tp.dt / SUB, lv = 0.5f * (vl + vr), av = (vr - vl) / tp.track_w;
+                        for (int u = 0; u < SUB; ++u) { x += lv * std::cos(th) * h; y += lv * std::sin(th) * h; th += av * h; }
+                        float cl = Clearance(x, y, th, near);
+                        minc = std::min(minc, cl);
+                        if (cl < tp.clear_need) { crash_at = k; break; }
+                        if (tp.centre_worth > 0.0f && (k % 4 == 3 || k == tp.horizon - 1)) {
+                            StraightGuide::Query qc = g.At(Vec2{x, y}, th);
+                            if (qc.ok) { cen += std::abs(qc.center_err); ++ncen; }
+                        }
+                    }
+                    float sc;
+                    if (crash_at >= 0) sc = -100.0f + 0.01f * crash_at;
+                    else {
+                        StraightGuide::Query q1 = g.At(Vec2{x, y}, th);
+                        float prog = q1.ok ? q1.s - q0.s : 0.0f;
+                        sc = prog + tp.clear_worth * std::min(minc, tp.clear_cap) - tp.centre_worth * (ncen ? cen / ncen : 0.0f);
+                    }
+                    if (sc > best) { best = sc; bv = top * sf; bw = wa; }
+                }
+            }
+        }
+        v = bv; w = std::clamp(bw, -w_max, w_max);
+        return true;
+    }
+
     // Wanted speed (m/s) and turn rate (rad/s), limited like the network's output (v in 0..top, |w| <= w_max).
+    // vl0 / vr0: the wheels' current speeds (the planning teacher starts its rollouts from them).
     bool Act(const StraightGuide& g, const std::vector<Wall>& walls, Vec2 pos, float theta, float top, float w_max,
-             float& v, float& w) const {
+             float& v, float& w, float vl0 = 0.0f, float vr0 = 0.0f) const {
+        if (tp.plan && Plan(g, walls, pos, theta, top, w_max, vl0, vr0, v, w)) return true;
         float c = std::cos(theta), s = std::sin(theta);
         Vec2 P{pos.x + tp.ref_x_m * c, pos.y + tp.ref_x_m * s};
         StraightGuide::Query q = g.At(P, theta);

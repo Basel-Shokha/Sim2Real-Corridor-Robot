@@ -43,12 +43,42 @@ ERR = {"steer_max_step": "0.03", "tof_latency_jitter_s": "0.044", "tof_glitch_ma
 ENV = dict(os.environ, OMP_NUM_THREADS=tune.THREADS)
 
 
-def build5():
-    exe = os.path.join(tune.WORK, "bin", "train_NNMap5" + tune.EXE)
+def build5(src="NNMap5"):
+    """src NNMap5 (5 sensors) or ../NNMap (the project's 3-sensor simulator), both with the deeper network."""
+    exe = os.path.join(tune.WORK, "bin", "train_" + os.path.basename(src) + "_deep" + tune.EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     subprocess.run(["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "tools", "tune", "xlsx_stub")] + DEEP
-                   + ["train.cpp", "-o", exe], cwd=os.path.join(B, "NNMap5"), check=True)
+                   + ["train.cpp", "-o", exe], cwd=os.path.join(B, src), check=True)
     return exe
+
+
+def fair(n):
+    """FAIR=3 / FAIR=5 (16 Nov, user: "extra info can't make it worse"): the SAME recipe for both robots, only the
+    sensor count differs: same deeper network, planning teacher (centring 3), DAgger from scratch, no centring ES,
+    same tracks and seeds. Writes results/fair_<n>.md + fair_<n>_model.txt."""
+    log = os.path.join(OUT, f"fair_{n}.log")
+    t0 = time.time()
+    sharp_train, sharp_held = S.make_tracks(True)
+    usual_train, usual_held = tune.track_sets("NNMap")
+    big = sorted(f[:-6] for f in os.listdir(os.path.join(B, "tracks")) if f.endswith(".track"))
+    src = os.path.join(B, "NNMap5") if n == 5 else os.path.join(ROOT, "NNMap")
+    exe = build5("NNMap5" if n == 5 else "../NNMap")
+    d = workdir(f"fair{n}", src, {"train_tracks": ", ".join(usual_train + sharp_train)})
+    run(exe, d, ["--phase", "dagger", "--resume", "none", "--iters", os.environ.get("DAGGER_ITERS", "10"),
+                 "--episodes", os.environ.get("DAGGER_EPISODES", "10"), "--rec-every", "1", "--cap", "1200000", "--seed", "55",
+                 "--out", "m.txt"] + TEACHER + ["--t-plan", "1", "--t-centre", "3.0"], log)
+    dst = os.path.join(OUT, f"fair_{n}_model.txt")
+    shutil.copy(os.path.join(d, "m.txt"), dst)
+    L = [f"# Fair test, {n} sensors", "", f"Deeper net, planning teacher c3, DAgger from scratch, no ES; {time.time() - t0:.0f} s. 20 runs per track.", "",
+         "| tracks | n | crash % | mean finish s | centre mm |", "|---|---|---|---|---|"]
+    per = {}
+    for lab, ts in (("usual tracks (train + held-out)", usual_train + usual_held), ("sharp turns, HELD OUT", sharp_held), ("BIG tracks", big)):
+        r = evaluate(exe, src, dst, ts, f"f{n}_{len(L)}", log)
+        L.append(f"| {lab} | {len(ts)} | {r[0]} | {r[1]} | {r[2]} |")
+        per.update(r[3])
+    L += ["", "| big track | crashes / runs |", "|---|---|"] + [f"| {t} | {per[t][0]}/{per[t][1]} |" for t in big if t in per]
+    open(os.path.join(OUT, f"fair_{n}.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
 
 
 def workdir(name, src_dir, extra=None):
@@ -92,6 +122,8 @@ def evaluate(exe, src_dir, model, tracks, tag, log):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if os.environ.get("FAIR"):
+        return fair(int(os.environ["FAIR"]))
     log = os.path.join(OUT, "bonus.log")
     t0 = time.time()
     sharp_train, sharp_held = S.make_tracks(True)  # into tracks/ of this (throw-away) checkout

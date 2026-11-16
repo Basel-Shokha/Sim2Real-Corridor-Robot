@@ -54,6 +54,8 @@ struct Args {
     int trials = 10, iters = 6, episodes = 4, epochs = 25, rec_every = 2, cap = 250000, gens = 300, pairs = 24;
     int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
+    int t_plan = 0, t_horizon = 22, t_nw = 11;
+    float t_centre = 0.0f;
     float crash_extra = 3000.0f;
     int sel_centre = 0;  // ES checkpoints: 1 = also keep a model that centres better at no more crashes (Nov 15)
     float max_s = 90.0f, sigma = 0.01f, lr = 0.003f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
@@ -91,6 +93,10 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--dart") a.dart = std::stof(nx());
         else if (k == "--wd") a.wd = std::stof(nx());
         else if (k == "--t-ref") a.t_ref = std::stof(nx());
+        else if (k == "--t-plan") a.t_plan = std::stoi(nx());
+        else if (k == "--t-horizon") a.t_horizon = std::stoi(nx());
+        else if (k == "--t-nw") a.t_nw = std::stoi(nx());
+        else if (k == "--t-centre") a.t_centre = std::stof(nx());
         else if (k == "--t-true") a.t_true = std::stof(nx());
         else if (k == "--t-look") a.t_look = std::stof(nx());
         else if (k == "--t-slow") a.t_slow = std::stof(nx());
@@ -165,7 +171,8 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
         for (; s < steps_cap; ++s) {
             if (teacher) {
                 float v, w;
-                teacher->Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w);
+                teacher->Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w,
+                             e.bot.last_eff_v_l, e.bot.last_eff_v_r);
                 e.bot.teacher_drive = true;
                 TeacherWheels(e.bot.brain, v, w, e.bot.teacher_l, e.bot.teacher_r);
             }
@@ -283,7 +290,8 @@ static void Collect(const MapBrain& brain, const std::vector<LoadedTrack>& track
         for (int s = 0; s < steps_cap; ++s) {
             if (s % CHUNK == 0) teacher_drives = U(pr) < beta;
             float v, w;
-            T.Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w);
+            T.Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w,
+                  e.bot.last_eff_v_l, e.bot.last_eff_v_r);
             e.bot.teacher_drive = teacher_drives;
             if (teacher_drives) {
                 dart = 0.95f * dart + 0.31f * a.dart * brain.P.omega_max * N(pr);  // slow random steering error
@@ -525,6 +533,16 @@ int main(int argc, char** argv) {
     if (a.t_slow >= 0) T.tp.slow_per_rad = a.t_slow;
     if (a.t_min > 0) T.tp.min_frac = a.t_min;
     if (a.t_kap >= 0) T.tp.slow_per_kappa = a.t_kap;
+    if (a.t_plan) {  // planning teacher: the robot model it plans with = this config
+        T.tp.plan = 1; T.tp.dt = SIMULATION_DT; T.tp.horizon = a.t_horizon; T.tp.n_w = a.t_nw;
+        T.tp.max_step = cfg.steer_max_step > 0 ? cfg.steer_max_step : 0.03f; T.tp.track_w = cfg.track_width_m;
+        T.tp.front = cfg.chassis_front_m > 0 ? cfg.chassis_front_m : 0.6f * cfg.chassis_length_m;
+        T.tp.rear = cfg.chassis_rear_m > 0 ? cfg.chassis_rear_m : 0.4f * cfg.chassis_length_m;
+        T.tp.half_w = 0.5f * cfg.chassis_width_m;
+        T.tp.centre_worth = a.t_centre;
+        std::printf("planning teacher: %d ticks x %.0f ms, %d x %d turn rates x 4 speeds, body +%.3f/-%.3f m, width %.3f m\n",
+                    T.tp.horizon, T.tp.dt * 1000, T.tp.n_w, T.tp.n_w, T.tp.front, T.tp.rear, 2 * T.tp.half_w);
+    }
     MapBrain brain(cfg, SeedMix(a.seed, 1u));
     if (a.phase == "teacher") {
         PrintEval(Evaluate(brain, tracks, cfg, a.trials, 2000, &T, 240.0f), true);
