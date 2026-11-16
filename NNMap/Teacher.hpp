@@ -6,6 +6,7 @@
 // The network never copies its inputs, only its decisions (speed, turn rate) at the states the network reaches.
 #include "StraightGuide.hpp"
 #include "Raycast.hpp"
+#include "../firmware/robot_fw/steer_smooth.h"
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -34,6 +35,10 @@ struct TeacherParams {
     float clear_need = 0.003f;    // closer than this to a wall = a collision in the plan
     float clear_worth = 0.5f;     // m of progress one m of clearance is worth (up to clear_cap)
     float clear_cap = 0.02f;
+    float wheel_cap = 0.0f;       // fastest a wheel really turns (m/s; motor limit), 0 = top speed (16 Nov)
+    int use_filter = 0;           // 1 = plans go through the robot's output smoothing (16 Nov fix)
+    float slow = 0.0f;            // 1 = also plan at 25 % and 10 % of top speed (16 Nov: can creep through tight spots)
+    float tau = 0.0f;             // motor lag (s) in the plan's wheel model, 0 = wheels follow at once (16 Nov)
     float centre_worth = 0.0f;    // m of progress lost per m of mean |centre error| along the plan (0 = off)
 };
 
@@ -90,8 +95,10 @@ struct Teacher {
             for (int e = 0; e < 4; ++e) best = std::min(best, SegDist2(q[e], q[(e + 1) & 3], wl->p1, wl->p2));
         return std::sqrt(best);
     }
+    // filt (16 Nov): the robot's output smoothing as it is now; the plans run every command through a copy of it, like
+    // the robot does (turn low-pass + accel limits + wheel step). Without it the teacher planned turns the robot could not make.
     bool Plan(const StraightGuide& g, const std::vector<Wall>& walls, Vec2 pos, float theta, float top, float w_max,
-              float vl0, float vr0, float& v, float& w) const {
+              float vl0, float vr0, float& v, float& w, const smooth::Filter* filt = nullptr) const {
         std::vector<const Wall*> near;
         const float R = 0.35f + 0.16f * tp.dt * tp.horizon + tp.front;  // anything the body can reach in the horizon
         for (const Wall& wl : walls) {
@@ -101,24 +108,42 @@ struct Teacher {
         }
         StraightGuide::Query q0 = g.At(pos, theta);
         if (!q0.ok) return false;
-        const float speeds[4] = {1.0f, 0.8f, 0.6f, 0.4f};
+        const float speeds[6] = {1.0f, 0.8f, 0.6f, 0.4f, 0.25f, 0.1f};
+        const int nsp = tp.slow > 0.0f ? 6 : 4;
         float best = -1e30f; float bv = 0.0f, bw = 0.0f;
         const int SUB = 3;
-        for (float sf : speeds) {
+        for (int si = 0; si < nsp; ++si) {
+            const float sf = speeds[si];
             for (int ia = 0; ia < tp.n_w; ++ia) {
                 float wa = w_max * (-1.0f + 2.0f * ia / (tp.n_w - 1));
                 for (int ib = 0; ib < tp.n_w; ++ib) {
                     float wb = w_max * (-1.0f + 2.0f * ib / (tp.n_w - 1));
                     float x = pos.x, y = pos.y, th = theta, vl = vl0, vr = vr0, minc = 1e9f, cen = 0.0f;
+                    float cl_ = vl0, cr_ = vr0;  // commanded wheel speeds (vl / vr = actual, lagging by tau)
+                    smooth::Filter F; if (filt) F = *filt;
                     int crash_at = -1, ncen = 0;
                     for (int k = 0; k < tp.horizon; ++k) {
                         float vv = top * sf, ww = k < tp.split ? wa : wb;
-                        float tl = std::clamp(vv - ww * tp.track_w * 0.5f, -top, top);
-                        float tr = std::clamp(vv + ww * tp.track_w * 0.5f, -top, top);
-                        vl += std::clamp(tl - vl, -tp.max_step, tp.max_step);
-                        vr += std::clamp(tr - vr, -tp.max_step, tp.max_step);
-                        float h = tp.dt / SUB, lv = 0.5f * (vl + vr), av = (vr - vl) / tp.track_w;
-                        for (int u = 0; u < SUB; ++u) { x += lv * std::cos(th) * h; y += lv * std::sin(th) * h; th += av * h; }
+                        // like nnmap::Wheels: a wheel over top speed scales BOTH down (keeps the curve), 16 Nov fix
+                        float tl = vv - ww * tp.track_w * 0.5f, tr = vv + ww * tp.track_w * 0.5f;
+                        const float mx = std::max(std::abs(tl), std::abs(tr));
+                        if (mx > top) { tl *= top / mx; tr *= top / mx; }
+                        if (filt) {
+                            cl_ = tl; cr_ = tr; F.Apply(cl_, cr_, tp.dt);
+                            const float m = 0.5f * (cl_ + cr_); if (m < 0.0f) { cl_ -= m; cr_ -= m; }  // emerg::NoReverse
+                        } else {
+                            cl_ += std::clamp(tl - cl_, -tp.max_step, tp.max_step);
+                            cr_ += std::clamp(tr - cr_, -tp.max_step, tp.max_step);
+                        }
+                        float h = tp.dt / SUB;
+                        const float a = tp.tau > 0.0f ? 1.0f - std::exp(-h / tp.tau) : 1.0f;
+                        const float gl = tp.wheel_cap > 0.0f ? std::clamp(cl_, -tp.wheel_cap, tp.wheel_cap) : cl_;
+                        const float gr = tp.wheel_cap > 0.0f ? std::clamp(cr_, -tp.wheel_cap, tp.wheel_cap) : cr_;
+                        for (int u = 0; u < SUB; ++u) {
+                            vl += a * (gl - vl); vr += a * (gr - vr);
+                            float lv = 0.5f * (vl + vr), av = (vr - vl) / tp.track_w;
+                            x += lv * std::cos(th) * h; y += lv * std::sin(th) * h; th += av * h;
+                        }
                         float cl = Clearance(x, y, th, near);
                         minc = std::min(minc, cl);
                         if (cl < tp.clear_need) { crash_at = k; break; }
@@ -145,8 +170,8 @@ struct Teacher {
     // Wanted speed (m/s) and turn rate (rad/s), limited like the network's output (v in 0..top, |w| <= w_max).
     // vl0 / vr0: the wheels' current speeds (the planning teacher starts its rollouts from them).
     bool Act(const StraightGuide& g, const std::vector<Wall>& walls, Vec2 pos, float theta, float top, float w_max,
-             float& v, float& w, float vl0 = 0.0f, float vr0 = 0.0f) const {
-        if (tp.plan && Plan(g, walls, pos, theta, top, w_max, vl0, vr0, v, w)) return true;
+             float& v, float& w, float vl0 = 0.0f, float vr0 = 0.0f, const smooth::Filter* filt = nullptr) const {
+        if (tp.plan && Plan(g, walls, pos, theta, top, w_max, vl0, vr0, v, w, tp.use_filter ? filt : nullptr)) return true;
         float c = std::cos(theta), s = std::sin(theta);
         Vec2 P{pos.x + tp.ref_x_m * c, pos.y + tp.ref_x_m * s};
         StraightGuide::Query q = g.At(P, theta);

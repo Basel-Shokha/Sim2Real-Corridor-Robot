@@ -55,7 +55,7 @@ struct Args {
     int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
     int t_plan = 0, t_horizon = 22, t_nw = 11;
-    float t_centre = 0.0f;
+    float t_centre = 0.0f, t_need = -1, t_slow2 = 0, t_tau = 0, t_filter = 0, t_cap = 0, t_halfw = 0, t_cworth = -1, t_ccap = -1;
     float crash_extra = 3000.0f;
     int sel_centre = 0;  // ES checkpoints: 1 = also keep a model that centres better at no more crashes (Nov 15)
     float max_s = 90.0f, sigma = 0.01f, lr = 0.003f, dagger_lr = 2e-3f, dart = 0.15f, wd = 0.002f;
@@ -97,6 +97,14 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--t-horizon") a.t_horizon = std::stoi(nx());
         else if (k == "--t-nw") a.t_nw = std::stoi(nx());
         else if (k == "--t-centre") a.t_centre = std::stof(nx());
+        else if (k == "--t-slowplan") a.t_slow2 = std::stof(nx());
+        else if (k == "--t-halfw") a.t_halfw = std::stof(nx());
+        else if (k == "--t-cap") a.t_cap = std::stof(nx());
+        else if (k == "--t-filter") a.t_filter = std::stoi(nx());
+        else if (k == "--t-tau") a.t_tau = std::stof(nx());
+        else if (k == "--t-need") a.t_need = std::stof(nx());
+        else if (k == "--t-cworth") a.t_cworth = std::stof(nx());
+        else if (k == "--t-ccap") a.t_ccap = std::stof(nx());
         else if (k == "--t-true") a.t_true = std::stof(nx());
         else if (k == "--t-look") a.t_look = std::stof(nx());
         else if (k == "--t-slow") a.t_slow = std::stof(nx());
@@ -172,7 +180,7 @@ static std::map<std::string, EvalResult> Evaluate(const MapBrain& brain, const s
             if (teacher) {
                 float v, w;
                 teacher->Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w,
-                             e.bot.last_eff_v_l, e.bot.last_eff_v_r);
+                             e.bot.last_eff_v_l, e.bot.last_eff_v_r, &e.bot.steer);
                 e.bot.teacher_drive = true;
                 TeacherWheels(e.bot.brain, v, w, e.bot.teacher_l, e.bot.teacher_r);
             }
@@ -291,7 +299,7 @@ static void Collect(const MapBrain& brain, const std::vector<LoadedTrack>& track
             if (s % CHUNK == 0) teacher_drives = U(pr) < beta;
             float v, w;
             T.Act(t.guide, e.walls, e.bot.pos, e.bot.theta, brain.P.top_speed, brain.P.omega_max, v, w,
-                  e.bot.last_eff_v_l, e.bot.last_eff_v_r);
+                  e.bot.last_eff_v_l, e.bot.last_eff_v_r, &e.bot.steer);
             e.bot.teacher_drive = teacher_drives;
             if (teacher_drives) {
                 dart = 0.95f * dart + 0.31f * a.dart * brain.P.omega_max * N(pr);  // slow random steering error
@@ -538,8 +546,14 @@ int main(int argc, char** argv) {
         T.tp.max_step = cfg.steer_max_step > 0 ? cfg.steer_max_step : 0.03f; T.tp.track_w = cfg.track_width_m;
         T.tp.front = cfg.chassis_front_m > 0 ? cfg.chassis_front_m : 0.6f * cfg.chassis_length_m;
         T.tp.rear = cfg.chassis_rear_m > 0 ? cfg.chassis_rear_m : 0.4f * cfg.chassis_length_m;
-        T.tp.half_w = 0.5f * cfg.chassis_width_m;
+        // the wheels stick out past the body (track 0.125 + wheel 0.02 > body 0.14): plan with the wider of the two (16 Nov bug fix)
+        T.tp.half_w = std::max(0.5f * cfg.chassis_width_m, 0.5f * (cfg.track_width_m + cfg.wheel_width_m));
         T.tp.centre_worth = a.t_centre;
+        T.tp.slow = a.t_slow2; T.tp.tau = a.t_tau; T.tp.use_filter = a.t_filter; T.tp.wheel_cap = a.t_cap;
+        if (a.t_halfw > 0) T.tp.half_w = a.t_halfw;
+        if (a.t_need >= 0) T.tp.clear_need = a.t_need;  // safety margin the plans must keep (m)
+        if (a.t_cworth >= 0) T.tp.clear_worth = a.t_cworth;
+        if (a.t_ccap >= 0) T.tp.clear_cap = a.t_ccap;
         std::printf("planning teacher: %d ticks x %.0f ms, %d x %d turn rates x 4 speeds, body +%.3f/-%.3f m, width %.3f m\n",
                     T.tp.horizon, T.tp.dt * 1000, T.tp.n_w, T.tp.n_w, T.tp.front, T.tp.rear, 2 * T.tp.half_w);
     }
