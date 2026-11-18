@@ -24,7 +24,7 @@ counts and speeds to the previous code). The new map memory equals the robot's w
 the same way, **3 seeds each**: DAgger 6 x 4 + ES 30 on the 72 real-width tracks, teacher look-ahead picked per timing
 (`teacher.json`: A 0.11 m as committed, B/C/D 0.08 m), model chosen DAgger vs ES on the training tracks at 1x, seed 7.
 ~14 min per training on 4 cores. Evaluation: **all** = 72 real-width tracks x 10 runs x 3 seeds; **held-out** = 12 `hr_*`
-tracks x 30 x 3; **sharp** = 24 `sx_*` tracks (60-150 deg turns at 0.22 m radius and 90-deg S-bends, 20/22 cm; none
+tracks x 30 x 3; **sharp** = 32 `sx_*` tracks (60-150 deg turns at 0.22 m radius and 90-deg S-bends, 20/22 cm; none
 trained on) x 30 x 3. Per variant the counts are pooled over the 3 trained models; ± = std between the 3 models.
 Max safe speed as in JOB 11 (highest of 0.156/0.18/0.21/0.25 m/s top speed with 1x crash within 5 points of 0.156).
 Table: `table.csv`; per model `eval_*.json`, `model_*.txt`.
