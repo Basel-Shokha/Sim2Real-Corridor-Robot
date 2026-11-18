@@ -145,6 +145,12 @@ struct SimConfig {
     float fc_clock_tol = 0.01f, fc_read_s = 0.002f;
     float nnmap_v_min = 0.0f;    // JOB 10: NN-map speed floor (m/s) for training experiments (0 = off)
     float nnmap_step_m = 0.0f;   // NN-map history spacing for training experiments (0 = nnmap.h default 1 cm)
+    // NN-map timing experiment (docs/results/nnmap_timing; 0 = off = nnmap.h's Memory, as on the robot). With fixed_clock:
+    // 1 = a point is placed only from a NEW reading; between readings every stored point moves into the current robot
+    //     frame with the per-tick encoder odometry; point ages advance in real time (age 1 = nnmap_age_s)
+    // 2 = as 1, but the network sees the map frozen at the last new reading (odometry pose and ages not advanced)
+    int nnmap_map_timing = 0;
+    float nnmap_age_s = 1.218f;  // (K-1) x 1 cm / 0.156 m/s: the time the stock map spans at top speed
     // LineFit settings: only the NN-LineFit experiment (JOB 6, -DNNLF) uses them (LineFitCore.hpp).
     // --- LineFit controller (linefit_params.txt) -----------------------------------------------------
     // Shaping only; the trained values (k_heading, k_center, window) live in best_linefit_model.txt.
@@ -410,6 +416,8 @@ inline SimConfig LoadConfig(const std::string& path) {
             else if (key == "fc_read_s") ss >> config.fc_read_s;
             else if (key == "nnmap_step_m") ss >> config.nnmap_step_m;
             else if (key == "nnmap_v_min") ss >> config.nnmap_v_min;
+            else if (key == "nnmap_map_timing") ss >> config.nnmap_map_timing;
+            else if (key == "nnmap_age_s") ss >> config.nnmap_age_s;
             else if (key == "tof_fov_diagonal_deg") ss >> config.tof_fov_diagonal_deg;
             else if (key == "tof_fov_horizontal_deg") ss >> config.tof_fov_horizontal_deg;
             else if (key == "tof_signal_gain_kcps_m2") ss >> config.tof_signal_gain_kcps_m2;
