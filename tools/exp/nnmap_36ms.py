@@ -106,6 +106,7 @@ def cmd_eval(tag):
     """nnmap_timing.cmd_eval (all / held-out / sharp 32, 0x/1x/2x, corners / S-bends, speeds) + the 28 held-out sharp tracks."""
     v, path = ("A", COMMITTED) if tag == "committed" else ("B", os.path.join(OUT, f"model_{tag}.txt"))
     T.OUT = OUT
+    os.makedirs(OUT, exist_ok=True)
     base = T.ov
     T.ov = lambda vv, train_tracks=True: T.merge(base(vv, train_tracks), HOLD)
     T.cmd_eval(v, 0, path, tag)
