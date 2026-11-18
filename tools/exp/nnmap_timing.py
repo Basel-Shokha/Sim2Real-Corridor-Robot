@@ -182,5 +182,37 @@ if __name__ == "__main__":
         cmd_eval(a[1], int(a[2]), os.path.join(OUT, f"model_{a[1]}_s{a[2]}.txt"), f"{a[1]}_s{a[2]}")
     elif a[0] == "committed":
         cmd_eval("A", 0, COMMITTED, "A_committed")
-    else:
+    elif a[0] != "report":
         sys.exit(__doc__)
+
+
+def cmd_report():
+    """table.csv: per variant, pooled over the 3 trained seeds (crash % = all crashes / all runs; ± = std between seeds)."""
+    import statistics as st
+    rows, md = [], []
+    for v, tags in (("A committed", ["A_committed"]),) + tuple((v, [f"{v}_s{s}" for s in (1, 2, 3)]) for v in VAR):
+        E = [json.load(open(os.path.join(OUT, f"eval_{t}.json"))) for t in tags]
+        r = {"variant": v}
+        for name in ("all", "held", "sharp"):
+            for m in ("0", "1", "2"):
+                c = sum(e[name][m]["c"] for e in E); n = sum(e[name][m]["n"] for e in E)
+                per = [e[name][m]["crash"] for e in E]
+                r[f"{name}_{m}x"] = round(100.0 * c / n, 1)
+                r[f"{name}_{m}x_sd"] = round(st.pstdev(per), 1) if len(per) > 1 else 0.0
+            for k in ("corner90", "sbend"):
+                cc = [sum(e[name + "_cat"]["1"][k][i] for e in E) for i in (0, 1)]
+                r[f"{name}_{k}_1x"] = f"{cc[0]}/{cc[1]}"
+        r["he_std"] = round(st.mean(e["all"]["1"]["he_std"] for e in E), 2)
+        r["lat_std"] = round(st.mean(e["all"]["1"]["lat_std"] for e in E), 1)
+        r["speed"] = round(st.mean(e["all"]["1"]["speed"] for e in E), 3)
+        r["safe_mean"] = round(st.mean(e["max_safe_speed"] for e in E), 3)
+        r["safe_max"] = max(e["max_safe_speed"] for e in E)
+        r["safe_per_seed"] = " / ".join(str(e["max_safe_speed"]) for e in E)
+        rows.append(r)
+    C.write_csv(os.path.join(OUT, "table.csv"), list(rows[0].keys()), [list(x.values()) for x in rows])
+    for x in rows:
+        print(x)
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["report"]:
+    cmd_report()

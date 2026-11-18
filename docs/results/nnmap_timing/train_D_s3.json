@@ -1,0 +1,9 @@
+{
+ "chosen": "dagger.txt",
+ "sel_crash": 11.11111111111111,
+ "minutes": 14.1,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "t_ref": 0.08
+}
