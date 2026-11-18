@@ -1,0 +1,9 @@
+{
+ "chosen": "es.txt",
+ "sel_crash": 10.277777777777779,
+ "minutes": 5.0,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 30,
+ "t_ref": 0.11
+}
