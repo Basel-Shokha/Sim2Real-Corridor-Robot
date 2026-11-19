@@ -56,7 +56,7 @@ struct Args {
     int trials = 10, iters = 6, episodes = 4, epochs = 25, rec_every = 2, cap = 250000, gens = 300, pairs = 24;
     int tracks_per_gen = 24, eval_every = 10, eval_trials = 4, seconds = 0;
     float t_ref = -1, t_true = -1, t_look = -1, t_slow = -1, t_min = -1, t_kap = -1;
-    int t_plan = 0, t_horizon = 22, t_nw = 11;
+    int t_plan = 0, t_horizon = 22, t_nw = 11, t_split = 5;
     float t_centre = 0.0f, t_need = -1, t_slow2 = 0, t_tau = 0, t_filter = 0, t_cap = 0, t_halfw = 0, t_cworth = -1, t_ccap = -1;
     float crash_extra = 3000.0f;
     int sel_centre = 0;  // ES checkpoints: 1 = also keep a model that centres better at no more crashes (Nov 15)
@@ -97,6 +97,7 @@ static Args Parse(int argc, char** argv) {
         else if (k == "--t-ref") a.t_ref = std::stof(nx());
         else if (k == "--t-plan") a.t_plan = std::stoi(nx());
         else if (k == "--t-horizon") a.t_horizon = std::stoi(nx());
+        else if (k == "--t-split") a.t_split = std::stoi(nx());  // ticks of the first plan segment (5 x 68 ms = 0.34 s)
         else if (k == "--t-nw") a.t_nw = std::stoi(nx());
         else if (k == "--t-centre") a.t_centre = std::stof(nx());
         else if (k == "--t-slowplan") a.t_slow2 = std::stof(nx());
@@ -567,7 +568,7 @@ int main(int argc, char** argv) {
     if (a.t_min > 0) T.tp.min_frac = a.t_min;
     if (a.t_kap >= 0) T.tp.slow_per_kappa = a.t_kap;
     if (a.t_plan) {  // planning teacher: the robot model it plans with = this config
-        T.tp.plan = 1; T.tp.dt = SIMULATION_DT; T.tp.horizon = a.t_horizon; T.tp.n_w = a.t_nw;
+        T.tp.plan = 1; T.tp.dt = SIMULATION_DT; T.tp.horizon = a.t_horizon; T.tp.split = a.t_split; T.tp.n_w = a.t_nw;
         T.tp.max_step = cfg.steer_max_step > 0 ? cfg.steer_max_step : 0.03f; T.tp.track_w = cfg.track_width_m;
         T.tp.front = cfg.chassis_front_m > 0 ? cfg.chassis_front_m : 0.6f * cfg.chassis_length_m;
         T.tp.rear = cfg.chassis_rear_m > 0 ? cfg.chassis_rear_m : 0.4f * cfg.chassis_length_m;
