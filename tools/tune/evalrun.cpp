@@ -7,6 +7,7 @@
 //
 //   evalrun --tracks train|heldout|all|a,b,c --trials N --mults 1,2 --model FILE [--breakdown]
 //           [--nocap]     ignore max_noise_mult: every track at every multiplier (docs/results 2026-11: 2x everywhere)
+//           [--crashlog]  also one line per crash: X,<track>,<mult>,<trial>,<time s>,<x>,<y>,<theta deg>,<cause>
 //           [--seed0 S]   evaluation seed: trial k uses rng 2000 + S*100003 + k and spawn 777 + (S*100003 + k)*31 + track
 //                         (S = 0, the default, is the historical set); use S = 0,1,2 for three independent seeds
 //
@@ -113,7 +114,7 @@ static const char* Cause(const Robot& b, const SimConfig& cfg, const LoadedTrack
 
 int main(int argc, char** argv) {
     std::string set = "train", model, mults_s = "1,2";
-    int trials = 20; bool breakdown = false; bool random_spawn = true, nocap = false; long seed0 = 0;
+    int trials = 20; bool breakdown = false; bool random_spawn = true, nocap = false, crashlog = false; long seed0 = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--tracks" && i + 1 < argc) set = argv[++i];
@@ -123,6 +124,7 @@ int main(int argc, char** argv) {
         else if (a == "--breakdown") breakdown = true;
         else if (a == "--fixed-spawn") random_spawn = false;
         else if (a == "--nocap") nocap = true;
+        else if (a == "--crashlog") crashlog = true;
         else if (a == "--seed0" && i + 1 < argc) seed0 = std::atol(argv[++i]);
     }
     SimConfig base = LoadConfig("sim_config.txt");
@@ -155,7 +157,7 @@ int main(int argc, char** argv) {
 
     struct Job { int t, m, trial; };
     struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0;
-                 double w[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; };
+                 double w[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; float x = 0, y = 0, th = 0; };
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi)
@@ -200,6 +202,7 @@ int main(int argc, char** argv) {
         r.w[6] = bot.n_nav; r.w[7] = bot.n_sat_cmd; r.w[8] = bot.n_sat_pwm;
         r.centre_mm = n ? 1000.0 * csum / n : 0; r.jerk = n ? jsum / n : 0;
         r.time = (s + 1) * SIMULATION_DT;
+        r.x = bot.pos.x; r.y = bot.pos.y; r.th = bot.theta * 180.0f / PI_F;
         if (!bot.alive) { r.crash = true; r.cause = Cause(bot, cfg, t, active, r.time); }
         else if (bot.finished) r.finish = true;
     }
@@ -221,6 +224,11 @@ int main(int argc, char** argv) {
                     for (int q = 0; q < 9; ++q) if (q >= 6 || res[j].finish) W[q] += res[j].w[q];  // wobble/speed: finished runs
             std::printf("W,%s,%g,%.0f,%.6g,%.6g,%.6g,%.6g,%.6g,%.0f,%.0f,%.0f\n", tracks[ti].name.c_str(), mults[mi], W[0], W[1], W[2], W[3],
                         W[4], W[5], W[6], W[7], W[8]);
+            if (crashlog)
+                for (size_t j = 0; j < jobs.size(); ++j)
+                    if (jobs[j].t == ti && jobs[j].m == mi && res[j].crash)
+                        std::printf("X,%s,%g,%d,%.3f,%.4f,%.4f,%.1f,%s\n", tracks[ti].name.c_str(), mults[mi], jobs[j].trial, res[j].time,
+                                    res[j].x, res[j].y, res[j].th, res[j].cause);
             if (breakdown) for (auto& kv : causes) std::printf("C,%s,%g,%s,%d\n", tracks[ti].name.c_str(), mults[mi], kv.first.c_str(), kv.second);
         }
     return 0;

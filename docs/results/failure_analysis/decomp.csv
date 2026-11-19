@@ -1,0 +1,3187 @@
+controller,variant,track,seed,valid_runs,crashes
+PID,nowall,sec_bump_l,0,20,0
+PID,nowall,sec_bump_r,0,20,0
+PID,nowall,sec_c90_l,0,20,17
+PID,nowall,sec_c90_r,0,20,12
+PID,nowall,sec_gap12_l,0,20,0
+PID,nowall,sec_gap12_r,0,20,0
+PID,nowall,sec_gap5_l,0,20,0
+PID,nowall,sec_gap5_r,0,20,0
+PID,nowall,sec_gap8_l,0,20,0
+PID,nowall,sec_gap8_r,0,20,0
+PID,nowall,sec_jitter_a,0,20,0
+PID,nowall,sec_jitter_b,0,20,0
+PID,nowall,sec_sbend_l,0,20,20
+PID,nowall,sec_sbend_r,0,20,20
+PID,nowall,sec_start_a00_04_0,0,20,0
+PID,nowall,sec_start_a00_04_1,0,20,0
+PID,nowall,sec_start_a00_04_10,0,20,0
+PID,nowall,sec_start_a00_04_11,0,20,0
+PID,nowall,sec_start_a00_04_2,0,20,0
+PID,nowall,sec_start_a00_04_3,0,20,0
+PID,nowall,sec_start_a00_04_4,0,20,0
+PID,nowall,sec_start_a00_04_5,0,20,0
+PID,nowall,sec_start_a00_04_6,0,20,0
+PID,nowall,sec_start_a00_04_7,0,20,0
+PID,nowall,sec_start_a00_04_8,0,20,0
+PID,nowall,sec_start_a00_04_9,0,20,0
+PID,nowall,sec_start_a04_08_0,0,20,0
+PID,nowall,sec_start_a04_08_1,0,20,0
+PID,nowall,sec_start_a04_08_2,0,20,0
+PID,nowall,sec_start_a04_08_3,0,20,0
+PID,nowall,sec_start_a04_08_4,0,20,0
+PID,nowall,sec_start_a04_08_5,0,20,0
+PID,nowall,sec_start_a04_08_6,0,20,0
+PID,nowall,sec_start_a04_08_7,0,20,0
+PID,nowall,sec_start_a08_11_0,0,20,0
+PID,nowall,sec_start_a08_11_1,0,20,0
+PID,nowall,sec_start_a08_11_2,0,20,0
+PID,nowall,sec_start_a08_11_3,0,20,0
+PID,nowall,sec_start_a11_14_0,0,20,0
+PID,nowall,sec_start_a11_14_1,0,20,0
+PID,nowall,sec_startopen_l_0,0,20,0
+PID,nowall,sec_startopen_l_1,0,20,4
+PID,nowall,sec_startopen_l_2,0,20,0
+PID,nowall,sec_startopen_r_0,0,20,1
+PID,nowall,sec_startopen_r_1,0,20,0
+PID,nowall,sec_startopen_r_2,0,20,2
+PID,nowall,sec_step_both,0,20,0
+PID,nowall,sec_step_l,0,20,0
+PID,nowall,sec_step_r,0,20,0
+PID,nowall,sec_t105_l,0,20,19
+PID,nowall,sec_t105_r,0,20,14
+PID,nowall,sec_t135_l,0,20,18
+PID,nowall,sec_t135_r,0,20,14
+PID,nowall,sec_t180_l,0,20,17
+PID,nowall,sec_t180_r,0,20,18
+PID,nowall,sec_tiltin_l,0,20,0
+PID,nowall,sec_tiltin_r,0,20,0
+PID,nowall,sec_tiltout_l,0,20,0
+PID,nowall,sec_tiltout_r,0,20,0
+PID,nowall,sec_bump_l,1,20,0
+PID,nowall,sec_bump_r,1,20,0
+PID,nowall,sec_c90_l,1,20,18
+PID,nowall,sec_c90_r,1,20,14
+PID,nowall,sec_gap12_l,1,20,0
+PID,nowall,sec_gap12_r,1,20,0
+PID,nowall,sec_gap5_l,1,20,0
+PID,nowall,sec_gap5_r,1,20,0
+PID,nowall,sec_gap8_l,1,20,0
+PID,nowall,sec_gap8_r,1,20,0
+PID,nowall,sec_jitter_a,1,20,0
+PID,nowall,sec_jitter_b,1,20,0
+PID,nowall,sec_sbend_l,1,20,20
+PID,nowall,sec_sbend_r,1,20,20
+PID,nowall,sec_start_a00_04_0,1,20,0
+PID,nowall,sec_start_a00_04_1,1,20,0
+PID,nowall,sec_start_a00_04_10,1,20,0
+PID,nowall,sec_start_a00_04_11,1,20,0
+PID,nowall,sec_start_a00_04_2,1,20,0
+PID,nowall,sec_start_a00_04_3,1,20,0
+PID,nowall,sec_start_a00_04_4,1,20,0
+PID,nowall,sec_start_a00_04_5,1,20,0
+PID,nowall,sec_start_a00_04_6,1,20,0
+PID,nowall,sec_start_a00_04_7,1,20,0
+PID,nowall,sec_start_a00_04_8,1,20,0
+PID,nowall,sec_start_a00_04_9,1,20,0
+PID,nowall,sec_start_a04_08_0,1,20,0
+PID,nowall,sec_start_a04_08_1,1,20,0
+PID,nowall,sec_start_a04_08_2,1,20,0
+PID,nowall,sec_start_a04_08_3,1,20,0
+PID,nowall,sec_start_a04_08_4,1,20,0
+PID,nowall,sec_start_a04_08_5,1,20,0
+PID,nowall,sec_start_a04_08_6,1,20,0
+PID,nowall,sec_start_a04_08_7,1,20,0
+PID,nowall,sec_start_a08_11_0,1,20,0
+PID,nowall,sec_start_a08_11_1,1,20,0
+PID,nowall,sec_start_a08_11_2,1,20,0
+PID,nowall,sec_start_a08_11_3,1,20,0
+PID,nowall,sec_start_a11_14_0,1,20,0
+PID,nowall,sec_start_a11_14_1,1,20,0
+PID,nowall,sec_startopen_l_0,1,20,3
+PID,nowall,sec_startopen_l_1,1,20,7
+PID,nowall,sec_startopen_l_2,1,20,2
+PID,nowall,sec_startopen_r_0,1,20,1
+PID,nowall,sec_startopen_r_1,1,20,0
+PID,nowall,sec_startopen_r_2,1,20,1
+PID,nowall,sec_step_both,1,20,0
+PID,nowall,sec_step_l,1,20,0
+PID,nowall,sec_step_r,1,20,0
+PID,nowall,sec_t105_l,1,20,17
+PID,nowall,sec_t105_r,1,20,19
+PID,nowall,sec_t135_l,1,20,16
+PID,nowall,sec_t135_r,1,20,16
+PID,nowall,sec_t180_l,1,20,16
+PID,nowall,sec_t180_r,1,20,18
+PID,nowall,sec_tiltin_l,1,20,0
+PID,nowall,sec_tiltin_r,1,20,0
+PID,nowall,sec_tiltout_l,1,20,0
+PID,nowall,sec_tiltout_r,1,20,0
+PID,nowall,sec_bump_l,2,20,0
+PID,nowall,sec_bump_r,2,20,0
+PID,nowall,sec_c90_l,2,20,18
+PID,nowall,sec_c90_r,2,20,15
+PID,nowall,sec_gap12_l,2,20,0
+PID,nowall,sec_gap12_r,2,20,0
+PID,nowall,sec_gap5_l,2,20,0
+PID,nowall,sec_gap5_r,2,20,0
+PID,nowall,sec_gap8_l,2,20,0
+PID,nowall,sec_gap8_r,2,20,0
+PID,nowall,sec_jitter_a,2,20,0
+PID,nowall,sec_jitter_b,2,20,0
+PID,nowall,sec_sbend_l,2,20,19
+PID,nowall,sec_sbend_r,2,20,20
+PID,nowall,sec_start_a00_04_0,2,20,0
+PID,nowall,sec_start_a00_04_1,2,20,0
+PID,nowall,sec_start_a00_04_10,2,20,0
+PID,nowall,sec_start_a00_04_11,2,20,0
+PID,nowall,sec_start_a00_04_2,2,20,0
+PID,nowall,sec_start_a00_04_3,2,20,0
+PID,nowall,sec_start_a00_04_4,2,20,0
+PID,nowall,sec_start_a00_04_5,2,20,0
+PID,nowall,sec_start_a00_04_6,2,20,0
+PID,nowall,sec_start_a00_04_7,2,20,0
+PID,nowall,sec_start_a00_04_8,2,20,0
+PID,nowall,sec_start_a00_04_9,2,20,0
+PID,nowall,sec_start_a04_08_0,2,20,0
+PID,nowall,sec_start_a04_08_1,2,20,0
+PID,nowall,sec_start_a04_08_2,2,20,0
+PID,nowall,sec_start_a04_08_3,2,20,0
+PID,nowall,sec_start_a04_08_4,2,20,0
+PID,nowall,sec_start_a04_08_5,2,20,0
+PID,nowall,sec_start_a04_08_6,2,20,0
+PID,nowall,sec_start_a04_08_7,2,20,0
+PID,nowall,sec_start_a08_11_0,2,20,0
+PID,nowall,sec_start_a08_11_1,2,20,0
+PID,nowall,sec_start_a08_11_2,2,20,0
+PID,nowall,sec_start_a08_11_3,2,20,0
+PID,nowall,sec_start_a11_14_0,2,20,0
+PID,nowall,sec_start_a11_14_1,2,20,0
+PID,nowall,sec_startopen_l_0,2,20,4
+PID,nowall,sec_startopen_l_1,2,20,7
+PID,nowall,sec_startopen_l_2,2,20,1
+PID,nowall,sec_startopen_r_0,2,20,2
+PID,nowall,sec_startopen_r_1,2,20,1
+PID,nowall,sec_startopen_r_2,2,20,3
+PID,nowall,sec_step_both,2,20,0
+PID,nowall,sec_step_l,2,20,0
+PID,nowall,sec_step_r,2,20,0
+PID,nowall,sec_t105_l,2,20,16
+PID,nowall,sec_t105_r,2,20,15
+PID,nowall,sec_t135_l,2,20,17
+PID,nowall,sec_t135_r,2,20,18
+PID,nowall,sec_t180_l,2,20,18
+PID,nowall,sec_t180_r,2,20,17
+PID,nowall,sec_tiltin_l,2,20,0
+PID,nowall,sec_tiltin_r,2,20,0
+PID,nowall,sec_tiltout_l,2,20,0
+PID,nowall,sec_tiltout_r,2,20,0
+PID,wallonly,sec_bump_l,0,20,0
+PID,wallonly,sec_bump_r,0,20,0
+PID,wallonly,sec_c90_l,0,20,17
+PID,wallonly,sec_c90_r,0,20,14
+PID,wallonly,sec_gap12_l,0,20,1
+PID,wallonly,sec_gap12_r,0,20,0
+PID,wallonly,sec_gap5_l,0,20,0
+PID,wallonly,sec_gap5_r,0,20,0
+PID,wallonly,sec_gap8_l,0,20,1
+PID,wallonly,sec_gap8_r,0,20,0
+PID,wallonly,sec_jitter_a,0,20,1
+PID,wallonly,sec_jitter_b,0,20,1
+PID,wallonly,sec_sbend_l,0,20,20
+PID,wallonly,sec_sbend_r,0,20,20
+PID,wallonly,sec_start_a00_04_0,0,20,0
+PID,wallonly,sec_start_a00_04_1,0,19,0
+PID,wallonly,sec_start_a00_04_10,0,19,0
+PID,wallonly,sec_start_a00_04_11,0,20,0
+PID,wallonly,sec_start_a00_04_2,0,20,0
+PID,wallonly,sec_start_a00_04_3,0,20,0
+PID,wallonly,sec_start_a00_04_4,0,19,0
+PID,wallonly,sec_start_a00_04_5,0,20,0
+PID,wallonly,sec_start_a00_04_6,0,20,0
+PID,wallonly,sec_start_a00_04_7,0,19,0
+PID,wallonly,sec_start_a00_04_8,0,20,0
+PID,wallonly,sec_start_a00_04_9,0,20,0
+PID,wallonly,sec_start_a04_08_0,0,20,0
+PID,wallonly,sec_start_a04_08_1,0,20,0
+PID,wallonly,sec_start_a04_08_2,0,20,0
+PID,wallonly,sec_start_a04_08_3,0,19,0
+PID,wallonly,sec_start_a04_08_4,0,19,0
+PID,wallonly,sec_start_a04_08_5,0,20,0
+PID,wallonly,sec_start_a04_08_6,0,20,0
+PID,wallonly,sec_start_a04_08_7,0,19,0
+PID,wallonly,sec_start_a08_11_0,0,20,0
+PID,wallonly,sec_start_a08_11_1,0,19,0
+PID,wallonly,sec_start_a08_11_2,0,20,0
+PID,wallonly,sec_start_a08_11_3,0,19,0
+PID,wallonly,sec_start_a11_14_0,0,19,0
+PID,wallonly,sec_start_a11_14_1,0,19,0
+PID,wallonly,sec_startopen_l_0,0,20,2
+PID,wallonly,sec_startopen_l_1,0,20,4
+PID,wallonly,sec_startopen_l_2,0,20,1
+PID,wallonly,sec_startopen_r_0,0,20,1
+PID,wallonly,sec_startopen_r_1,0,19,1
+PID,wallonly,sec_startopen_r_2,0,20,3
+PID,wallonly,sec_step_both,0,20,0
+PID,wallonly,sec_step_l,0,20,1
+PID,wallonly,sec_step_r,0,20,0
+PID,wallonly,sec_t105_l,0,20,20
+PID,wallonly,sec_t105_r,0,20,16
+PID,wallonly,sec_t135_l,0,20,20
+PID,wallonly,sec_t135_r,0,20,18
+PID,wallonly,sec_t180_l,0,20,20
+PID,wallonly,sec_t180_r,0,20,20
+PID,wallonly,sec_tiltin_l,0,20,1
+PID,wallonly,sec_tiltin_r,0,20,0
+PID,wallonly,sec_tiltout_l,0,20,0
+PID,wallonly,sec_tiltout_r,0,20,0
+PID,wallonly,sec_bump_l,1,20,1
+PID,wallonly,sec_bump_r,1,20,0
+PID,wallonly,sec_c90_l,1,20,16
+PID,wallonly,sec_c90_r,1,20,13
+PID,wallonly,sec_gap12_l,1,20,0
+PID,wallonly,sec_gap12_r,1,20,1
+PID,wallonly,sec_gap5_l,1,20,0
+PID,wallonly,sec_gap5_r,1,20,0
+PID,wallonly,sec_gap8_l,1,20,0
+PID,wallonly,sec_gap8_r,1,20,1
+PID,wallonly,sec_jitter_a,1,20,0
+PID,wallonly,sec_jitter_b,1,20,0
+PID,wallonly,sec_sbend_l,1,20,20
+PID,wallonly,sec_sbend_r,1,20,20
+PID,wallonly,sec_start_a00_04_0,1,20,0
+PID,wallonly,sec_start_a00_04_1,1,20,0
+PID,wallonly,sec_start_a00_04_10,1,20,0
+PID,wallonly,sec_start_a00_04_11,1,18,0
+PID,wallonly,sec_start_a00_04_2,1,20,0
+PID,wallonly,sec_start_a00_04_3,1,20,0
+PID,wallonly,sec_start_a00_04_4,1,20,0
+PID,wallonly,sec_start_a00_04_5,1,20,0
+PID,wallonly,sec_start_a00_04_6,1,20,0
+PID,wallonly,sec_start_a00_04_7,1,19,0
+PID,wallonly,sec_start_a00_04_8,1,20,0
+PID,wallonly,sec_start_a00_04_9,1,20,0
+PID,wallonly,sec_start_a04_08_0,1,20,0
+PID,wallonly,sec_start_a04_08_1,1,20,0
+PID,wallonly,sec_start_a04_08_2,1,20,0
+PID,wallonly,sec_start_a04_08_3,1,20,0
+PID,wallonly,sec_start_a04_08_4,1,19,0
+PID,wallonly,sec_start_a04_08_5,1,19,0
+PID,wallonly,sec_start_a04_08_6,1,19,0
+PID,wallonly,sec_start_a04_08_7,1,19,0
+PID,wallonly,sec_start_a08_11_0,1,19,0
+PID,wallonly,sec_start_a08_11_1,1,19,0
+PID,wallonly,sec_start_a08_11_2,1,19,0
+PID,wallonly,sec_start_a08_11_3,1,19,0
+PID,wallonly,sec_start_a11_14_0,1,18,0
+PID,wallonly,sec_start_a11_14_1,1,17,0
+PID,wallonly,sec_startopen_l_0,1,20,6
+PID,wallonly,sec_startopen_l_1,1,20,8
+PID,wallonly,sec_startopen_l_2,1,19,3
+PID,wallonly,sec_startopen_r_0,1,20,6
+PID,wallonly,sec_startopen_r_1,1,19,2
+PID,wallonly,sec_startopen_r_2,1,20,6
+PID,wallonly,sec_step_both,1,20,0
+PID,wallonly,sec_step_l,1,20,0
+PID,wallonly,sec_step_r,1,20,0
+PID,wallonly,sec_t105_l,1,20,17
+PID,wallonly,sec_t105_r,1,20,15
+PID,wallonly,sec_t135_l,1,20,19
+PID,wallonly,sec_t135_r,1,20,18
+PID,wallonly,sec_t180_l,1,20,19
+PID,wallonly,sec_t180_r,1,20,17
+PID,wallonly,sec_tiltin_l,1,20,1
+PID,wallonly,sec_tiltin_r,1,20,0
+PID,wallonly,sec_tiltout_l,1,20,0
+PID,wallonly,sec_tiltout_r,1,20,0
+PID,wallonly,sec_bump_l,2,20,1
+PID,wallonly,sec_bump_r,2,20,0
+PID,wallonly,sec_c90_l,2,20,20
+PID,wallonly,sec_c90_r,2,20,12
+PID,wallonly,sec_gap12_l,2,20,0
+PID,wallonly,sec_gap12_r,2,20,0
+PID,wallonly,sec_gap5_l,2,20,0
+PID,wallonly,sec_gap5_r,2,20,0
+PID,wallonly,sec_gap8_l,2,20,0
+PID,wallonly,sec_gap8_r,2,20,0
+PID,wallonly,sec_jitter_a,2,20,0
+PID,wallonly,sec_jitter_b,2,20,0
+PID,wallonly,sec_sbend_l,2,20,20
+PID,wallonly,sec_sbend_r,2,20,19
+PID,wallonly,sec_start_a00_04_0,2,20,0
+PID,wallonly,sec_start_a00_04_1,2,20,0
+PID,wallonly,sec_start_a00_04_10,2,20,0
+PID,wallonly,sec_start_a00_04_11,2,20,0
+PID,wallonly,sec_start_a00_04_2,2,20,0
+PID,wallonly,sec_start_a00_04_3,2,20,0
+PID,wallonly,sec_start_a00_04_4,2,20,0
+PID,wallonly,sec_start_a00_04_5,2,20,0
+PID,wallonly,sec_start_a00_04_6,2,20,0
+PID,wallonly,sec_start_a00_04_7,2,18,0
+PID,wallonly,sec_start_a00_04_8,2,20,0
+PID,wallonly,sec_start_a00_04_9,2,20,0
+PID,wallonly,sec_start_a04_08_0,2,20,0
+PID,wallonly,sec_start_a04_08_1,2,20,0
+PID,wallonly,sec_start_a04_08_2,2,20,0
+PID,wallonly,sec_start_a04_08_3,2,19,0
+PID,wallonly,sec_start_a04_08_4,2,19,0
+PID,wallonly,sec_start_a04_08_5,2,20,0
+PID,wallonly,sec_start_a04_08_6,2,20,0
+PID,wallonly,sec_start_a04_08_7,2,18,0
+PID,wallonly,sec_start_a08_11_0,2,19,0
+PID,wallonly,sec_start_a08_11_1,2,18,0
+PID,wallonly,sec_start_a08_11_2,2,19,0
+PID,wallonly,sec_start_a08_11_3,2,18,0
+PID,wallonly,sec_start_a11_14_0,2,18,0
+PID,wallonly,sec_start_a11_14_1,2,18,0
+PID,wallonly,sec_startopen_l_0,2,20,7
+PID,wallonly,sec_startopen_l_1,2,20,9
+PID,wallonly,sec_startopen_l_2,2,19,4
+PID,wallonly,sec_startopen_r_0,2,20,5
+PID,wallonly,sec_startopen_r_1,2,19,1
+PID,wallonly,sec_startopen_r_2,2,20,5
+PID,wallonly,sec_step_both,2,20,0
+PID,wallonly,sec_step_l,2,20,0
+PID,wallonly,sec_step_r,2,20,0
+PID,wallonly,sec_t105_l,2,20,19
+PID,wallonly,sec_t105_r,2,20,13
+PID,wallonly,sec_t135_l,2,20,19
+PID,wallonly,sec_t135_r,2,20,16
+PID,wallonly,sec_t180_l,2,20,20
+PID,wallonly,sec_t180_r,2,20,20
+PID,wallonly,sec_tiltin_l,2,20,0
+PID,wallonly,sec_tiltin_r,2,20,1
+PID,wallonly,sec_tiltout_l,2,20,0
+PID,wallonly,sec_tiltout_r,2,20,0
+PID,hold015,sec_bump_l,0,20,0
+PID,hold015,sec_bump_r,0,20,0
+PID,hold015,sec_c90_l,0,20,20
+PID,hold015,sec_c90_r,0,20,20
+PID,hold015,sec_gap12_l,0,20,20
+PID,hold015,sec_gap12_r,0,20,19
+PID,hold015,sec_gap5_l,0,20,0
+PID,hold015,sec_gap5_r,0,20,1
+PID,hold015,sec_gap8_l,0,20,4
+PID,hold015,sec_gap8_r,0,20,4
+PID,hold015,sec_jitter_a,0,20,0
+PID,hold015,sec_jitter_b,0,20,1
+PID,hold015,sec_sbend_l,0,20,20
+PID,hold015,sec_sbend_r,0,20,20
+PID,hold015,sec_start_a00_04_0,0,20,0
+PID,hold015,sec_start_a00_04_1,0,19,0
+PID,hold015,sec_start_a00_04_10,0,19,0
+PID,hold015,sec_start_a00_04_11,0,20,0
+PID,hold015,sec_start_a00_04_2,0,20,0
+PID,hold015,sec_start_a00_04_3,0,20,0
+PID,hold015,sec_start_a00_04_4,0,19,0
+PID,hold015,sec_start_a00_04_5,0,20,0
+PID,hold015,sec_start_a00_04_6,0,20,0
+PID,hold015,sec_start_a00_04_7,0,19,0
+PID,hold015,sec_start_a00_04_8,0,20,0
+PID,hold015,sec_start_a00_04_9,0,20,0
+PID,hold015,sec_start_a04_08_0,0,20,0
+PID,hold015,sec_start_a04_08_1,0,20,0
+PID,hold015,sec_start_a04_08_2,0,20,0
+PID,hold015,sec_start_a04_08_3,0,19,0
+PID,hold015,sec_start_a04_08_4,0,19,0
+PID,hold015,sec_start_a04_08_5,0,20,0
+PID,hold015,sec_start_a04_08_6,0,20,0
+PID,hold015,sec_start_a04_08_7,0,19,0
+PID,hold015,sec_start_a08_11_0,0,20,0
+PID,hold015,sec_start_a08_11_1,0,19,0
+PID,hold015,sec_start_a08_11_2,0,20,0
+PID,hold015,sec_start_a08_11_3,0,19,0
+PID,hold015,sec_start_a11_14_0,0,19,0
+PID,hold015,sec_start_a11_14_1,0,19,0
+PID,hold015,sec_startopen_l_0,0,20,3
+PID,hold015,sec_startopen_l_1,0,20,3
+PID,hold015,sec_startopen_l_2,0,20,2
+PID,hold015,sec_startopen_r_0,0,20,1
+PID,hold015,sec_startopen_r_1,0,19,1
+PID,hold015,sec_startopen_r_2,0,20,2
+PID,hold015,sec_step_both,0,20,0
+PID,hold015,sec_step_l,0,20,1
+PID,hold015,sec_step_r,0,20,0
+PID,hold015,sec_t105_l,0,20,20
+PID,hold015,sec_t105_r,0,20,20
+PID,hold015,sec_t135_l,0,20,20
+PID,hold015,sec_t135_r,0,20,20
+PID,hold015,sec_t180_l,0,20,20
+PID,hold015,sec_t180_r,0,20,20
+PID,hold015,sec_tiltin_l,0,20,2
+PID,hold015,sec_tiltin_r,0,20,0
+PID,hold015,sec_tiltout_l,0,20,0
+PID,hold015,sec_tiltout_r,0,20,0
+PID,hold015,sec_bump_l,1,20,3
+PID,hold015,sec_bump_r,1,20,0
+PID,hold015,sec_c90_l,1,20,20
+PID,hold015,sec_c90_r,1,20,20
+PID,hold015,sec_gap12_l,1,20,19
+PID,hold015,sec_gap12_r,1,20,20
+PID,hold015,sec_gap5_l,1,20,1
+PID,hold015,sec_gap5_r,1,20,0
+PID,hold015,sec_gap8_l,1,20,7
+PID,hold015,sec_gap8_r,1,20,7
+PID,hold015,sec_jitter_a,1,20,1
+PID,hold015,sec_jitter_b,1,20,1
+PID,hold015,sec_sbend_l,1,20,20
+PID,hold015,sec_sbend_r,1,20,20
+PID,hold015,sec_start_a00_04_0,1,20,0
+PID,hold015,sec_start_a00_04_1,1,20,0
+PID,hold015,sec_start_a00_04_10,1,20,0
+PID,hold015,sec_start_a00_04_11,1,18,0
+PID,hold015,sec_start_a00_04_2,1,20,0
+PID,hold015,sec_start_a00_04_3,1,20,0
+PID,hold015,sec_start_a00_04_4,1,20,0
+PID,hold015,sec_start_a00_04_5,1,20,0
+PID,hold015,sec_start_a00_04_6,1,20,0
+PID,hold015,sec_start_a00_04_7,1,19,0
+PID,hold015,sec_start_a00_04_8,1,20,0
+PID,hold015,sec_start_a00_04_9,1,20,0
+PID,hold015,sec_start_a04_08_0,1,20,0
+PID,hold015,sec_start_a04_08_1,1,20,0
+PID,hold015,sec_start_a04_08_2,1,20,0
+PID,hold015,sec_start_a04_08_3,1,20,0
+PID,hold015,sec_start_a04_08_4,1,19,0
+PID,hold015,sec_start_a04_08_5,1,19,0
+PID,hold015,sec_start_a04_08_6,1,19,0
+PID,hold015,sec_start_a04_08_7,1,19,0
+PID,hold015,sec_start_a08_11_0,1,19,0
+PID,hold015,sec_start_a08_11_1,1,19,0
+PID,hold015,sec_start_a08_11_2,1,19,0
+PID,hold015,sec_start_a08_11_3,1,19,0
+PID,hold015,sec_start_a11_14_0,1,18,0
+PID,hold015,sec_start_a11_14_1,1,17,0
+PID,hold015,sec_startopen_l_0,1,20,6
+PID,hold015,sec_startopen_l_1,1,20,9
+PID,hold015,sec_startopen_l_2,1,19,3
+PID,hold015,sec_startopen_r_0,1,20,5
+PID,hold015,sec_startopen_r_1,1,19,3
+PID,hold015,sec_startopen_r_2,1,20,5
+PID,hold015,sec_step_both,1,20,0
+PID,hold015,sec_step_l,1,20,0
+PID,hold015,sec_step_r,1,20,0
+PID,hold015,sec_t105_l,1,20,20
+PID,hold015,sec_t105_r,1,20,20
+PID,hold015,sec_t135_l,1,20,20
+PID,hold015,sec_t135_r,1,20,20
+PID,hold015,sec_t180_l,1,20,20
+PID,hold015,sec_t180_r,1,20,20
+PID,hold015,sec_tiltin_l,1,20,2
+PID,hold015,sec_tiltin_r,1,20,0
+PID,hold015,sec_tiltout_l,1,20,0
+PID,hold015,sec_tiltout_r,1,20,0
+PID,hold015,sec_bump_l,2,20,2
+PID,hold015,sec_bump_r,2,20,0
+PID,hold015,sec_c90_l,2,20,20
+PID,hold015,sec_c90_r,2,20,20
+PID,hold015,sec_gap12_l,2,20,18
+PID,hold015,sec_gap12_r,2,20,18
+PID,hold015,sec_gap5_l,2,20,0
+PID,hold015,sec_gap5_r,2,20,0
+PID,hold015,sec_gap8_l,2,20,4
+PID,hold015,sec_gap8_r,2,20,6
+PID,hold015,sec_jitter_a,2,20,0
+PID,hold015,sec_jitter_b,2,20,0
+PID,hold015,sec_sbend_l,2,20,20
+PID,hold015,sec_sbend_r,2,20,20
+PID,hold015,sec_start_a00_04_0,2,20,0
+PID,hold015,sec_start_a00_04_1,2,20,0
+PID,hold015,sec_start_a00_04_10,2,20,0
+PID,hold015,sec_start_a00_04_11,2,20,0
+PID,hold015,sec_start_a00_04_2,2,20,0
+PID,hold015,sec_start_a00_04_3,2,20,0
+PID,hold015,sec_start_a00_04_4,2,20,0
+PID,hold015,sec_start_a00_04_5,2,20,0
+PID,hold015,sec_start_a00_04_6,2,20,0
+PID,hold015,sec_start_a00_04_7,2,18,0
+PID,hold015,sec_start_a00_04_8,2,20,0
+PID,hold015,sec_start_a00_04_9,2,20,0
+PID,hold015,sec_start_a04_08_0,2,20,0
+PID,hold015,sec_start_a04_08_1,2,20,0
+PID,hold015,sec_start_a04_08_2,2,20,0
+PID,hold015,sec_start_a04_08_3,2,19,0
+PID,hold015,sec_start_a04_08_4,2,19,0
+PID,hold015,sec_start_a04_08_5,2,20,0
+PID,hold015,sec_start_a04_08_6,2,20,0
+PID,hold015,sec_start_a04_08_7,2,18,0
+PID,hold015,sec_start_a08_11_0,2,19,0
+PID,hold015,sec_start_a08_11_1,2,18,0
+PID,hold015,sec_start_a08_11_2,2,19,0
+PID,hold015,sec_start_a08_11_3,2,18,0
+PID,hold015,sec_start_a11_14_0,2,18,0
+PID,hold015,sec_start_a11_14_1,2,18,0
+PID,hold015,sec_startopen_l_0,2,20,7
+PID,hold015,sec_startopen_l_1,2,20,10
+PID,hold015,sec_startopen_l_2,2,19,6
+PID,hold015,sec_startopen_r_0,2,20,2
+PID,hold015,sec_startopen_r_1,2,19,1
+PID,hold015,sec_startopen_r_2,2,20,5
+PID,hold015,sec_step_both,2,20,0
+PID,hold015,sec_step_l,2,20,1
+PID,hold015,sec_step_r,2,20,2
+PID,hold015,sec_t105_l,2,20,20
+PID,hold015,sec_t105_r,2,20,20
+PID,hold015,sec_t135_l,2,20,20
+PID,hold015,sec_t135_r,2,20,20
+PID,hold015,sec_t180_l,2,20,20
+PID,hold015,sec_t180_r,2,20,20
+PID,hold015,sec_tiltin_l,2,20,1
+PID,hold015,sec_tiltin_r,2,20,0
+PID,hold015,sec_tiltout_l,2,20,0
+PID,hold015,sec_tiltout_r,2,20,0
+LineFit,nowall,sec_bump_l,0,20,0
+LineFit,nowall,sec_bump_r,0,20,0
+LineFit,nowall,sec_c90_l,0,20,20
+LineFit,nowall,sec_c90_r,0,20,20
+LineFit,nowall,sec_gap12_l,0,20,0
+LineFit,nowall,sec_gap12_r,0,20,0
+LineFit,nowall,sec_gap5_l,0,20,0
+LineFit,nowall,sec_gap5_r,0,20,0
+LineFit,nowall,sec_gap8_l,0,20,0
+LineFit,nowall,sec_gap8_r,0,20,0
+LineFit,nowall,sec_jitter_a,0,20,0
+LineFit,nowall,sec_jitter_b,0,20,0
+LineFit,nowall,sec_sbend_l,0,20,20
+LineFit,nowall,sec_sbend_r,0,20,20
+LineFit,nowall,sec_start_a00_04_0,0,20,0
+LineFit,nowall,sec_start_a00_04_1,0,20,0
+LineFit,nowall,sec_start_a00_04_10,0,20,0
+LineFit,nowall,sec_start_a00_04_11,0,20,0
+LineFit,nowall,sec_start_a00_04_2,0,20,0
+LineFit,nowall,sec_start_a00_04_3,0,20,0
+LineFit,nowall,sec_start_a00_04_4,0,20,0
+LineFit,nowall,sec_start_a00_04_5,0,20,0
+LineFit,nowall,sec_start_a00_04_6,0,20,0
+LineFit,nowall,sec_start_a00_04_7,0,20,0
+LineFit,nowall,sec_start_a00_04_8,0,20,0
+LineFit,nowall,sec_start_a00_04_9,0,20,0
+LineFit,nowall,sec_start_a04_08_0,0,20,0
+LineFit,nowall,sec_start_a04_08_1,0,20,0
+LineFit,nowall,sec_start_a04_08_2,0,20,0
+LineFit,nowall,sec_start_a04_08_3,0,20,0
+LineFit,nowall,sec_start_a04_08_4,0,20,0
+LineFit,nowall,sec_start_a04_08_5,0,20,0
+LineFit,nowall,sec_start_a04_08_6,0,20,0
+LineFit,nowall,sec_start_a04_08_7,0,20,0
+LineFit,nowall,sec_start_a08_11_0,0,20,0
+LineFit,nowall,sec_start_a08_11_1,0,20,0
+LineFit,nowall,sec_start_a08_11_2,0,20,0
+LineFit,nowall,sec_start_a08_11_3,0,20,0
+LineFit,nowall,sec_start_a11_14_0,0,20,0
+LineFit,nowall,sec_start_a11_14_1,0,20,0
+LineFit,nowall,sec_startopen_l_0,0,20,14
+LineFit,nowall,sec_startopen_l_1,0,20,6
+LineFit,nowall,sec_startopen_l_2,0,20,13
+LineFit,nowall,sec_startopen_r_0,0,20,17
+LineFit,nowall,sec_startopen_r_1,0,20,15
+LineFit,nowall,sec_startopen_r_2,0,20,10
+LineFit,nowall,sec_step_both,0,20,0
+LineFit,nowall,sec_step_l,0,20,0
+LineFit,nowall,sec_step_r,0,20,0
+LineFit,nowall,sec_t105_l,0,20,20
+LineFit,nowall,sec_t105_r,0,20,20
+LineFit,nowall,sec_t135_l,0,20,20
+LineFit,nowall,sec_t135_r,0,20,20
+LineFit,nowall,sec_t180_l,0,20,20
+LineFit,nowall,sec_t180_r,0,20,20
+LineFit,nowall,sec_tiltin_l,0,20,0
+LineFit,nowall,sec_tiltin_r,0,20,0
+LineFit,nowall,sec_tiltout_l,0,20,0
+LineFit,nowall,sec_tiltout_r,0,20,0
+LineFit,nowall,sec_bump_l,1,20,0
+LineFit,nowall,sec_bump_r,1,20,0
+LineFit,nowall,sec_c90_l,1,20,20
+LineFit,nowall,sec_c90_r,1,20,20
+LineFit,nowall,sec_gap12_l,1,20,0
+LineFit,nowall,sec_gap12_r,1,20,0
+LineFit,nowall,sec_gap5_l,1,20,0
+LineFit,nowall,sec_gap5_r,1,20,0
+LineFit,nowall,sec_gap8_l,1,20,0
+LineFit,nowall,sec_gap8_r,1,20,0
+LineFit,nowall,sec_jitter_a,1,20,0
+LineFit,nowall,sec_jitter_b,1,20,0
+LineFit,nowall,sec_sbend_l,1,20,20
+LineFit,nowall,sec_sbend_r,1,20,20
+LineFit,nowall,sec_start_a00_04_0,1,20,0
+LineFit,nowall,sec_start_a00_04_1,1,20,0
+LineFit,nowall,sec_start_a00_04_10,1,20,0
+LineFit,nowall,sec_start_a00_04_11,1,20,0
+LineFit,nowall,sec_start_a00_04_2,1,20,0
+LineFit,nowall,sec_start_a00_04_3,1,20,0
+LineFit,nowall,sec_start_a00_04_4,1,20,0
+LineFit,nowall,sec_start_a00_04_5,1,20,0
+LineFit,nowall,sec_start_a00_04_6,1,20,0
+LineFit,nowall,sec_start_a00_04_7,1,20,0
+LineFit,nowall,sec_start_a00_04_8,1,20,0
+LineFit,nowall,sec_start_a00_04_9,1,20,0
+LineFit,nowall,sec_start_a04_08_0,1,20,0
+LineFit,nowall,sec_start_a04_08_1,1,20,0
+LineFit,nowall,sec_start_a04_08_2,1,20,0
+LineFit,nowall,sec_start_a04_08_3,1,20,0
+LineFit,nowall,sec_start_a04_08_4,1,20,0
+LineFit,nowall,sec_start_a04_08_5,1,20,0
+LineFit,nowall,sec_start_a04_08_6,1,20,0
+LineFit,nowall,sec_start_a04_08_7,1,20,0
+LineFit,nowall,sec_start_a08_11_0,1,20,0
+LineFit,nowall,sec_start_a08_11_1,1,20,0
+LineFit,nowall,sec_start_a08_11_2,1,20,0
+LineFit,nowall,sec_start_a08_11_3,1,20,0
+LineFit,nowall,sec_start_a11_14_0,1,20,0
+LineFit,nowall,sec_start_a11_14_1,1,20,0
+LineFit,nowall,sec_startopen_l_0,1,20,17
+LineFit,nowall,sec_startopen_l_1,1,20,12
+LineFit,nowall,sec_startopen_l_2,1,20,18
+LineFit,nowall,sec_startopen_r_0,1,20,16
+LineFit,nowall,sec_startopen_r_1,1,20,14
+LineFit,nowall,sec_startopen_r_2,1,20,8
+LineFit,nowall,sec_step_both,1,20,0
+LineFit,nowall,sec_step_l,1,20,0
+LineFit,nowall,sec_step_r,1,20,0
+LineFit,nowall,sec_t105_l,1,20,20
+LineFit,nowall,sec_t105_r,1,20,20
+LineFit,nowall,sec_t135_l,1,20,20
+LineFit,nowall,sec_t135_r,1,20,20
+LineFit,nowall,sec_t180_l,1,20,20
+LineFit,nowall,sec_t180_r,1,20,20
+LineFit,nowall,sec_tiltin_l,1,20,0
+LineFit,nowall,sec_tiltin_r,1,20,0
+LineFit,nowall,sec_tiltout_l,1,20,0
+LineFit,nowall,sec_tiltout_r,1,20,0
+LineFit,nowall,sec_bump_l,2,20,0
+LineFit,nowall,sec_bump_r,2,20,0
+LineFit,nowall,sec_c90_l,2,20,20
+LineFit,nowall,sec_c90_r,2,20,20
+LineFit,nowall,sec_gap12_l,2,20,0
+LineFit,nowall,sec_gap12_r,2,20,0
+LineFit,nowall,sec_gap5_l,2,20,0
+LineFit,nowall,sec_gap5_r,2,20,0
+LineFit,nowall,sec_gap8_l,2,20,0
+LineFit,nowall,sec_gap8_r,2,20,0
+LineFit,nowall,sec_jitter_a,2,20,0
+LineFit,nowall,sec_jitter_b,2,20,0
+LineFit,nowall,sec_sbend_l,2,20,20
+LineFit,nowall,sec_sbend_r,2,20,20
+LineFit,nowall,sec_start_a00_04_0,2,20,0
+LineFit,nowall,sec_start_a00_04_1,2,20,0
+LineFit,nowall,sec_start_a00_04_10,2,20,0
+LineFit,nowall,sec_start_a00_04_11,2,20,0
+LineFit,nowall,sec_start_a00_04_2,2,20,0
+LineFit,nowall,sec_start_a00_04_3,2,20,0
+LineFit,nowall,sec_start_a00_04_4,2,20,0
+LineFit,nowall,sec_start_a00_04_5,2,20,0
+LineFit,nowall,sec_start_a00_04_6,2,20,0
+LineFit,nowall,sec_start_a00_04_7,2,20,0
+LineFit,nowall,sec_start_a00_04_8,2,20,0
+LineFit,nowall,sec_start_a00_04_9,2,20,0
+LineFit,nowall,sec_start_a04_08_0,2,20,0
+LineFit,nowall,sec_start_a04_08_1,2,20,0
+LineFit,nowall,sec_start_a04_08_2,2,20,0
+LineFit,nowall,sec_start_a04_08_3,2,20,0
+LineFit,nowall,sec_start_a04_08_4,2,20,0
+LineFit,nowall,sec_start_a04_08_5,2,20,0
+LineFit,nowall,sec_start_a04_08_6,2,20,0
+LineFit,nowall,sec_start_a04_08_7,2,20,0
+LineFit,nowall,sec_start_a08_11_0,2,20,0
+LineFit,nowall,sec_start_a08_11_1,2,20,0
+LineFit,nowall,sec_start_a08_11_2,2,20,0
+LineFit,nowall,sec_start_a08_11_3,2,20,0
+LineFit,nowall,sec_start_a11_14_0,2,20,0
+LineFit,nowall,sec_start_a11_14_1,2,20,0
+LineFit,nowall,sec_startopen_l_0,2,20,19
+LineFit,nowall,sec_startopen_l_1,2,20,9
+LineFit,nowall,sec_startopen_l_2,2,20,15
+LineFit,nowall,sec_startopen_r_0,2,20,14
+LineFit,nowall,sec_startopen_r_1,2,20,15
+LineFit,nowall,sec_startopen_r_2,2,20,9
+LineFit,nowall,sec_step_both,2,20,0
+LineFit,nowall,sec_step_l,2,20,0
+LineFit,nowall,sec_step_r,2,20,0
+LineFit,nowall,sec_t105_l,2,20,20
+LineFit,nowall,sec_t105_r,2,20,20
+LineFit,nowall,sec_t135_l,2,20,20
+LineFit,nowall,sec_t135_r,2,20,20
+LineFit,nowall,sec_t180_l,2,20,20
+LineFit,nowall,sec_t180_r,2,20,20
+LineFit,nowall,sec_tiltin_l,2,20,0
+LineFit,nowall,sec_tiltin_r,2,20,0
+LineFit,nowall,sec_tiltout_l,2,20,0
+LineFit,nowall,sec_tiltout_r,2,20,0
+LineFit,wallonly,sec_bump_l,0,20,0
+LineFit,wallonly,sec_bump_r,0,20,0
+LineFit,wallonly,sec_c90_l,0,20,20
+LineFit,wallonly,sec_c90_r,0,20,20
+LineFit,wallonly,sec_gap12_l,0,20,0
+LineFit,wallonly,sec_gap12_r,0,20,0
+LineFit,wallonly,sec_gap5_l,0,20,0
+LineFit,wallonly,sec_gap5_r,0,20,0
+LineFit,wallonly,sec_gap8_l,0,20,0
+LineFit,wallonly,sec_gap8_r,0,20,0
+LineFit,wallonly,sec_jitter_a,0,20,0
+LineFit,wallonly,sec_jitter_b,0,20,1
+LineFit,wallonly,sec_sbend_l,0,20,20
+LineFit,wallonly,sec_sbend_r,0,20,20
+LineFit,wallonly,sec_start_a00_04_0,0,20,0
+LineFit,wallonly,sec_start_a00_04_1,0,19,0
+LineFit,wallonly,sec_start_a00_04_10,0,19,0
+LineFit,wallonly,sec_start_a00_04_11,0,20,0
+LineFit,wallonly,sec_start_a00_04_2,0,20,0
+LineFit,wallonly,sec_start_a00_04_3,0,20,0
+LineFit,wallonly,sec_start_a00_04_4,0,19,0
+LineFit,wallonly,sec_start_a00_04_5,0,20,0
+LineFit,wallonly,sec_start_a00_04_6,0,20,0
+LineFit,wallonly,sec_start_a00_04_7,0,19,0
+LineFit,wallonly,sec_start_a00_04_8,0,20,0
+LineFit,wallonly,sec_start_a00_04_9,0,20,0
+LineFit,wallonly,sec_start_a04_08_0,0,20,0
+LineFit,wallonly,sec_start_a04_08_1,0,20,0
+LineFit,wallonly,sec_start_a04_08_2,0,20,0
+LineFit,wallonly,sec_start_a04_08_3,0,19,0
+LineFit,wallonly,sec_start_a04_08_4,0,19,0
+LineFit,wallonly,sec_start_a04_08_5,0,20,0
+LineFit,wallonly,sec_start_a04_08_6,0,20,0
+LineFit,wallonly,sec_start_a04_08_7,0,19,0
+LineFit,wallonly,sec_start_a08_11_0,0,20,0
+LineFit,wallonly,sec_start_a08_11_1,0,19,0
+LineFit,wallonly,sec_start_a08_11_2,0,20,0
+LineFit,wallonly,sec_start_a08_11_3,0,19,0
+LineFit,wallonly,sec_start_a11_14_0,0,19,0
+LineFit,wallonly,sec_start_a11_14_1,0,19,0
+LineFit,wallonly,sec_startopen_l_0,0,20,19
+LineFit,wallonly,sec_startopen_l_1,0,20,4
+LineFit,wallonly,sec_startopen_l_2,0,20,10
+LineFit,wallonly,sec_startopen_r_0,0,20,18
+LineFit,wallonly,sec_startopen_r_1,0,19,7
+LineFit,wallonly,sec_startopen_r_2,0,20,3
+LineFit,wallonly,sec_step_both,0,20,0
+LineFit,wallonly,sec_step_l,0,20,1
+LineFit,wallonly,sec_step_r,0,20,0
+LineFit,wallonly,sec_t105_l,0,20,20
+LineFit,wallonly,sec_t105_r,0,20,20
+LineFit,wallonly,sec_t135_l,0,20,20
+LineFit,wallonly,sec_t135_r,0,20,20
+LineFit,wallonly,sec_t180_l,0,20,20
+LineFit,wallonly,sec_t180_r,0,20,20
+LineFit,wallonly,sec_tiltin_l,0,20,1
+LineFit,wallonly,sec_tiltin_r,0,20,0
+LineFit,wallonly,sec_tiltout_l,0,20,0
+LineFit,wallonly,sec_tiltout_r,0,20,0
+LineFit,wallonly,sec_bump_l,1,20,1
+LineFit,wallonly,sec_bump_r,1,20,0
+LineFit,wallonly,sec_c90_l,1,20,20
+LineFit,wallonly,sec_c90_r,1,20,20
+LineFit,wallonly,sec_gap12_l,1,20,0
+LineFit,wallonly,sec_gap12_r,1,20,0
+LineFit,wallonly,sec_gap5_l,1,20,0
+LineFit,wallonly,sec_gap5_r,1,20,0
+LineFit,wallonly,sec_gap8_l,1,20,0
+LineFit,wallonly,sec_gap8_r,1,20,0
+LineFit,wallonly,sec_jitter_a,1,20,0
+LineFit,wallonly,sec_jitter_b,1,20,0
+LineFit,wallonly,sec_sbend_l,1,20,20
+LineFit,wallonly,sec_sbend_r,1,20,20
+LineFit,wallonly,sec_start_a00_04_0,1,20,0
+LineFit,wallonly,sec_start_a00_04_1,1,20,0
+LineFit,wallonly,sec_start_a00_04_10,1,20,0
+LineFit,wallonly,sec_start_a00_04_11,1,18,0
+LineFit,wallonly,sec_start_a00_04_2,1,20,0
+LineFit,wallonly,sec_start_a00_04_3,1,20,0
+LineFit,wallonly,sec_start_a00_04_4,1,20,0
+LineFit,wallonly,sec_start_a00_04_5,1,20,0
+LineFit,wallonly,sec_start_a00_04_6,1,20,0
+LineFit,wallonly,sec_start_a00_04_7,1,19,0
+LineFit,wallonly,sec_start_a00_04_8,1,20,0
+LineFit,wallonly,sec_start_a00_04_9,1,20,0
+LineFit,wallonly,sec_start_a04_08_0,1,20,0
+LineFit,wallonly,sec_start_a04_08_1,1,20,0
+LineFit,wallonly,sec_start_a04_08_2,1,20,0
+LineFit,wallonly,sec_start_a04_08_3,1,20,0
+LineFit,wallonly,sec_start_a04_08_4,1,19,0
+LineFit,wallonly,sec_start_a04_08_5,1,19,0
+LineFit,wallonly,sec_start_a04_08_6,1,19,0
+LineFit,wallonly,sec_start_a04_08_7,1,19,0
+LineFit,wallonly,sec_start_a08_11_0,1,19,0
+LineFit,wallonly,sec_start_a08_11_1,1,19,0
+LineFit,wallonly,sec_start_a08_11_2,1,19,0
+LineFit,wallonly,sec_start_a08_11_3,1,19,0
+LineFit,wallonly,sec_start_a11_14_0,1,18,0
+LineFit,wallonly,sec_start_a11_14_1,1,17,0
+LineFit,wallonly,sec_startopen_l_0,1,20,20
+LineFit,wallonly,sec_startopen_l_1,1,20,10
+LineFit,wallonly,sec_startopen_l_2,1,19,16
+LineFit,wallonly,sec_startopen_r_0,1,20,18
+LineFit,wallonly,sec_startopen_r_1,1,19,12
+LineFit,wallonly,sec_startopen_r_2,1,20,8
+LineFit,wallonly,sec_step_both,1,20,0
+LineFit,wallonly,sec_step_l,1,20,0
+LineFit,wallonly,sec_step_r,1,20,0
+LineFit,wallonly,sec_t105_l,1,20,20
+LineFit,wallonly,sec_t105_r,1,20,20
+LineFit,wallonly,sec_t135_l,1,20,20
+LineFit,wallonly,sec_t135_r,1,20,20
+LineFit,wallonly,sec_t180_l,1,20,20
+LineFit,wallonly,sec_t180_r,1,20,20
+LineFit,wallonly,sec_tiltin_l,1,20,1
+LineFit,wallonly,sec_tiltin_r,1,20,0
+LineFit,wallonly,sec_tiltout_l,1,20,0
+LineFit,wallonly,sec_tiltout_r,1,20,0
+LineFit,wallonly,sec_bump_l,2,20,1
+LineFit,wallonly,sec_bump_r,2,20,0
+LineFit,wallonly,sec_c90_l,2,20,20
+LineFit,wallonly,sec_c90_r,2,20,20
+LineFit,wallonly,sec_gap12_l,2,20,0
+LineFit,wallonly,sec_gap12_r,2,20,0
+LineFit,wallonly,sec_gap5_l,2,20,0
+LineFit,wallonly,sec_gap5_r,2,20,0
+LineFit,wallonly,sec_gap8_l,2,20,0
+LineFit,wallonly,sec_gap8_r,2,20,0
+LineFit,wallonly,sec_jitter_a,2,20,0
+LineFit,wallonly,sec_jitter_b,2,20,0
+LineFit,wallonly,sec_sbend_l,2,20,20
+LineFit,wallonly,sec_sbend_r,2,20,20
+LineFit,wallonly,sec_start_a00_04_0,2,20,0
+LineFit,wallonly,sec_start_a00_04_1,2,20,0
+LineFit,wallonly,sec_start_a00_04_10,2,20,0
+LineFit,wallonly,sec_start_a00_04_11,2,20,0
+LineFit,wallonly,sec_start_a00_04_2,2,20,0
+LineFit,wallonly,sec_start_a00_04_3,2,20,0
+LineFit,wallonly,sec_start_a00_04_4,2,20,0
+LineFit,wallonly,sec_start_a00_04_5,2,20,0
+LineFit,wallonly,sec_start_a00_04_6,2,20,0
+LineFit,wallonly,sec_start_a00_04_7,2,18,0
+LineFit,wallonly,sec_start_a00_04_8,2,20,0
+LineFit,wallonly,sec_start_a00_04_9,2,20,0
+LineFit,wallonly,sec_start_a04_08_0,2,20,0
+LineFit,wallonly,sec_start_a04_08_1,2,20,0
+LineFit,wallonly,sec_start_a04_08_2,2,20,0
+LineFit,wallonly,sec_start_a04_08_3,2,19,0
+LineFit,wallonly,sec_start_a04_08_4,2,19,0
+LineFit,wallonly,sec_start_a04_08_5,2,20,0
+LineFit,wallonly,sec_start_a04_08_6,2,20,0
+LineFit,wallonly,sec_start_a04_08_7,2,18,0
+LineFit,wallonly,sec_start_a08_11_0,2,19,0
+LineFit,wallonly,sec_start_a08_11_1,2,18,0
+LineFit,wallonly,sec_start_a08_11_2,2,19,0
+LineFit,wallonly,sec_start_a08_11_3,2,18,0
+LineFit,wallonly,sec_start_a11_14_0,2,18,0
+LineFit,wallonly,sec_start_a11_14_1,2,18,0
+LineFit,wallonly,sec_startopen_l_0,2,20,19
+LineFit,wallonly,sec_startopen_l_1,2,20,9
+LineFit,wallonly,sec_startopen_l_2,2,19,14
+LineFit,wallonly,sec_startopen_r_0,2,20,20
+LineFit,wallonly,sec_startopen_r_1,2,19,9
+LineFit,wallonly,sec_startopen_r_2,2,20,4
+LineFit,wallonly,sec_step_both,2,20,0
+LineFit,wallonly,sec_step_l,2,20,0
+LineFit,wallonly,sec_step_r,2,20,0
+LineFit,wallonly,sec_t105_l,2,20,20
+LineFit,wallonly,sec_t105_r,2,20,20
+LineFit,wallonly,sec_t135_l,2,20,20
+LineFit,wallonly,sec_t135_r,2,20,20
+LineFit,wallonly,sec_t180_l,2,20,20
+LineFit,wallonly,sec_t180_r,2,20,20
+LineFit,wallonly,sec_tiltin_l,2,20,0
+LineFit,wallonly,sec_tiltin_r,2,20,0
+LineFit,wallonly,sec_tiltout_l,2,20,0
+LineFit,wallonly,sec_tiltout_r,2,20,0
+LineFit,hold015,sec_bump_l,0,20,0
+LineFit,hold015,sec_bump_r,0,20,0
+LineFit,hold015,sec_c90_l,0,20,20
+LineFit,hold015,sec_c90_r,0,20,20
+LineFit,hold015,sec_gap12_l,0,20,1
+LineFit,hold015,sec_gap12_r,0,20,0
+LineFit,hold015,sec_gap5_l,0,20,0
+LineFit,hold015,sec_gap5_r,0,20,0
+LineFit,hold015,sec_gap8_l,0,20,1
+LineFit,hold015,sec_gap8_r,0,20,0
+LineFit,hold015,sec_jitter_a,0,20,0
+LineFit,hold015,sec_jitter_b,0,20,1
+LineFit,hold015,sec_sbend_l,0,20,20
+LineFit,hold015,sec_sbend_r,0,20,20
+LineFit,hold015,sec_start_a00_04_0,0,20,0
+LineFit,hold015,sec_start_a00_04_1,0,19,0
+LineFit,hold015,sec_start_a00_04_10,0,19,0
+LineFit,hold015,sec_start_a00_04_11,0,20,0
+LineFit,hold015,sec_start_a00_04_2,0,20,0
+LineFit,hold015,sec_start_a00_04_3,0,20,0
+LineFit,hold015,sec_start_a00_04_4,0,19,0
+LineFit,hold015,sec_start_a00_04_5,0,20,0
+LineFit,hold015,sec_start_a00_04_6,0,20,0
+LineFit,hold015,sec_start_a00_04_7,0,19,0
+LineFit,hold015,sec_start_a00_04_8,0,20,0
+LineFit,hold015,sec_start_a00_04_9,0,20,0
+LineFit,hold015,sec_start_a04_08_0,0,20,0
+LineFit,hold015,sec_start_a04_08_1,0,20,0
+LineFit,hold015,sec_start_a04_08_2,0,20,0
+LineFit,hold015,sec_start_a04_08_3,0,19,0
+LineFit,hold015,sec_start_a04_08_4,0,19,0
+LineFit,hold015,sec_start_a04_08_5,0,20,0
+LineFit,hold015,sec_start_a04_08_6,0,20,0
+LineFit,hold015,sec_start_a04_08_7,0,19,0
+LineFit,hold015,sec_start_a08_11_0,0,20,0
+LineFit,hold015,sec_start_a08_11_1,0,19,0
+LineFit,hold015,sec_start_a08_11_2,0,20,1
+LineFit,hold015,sec_start_a08_11_3,0,19,0
+LineFit,hold015,sec_start_a11_14_0,0,19,0
+LineFit,hold015,sec_start_a11_14_1,0,19,0
+LineFit,hold015,sec_startopen_l_0,0,20,14
+LineFit,hold015,sec_startopen_l_1,0,20,3
+LineFit,hold015,sec_startopen_l_2,0,20,13
+LineFit,hold015,sec_startopen_r_0,0,20,14
+LineFit,hold015,sec_startopen_r_1,0,19,13
+LineFit,hold015,sec_startopen_r_2,0,20,7
+LineFit,hold015,sec_step_both,0,20,0
+LineFit,hold015,sec_step_l,0,20,1
+LineFit,hold015,sec_step_r,0,20,0
+LineFit,hold015,sec_t105_l,0,20,20
+LineFit,hold015,sec_t105_r,0,20,20
+LineFit,hold015,sec_t135_l,0,20,20
+LineFit,hold015,sec_t135_r,0,20,20
+LineFit,hold015,sec_t180_l,0,20,20
+LineFit,hold015,sec_t180_r,0,20,20
+LineFit,hold015,sec_tiltin_l,0,20,1
+LineFit,hold015,sec_tiltin_r,0,20,0
+LineFit,hold015,sec_tiltout_l,0,20,0
+LineFit,hold015,sec_tiltout_r,0,20,0
+LineFit,hold015,sec_bump_l,1,20,1
+LineFit,hold015,sec_bump_r,1,20,0
+LineFit,hold015,sec_c90_l,1,20,20
+LineFit,hold015,sec_c90_r,1,20,20
+LineFit,hold015,sec_gap12_l,1,20,0
+LineFit,hold015,sec_gap12_r,1,20,0
+LineFit,hold015,sec_gap5_l,1,20,0
+LineFit,hold015,sec_gap5_r,1,20,0
+LineFit,hold015,sec_gap8_l,1,20,0
+LineFit,hold015,sec_gap8_r,1,20,0
+LineFit,hold015,sec_jitter_a,1,20,1
+LineFit,hold015,sec_jitter_b,1,20,1
+LineFit,hold015,sec_sbend_l,1,20,20
+LineFit,hold015,sec_sbend_r,1,20,20
+LineFit,hold015,sec_start_a00_04_0,1,20,0
+LineFit,hold015,sec_start_a00_04_1,1,20,0
+LineFit,hold015,sec_start_a00_04_10,1,20,0
+LineFit,hold015,sec_start_a00_04_11,1,18,0
+LineFit,hold015,sec_start_a00_04_2,1,20,0
+LineFit,hold015,sec_start_a00_04_3,1,20,0
+LineFit,hold015,sec_start_a00_04_4,1,20,0
+LineFit,hold015,sec_start_a00_04_5,1,20,0
+LineFit,hold015,sec_start_a00_04_6,1,20,0
+LineFit,hold015,sec_start_a00_04_7,1,19,0
+LineFit,hold015,sec_start_a00_04_8,1,20,0
+LineFit,hold015,sec_start_a00_04_9,1,20,0
+LineFit,hold015,sec_start_a04_08_0,1,20,0
+LineFit,hold015,sec_start_a04_08_1,1,20,0
+LineFit,hold015,sec_start_a04_08_2,1,20,0
+LineFit,hold015,sec_start_a04_08_3,1,20,0
+LineFit,hold015,sec_start_a04_08_4,1,19,0
+LineFit,hold015,sec_start_a04_08_5,1,19,0
+LineFit,hold015,sec_start_a04_08_6,1,19,0
+LineFit,hold015,sec_start_a04_08_7,1,19,0
+LineFit,hold015,sec_start_a08_11_0,1,19,0
+LineFit,hold015,sec_start_a08_11_1,1,19,0
+LineFit,hold015,sec_start_a08_11_2,1,19,0
+LineFit,hold015,sec_start_a08_11_3,1,19,0
+LineFit,hold015,sec_start_a11_14_0,1,18,0
+LineFit,hold015,sec_start_a11_14_1,1,17,0
+LineFit,hold015,sec_startopen_l_0,1,20,13
+LineFit,hold015,sec_startopen_l_1,1,20,12
+LineFit,hold015,sec_startopen_l_2,1,19,17
+LineFit,hold015,sec_startopen_r_0,1,20,10
+LineFit,hold015,sec_startopen_r_1,1,19,12
+LineFit,hold015,sec_startopen_r_2,1,20,6
+LineFit,hold015,sec_step_both,1,20,0
+LineFit,hold015,sec_step_l,1,20,0
+LineFit,hold015,sec_step_r,1,20,0
+LineFit,hold015,sec_t105_l,1,20,20
+LineFit,hold015,sec_t105_r,1,20,20
+LineFit,hold015,sec_t135_l,1,20,20
+LineFit,hold015,sec_t135_r,1,20,20
+LineFit,hold015,sec_t180_l,1,20,20
+LineFit,hold015,sec_t180_r,1,20,20
+LineFit,hold015,sec_tiltin_l,1,20,1
+LineFit,hold015,sec_tiltin_r,1,20,0
+LineFit,hold015,sec_tiltout_l,1,20,0
+LineFit,hold015,sec_tiltout_r,1,20,0
+LineFit,hold015,sec_bump_l,2,20,2
+LineFit,hold015,sec_bump_r,2,20,0
+LineFit,hold015,sec_c90_l,2,20,20
+LineFit,hold015,sec_c90_r,2,20,20
+LineFit,hold015,sec_gap12_l,2,20,0
+LineFit,hold015,sec_gap12_r,2,20,0
+LineFit,hold015,sec_gap5_l,2,20,0
+LineFit,hold015,sec_gap5_r,2,20,0
+LineFit,hold015,sec_gap8_l,2,20,0
+LineFit,hold015,sec_gap8_r,2,20,0
+LineFit,hold015,sec_jitter_a,2,20,0
+LineFit,hold015,sec_jitter_b,2,20,0
+LineFit,hold015,sec_sbend_l,2,20,20
+LineFit,hold015,sec_sbend_r,2,20,20
+LineFit,hold015,sec_start_a00_04_0,2,20,0
+LineFit,hold015,sec_start_a00_04_1,2,20,0
+LineFit,hold015,sec_start_a00_04_10,2,20,0
+LineFit,hold015,sec_start_a00_04_11,2,20,0
+LineFit,hold015,sec_start_a00_04_2,2,20,0
+LineFit,hold015,sec_start_a00_04_3,2,20,0
+LineFit,hold015,sec_start_a00_04_4,2,20,0
+LineFit,hold015,sec_start_a00_04_5,2,20,0
+LineFit,hold015,sec_start_a00_04_6,2,20,0
+LineFit,hold015,sec_start_a00_04_7,2,18,0
+LineFit,hold015,sec_start_a00_04_8,2,20,0
+LineFit,hold015,sec_start_a00_04_9,2,20,0
+LineFit,hold015,sec_start_a04_08_0,2,20,0
+LineFit,hold015,sec_start_a04_08_1,2,20,0
+LineFit,hold015,sec_start_a04_08_2,2,20,0
+LineFit,hold015,sec_start_a04_08_3,2,19,0
+LineFit,hold015,sec_start_a04_08_4,2,19,0
+LineFit,hold015,sec_start_a04_08_5,2,20,0
+LineFit,hold015,sec_start_a04_08_6,2,20,0
+LineFit,hold015,sec_start_a04_08_7,2,18,0
+LineFit,hold015,sec_start_a08_11_0,2,19,0
+LineFit,hold015,sec_start_a08_11_1,2,18,0
+LineFit,hold015,sec_start_a08_11_2,2,19,0
+LineFit,hold015,sec_start_a08_11_3,2,18,0
+LineFit,hold015,sec_start_a11_14_0,2,18,0
+LineFit,hold015,sec_start_a11_14_1,2,18,0
+LineFit,hold015,sec_startopen_l_0,2,20,15
+LineFit,hold015,sec_startopen_l_1,2,20,12
+LineFit,hold015,sec_startopen_l_2,2,19,16
+LineFit,hold015,sec_startopen_r_0,2,20,15
+LineFit,hold015,sec_startopen_r_1,2,19,12
+LineFit,hold015,sec_startopen_r_2,2,20,6
+LineFit,hold015,sec_step_both,2,20,0
+LineFit,hold015,sec_step_l,2,20,2
+LineFit,hold015,sec_step_r,2,20,2
+LineFit,hold015,sec_t105_l,2,20,20
+LineFit,hold015,sec_t105_r,2,20,20
+LineFit,hold015,sec_t135_l,2,20,20
+LineFit,hold015,sec_t135_r,2,20,20
+LineFit,hold015,sec_t180_l,2,20,20
+LineFit,hold015,sec_t180_r,2,20,20
+LineFit,hold015,sec_tiltin_l,2,20,0
+LineFit,hold015,sec_tiltin_r,2,20,0
+LineFit,hold015,sec_tiltout_l,2,20,0
+LineFit,hold015,sec_tiltout_r,2,20,0
+LineFit-Hough,nowall,sec_bump_l,0,20,0
+LineFit-Hough,nowall,sec_bump_r,0,20,0
+LineFit-Hough,nowall,sec_c90_l,0,20,20
+LineFit-Hough,nowall,sec_c90_r,0,20,20
+LineFit-Hough,nowall,sec_gap12_l,0,20,0
+LineFit-Hough,nowall,sec_gap12_r,0,20,0
+LineFit-Hough,nowall,sec_gap5_l,0,20,0
+LineFit-Hough,nowall,sec_gap5_r,0,20,0
+LineFit-Hough,nowall,sec_gap8_l,0,20,0
+LineFit-Hough,nowall,sec_gap8_r,0,20,0
+LineFit-Hough,nowall,sec_jitter_a,0,20,0
+LineFit-Hough,nowall,sec_jitter_b,0,20,0
+LineFit-Hough,nowall,sec_sbend_l,0,20,20
+LineFit-Hough,nowall,sec_sbend_r,0,20,20
+LineFit-Hough,nowall,sec_start_a00_04_0,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_1,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_10,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_11,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_2,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_3,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_4,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_5,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_6,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_7,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_8,0,20,0
+LineFit-Hough,nowall,sec_start_a00_04_9,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_0,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_1,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_2,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_3,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_4,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_5,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_6,0,20,0
+LineFit-Hough,nowall,sec_start_a04_08_7,0,20,0
+LineFit-Hough,nowall,sec_start_a08_11_0,0,20,0
+LineFit-Hough,nowall,sec_start_a08_11_1,0,20,0
+LineFit-Hough,nowall,sec_start_a08_11_2,0,20,0
+LineFit-Hough,nowall,sec_start_a08_11_3,0,20,0
+LineFit-Hough,nowall,sec_start_a11_14_0,0,20,0
+LineFit-Hough,nowall,sec_start_a11_14_1,0,20,0
+LineFit-Hough,nowall,sec_startopen_l_0,0,20,10
+LineFit-Hough,nowall,sec_startopen_l_1,0,20,10
+LineFit-Hough,nowall,sec_startopen_l_2,0,20,9
+LineFit-Hough,nowall,sec_startopen_r_0,0,20,11
+LineFit-Hough,nowall,sec_startopen_r_1,0,20,10
+LineFit-Hough,nowall,sec_startopen_r_2,0,20,11
+LineFit-Hough,nowall,sec_step_both,0,20,0
+LineFit-Hough,nowall,sec_step_l,0,20,0
+LineFit-Hough,nowall,sec_step_r,0,20,0
+LineFit-Hough,nowall,sec_t105_l,0,20,20
+LineFit-Hough,nowall,sec_t105_r,0,20,20
+LineFit-Hough,nowall,sec_t135_l,0,20,20
+LineFit-Hough,nowall,sec_t135_r,0,20,20
+LineFit-Hough,nowall,sec_t180_l,0,20,20
+LineFit-Hough,nowall,sec_t180_r,0,20,20
+LineFit-Hough,nowall,sec_tiltin_l,0,20,0
+LineFit-Hough,nowall,sec_tiltin_r,0,20,0
+LineFit-Hough,nowall,sec_tiltout_l,0,20,0
+LineFit-Hough,nowall,sec_tiltout_r,0,20,0
+LineFit-Hough,nowall,sec_bump_l,1,20,0
+LineFit-Hough,nowall,sec_bump_r,1,20,0
+LineFit-Hough,nowall,sec_c90_l,1,20,20
+LineFit-Hough,nowall,sec_c90_r,1,20,20
+LineFit-Hough,nowall,sec_gap12_l,1,20,0
+LineFit-Hough,nowall,sec_gap12_r,1,20,0
+LineFit-Hough,nowall,sec_gap5_l,1,20,0
+LineFit-Hough,nowall,sec_gap5_r,1,20,0
+LineFit-Hough,nowall,sec_gap8_l,1,20,0
+LineFit-Hough,nowall,sec_gap8_r,1,20,0
+LineFit-Hough,nowall,sec_jitter_a,1,20,0
+LineFit-Hough,nowall,sec_jitter_b,1,20,0
+LineFit-Hough,nowall,sec_sbend_l,1,20,20
+LineFit-Hough,nowall,sec_sbend_r,1,20,20
+LineFit-Hough,nowall,sec_start_a00_04_0,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_1,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_10,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_11,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_2,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_3,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_4,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_5,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_6,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_7,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_8,1,20,0
+LineFit-Hough,nowall,sec_start_a00_04_9,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_0,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_1,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_2,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_3,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_4,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_5,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_6,1,20,0
+LineFit-Hough,nowall,sec_start_a04_08_7,1,20,0
+LineFit-Hough,nowall,sec_start_a08_11_0,1,20,0
+LineFit-Hough,nowall,sec_start_a08_11_1,1,20,0
+LineFit-Hough,nowall,sec_start_a08_11_2,1,20,0
+LineFit-Hough,nowall,sec_start_a08_11_3,1,20,0
+LineFit-Hough,nowall,sec_start_a11_14_0,1,20,0
+LineFit-Hough,nowall,sec_start_a11_14_1,1,20,0
+LineFit-Hough,nowall,sec_startopen_l_0,1,20,15
+LineFit-Hough,nowall,sec_startopen_l_1,1,20,15
+LineFit-Hough,nowall,sec_startopen_l_2,1,20,13
+LineFit-Hough,nowall,sec_startopen_r_0,1,20,10
+LineFit-Hough,nowall,sec_startopen_r_1,1,20,9
+LineFit-Hough,nowall,sec_startopen_r_2,1,20,7
+LineFit-Hough,nowall,sec_step_both,1,20,0
+LineFit-Hough,nowall,sec_step_l,1,20,0
+LineFit-Hough,nowall,sec_step_r,1,20,0
+LineFit-Hough,nowall,sec_t105_l,1,20,20
+LineFit-Hough,nowall,sec_t105_r,1,20,20
+LineFit-Hough,nowall,sec_t135_l,1,20,20
+LineFit-Hough,nowall,sec_t135_r,1,20,20
+LineFit-Hough,nowall,sec_t180_l,1,20,20
+LineFit-Hough,nowall,sec_t180_r,1,20,20
+LineFit-Hough,nowall,sec_tiltin_l,1,20,0
+LineFit-Hough,nowall,sec_tiltin_r,1,20,0
+LineFit-Hough,nowall,sec_tiltout_l,1,20,0
+LineFit-Hough,nowall,sec_tiltout_r,1,20,0
+LineFit-Hough,nowall,sec_bump_l,2,20,0
+LineFit-Hough,nowall,sec_bump_r,2,20,0
+LineFit-Hough,nowall,sec_c90_l,2,20,20
+LineFit-Hough,nowall,sec_c90_r,2,20,20
+LineFit-Hough,nowall,sec_gap12_l,2,20,0
+LineFit-Hough,nowall,sec_gap12_r,2,20,0
+LineFit-Hough,nowall,sec_gap5_l,2,20,0
+LineFit-Hough,nowall,sec_gap5_r,2,20,0
+LineFit-Hough,nowall,sec_gap8_l,2,20,0
+LineFit-Hough,nowall,sec_gap8_r,2,20,0
+LineFit-Hough,nowall,sec_jitter_a,2,20,0
+LineFit-Hough,nowall,sec_jitter_b,2,20,0
+LineFit-Hough,nowall,sec_sbend_l,2,20,20
+LineFit-Hough,nowall,sec_sbend_r,2,20,20
+LineFit-Hough,nowall,sec_start_a00_04_0,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_1,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_10,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_11,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_2,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_3,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_4,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_5,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_6,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_7,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_8,2,20,0
+LineFit-Hough,nowall,sec_start_a00_04_9,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_0,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_1,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_2,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_3,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_4,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_5,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_6,2,20,0
+LineFit-Hough,nowall,sec_start_a04_08_7,2,20,0
+LineFit-Hough,nowall,sec_start_a08_11_0,2,20,0
+LineFit-Hough,nowall,sec_start_a08_11_1,2,20,0
+LineFit-Hough,nowall,sec_start_a08_11_2,2,20,0
+LineFit-Hough,nowall,sec_start_a08_11_3,2,20,0
+LineFit-Hough,nowall,sec_start_a11_14_0,2,20,0
+LineFit-Hough,nowall,sec_start_a11_14_1,2,20,0
+LineFit-Hough,nowall,sec_startopen_l_0,2,20,12
+LineFit-Hough,nowall,sec_startopen_l_1,2,20,8
+LineFit-Hough,nowall,sec_startopen_l_2,2,20,12
+LineFit-Hough,nowall,sec_startopen_r_0,2,20,12
+LineFit-Hough,nowall,sec_startopen_r_1,2,20,11
+LineFit-Hough,nowall,sec_startopen_r_2,2,20,11
+LineFit-Hough,nowall,sec_step_both,2,20,0
+LineFit-Hough,nowall,sec_step_l,2,20,0
+LineFit-Hough,nowall,sec_step_r,2,20,0
+LineFit-Hough,nowall,sec_t105_l,2,20,20
+LineFit-Hough,nowall,sec_t105_r,2,20,20
+LineFit-Hough,nowall,sec_t135_l,2,20,20
+LineFit-Hough,nowall,sec_t135_r,2,20,20
+LineFit-Hough,nowall,sec_t180_l,2,20,20
+LineFit-Hough,nowall,sec_t180_r,2,20,20
+LineFit-Hough,nowall,sec_tiltin_l,2,20,0
+LineFit-Hough,nowall,sec_tiltin_r,2,20,0
+LineFit-Hough,nowall,sec_tiltout_l,2,20,0
+LineFit-Hough,nowall,sec_tiltout_r,2,20,0
+LineFit-Hough,wallonly,sec_bump_l,0,20,0
+LineFit-Hough,wallonly,sec_bump_r,0,20,0
+LineFit-Hough,wallonly,sec_c90_l,0,20,20
+LineFit-Hough,wallonly,sec_c90_r,0,20,20
+LineFit-Hough,wallonly,sec_gap12_l,0,20,0
+LineFit-Hough,wallonly,sec_gap12_r,0,20,0
+LineFit-Hough,wallonly,sec_gap5_l,0,20,0
+LineFit-Hough,wallonly,sec_gap5_r,0,20,0
+LineFit-Hough,wallonly,sec_gap8_l,0,20,0
+LineFit-Hough,wallonly,sec_gap8_r,0,20,0
+LineFit-Hough,wallonly,sec_jitter_a,0,20,0
+LineFit-Hough,wallonly,sec_jitter_b,0,20,1
+LineFit-Hough,wallonly,sec_sbend_l,0,20,20
+LineFit-Hough,wallonly,sec_sbend_r,0,20,20
+LineFit-Hough,wallonly,sec_start_a00_04_0,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_1,0,19,0
+LineFit-Hough,wallonly,sec_start_a00_04_10,0,19,0
+LineFit-Hough,wallonly,sec_start_a00_04_11,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_2,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_3,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_4,0,19,0
+LineFit-Hough,wallonly,sec_start_a00_04_5,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_6,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_7,0,19,0
+LineFit-Hough,wallonly,sec_start_a00_04_8,0,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_9,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_0,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_1,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_2,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_3,0,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_4,0,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_5,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_6,0,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_7,0,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_0,0,20,0
+LineFit-Hough,wallonly,sec_start_a08_11_1,0,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_2,0,20,0
+LineFit-Hough,wallonly,sec_start_a08_11_3,0,19,0
+LineFit-Hough,wallonly,sec_start_a11_14_0,0,19,0
+LineFit-Hough,wallonly,sec_start_a11_14_1,0,19,0
+LineFit-Hough,wallonly,sec_startopen_l_0,0,20,6
+LineFit-Hough,wallonly,sec_startopen_l_1,0,20,5
+LineFit-Hough,wallonly,sec_startopen_l_2,0,20,5
+LineFit-Hough,wallonly,sec_startopen_r_0,0,20,3
+LineFit-Hough,wallonly,sec_startopen_r_1,0,19,3
+LineFit-Hough,wallonly,sec_startopen_r_2,0,20,3
+LineFit-Hough,wallonly,sec_step_both,0,20,0
+LineFit-Hough,wallonly,sec_step_l,0,20,2
+LineFit-Hough,wallonly,sec_step_r,0,20,0
+LineFit-Hough,wallonly,sec_t105_l,0,20,20
+LineFit-Hough,wallonly,sec_t105_r,0,20,20
+LineFit-Hough,wallonly,sec_t135_l,0,20,20
+LineFit-Hough,wallonly,sec_t135_r,0,20,20
+LineFit-Hough,wallonly,sec_t180_l,0,20,20
+LineFit-Hough,wallonly,sec_t180_r,0,20,20
+LineFit-Hough,wallonly,sec_tiltin_l,0,20,1
+LineFit-Hough,wallonly,sec_tiltin_r,0,20,0
+LineFit-Hough,wallonly,sec_tiltout_l,0,20,0
+LineFit-Hough,wallonly,sec_tiltout_r,0,20,0
+LineFit-Hough,wallonly,sec_bump_l,1,20,1
+LineFit-Hough,wallonly,sec_bump_r,1,20,0
+LineFit-Hough,wallonly,sec_c90_l,1,20,20
+LineFit-Hough,wallonly,sec_c90_r,1,20,20
+LineFit-Hough,wallonly,sec_gap12_l,1,20,0
+LineFit-Hough,wallonly,sec_gap12_r,1,20,0
+LineFit-Hough,wallonly,sec_gap5_l,1,20,0
+LineFit-Hough,wallonly,sec_gap5_r,1,20,0
+LineFit-Hough,wallonly,sec_gap8_l,1,20,0
+LineFit-Hough,wallonly,sec_gap8_r,1,20,0
+LineFit-Hough,wallonly,sec_jitter_a,1,20,0
+LineFit-Hough,wallonly,sec_jitter_b,1,20,0
+LineFit-Hough,wallonly,sec_sbend_l,1,20,20
+LineFit-Hough,wallonly,sec_sbend_r,1,20,20
+LineFit-Hough,wallonly,sec_start_a00_04_0,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_1,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_10,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_11,1,18,0
+LineFit-Hough,wallonly,sec_start_a00_04_2,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_3,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_4,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_5,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_6,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_7,1,19,0
+LineFit-Hough,wallonly,sec_start_a00_04_8,1,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_9,1,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_0,1,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_1,1,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_2,1,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_3,1,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_4,1,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_5,1,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_6,1,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_7,1,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_0,1,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_1,1,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_2,1,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_3,1,19,0
+LineFit-Hough,wallonly,sec_start_a11_14_0,1,18,0
+LineFit-Hough,wallonly,sec_start_a11_14_1,1,17,0
+LineFit-Hough,wallonly,sec_startopen_l_0,1,20,14
+LineFit-Hough,wallonly,sec_startopen_l_1,1,20,9
+LineFit-Hough,wallonly,sec_startopen_l_2,1,19,13
+LineFit-Hough,wallonly,sec_startopen_r_0,1,20,9
+LineFit-Hough,wallonly,sec_startopen_r_1,1,19,8
+LineFit-Hough,wallonly,sec_startopen_r_2,1,20,8
+LineFit-Hough,wallonly,sec_step_both,1,20,0
+LineFit-Hough,wallonly,sec_step_l,1,20,1
+LineFit-Hough,wallonly,sec_step_r,1,20,0
+LineFit-Hough,wallonly,sec_t105_l,1,20,20
+LineFit-Hough,wallonly,sec_t105_r,1,20,20
+LineFit-Hough,wallonly,sec_t135_l,1,20,20
+LineFit-Hough,wallonly,sec_t135_r,1,20,20
+LineFit-Hough,wallonly,sec_t180_l,1,20,20
+LineFit-Hough,wallonly,sec_t180_r,1,20,20
+LineFit-Hough,wallonly,sec_tiltin_l,1,20,1
+LineFit-Hough,wallonly,sec_tiltin_r,1,20,0
+LineFit-Hough,wallonly,sec_tiltout_l,1,20,0
+LineFit-Hough,wallonly,sec_tiltout_r,1,20,0
+LineFit-Hough,wallonly,sec_bump_l,2,20,1
+LineFit-Hough,wallonly,sec_bump_r,2,20,0
+LineFit-Hough,wallonly,sec_c90_l,2,20,20
+LineFit-Hough,wallonly,sec_c90_r,2,20,20
+LineFit-Hough,wallonly,sec_gap12_l,2,20,0
+LineFit-Hough,wallonly,sec_gap12_r,2,20,0
+LineFit-Hough,wallonly,sec_gap5_l,2,20,0
+LineFit-Hough,wallonly,sec_gap5_r,2,20,0
+LineFit-Hough,wallonly,sec_gap8_l,2,20,0
+LineFit-Hough,wallonly,sec_gap8_r,2,20,0
+LineFit-Hough,wallonly,sec_jitter_a,2,20,0
+LineFit-Hough,wallonly,sec_jitter_b,2,20,0
+LineFit-Hough,wallonly,sec_sbend_l,2,20,20
+LineFit-Hough,wallonly,sec_sbend_r,2,20,20
+LineFit-Hough,wallonly,sec_start_a00_04_0,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_1,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_10,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_11,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_2,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_3,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_4,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_5,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_6,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_7,2,18,0
+LineFit-Hough,wallonly,sec_start_a00_04_8,2,20,0
+LineFit-Hough,wallonly,sec_start_a00_04_9,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_0,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_1,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_2,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_3,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_4,2,19,0
+LineFit-Hough,wallonly,sec_start_a04_08_5,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_6,2,20,0
+LineFit-Hough,wallonly,sec_start_a04_08_7,2,18,0
+LineFit-Hough,wallonly,sec_start_a08_11_0,2,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_1,2,18,0
+LineFit-Hough,wallonly,sec_start_a08_11_2,2,19,0
+LineFit-Hough,wallonly,sec_start_a08_11_3,2,18,0
+LineFit-Hough,wallonly,sec_start_a11_14_0,2,18,0
+LineFit-Hough,wallonly,sec_start_a11_14_1,2,18,0
+LineFit-Hough,wallonly,sec_startopen_l_0,2,20,10
+LineFit-Hough,wallonly,sec_startopen_l_1,2,20,8
+LineFit-Hough,wallonly,sec_startopen_l_2,2,19,10
+LineFit-Hough,wallonly,sec_startopen_r_0,2,20,6
+LineFit-Hough,wallonly,sec_startopen_r_1,2,19,6
+LineFit-Hough,wallonly,sec_startopen_r_2,2,20,7
+LineFit-Hough,wallonly,sec_step_both,2,20,0
+LineFit-Hough,wallonly,sec_step_l,2,20,0
+LineFit-Hough,wallonly,sec_step_r,2,20,0
+LineFit-Hough,wallonly,sec_t105_l,2,20,20
+LineFit-Hough,wallonly,sec_t105_r,2,20,19
+LineFit-Hough,wallonly,sec_t135_l,2,20,19
+LineFit-Hough,wallonly,sec_t135_r,2,20,20
+LineFit-Hough,wallonly,sec_t180_l,2,20,20
+LineFit-Hough,wallonly,sec_t180_r,2,20,20
+LineFit-Hough,wallonly,sec_tiltin_l,2,20,0
+LineFit-Hough,wallonly,sec_tiltin_r,2,20,0
+LineFit-Hough,wallonly,sec_tiltout_l,2,20,0
+LineFit-Hough,wallonly,sec_tiltout_r,2,20,0
+LineFit-Hough,hold015,sec_bump_l,0,20,0
+LineFit-Hough,hold015,sec_bump_r,0,20,0
+LineFit-Hough,hold015,sec_c90_l,0,20,20
+LineFit-Hough,hold015,sec_c90_r,0,20,20
+LineFit-Hough,hold015,sec_gap12_l,0,20,0
+LineFit-Hough,hold015,sec_gap12_r,0,20,0
+LineFit-Hough,hold015,sec_gap5_l,0,20,0
+LineFit-Hough,hold015,sec_gap5_r,0,20,0
+LineFit-Hough,hold015,sec_gap8_l,0,20,0
+LineFit-Hough,hold015,sec_gap8_r,0,20,0
+LineFit-Hough,hold015,sec_jitter_a,0,20,0
+LineFit-Hough,hold015,sec_jitter_b,0,20,1
+LineFit-Hough,hold015,sec_sbend_l,0,20,20
+LineFit-Hough,hold015,sec_sbend_r,0,20,20
+LineFit-Hough,hold015,sec_start_a00_04_0,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_1,0,19,0
+LineFit-Hough,hold015,sec_start_a00_04_10,0,19,0
+LineFit-Hough,hold015,sec_start_a00_04_11,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_2,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_3,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_4,0,19,0
+LineFit-Hough,hold015,sec_start_a00_04_5,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_6,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_7,0,19,0
+LineFit-Hough,hold015,sec_start_a00_04_8,0,20,0
+LineFit-Hough,hold015,sec_start_a00_04_9,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_0,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_1,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_2,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_3,0,19,0
+LineFit-Hough,hold015,sec_start_a04_08_4,0,19,0
+LineFit-Hough,hold015,sec_start_a04_08_5,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_6,0,20,0
+LineFit-Hough,hold015,sec_start_a04_08_7,0,19,0
+LineFit-Hough,hold015,sec_start_a08_11_0,0,20,0
+LineFit-Hough,hold015,sec_start_a08_11_1,0,19,0
+LineFit-Hough,hold015,sec_start_a08_11_2,0,20,1
+LineFit-Hough,hold015,sec_start_a08_11_3,0,19,0
+LineFit-Hough,hold015,sec_start_a11_14_0,0,19,0
+LineFit-Hough,hold015,sec_start_a11_14_1,0,19,0
+LineFit-Hough,hold015,sec_startopen_l_0,0,20,7
+LineFit-Hough,hold015,sec_startopen_l_1,0,20,3
+LineFit-Hough,hold015,sec_startopen_l_2,0,20,7
+LineFit-Hough,hold015,sec_startopen_r_0,0,20,7
+LineFit-Hough,hold015,sec_startopen_r_1,0,19,5
+LineFit-Hough,hold015,sec_startopen_r_2,0,20,7
+LineFit-Hough,hold015,sec_step_both,0,20,0
+LineFit-Hough,hold015,sec_step_l,0,20,0
+LineFit-Hough,hold015,sec_step_r,0,20,0
+LineFit-Hough,hold015,sec_t105_l,0,20,20
+LineFit-Hough,hold015,sec_t105_r,0,20,20
+LineFit-Hough,hold015,sec_t135_l,0,20,20
+LineFit-Hough,hold015,sec_t135_r,0,20,20
+LineFit-Hough,hold015,sec_t180_l,0,20,20
+LineFit-Hough,hold015,sec_t180_r,0,20,20
+LineFit-Hough,hold015,sec_tiltin_l,0,20,0
+LineFit-Hough,hold015,sec_tiltin_r,0,20,0
+LineFit-Hough,hold015,sec_tiltout_l,0,20,0
+LineFit-Hough,hold015,sec_tiltout_r,0,20,0
+LineFit-Hough,hold015,sec_bump_l,1,20,1
+LineFit-Hough,hold015,sec_bump_r,1,20,0
+LineFit-Hough,hold015,sec_c90_l,1,20,20
+LineFit-Hough,hold015,sec_c90_r,1,20,20
+LineFit-Hough,hold015,sec_gap12_l,1,20,0
+LineFit-Hough,hold015,sec_gap12_r,1,20,0
+LineFit-Hough,hold015,sec_gap5_l,1,20,0
+LineFit-Hough,hold015,sec_gap5_r,1,20,0
+LineFit-Hough,hold015,sec_gap8_l,1,20,0
+LineFit-Hough,hold015,sec_gap8_r,1,20,0
+LineFit-Hough,hold015,sec_jitter_a,1,20,1
+LineFit-Hough,hold015,sec_jitter_b,1,20,1
+LineFit-Hough,hold015,sec_sbend_l,1,20,20
+LineFit-Hough,hold015,sec_sbend_r,1,20,20
+LineFit-Hough,hold015,sec_start_a00_04_0,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_1,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_10,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_11,1,18,0
+LineFit-Hough,hold015,sec_start_a00_04_2,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_3,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_4,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_5,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_6,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_7,1,19,0
+LineFit-Hough,hold015,sec_start_a00_04_8,1,20,0
+LineFit-Hough,hold015,sec_start_a00_04_9,1,20,0
+LineFit-Hough,hold015,sec_start_a04_08_0,1,20,0
+LineFit-Hough,hold015,sec_start_a04_08_1,1,20,0
+LineFit-Hough,hold015,sec_start_a04_08_2,1,20,0
+LineFit-Hough,hold015,sec_start_a04_08_3,1,20,0
+LineFit-Hough,hold015,sec_start_a04_08_4,1,19,0
+LineFit-Hough,hold015,sec_start_a04_08_5,1,19,0
+LineFit-Hough,hold015,sec_start_a04_08_6,1,19,0
+LineFit-Hough,hold015,sec_start_a04_08_7,1,19,0
+LineFit-Hough,hold015,sec_start_a08_11_0,1,19,0
+LineFit-Hough,hold015,sec_start_a08_11_1,1,19,0
+LineFit-Hough,hold015,sec_start_a08_11_2,1,19,0
+LineFit-Hough,hold015,sec_start_a08_11_3,1,19,0
+LineFit-Hough,hold015,sec_start_a11_14_0,1,18,0
+LineFit-Hough,hold015,sec_start_a11_14_1,1,17,0
+LineFit-Hough,hold015,sec_startopen_l_0,1,20,13
+LineFit-Hough,hold015,sec_startopen_l_1,1,20,13
+LineFit-Hough,hold015,sec_startopen_l_2,1,19,12
+LineFit-Hough,hold015,sec_startopen_r_0,1,20,5
+LineFit-Hough,hold015,sec_startopen_r_1,1,19,6
+LineFit-Hough,hold015,sec_startopen_r_2,1,20,5
+LineFit-Hough,hold015,sec_step_both,1,20,0
+LineFit-Hough,hold015,sec_step_l,1,20,0
+LineFit-Hough,hold015,sec_step_r,1,20,0
+LineFit-Hough,hold015,sec_t105_l,1,20,20
+LineFit-Hough,hold015,sec_t105_r,1,20,20
+LineFit-Hough,hold015,sec_t135_l,1,20,20
+LineFit-Hough,hold015,sec_t135_r,1,20,20
+LineFit-Hough,hold015,sec_t180_l,1,20,20
+LineFit-Hough,hold015,sec_t180_r,1,20,20
+LineFit-Hough,hold015,sec_tiltin_l,1,20,1
+LineFit-Hough,hold015,sec_tiltin_r,1,20,0
+LineFit-Hough,hold015,sec_tiltout_l,1,20,0
+LineFit-Hough,hold015,sec_tiltout_r,1,20,0
+LineFit-Hough,hold015,sec_bump_l,2,20,2
+LineFit-Hough,hold015,sec_bump_r,2,20,0
+LineFit-Hough,hold015,sec_c90_l,2,20,20
+LineFit-Hough,hold015,sec_c90_r,2,20,20
+LineFit-Hough,hold015,sec_gap12_l,2,20,0
+LineFit-Hough,hold015,sec_gap12_r,2,20,0
+LineFit-Hough,hold015,sec_gap5_l,2,20,0
+LineFit-Hough,hold015,sec_gap5_r,2,20,0
+LineFit-Hough,hold015,sec_gap8_l,2,20,0
+LineFit-Hough,hold015,sec_gap8_r,2,20,0
+LineFit-Hough,hold015,sec_jitter_a,2,20,0
+LineFit-Hough,hold015,sec_jitter_b,2,20,0
+LineFit-Hough,hold015,sec_sbend_l,2,20,20
+LineFit-Hough,hold015,sec_sbend_r,2,20,20
+LineFit-Hough,hold015,sec_start_a00_04_0,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_1,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_10,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_11,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_2,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_3,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_4,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_5,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_6,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_7,2,18,0
+LineFit-Hough,hold015,sec_start_a00_04_8,2,20,0
+LineFit-Hough,hold015,sec_start_a00_04_9,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_0,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_1,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_2,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_3,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_4,2,19,0
+LineFit-Hough,hold015,sec_start_a04_08_5,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_6,2,20,0
+LineFit-Hough,hold015,sec_start_a04_08_7,2,18,0
+LineFit-Hough,hold015,sec_start_a08_11_0,2,19,0
+LineFit-Hough,hold015,sec_start_a08_11_1,2,18,0
+LineFit-Hough,hold015,sec_start_a08_11_2,2,19,0
+LineFit-Hough,hold015,sec_start_a08_11_3,2,18,0
+LineFit-Hough,hold015,sec_start_a11_14_0,2,18,0
+LineFit-Hough,hold015,sec_start_a11_14_1,2,18,0
+LineFit-Hough,hold015,sec_startopen_l_0,2,20,14
+LineFit-Hough,hold015,sec_startopen_l_1,2,20,14
+LineFit-Hough,hold015,sec_startopen_l_2,2,19,13
+LineFit-Hough,hold015,sec_startopen_r_0,2,20,9
+LineFit-Hough,hold015,sec_startopen_r_1,2,19,7
+LineFit-Hough,hold015,sec_startopen_r_2,2,20,7
+LineFit-Hough,hold015,sec_step_both,2,20,0
+LineFit-Hough,hold015,sec_step_l,2,20,3
+LineFit-Hough,hold015,sec_step_r,2,20,2
+LineFit-Hough,hold015,sec_t105_l,2,20,20
+LineFit-Hough,hold015,sec_t105_r,2,20,20
+LineFit-Hough,hold015,sec_t135_l,2,20,20
+LineFit-Hough,hold015,sec_t135_r,2,20,20
+LineFit-Hough,hold015,sec_t180_l,2,20,20
+LineFit-Hough,hold015,sec_t180_r,2,20,20
+LineFit-Hough,hold015,sec_tiltin_l,2,20,1
+LineFit-Hough,hold015,sec_tiltin_r,2,20,0
+LineFit-Hough,hold015,sec_tiltout_l,2,20,0
+LineFit-Hough,hold015,sec_tiltout_r,2,20,0
+NN 5-8-2,nowall,sec_bump_l,0,20,0
+NN 5-8-2,nowall,sec_bump_r,0,20,0
+NN 5-8-2,nowall,sec_c90_l,0,20,3
+NN 5-8-2,nowall,sec_c90_r,0,20,2
+NN 5-8-2,nowall,sec_gap12_l,0,20,0
+NN 5-8-2,nowall,sec_gap12_r,0,20,0
+NN 5-8-2,nowall,sec_gap5_l,0,20,0
+NN 5-8-2,nowall,sec_gap5_r,0,20,0
+NN 5-8-2,nowall,sec_gap8_l,0,20,0
+NN 5-8-2,nowall,sec_gap8_r,0,20,0
+NN 5-8-2,nowall,sec_jitter_a,0,20,0
+NN 5-8-2,nowall,sec_jitter_b,0,20,0
+NN 5-8-2,nowall,sec_sbend_l,0,20,11
+NN 5-8-2,nowall,sec_sbend_r,0,20,2
+NN 5-8-2,nowall,sec_start_a00_04_0,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_1,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_10,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_11,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_2,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_3,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_4,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_5,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_6,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_7,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_8,0,20,0
+NN 5-8-2,nowall,sec_start_a00_04_9,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_0,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_1,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_2,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_3,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_4,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_5,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_6,0,20,0
+NN 5-8-2,nowall,sec_start_a04_08_7,0,20,0
+NN 5-8-2,nowall,sec_start_a08_11_0,0,20,0
+NN 5-8-2,nowall,sec_start_a08_11_1,0,20,0
+NN 5-8-2,nowall,sec_start_a08_11_2,0,20,0
+NN 5-8-2,nowall,sec_start_a08_11_3,0,20,0
+NN 5-8-2,nowall,sec_start_a11_14_0,0,20,0
+NN 5-8-2,nowall,sec_start_a11_14_1,0,20,0
+NN 5-8-2,nowall,sec_startopen_l_0,0,20,20
+NN 5-8-2,nowall,sec_startopen_l_1,0,20,20
+NN 5-8-2,nowall,sec_startopen_l_2,0,20,20
+NN 5-8-2,nowall,sec_startopen_r_0,0,20,20
+NN 5-8-2,nowall,sec_startopen_r_1,0,20,19
+NN 5-8-2,nowall,sec_startopen_r_2,0,20,20
+NN 5-8-2,nowall,sec_step_both,0,20,0
+NN 5-8-2,nowall,sec_step_l,0,20,0
+NN 5-8-2,nowall,sec_step_r,0,20,0
+NN 5-8-2,nowall,sec_t105_l,0,20,11
+NN 5-8-2,nowall,sec_t105_r,0,20,1
+NN 5-8-2,nowall,sec_t135_l,0,20,20
+NN 5-8-2,nowall,sec_t135_r,0,20,7
+NN 5-8-2,nowall,sec_t180_l,0,20,20
+NN 5-8-2,nowall,sec_t180_r,0,20,8
+NN 5-8-2,nowall,sec_tiltin_l,0,20,0
+NN 5-8-2,nowall,sec_tiltin_r,0,20,0
+NN 5-8-2,nowall,sec_tiltout_l,0,20,0
+NN 5-8-2,nowall,sec_tiltout_r,0,20,0
+NN 5-8-2,nowall,sec_bump_l,1,20,0
+NN 5-8-2,nowall,sec_bump_r,1,20,0
+NN 5-8-2,nowall,sec_c90_l,1,20,2
+NN 5-8-2,nowall,sec_c90_r,1,20,6
+NN 5-8-2,nowall,sec_gap12_l,1,20,0
+NN 5-8-2,nowall,sec_gap12_r,1,20,0
+NN 5-8-2,nowall,sec_gap5_l,1,20,0
+NN 5-8-2,nowall,sec_gap5_r,1,20,0
+NN 5-8-2,nowall,sec_gap8_l,1,20,0
+NN 5-8-2,nowall,sec_gap8_r,1,20,0
+NN 5-8-2,nowall,sec_jitter_a,1,20,0
+NN 5-8-2,nowall,sec_jitter_b,1,20,0
+NN 5-8-2,nowall,sec_sbend_l,1,20,12
+NN 5-8-2,nowall,sec_sbend_r,1,20,7
+NN 5-8-2,nowall,sec_start_a00_04_0,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_1,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_10,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_11,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_2,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_3,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_4,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_5,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_6,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_7,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_8,1,20,0
+NN 5-8-2,nowall,sec_start_a00_04_9,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_0,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_1,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_2,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_3,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_4,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_5,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_6,1,20,0
+NN 5-8-2,nowall,sec_start_a04_08_7,1,20,0
+NN 5-8-2,nowall,sec_start_a08_11_0,1,20,0
+NN 5-8-2,nowall,sec_start_a08_11_1,1,20,0
+NN 5-8-2,nowall,sec_start_a08_11_2,1,20,0
+NN 5-8-2,nowall,sec_start_a08_11_3,1,20,0
+NN 5-8-2,nowall,sec_start_a11_14_0,1,20,0
+NN 5-8-2,nowall,sec_start_a11_14_1,1,20,0
+NN 5-8-2,nowall,sec_startopen_l_0,1,20,20
+NN 5-8-2,nowall,sec_startopen_l_1,1,20,20
+NN 5-8-2,nowall,sec_startopen_l_2,1,20,20
+NN 5-8-2,nowall,sec_startopen_r_0,1,20,20
+NN 5-8-2,nowall,sec_startopen_r_1,1,20,20
+NN 5-8-2,nowall,sec_startopen_r_2,1,20,20
+NN 5-8-2,nowall,sec_step_both,1,20,0
+NN 5-8-2,nowall,sec_step_l,1,20,0
+NN 5-8-2,nowall,sec_step_r,1,20,0
+NN 5-8-2,nowall,sec_t105_l,1,20,11
+NN 5-8-2,nowall,sec_t105_r,1,20,1
+NN 5-8-2,nowall,sec_t135_l,1,20,20
+NN 5-8-2,nowall,sec_t135_r,1,20,5
+NN 5-8-2,nowall,sec_t180_l,1,20,20
+NN 5-8-2,nowall,sec_t180_r,1,20,14
+NN 5-8-2,nowall,sec_tiltin_l,1,20,0
+NN 5-8-2,nowall,sec_tiltin_r,1,20,0
+NN 5-8-2,nowall,sec_tiltout_l,1,20,0
+NN 5-8-2,nowall,sec_tiltout_r,1,20,0
+NN 5-8-2,nowall,sec_bump_l,2,20,0
+NN 5-8-2,nowall,sec_bump_r,2,20,0
+NN 5-8-2,nowall,sec_c90_l,2,20,6
+NN 5-8-2,nowall,sec_c90_r,2,20,6
+NN 5-8-2,nowall,sec_gap12_l,2,20,0
+NN 5-8-2,nowall,sec_gap12_r,2,20,0
+NN 5-8-2,nowall,sec_gap5_l,2,20,0
+NN 5-8-2,nowall,sec_gap5_r,2,20,0
+NN 5-8-2,nowall,sec_gap8_l,2,20,0
+NN 5-8-2,nowall,sec_gap8_r,2,20,0
+NN 5-8-2,nowall,sec_jitter_a,2,20,0
+NN 5-8-2,nowall,sec_jitter_b,2,20,0
+NN 5-8-2,nowall,sec_sbend_l,2,20,14
+NN 5-8-2,nowall,sec_sbend_r,2,20,9
+NN 5-8-2,nowall,sec_start_a00_04_0,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_1,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_10,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_11,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_2,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_3,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_4,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_5,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_6,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_7,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_8,2,20,0
+NN 5-8-2,nowall,sec_start_a00_04_9,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_0,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_1,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_2,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_3,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_4,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_5,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_6,2,20,0
+NN 5-8-2,nowall,sec_start_a04_08_7,2,20,0
+NN 5-8-2,nowall,sec_start_a08_11_0,2,20,0
+NN 5-8-2,nowall,sec_start_a08_11_1,2,20,0
+NN 5-8-2,nowall,sec_start_a08_11_2,2,20,0
+NN 5-8-2,nowall,sec_start_a08_11_3,2,20,0
+NN 5-8-2,nowall,sec_start_a11_14_0,2,20,0
+NN 5-8-2,nowall,sec_start_a11_14_1,2,20,0
+NN 5-8-2,nowall,sec_startopen_l_0,2,20,20
+NN 5-8-2,nowall,sec_startopen_l_1,2,20,20
+NN 5-8-2,nowall,sec_startopen_l_2,2,20,20
+NN 5-8-2,nowall,sec_startopen_r_0,2,20,20
+NN 5-8-2,nowall,sec_startopen_r_1,2,20,20
+NN 5-8-2,nowall,sec_startopen_r_2,2,20,20
+NN 5-8-2,nowall,sec_step_both,2,20,0
+NN 5-8-2,nowall,sec_step_l,2,20,1
+NN 5-8-2,nowall,sec_step_r,2,20,0
+NN 5-8-2,nowall,sec_t105_l,2,20,16
+NN 5-8-2,nowall,sec_t105_r,2,20,0
+NN 5-8-2,nowall,sec_t135_l,2,20,20
+NN 5-8-2,nowall,sec_t135_r,2,20,6
+NN 5-8-2,nowall,sec_t180_l,2,20,20
+NN 5-8-2,nowall,sec_t180_r,2,20,10
+NN 5-8-2,nowall,sec_tiltin_l,2,20,0
+NN 5-8-2,nowall,sec_tiltin_r,2,20,0
+NN 5-8-2,nowall,sec_tiltout_l,2,20,0
+NN 5-8-2,nowall,sec_tiltout_r,2,20,0
+NN 5-8-2,wallonly,sec_bump_l,0,20,1
+NN 5-8-2,wallonly,sec_bump_r,0,20,0
+NN 5-8-2,wallonly,sec_c90_l,0,20,5
+NN 5-8-2,wallonly,sec_c90_r,0,20,4
+NN 5-8-2,wallonly,sec_gap12_l,0,20,1
+NN 5-8-2,wallonly,sec_gap12_r,0,20,0
+NN 5-8-2,wallonly,sec_gap5_l,0,20,0
+NN 5-8-2,wallonly,sec_gap5_r,0,20,0
+NN 5-8-2,wallonly,sec_gap8_l,0,20,1
+NN 5-8-2,wallonly,sec_gap8_r,0,20,0
+NN 5-8-2,wallonly,sec_jitter_a,0,20,1
+NN 5-8-2,wallonly,sec_jitter_b,0,20,1
+NN 5-8-2,wallonly,sec_sbend_l,0,20,14
+NN 5-8-2,wallonly,sec_sbend_r,0,20,13
+NN 5-8-2,wallonly,sec_start_a00_04_0,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_1,0,19,0
+NN 5-8-2,wallonly,sec_start_a00_04_10,0,19,0
+NN 5-8-2,wallonly,sec_start_a00_04_11,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_2,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_3,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_4,0,19,0
+NN 5-8-2,wallonly,sec_start_a00_04_5,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_6,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_7,0,19,0
+NN 5-8-2,wallonly,sec_start_a00_04_8,0,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_9,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_0,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_1,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_2,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_3,0,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_4,0,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_5,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_6,0,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_7,0,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_0,0,20,0
+NN 5-8-2,wallonly,sec_start_a08_11_1,0,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_2,0,20,0
+NN 5-8-2,wallonly,sec_start_a08_11_3,0,19,0
+NN 5-8-2,wallonly,sec_start_a11_14_0,0,19,0
+NN 5-8-2,wallonly,sec_start_a11_14_1,0,19,0
+NN 5-8-2,wallonly,sec_startopen_l_0,0,20,20
+NN 5-8-2,wallonly,sec_startopen_l_1,0,20,20
+NN 5-8-2,wallonly,sec_startopen_l_2,0,20,20
+NN 5-8-2,wallonly,sec_startopen_r_0,0,20,20
+NN 5-8-2,wallonly,sec_startopen_r_1,0,19,19
+NN 5-8-2,wallonly,sec_startopen_r_2,0,20,20
+NN 5-8-2,wallonly,sec_step_both,0,20,0
+NN 5-8-2,wallonly,sec_step_l,0,20,1
+NN 5-8-2,wallonly,sec_step_r,0,20,0
+NN 5-8-2,wallonly,sec_t105_l,0,20,10
+NN 5-8-2,wallonly,sec_t105_r,0,20,10
+NN 5-8-2,wallonly,sec_t135_l,0,20,17
+NN 5-8-2,wallonly,sec_t135_r,0,20,15
+NN 5-8-2,wallonly,sec_t180_l,0,20,20
+NN 5-8-2,wallonly,sec_t180_r,0,20,18
+NN 5-8-2,wallonly,sec_tiltin_l,0,20,1
+NN 5-8-2,wallonly,sec_tiltin_r,0,20,0
+NN 5-8-2,wallonly,sec_tiltout_l,0,20,0
+NN 5-8-2,wallonly,sec_tiltout_r,0,20,0
+NN 5-8-2,wallonly,sec_bump_l,1,20,1
+NN 5-8-2,wallonly,sec_bump_r,1,20,0
+NN 5-8-2,wallonly,sec_c90_l,1,20,9
+NN 5-8-2,wallonly,sec_c90_r,1,20,4
+NN 5-8-2,wallonly,sec_gap12_l,1,20,0
+NN 5-8-2,wallonly,sec_gap12_r,1,20,1
+NN 5-8-2,wallonly,sec_gap5_l,1,20,0
+NN 5-8-2,wallonly,sec_gap5_r,1,20,0
+NN 5-8-2,wallonly,sec_gap8_l,1,20,0
+NN 5-8-2,wallonly,sec_gap8_r,1,20,1
+NN 5-8-2,wallonly,sec_jitter_a,1,20,0
+NN 5-8-2,wallonly,sec_jitter_b,1,20,0
+NN 5-8-2,wallonly,sec_sbend_l,1,20,19
+NN 5-8-2,wallonly,sec_sbend_r,1,20,9
+NN 5-8-2,wallonly,sec_start_a00_04_0,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_1,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_10,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_11,1,18,0
+NN 5-8-2,wallonly,sec_start_a00_04_2,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_3,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_4,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_5,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_6,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_7,1,19,0
+NN 5-8-2,wallonly,sec_start_a00_04_8,1,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_9,1,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_0,1,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_1,1,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_2,1,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_3,1,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_4,1,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_5,1,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_6,1,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_7,1,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_0,1,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_1,1,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_2,1,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_3,1,19,0
+NN 5-8-2,wallonly,sec_start_a11_14_0,1,18,0
+NN 5-8-2,wallonly,sec_start_a11_14_1,1,17,0
+NN 5-8-2,wallonly,sec_startopen_l_0,1,20,20
+NN 5-8-2,wallonly,sec_startopen_l_1,1,20,20
+NN 5-8-2,wallonly,sec_startopen_l_2,1,19,19
+NN 5-8-2,wallonly,sec_startopen_r_0,1,20,19
+NN 5-8-2,wallonly,sec_startopen_r_1,1,19,17
+NN 5-8-2,wallonly,sec_startopen_r_2,1,20,20
+NN 5-8-2,wallonly,sec_step_both,1,20,0
+NN 5-8-2,wallonly,sec_step_l,1,20,1
+NN 5-8-2,wallonly,sec_step_r,1,20,0
+NN 5-8-2,wallonly,sec_t105_l,1,20,13
+NN 5-8-2,wallonly,sec_t105_r,1,20,5
+NN 5-8-2,wallonly,sec_t135_l,1,20,20
+NN 5-8-2,wallonly,sec_t135_r,1,20,12
+NN 5-8-2,wallonly,sec_t180_l,1,20,20
+NN 5-8-2,wallonly,sec_t180_r,1,20,17
+NN 5-8-2,wallonly,sec_tiltin_l,1,20,1
+NN 5-8-2,wallonly,sec_tiltin_r,1,20,0
+NN 5-8-2,wallonly,sec_tiltout_l,1,20,0
+NN 5-8-2,wallonly,sec_tiltout_r,1,20,0
+NN 5-8-2,wallonly,sec_bump_l,2,20,1
+NN 5-8-2,wallonly,sec_bump_r,2,20,0
+NN 5-8-2,wallonly,sec_c90_l,2,20,11
+NN 5-8-2,wallonly,sec_c90_r,2,20,9
+NN 5-8-2,wallonly,sec_gap12_l,2,20,0
+NN 5-8-2,wallonly,sec_gap12_r,2,20,0
+NN 5-8-2,wallonly,sec_gap5_l,2,20,0
+NN 5-8-2,wallonly,sec_gap5_r,2,20,0
+NN 5-8-2,wallonly,sec_gap8_l,2,20,0
+NN 5-8-2,wallonly,sec_gap8_r,2,20,0
+NN 5-8-2,wallonly,sec_jitter_a,2,20,0
+NN 5-8-2,wallonly,sec_jitter_b,2,20,0
+NN 5-8-2,wallonly,sec_sbend_l,2,20,20
+NN 5-8-2,wallonly,sec_sbend_r,2,20,13
+NN 5-8-2,wallonly,sec_start_a00_04_0,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_1,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_10,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_11,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_2,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_3,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_4,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_5,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_6,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_7,2,18,0
+NN 5-8-2,wallonly,sec_start_a00_04_8,2,20,0
+NN 5-8-2,wallonly,sec_start_a00_04_9,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_0,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_1,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_2,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_3,2,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_4,2,19,0
+NN 5-8-2,wallonly,sec_start_a04_08_5,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_6,2,20,0
+NN 5-8-2,wallonly,sec_start_a04_08_7,2,18,0
+NN 5-8-2,wallonly,sec_start_a08_11_0,2,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_1,2,18,0
+NN 5-8-2,wallonly,sec_start_a08_11_2,2,19,0
+NN 5-8-2,wallonly,sec_start_a08_11_3,2,18,0
+NN 5-8-2,wallonly,sec_start_a11_14_0,2,18,0
+NN 5-8-2,wallonly,sec_start_a11_14_1,2,18,0
+NN 5-8-2,wallonly,sec_startopen_l_0,2,20,20
+NN 5-8-2,wallonly,sec_startopen_l_1,2,20,20
+NN 5-8-2,wallonly,sec_startopen_l_2,2,19,19
+NN 5-8-2,wallonly,sec_startopen_r_0,2,20,20
+NN 5-8-2,wallonly,sec_startopen_r_1,2,19,18
+NN 5-8-2,wallonly,sec_startopen_r_2,2,20,20
+NN 5-8-2,wallonly,sec_step_both,2,20,0
+NN 5-8-2,wallonly,sec_step_l,2,20,2
+NN 5-8-2,wallonly,sec_step_r,2,20,0
+NN 5-8-2,wallonly,sec_t105_l,2,20,15
+NN 5-8-2,wallonly,sec_t105_r,2,20,7
+NN 5-8-2,wallonly,sec_t135_l,2,20,18
+NN 5-8-2,wallonly,sec_t135_r,2,20,11
+NN 5-8-2,wallonly,sec_t180_l,2,20,20
+NN 5-8-2,wallonly,sec_t180_r,2,20,15
+NN 5-8-2,wallonly,sec_tiltin_l,2,20,0
+NN 5-8-2,wallonly,sec_tiltin_r,2,20,0
+NN 5-8-2,wallonly,sec_tiltout_l,2,20,0
+NN 5-8-2,wallonly,sec_tiltout_r,2,20,0
+NN 5-8-2,hold015,sec_bump_l,0,20,0
+NN 5-8-2,hold015,sec_bump_r,0,20,0
+NN 5-8-2,hold015,sec_c90_l,0,20,20
+NN 5-8-2,hold015,sec_c90_r,0,20,20
+NN 5-8-2,hold015,sec_gap12_l,0,20,19
+NN 5-8-2,hold015,sec_gap12_r,0,20,14
+NN 5-8-2,hold015,sec_gap5_l,0,20,1
+NN 5-8-2,hold015,sec_gap5_r,0,20,1
+NN 5-8-2,hold015,sec_gap8_l,0,20,2
+NN 5-8-2,hold015,sec_gap8_r,0,20,3
+NN 5-8-2,hold015,sec_jitter_a,0,20,0
+NN 5-8-2,hold015,sec_jitter_b,0,20,1
+NN 5-8-2,hold015,sec_sbend_l,0,20,20
+NN 5-8-2,hold015,sec_sbend_r,0,20,20
+NN 5-8-2,hold015,sec_start_a00_04_0,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_1,0,19,0
+NN 5-8-2,hold015,sec_start_a00_04_10,0,19,0
+NN 5-8-2,hold015,sec_start_a00_04_11,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_2,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_3,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_4,0,19,0
+NN 5-8-2,hold015,sec_start_a00_04_5,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_6,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_7,0,19,0
+NN 5-8-2,hold015,sec_start_a00_04_8,0,20,0
+NN 5-8-2,hold015,sec_start_a00_04_9,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_0,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_1,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_2,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_3,0,19,0
+NN 5-8-2,hold015,sec_start_a04_08_4,0,19,0
+NN 5-8-2,hold015,sec_start_a04_08_5,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_6,0,20,0
+NN 5-8-2,hold015,sec_start_a04_08_7,0,19,0
+NN 5-8-2,hold015,sec_start_a08_11_0,0,20,0
+NN 5-8-2,hold015,sec_start_a08_11_1,0,19,0
+NN 5-8-2,hold015,sec_start_a08_11_2,0,20,0
+NN 5-8-2,hold015,sec_start_a08_11_3,0,19,0
+NN 5-8-2,hold015,sec_start_a11_14_0,0,19,0
+NN 5-8-2,hold015,sec_start_a11_14_1,0,19,0
+NN 5-8-2,hold015,sec_startopen_l_0,0,20,20
+NN 5-8-2,hold015,sec_startopen_l_1,0,20,20
+NN 5-8-2,hold015,sec_startopen_l_2,0,20,20
+NN 5-8-2,hold015,sec_startopen_r_0,0,20,20
+NN 5-8-2,hold015,sec_startopen_r_1,0,19,19
+NN 5-8-2,hold015,sec_startopen_r_2,0,20,20
+NN 5-8-2,hold015,sec_step_both,0,20,0
+NN 5-8-2,hold015,sec_step_l,0,20,1
+NN 5-8-2,hold015,sec_step_r,0,20,0
+NN 5-8-2,hold015,sec_t105_l,0,20,20
+NN 5-8-2,hold015,sec_t105_r,0,20,20
+NN 5-8-2,hold015,sec_t135_l,0,20,20
+NN 5-8-2,hold015,sec_t135_r,0,20,20
+NN 5-8-2,hold015,sec_t180_l,0,20,20
+NN 5-8-2,hold015,sec_t180_r,0,20,20
+NN 5-8-2,hold015,sec_tiltin_l,0,20,2
+NN 5-8-2,hold015,sec_tiltin_r,0,20,0
+NN 5-8-2,hold015,sec_tiltout_l,0,20,0
+NN 5-8-2,hold015,sec_tiltout_r,0,20,0
+NN 5-8-2,hold015,sec_bump_l,1,20,2
+NN 5-8-2,hold015,sec_bump_r,1,20,0
+NN 5-8-2,hold015,sec_c90_l,1,20,20
+NN 5-8-2,hold015,sec_c90_r,1,20,20
+NN 5-8-2,hold015,sec_gap12_l,1,20,19
+NN 5-8-2,hold015,sec_gap12_r,1,20,18
+NN 5-8-2,hold015,sec_gap5_l,1,20,1
+NN 5-8-2,hold015,sec_gap5_r,1,20,0
+NN 5-8-2,hold015,sec_gap8_l,1,20,2
+NN 5-8-2,hold015,sec_gap8_r,1,20,4
+NN 5-8-2,hold015,sec_jitter_a,1,20,0
+NN 5-8-2,hold015,sec_jitter_b,1,20,1
+NN 5-8-2,hold015,sec_sbend_l,1,20,20
+NN 5-8-2,hold015,sec_sbend_r,1,20,20
+NN 5-8-2,hold015,sec_start_a00_04_0,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_1,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_10,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_11,1,18,0
+NN 5-8-2,hold015,sec_start_a00_04_2,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_3,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_4,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_5,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_6,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_7,1,19,0
+NN 5-8-2,hold015,sec_start_a00_04_8,1,20,0
+NN 5-8-2,hold015,sec_start_a00_04_9,1,20,0
+NN 5-8-2,hold015,sec_start_a04_08_0,1,20,0
+NN 5-8-2,hold015,sec_start_a04_08_1,1,20,0
+NN 5-8-2,hold015,sec_start_a04_08_2,1,20,0
+NN 5-8-2,hold015,sec_start_a04_08_3,1,20,0
+NN 5-8-2,hold015,sec_start_a04_08_4,1,19,0
+NN 5-8-2,hold015,sec_start_a04_08_5,1,19,0
+NN 5-8-2,hold015,sec_start_a04_08_6,1,19,0
+NN 5-8-2,hold015,sec_start_a04_08_7,1,19,0
+NN 5-8-2,hold015,sec_start_a08_11_0,1,19,0
+NN 5-8-2,hold015,sec_start_a08_11_1,1,19,0
+NN 5-8-2,hold015,sec_start_a08_11_2,1,19,0
+NN 5-8-2,hold015,sec_start_a08_11_3,1,19,0
+NN 5-8-2,hold015,sec_start_a11_14_0,1,18,0
+NN 5-8-2,hold015,sec_start_a11_14_1,1,17,0
+NN 5-8-2,hold015,sec_startopen_l_0,1,20,20
+NN 5-8-2,hold015,sec_startopen_l_1,1,20,20
+NN 5-8-2,hold015,sec_startopen_l_2,1,19,19
+NN 5-8-2,hold015,sec_startopen_r_0,1,20,19
+NN 5-8-2,hold015,sec_startopen_r_1,1,19,17
+NN 5-8-2,hold015,sec_startopen_r_2,1,20,20
+NN 5-8-2,hold015,sec_step_both,1,20,0
+NN 5-8-2,hold015,sec_step_l,1,20,2
+NN 5-8-2,hold015,sec_step_r,1,20,0
+NN 5-8-2,hold015,sec_t105_l,1,20,20
+NN 5-8-2,hold015,sec_t105_r,1,20,20
+NN 5-8-2,hold015,sec_t135_l,1,20,20
+NN 5-8-2,hold015,sec_t135_r,1,20,20
+NN 5-8-2,hold015,sec_t180_l,1,20,20
+NN 5-8-2,hold015,sec_t180_r,1,20,20
+NN 5-8-2,hold015,sec_tiltin_l,1,20,2
+NN 5-8-2,hold015,sec_tiltin_r,1,20,0
+NN 5-8-2,hold015,sec_tiltout_l,1,20,0
+NN 5-8-2,hold015,sec_tiltout_r,1,20,0
+NN 5-8-2,hold015,sec_bump_l,2,20,2
+NN 5-8-2,hold015,sec_bump_r,2,20,0
+NN 5-8-2,hold015,sec_c90_l,2,20,20
+NN 5-8-2,hold015,sec_c90_r,2,20,20
+NN 5-8-2,hold015,sec_gap12_l,2,20,17
+NN 5-8-2,hold015,sec_gap12_r,2,20,14
+NN 5-8-2,hold015,sec_gap5_l,2,20,0
+NN 5-8-2,hold015,sec_gap5_r,2,20,0
+NN 5-8-2,hold015,sec_gap8_l,2,20,1
+NN 5-8-2,hold015,sec_gap8_r,2,20,3
+NN 5-8-2,hold015,sec_jitter_a,2,20,0
+NN 5-8-2,hold015,sec_jitter_b,2,20,0
+NN 5-8-2,hold015,sec_sbend_l,2,20,20
+NN 5-8-2,hold015,sec_sbend_r,2,20,20
+NN 5-8-2,hold015,sec_start_a00_04_0,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_1,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_10,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_11,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_2,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_3,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_4,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_5,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_6,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_7,2,18,0
+NN 5-8-2,hold015,sec_start_a00_04_8,2,20,0
+NN 5-8-2,hold015,sec_start_a00_04_9,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_0,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_1,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_2,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_3,2,19,0
+NN 5-8-2,hold015,sec_start_a04_08_4,2,19,0
+NN 5-8-2,hold015,sec_start_a04_08_5,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_6,2,20,0
+NN 5-8-2,hold015,sec_start_a04_08_7,2,18,0
+NN 5-8-2,hold015,sec_start_a08_11_0,2,19,0
+NN 5-8-2,hold015,sec_start_a08_11_1,2,18,0
+NN 5-8-2,hold015,sec_start_a08_11_2,2,19,0
+NN 5-8-2,hold015,sec_start_a08_11_3,2,18,0
+NN 5-8-2,hold015,sec_start_a11_14_0,2,18,0
+NN 5-8-2,hold015,sec_start_a11_14_1,2,18,0
+NN 5-8-2,hold015,sec_startopen_l_0,2,20,20
+NN 5-8-2,hold015,sec_startopen_l_1,2,20,20
+NN 5-8-2,hold015,sec_startopen_l_2,2,19,19
+NN 5-8-2,hold015,sec_startopen_r_0,2,20,19
+NN 5-8-2,hold015,sec_startopen_r_1,2,19,17
+NN 5-8-2,hold015,sec_startopen_r_2,2,20,20
+NN 5-8-2,hold015,sec_step_both,2,20,1
+NN 5-8-2,hold015,sec_step_l,2,20,2
+NN 5-8-2,hold015,sec_step_r,2,20,2
+NN 5-8-2,hold015,sec_t105_l,2,20,20
+NN 5-8-2,hold015,sec_t105_r,2,20,20
+NN 5-8-2,hold015,sec_t135_l,2,20,20
+NN 5-8-2,hold015,sec_t135_r,2,20,20
+NN 5-8-2,hold015,sec_t180_l,2,20,20
+NN 5-8-2,hold015,sec_t180_r,2,20,20
+NN 5-8-2,hold015,sec_tiltin_l,2,20,0
+NN 5-8-2,hold015,sec_tiltin_r,2,20,0
+NN 5-8-2,hold015,sec_tiltout_l,2,20,0
+NN 5-8-2,hold015,sec_tiltout_r,2,20,0
+NN-map,nowall,sec_bump_l,0,20,0
+NN-map,nowall,sec_bump_r,0,20,0
+NN-map,nowall,sec_c90_l,0,20,0
+NN-map,nowall,sec_c90_r,0,20,0
+NN-map,nowall,sec_gap12_l,0,20,0
+NN-map,nowall,sec_gap12_r,0,20,0
+NN-map,nowall,sec_gap5_l,0,20,0
+NN-map,nowall,sec_gap5_r,0,20,0
+NN-map,nowall,sec_gap8_l,0,20,0
+NN-map,nowall,sec_gap8_r,0,20,0
+NN-map,nowall,sec_jitter_a,0,20,0
+NN-map,nowall,sec_jitter_b,0,20,0
+NN-map,nowall,sec_sbend_l,0,20,0
+NN-map,nowall,sec_sbend_r,0,20,0
+NN-map,nowall,sec_start_a00_04_0,0,20,0
+NN-map,nowall,sec_start_a00_04_1,0,20,0
+NN-map,nowall,sec_start_a00_04_10,0,20,0
+NN-map,nowall,sec_start_a00_04_11,0,20,0
+NN-map,nowall,sec_start_a00_04_2,0,20,0
+NN-map,nowall,sec_start_a00_04_3,0,20,0
+NN-map,nowall,sec_start_a00_04_4,0,20,0
+NN-map,nowall,sec_start_a00_04_5,0,20,0
+NN-map,nowall,sec_start_a00_04_6,0,20,0
+NN-map,nowall,sec_start_a00_04_7,0,20,0
+NN-map,nowall,sec_start_a00_04_8,0,20,0
+NN-map,nowall,sec_start_a00_04_9,0,20,0
+NN-map,nowall,sec_start_a04_08_0,0,20,0
+NN-map,nowall,sec_start_a04_08_1,0,20,0
+NN-map,nowall,sec_start_a04_08_2,0,20,0
+NN-map,nowall,sec_start_a04_08_3,0,20,0
+NN-map,nowall,sec_start_a04_08_4,0,20,0
+NN-map,nowall,sec_start_a04_08_5,0,20,0
+NN-map,nowall,sec_start_a04_08_6,0,20,0
+NN-map,nowall,sec_start_a04_08_7,0,20,0
+NN-map,nowall,sec_start_a08_11_0,0,20,0
+NN-map,nowall,sec_start_a08_11_1,0,20,0
+NN-map,nowall,sec_start_a08_11_2,0,20,0
+NN-map,nowall,sec_start_a08_11_3,0,20,0
+NN-map,nowall,sec_start_a11_14_0,0,20,0
+NN-map,nowall,sec_start_a11_14_1,0,20,0
+NN-map,nowall,sec_startopen_l_0,0,20,0
+NN-map,nowall,sec_startopen_l_1,0,20,0
+NN-map,nowall,sec_startopen_l_2,0,20,0
+NN-map,nowall,sec_startopen_r_0,0,20,0
+NN-map,nowall,sec_startopen_r_1,0,20,0
+NN-map,nowall,sec_startopen_r_2,0,20,0
+NN-map,nowall,sec_step_both,0,20,0
+NN-map,nowall,sec_step_l,0,20,0
+NN-map,nowall,sec_step_r,0,20,0
+NN-map,nowall,sec_t105_l,0,20,0
+NN-map,nowall,sec_t105_r,0,20,0
+NN-map,nowall,sec_t135_l,0,20,0
+NN-map,nowall,sec_t135_r,0,20,0
+NN-map,nowall,sec_t180_l,0,20,0
+NN-map,nowall,sec_t180_r,0,20,0
+NN-map,nowall,sec_tiltin_l,0,20,0
+NN-map,nowall,sec_tiltin_r,0,20,0
+NN-map,nowall,sec_tiltout_l,0,20,0
+NN-map,nowall,sec_tiltout_r,0,20,0
+NN-map,nowall,sec_bump_l,1,20,0
+NN-map,nowall,sec_bump_r,1,20,0
+NN-map,nowall,sec_c90_l,1,20,0
+NN-map,nowall,sec_c90_r,1,20,0
+NN-map,nowall,sec_gap12_l,1,20,0
+NN-map,nowall,sec_gap12_r,1,20,0
+NN-map,nowall,sec_gap5_l,1,20,0
+NN-map,nowall,sec_gap5_r,1,20,0
+NN-map,nowall,sec_gap8_l,1,20,0
+NN-map,nowall,sec_gap8_r,1,20,0
+NN-map,nowall,sec_jitter_a,1,20,0
+NN-map,nowall,sec_jitter_b,1,20,0
+NN-map,nowall,sec_sbend_l,1,20,0
+NN-map,nowall,sec_sbend_r,1,20,0
+NN-map,nowall,sec_start_a00_04_0,1,20,0
+NN-map,nowall,sec_start_a00_04_1,1,20,0
+NN-map,nowall,sec_start_a00_04_10,1,20,0
+NN-map,nowall,sec_start_a00_04_11,1,20,0
+NN-map,nowall,sec_start_a00_04_2,1,20,0
+NN-map,nowall,sec_start_a00_04_3,1,20,0
+NN-map,nowall,sec_start_a00_04_4,1,20,0
+NN-map,nowall,sec_start_a00_04_5,1,20,0
+NN-map,nowall,sec_start_a00_04_6,1,20,0
+NN-map,nowall,sec_start_a00_04_7,1,20,0
+NN-map,nowall,sec_start_a00_04_8,1,20,0
+NN-map,nowall,sec_start_a00_04_9,1,20,0
+NN-map,nowall,sec_start_a04_08_0,1,20,0
+NN-map,nowall,sec_start_a04_08_1,1,20,0
+NN-map,nowall,sec_start_a04_08_2,1,20,0
+NN-map,nowall,sec_start_a04_08_3,1,20,0
+NN-map,nowall,sec_start_a04_08_4,1,20,0
+NN-map,nowall,sec_start_a04_08_5,1,20,0
+NN-map,nowall,sec_start_a04_08_6,1,20,0
+NN-map,nowall,sec_start_a04_08_7,1,20,0
+NN-map,nowall,sec_start_a08_11_0,1,20,0
+NN-map,nowall,sec_start_a08_11_1,1,20,0
+NN-map,nowall,sec_start_a08_11_2,1,20,0
+NN-map,nowall,sec_start_a08_11_3,1,20,0
+NN-map,nowall,sec_start_a11_14_0,1,20,0
+NN-map,nowall,sec_start_a11_14_1,1,20,0
+NN-map,nowall,sec_startopen_l_0,1,20,0
+NN-map,nowall,sec_startopen_l_1,1,20,0
+NN-map,nowall,sec_startopen_l_2,1,20,0
+NN-map,nowall,sec_startopen_r_0,1,20,0
+NN-map,nowall,sec_startopen_r_1,1,20,0
+NN-map,nowall,sec_startopen_r_2,1,20,0
+NN-map,nowall,sec_step_both,1,20,0
+NN-map,nowall,sec_step_l,1,20,0
+NN-map,nowall,sec_step_r,1,20,0
+NN-map,nowall,sec_t105_l,1,20,0
+NN-map,nowall,sec_t105_r,1,20,0
+NN-map,nowall,sec_t135_l,1,20,0
+NN-map,nowall,sec_t135_r,1,20,0
+NN-map,nowall,sec_t180_l,1,20,0
+NN-map,nowall,sec_t180_r,1,20,0
+NN-map,nowall,sec_tiltin_l,1,20,0
+NN-map,nowall,sec_tiltin_r,1,20,0
+NN-map,nowall,sec_tiltout_l,1,20,0
+NN-map,nowall,sec_tiltout_r,1,20,0
+NN-map,nowall,sec_bump_l,2,20,0
+NN-map,nowall,sec_bump_r,2,20,0
+NN-map,nowall,sec_c90_l,2,20,0
+NN-map,nowall,sec_c90_r,2,20,0
+NN-map,nowall,sec_gap12_l,2,20,0
+NN-map,nowall,sec_gap12_r,2,20,0
+NN-map,nowall,sec_gap5_l,2,20,0
+NN-map,nowall,sec_gap5_r,2,20,0
+NN-map,nowall,sec_gap8_l,2,20,0
+NN-map,nowall,sec_gap8_r,2,20,0
+NN-map,nowall,sec_jitter_a,2,20,0
+NN-map,nowall,sec_jitter_b,2,20,0
+NN-map,nowall,sec_sbend_l,2,20,0
+NN-map,nowall,sec_sbend_r,2,20,0
+NN-map,nowall,sec_start_a00_04_0,2,20,0
+NN-map,nowall,sec_start_a00_04_1,2,20,0
+NN-map,nowall,sec_start_a00_04_10,2,20,0
+NN-map,nowall,sec_start_a00_04_11,2,20,0
+NN-map,nowall,sec_start_a00_04_2,2,20,0
+NN-map,nowall,sec_start_a00_04_3,2,20,0
+NN-map,nowall,sec_start_a00_04_4,2,20,0
+NN-map,nowall,sec_start_a00_04_5,2,20,0
+NN-map,nowall,sec_start_a00_04_6,2,20,0
+NN-map,nowall,sec_start_a00_04_7,2,20,0
+NN-map,nowall,sec_start_a00_04_8,2,20,0
+NN-map,nowall,sec_start_a00_04_9,2,20,0
+NN-map,nowall,sec_start_a04_08_0,2,20,0
+NN-map,nowall,sec_start_a04_08_1,2,20,0
+NN-map,nowall,sec_start_a04_08_2,2,20,0
+NN-map,nowall,sec_start_a04_08_3,2,20,0
+NN-map,nowall,sec_start_a04_08_4,2,20,0
+NN-map,nowall,sec_start_a04_08_5,2,20,0
+NN-map,nowall,sec_start_a04_08_6,2,20,0
+NN-map,nowall,sec_start_a04_08_7,2,20,0
+NN-map,nowall,sec_start_a08_11_0,2,20,0
+NN-map,nowall,sec_start_a08_11_1,2,20,0
+NN-map,nowall,sec_start_a08_11_2,2,20,0
+NN-map,nowall,sec_start_a08_11_3,2,20,0
+NN-map,nowall,sec_start_a11_14_0,2,20,0
+NN-map,nowall,sec_start_a11_14_1,2,20,0
+NN-map,nowall,sec_startopen_l_0,2,20,0
+NN-map,nowall,sec_startopen_l_1,2,20,0
+NN-map,nowall,sec_startopen_l_2,2,20,0
+NN-map,nowall,sec_startopen_r_0,2,20,0
+NN-map,nowall,sec_startopen_r_1,2,20,1
+NN-map,nowall,sec_startopen_r_2,2,20,0
+NN-map,nowall,sec_step_both,2,20,0
+NN-map,nowall,sec_step_l,2,20,0
+NN-map,nowall,sec_step_r,2,20,0
+NN-map,nowall,sec_t105_l,2,20,0
+NN-map,nowall,sec_t105_r,2,20,0
+NN-map,nowall,sec_t135_l,2,20,0
+NN-map,nowall,sec_t135_r,2,20,0
+NN-map,nowall,sec_t180_l,2,20,0
+NN-map,nowall,sec_t180_r,2,20,0
+NN-map,nowall,sec_tiltin_l,2,20,0
+NN-map,nowall,sec_tiltin_r,2,20,0
+NN-map,nowall,sec_tiltout_l,2,20,0
+NN-map,nowall,sec_tiltout_r,2,20,0
+NN-map,wallonly,sec_bump_l,0,20,0
+NN-map,wallonly,sec_bump_r,0,20,0
+NN-map,wallonly,sec_c90_l,0,20,1
+NN-map,wallonly,sec_c90_r,0,20,2
+NN-map,wallonly,sec_gap12_l,0,20,0
+NN-map,wallonly,sec_gap12_r,0,20,0
+NN-map,wallonly,sec_gap5_l,0,20,0
+NN-map,wallonly,sec_gap5_r,0,20,0
+NN-map,wallonly,sec_gap8_l,0,20,0
+NN-map,wallonly,sec_gap8_r,0,20,0
+NN-map,wallonly,sec_jitter_a,0,20,0
+NN-map,wallonly,sec_jitter_b,0,20,1
+NN-map,wallonly,sec_sbend_l,0,20,2
+NN-map,wallonly,sec_sbend_r,0,20,9
+NN-map,wallonly,sec_start_a00_04_0,0,20,0
+NN-map,wallonly,sec_start_a00_04_1,0,19,0
+NN-map,wallonly,sec_start_a00_04_10,0,19,0
+NN-map,wallonly,sec_start_a00_04_11,0,20,0
+NN-map,wallonly,sec_start_a00_04_2,0,20,0
+NN-map,wallonly,sec_start_a00_04_3,0,20,0
+NN-map,wallonly,sec_start_a00_04_4,0,19,0
+NN-map,wallonly,sec_start_a00_04_5,0,20,0
+NN-map,wallonly,sec_start_a00_04_6,0,20,0
+NN-map,wallonly,sec_start_a00_04_7,0,19,0
+NN-map,wallonly,sec_start_a00_04_8,0,20,0
+NN-map,wallonly,sec_start_a00_04_9,0,20,0
+NN-map,wallonly,sec_start_a04_08_0,0,20,0
+NN-map,wallonly,sec_start_a04_08_1,0,20,0
+NN-map,wallonly,sec_start_a04_08_2,0,20,0
+NN-map,wallonly,sec_start_a04_08_3,0,19,0
+NN-map,wallonly,sec_start_a04_08_4,0,19,0
+NN-map,wallonly,sec_start_a04_08_5,0,20,0
+NN-map,wallonly,sec_start_a04_08_6,0,20,0
+NN-map,wallonly,sec_start_a04_08_7,0,19,0
+NN-map,wallonly,sec_start_a08_11_0,0,20,0
+NN-map,wallonly,sec_start_a08_11_1,0,19,0
+NN-map,wallonly,sec_start_a08_11_2,0,20,0
+NN-map,wallonly,sec_start_a08_11_3,0,19,0
+NN-map,wallonly,sec_start_a11_14_0,0,19,0
+NN-map,wallonly,sec_start_a11_14_1,0,19,0
+NN-map,wallonly,sec_startopen_l_0,0,20,0
+NN-map,wallonly,sec_startopen_l_1,0,20,0
+NN-map,wallonly,sec_startopen_l_2,0,20,0
+NN-map,wallonly,sec_startopen_r_0,0,20,0
+NN-map,wallonly,sec_startopen_r_1,0,19,0
+NN-map,wallonly,sec_startopen_r_2,0,20,0
+NN-map,wallonly,sec_step_both,0,20,0
+NN-map,wallonly,sec_step_l,0,20,1
+NN-map,wallonly,sec_step_r,0,20,0
+NN-map,wallonly,sec_t105_l,0,20,2
+NN-map,wallonly,sec_t105_r,0,20,3
+NN-map,wallonly,sec_t135_l,0,20,3
+NN-map,wallonly,sec_t135_r,0,20,10
+NN-map,wallonly,sec_t180_l,0,20,6
+NN-map,wallonly,sec_t180_r,0,20,13
+NN-map,wallonly,sec_tiltin_l,0,20,1
+NN-map,wallonly,sec_tiltin_r,0,20,0
+NN-map,wallonly,sec_tiltout_l,0,20,0
+NN-map,wallonly,sec_tiltout_r,0,20,0
+NN-map,wallonly,sec_bump_l,1,20,0
+NN-map,wallonly,sec_bump_r,1,20,0
+NN-map,wallonly,sec_c90_l,1,20,2
+NN-map,wallonly,sec_c90_r,1,20,2
+NN-map,wallonly,sec_gap12_l,1,20,0
+NN-map,wallonly,sec_gap12_r,1,20,0
+NN-map,wallonly,sec_gap5_l,1,20,0
+NN-map,wallonly,sec_gap5_r,1,20,0
+NN-map,wallonly,sec_gap8_l,1,20,0
+NN-map,wallonly,sec_gap8_r,1,20,0
+NN-map,wallonly,sec_jitter_a,1,20,0
+NN-map,wallonly,sec_jitter_b,1,20,0
+NN-map,wallonly,sec_sbend_l,1,20,6
+NN-map,wallonly,sec_sbend_r,1,20,6
+NN-map,wallonly,sec_start_a00_04_0,1,20,0
+NN-map,wallonly,sec_start_a00_04_1,1,20,0
+NN-map,wallonly,sec_start_a00_04_10,1,20,0
+NN-map,wallonly,sec_start_a00_04_11,1,18,0
+NN-map,wallonly,sec_start_a00_04_2,1,20,0
+NN-map,wallonly,sec_start_a00_04_3,1,20,0
+NN-map,wallonly,sec_start_a00_04_4,1,20,0
+NN-map,wallonly,sec_start_a00_04_5,1,20,0
+NN-map,wallonly,sec_start_a00_04_6,1,20,0
+NN-map,wallonly,sec_start_a00_04_7,1,19,0
+NN-map,wallonly,sec_start_a00_04_8,1,20,0
+NN-map,wallonly,sec_start_a00_04_9,1,20,0
+NN-map,wallonly,sec_start_a04_08_0,1,20,0
+NN-map,wallonly,sec_start_a04_08_1,1,20,0
+NN-map,wallonly,sec_start_a04_08_2,1,20,0
+NN-map,wallonly,sec_start_a04_08_3,1,20,0
+NN-map,wallonly,sec_start_a04_08_4,1,19,0
+NN-map,wallonly,sec_start_a04_08_5,1,19,0
+NN-map,wallonly,sec_start_a04_08_6,1,19,0
+NN-map,wallonly,sec_start_a04_08_7,1,19,0
+NN-map,wallonly,sec_start_a08_11_0,1,19,0
+NN-map,wallonly,sec_start_a08_11_1,1,19,0
+NN-map,wallonly,sec_start_a08_11_2,1,19,0
+NN-map,wallonly,sec_start_a08_11_3,1,19,0
+NN-map,wallonly,sec_start_a11_14_0,1,18,0
+NN-map,wallonly,sec_start_a11_14_1,1,17,0
+NN-map,wallonly,sec_startopen_l_0,1,20,0
+NN-map,wallonly,sec_startopen_l_1,1,20,0
+NN-map,wallonly,sec_startopen_l_2,1,19,0
+NN-map,wallonly,sec_startopen_r_0,1,20,0
+NN-map,wallonly,sec_startopen_r_1,1,19,0
+NN-map,wallonly,sec_startopen_r_2,1,20,0
+NN-map,wallonly,sec_step_both,1,20,0
+NN-map,wallonly,sec_step_l,1,20,0
+NN-map,wallonly,sec_step_r,1,20,0
+NN-map,wallonly,sec_t105_l,1,20,3
+NN-map,wallonly,sec_t105_r,1,20,3
+NN-map,wallonly,sec_t135_l,1,20,2
+NN-map,wallonly,sec_t135_r,1,20,6
+NN-map,wallonly,sec_t180_l,1,20,7
+NN-map,wallonly,sec_t180_r,1,20,13
+NN-map,wallonly,sec_tiltin_l,1,20,0
+NN-map,wallonly,sec_tiltin_r,1,20,0
+NN-map,wallonly,sec_tiltout_l,1,20,0
+NN-map,wallonly,sec_tiltout_r,1,20,0
+NN-map,wallonly,sec_bump_l,2,20,1
+NN-map,wallonly,sec_bump_r,2,20,0
+NN-map,wallonly,sec_c90_l,2,20,3
+NN-map,wallonly,sec_c90_r,2,20,4
+NN-map,wallonly,sec_gap12_l,2,20,0
+NN-map,wallonly,sec_gap12_r,2,20,0
+NN-map,wallonly,sec_gap5_l,2,20,0
+NN-map,wallonly,sec_gap5_r,2,20,0
+NN-map,wallonly,sec_gap8_l,2,20,0
+NN-map,wallonly,sec_gap8_r,2,20,0
+NN-map,wallonly,sec_jitter_a,2,20,0
+NN-map,wallonly,sec_jitter_b,2,20,0
+NN-map,wallonly,sec_sbend_l,2,20,3
+NN-map,wallonly,sec_sbend_r,2,20,5
+NN-map,wallonly,sec_start_a00_04_0,2,20,0
+NN-map,wallonly,sec_start_a00_04_1,2,20,0
+NN-map,wallonly,sec_start_a00_04_10,2,20,0
+NN-map,wallonly,sec_start_a00_04_11,2,20,0
+NN-map,wallonly,sec_start_a00_04_2,2,20,0
+NN-map,wallonly,sec_start_a00_04_3,2,20,0
+NN-map,wallonly,sec_start_a00_04_4,2,20,0
+NN-map,wallonly,sec_start_a00_04_5,2,20,0
+NN-map,wallonly,sec_start_a00_04_6,2,20,0
+NN-map,wallonly,sec_start_a00_04_7,2,18,0
+NN-map,wallonly,sec_start_a00_04_8,2,20,0
+NN-map,wallonly,sec_start_a00_04_9,2,20,0
+NN-map,wallonly,sec_start_a04_08_0,2,20,0
+NN-map,wallonly,sec_start_a04_08_1,2,20,0
+NN-map,wallonly,sec_start_a04_08_2,2,20,0
+NN-map,wallonly,sec_start_a04_08_3,2,20,0
+NN-map,wallonly,sec_start_a04_08_4,2,19,0
+NN-map,wallonly,sec_start_a04_08_5,2,20,0
+NN-map,wallonly,sec_start_a04_08_6,2,20,0
+NN-map,wallonly,sec_start_a04_08_7,2,18,0
+NN-map,wallonly,sec_start_a08_11_0,2,19,0
+NN-map,wallonly,sec_start_a08_11_1,2,18,0
+NN-map,wallonly,sec_start_a08_11_2,2,19,0
+NN-map,wallonly,sec_start_a08_11_3,2,18,0
+NN-map,wallonly,sec_start_a11_14_0,2,18,0
+NN-map,wallonly,sec_start_a11_14_1,2,18,0
+NN-map,wallonly,sec_startopen_l_0,2,20,0
+NN-map,wallonly,sec_startopen_l_1,2,20,0
+NN-map,wallonly,sec_startopen_l_2,2,19,0
+NN-map,wallonly,sec_startopen_r_0,2,20,0
+NN-map,wallonly,sec_startopen_r_1,2,19,0
+NN-map,wallonly,sec_startopen_r_2,2,20,0
+NN-map,wallonly,sec_step_both,2,20,0
+NN-map,wallonly,sec_step_l,2,20,0
+NN-map,wallonly,sec_step_r,2,20,0
+NN-map,wallonly,sec_t105_l,2,20,5
+NN-map,wallonly,sec_t105_r,2,20,4
+NN-map,wallonly,sec_t135_l,2,20,7
+NN-map,wallonly,sec_t135_r,2,20,8
+NN-map,wallonly,sec_t180_l,2,20,7
+NN-map,wallonly,sec_t180_r,2,20,12
+NN-map,wallonly,sec_tiltin_l,2,20,0
+NN-map,wallonly,sec_tiltin_r,2,20,1
+NN-map,wallonly,sec_tiltout_l,2,20,0
+NN-map,wallonly,sec_tiltout_r,2,20,0
+NN-map,hold015,sec_bump_l,0,20,0
+NN-map,hold015,sec_bump_r,0,20,1
+NN-map,hold015,sec_c90_l,0,20,3
+NN-map,hold015,sec_c90_r,0,20,7
+NN-map,hold015,sec_gap12_l,0,20,0
+NN-map,hold015,sec_gap12_r,0,20,0
+NN-map,hold015,sec_gap5_l,0,20,0
+NN-map,hold015,sec_gap5_r,0,20,0
+NN-map,hold015,sec_gap8_l,0,20,0
+NN-map,hold015,sec_gap8_r,0,20,0
+NN-map,hold015,sec_jitter_a,0,20,1
+NN-map,hold015,sec_jitter_b,0,20,1
+NN-map,hold015,sec_sbend_l,0,20,8
+NN-map,hold015,sec_sbend_r,0,20,11
+NN-map,hold015,sec_start_a00_04_0,0,20,0
+NN-map,hold015,sec_start_a00_04_1,0,19,0
+NN-map,hold015,sec_start_a00_04_10,0,19,0
+NN-map,hold015,sec_start_a00_04_11,0,20,0
+NN-map,hold015,sec_start_a00_04_2,0,20,0
+NN-map,hold015,sec_start_a00_04_3,0,20,0
+NN-map,hold015,sec_start_a00_04_4,0,19,0
+NN-map,hold015,sec_start_a00_04_5,0,20,0
+NN-map,hold015,sec_start_a00_04_6,0,20,0
+NN-map,hold015,sec_start_a00_04_7,0,19,0
+NN-map,hold015,sec_start_a00_04_8,0,20,0
+NN-map,hold015,sec_start_a00_04_9,0,20,0
+NN-map,hold015,sec_start_a04_08_0,0,20,0
+NN-map,hold015,sec_start_a04_08_1,0,20,0
+NN-map,hold015,sec_start_a04_08_2,0,20,0
+NN-map,hold015,sec_start_a04_08_3,0,19,0
+NN-map,hold015,sec_start_a04_08_4,0,19,0
+NN-map,hold015,sec_start_a04_08_5,0,20,0
+NN-map,hold015,sec_start_a04_08_6,0,20,0
+NN-map,hold015,sec_start_a04_08_7,0,19,0
+NN-map,hold015,sec_start_a08_11_0,0,20,0
+NN-map,hold015,sec_start_a08_11_1,0,19,0
+NN-map,hold015,sec_start_a08_11_2,0,20,0
+NN-map,hold015,sec_start_a08_11_3,0,19,0
+NN-map,hold015,sec_start_a11_14_0,0,19,0
+NN-map,hold015,sec_start_a11_14_1,0,19,0
+NN-map,hold015,sec_startopen_l_0,0,20,0
+NN-map,hold015,sec_startopen_l_1,0,20,0
+NN-map,hold015,sec_startopen_l_2,0,20,2
+NN-map,hold015,sec_startopen_r_0,0,20,0
+NN-map,hold015,sec_startopen_r_1,0,19,0
+NN-map,hold015,sec_startopen_r_2,0,20,0
+NN-map,hold015,sec_step_both,0,20,0
+NN-map,hold015,sec_step_l,0,20,1
+NN-map,hold015,sec_step_r,0,20,0
+NN-map,hold015,sec_t105_l,0,20,5
+NN-map,hold015,sec_t105_r,0,20,9
+NN-map,hold015,sec_t135_l,0,20,5
+NN-map,hold015,sec_t135_r,0,20,12
+NN-map,hold015,sec_t180_l,0,20,6
+NN-map,hold015,sec_t180_r,0,20,17
+NN-map,hold015,sec_tiltin_l,0,20,1
+NN-map,hold015,sec_tiltin_r,0,20,0
+NN-map,hold015,sec_tiltout_l,0,20,0
+NN-map,hold015,sec_tiltout_r,0,20,0
+NN-map,hold015,sec_bump_l,1,20,0
+NN-map,hold015,sec_bump_r,1,20,0
+NN-map,hold015,sec_c90_l,1,20,7
+NN-map,hold015,sec_c90_r,1,20,9
+NN-map,hold015,sec_gap12_l,1,20,0
+NN-map,hold015,sec_gap12_r,1,20,0
+NN-map,hold015,sec_gap5_l,1,20,0
+NN-map,hold015,sec_gap5_r,1,20,0
+NN-map,hold015,sec_gap8_l,1,20,0
+NN-map,hold015,sec_gap8_r,1,20,0
+NN-map,hold015,sec_jitter_a,1,20,0
+NN-map,hold015,sec_jitter_b,1,20,0
+NN-map,hold015,sec_sbend_l,1,20,14
+NN-map,hold015,sec_sbend_r,1,20,11
+NN-map,hold015,sec_start_a00_04_0,1,20,0
+NN-map,hold015,sec_start_a00_04_1,1,20,0
+NN-map,hold015,sec_start_a00_04_10,1,20,0
+NN-map,hold015,sec_start_a00_04_11,1,18,0
+NN-map,hold015,sec_start_a00_04_2,1,20,0
+NN-map,hold015,sec_start_a00_04_3,1,20,0
+NN-map,hold015,sec_start_a00_04_4,1,20,0
+NN-map,hold015,sec_start_a00_04_5,1,20,0
+NN-map,hold015,sec_start_a00_04_6,1,20,0
+NN-map,hold015,sec_start_a00_04_7,1,19,0
+NN-map,hold015,sec_start_a00_04_8,1,20,0
+NN-map,hold015,sec_start_a00_04_9,1,20,0
+NN-map,hold015,sec_start_a04_08_0,1,20,0
+NN-map,hold015,sec_start_a04_08_1,1,20,0
+NN-map,hold015,sec_start_a04_08_2,1,20,0
+NN-map,hold015,sec_start_a04_08_3,1,20,0
+NN-map,hold015,sec_start_a04_08_4,1,19,0
+NN-map,hold015,sec_start_a04_08_5,1,19,0
+NN-map,hold015,sec_start_a04_08_6,1,19,0
+NN-map,hold015,sec_start_a04_08_7,1,19,0
+NN-map,hold015,sec_start_a08_11_0,1,19,0
+NN-map,hold015,sec_start_a08_11_1,1,19,0
+NN-map,hold015,sec_start_a08_11_2,1,19,0
+NN-map,hold015,sec_start_a08_11_3,1,19,0
+NN-map,hold015,sec_start_a11_14_0,1,18,0
+NN-map,hold015,sec_start_a11_14_1,1,17,0
+NN-map,hold015,sec_startopen_l_0,1,20,0
+NN-map,hold015,sec_startopen_l_1,1,20,0
+NN-map,hold015,sec_startopen_l_2,1,19,1
+NN-map,hold015,sec_startopen_r_0,1,20,0
+NN-map,hold015,sec_startopen_r_1,1,19,0
+NN-map,hold015,sec_startopen_r_2,1,20,0
+NN-map,hold015,sec_step_both,1,20,0
+NN-map,hold015,sec_step_l,1,20,0
+NN-map,hold015,sec_step_r,1,20,0
+NN-map,hold015,sec_t105_l,1,20,8
+NN-map,hold015,sec_t105_r,1,20,7
+NN-map,hold015,sec_t135_l,1,20,9
+NN-map,hold015,sec_t135_r,1,20,9
+NN-map,hold015,sec_t180_l,1,20,10
+NN-map,hold015,sec_t180_r,1,20,11
+NN-map,hold015,sec_tiltin_l,1,20,1
+NN-map,hold015,sec_tiltin_r,1,20,0
+NN-map,hold015,sec_tiltout_l,1,20,0
+NN-map,hold015,sec_tiltout_r,1,20,0
+NN-map,hold015,sec_bump_l,2,20,1
+NN-map,hold015,sec_bump_r,2,20,0
+NN-map,hold015,sec_c90_l,2,20,10
+NN-map,hold015,sec_c90_r,2,20,7
+NN-map,hold015,sec_gap12_l,2,20,0
+NN-map,hold015,sec_gap12_r,2,20,0
+NN-map,hold015,sec_gap5_l,2,20,0
+NN-map,hold015,sec_gap5_r,2,20,0
+NN-map,hold015,sec_gap8_l,2,20,0
+NN-map,hold015,sec_gap8_r,2,20,0
+NN-map,hold015,sec_jitter_a,2,20,0
+NN-map,hold015,sec_jitter_b,2,20,0
+NN-map,hold015,sec_sbend_l,2,20,12
+NN-map,hold015,sec_sbend_r,2,20,15
+NN-map,hold015,sec_start_a00_04_0,2,20,0
+NN-map,hold015,sec_start_a00_04_1,2,20,0
+NN-map,hold015,sec_start_a00_04_10,2,20,0
+NN-map,hold015,sec_start_a00_04_11,2,20,0
+NN-map,hold015,sec_start_a00_04_2,2,20,0
+NN-map,hold015,sec_start_a00_04_3,2,20,0
+NN-map,hold015,sec_start_a00_04_4,2,20,0
+NN-map,hold015,sec_start_a00_04_5,2,20,0
+NN-map,hold015,sec_start_a00_04_6,2,20,0
+NN-map,hold015,sec_start_a00_04_7,2,18,0
+NN-map,hold015,sec_start_a00_04_8,2,20,0
+NN-map,hold015,sec_start_a00_04_9,2,20,0
+NN-map,hold015,sec_start_a04_08_0,2,20,0
+NN-map,hold015,sec_start_a04_08_1,2,20,0
+NN-map,hold015,sec_start_a04_08_2,2,20,0
+NN-map,hold015,sec_start_a04_08_3,2,20,0
+NN-map,hold015,sec_start_a04_08_4,2,19,0
+NN-map,hold015,sec_start_a04_08_5,2,20,0
+NN-map,hold015,sec_start_a04_08_6,2,20,0
+NN-map,hold015,sec_start_a04_08_7,2,18,0
+NN-map,hold015,sec_start_a08_11_0,2,19,0
+NN-map,hold015,sec_start_a08_11_1,2,18,0
+NN-map,hold015,sec_start_a08_11_2,2,19,0
+NN-map,hold015,sec_start_a08_11_3,2,18,0
+NN-map,hold015,sec_start_a11_14_0,2,18,0
+NN-map,hold015,sec_start_a11_14_1,2,18,0
+NN-map,hold015,sec_startopen_l_0,2,20,0
+NN-map,hold015,sec_startopen_l_1,2,20,0
+NN-map,hold015,sec_startopen_l_2,2,19,0
+NN-map,hold015,sec_startopen_r_0,2,20,0
+NN-map,hold015,sec_startopen_r_1,2,19,0
+NN-map,hold015,sec_startopen_r_2,2,20,0
+NN-map,hold015,sec_step_both,2,20,0
+NN-map,hold015,sec_step_l,2,20,1
+NN-map,hold015,sec_step_r,2,20,2
+NN-map,hold015,sec_t105_l,2,20,10
+NN-map,hold015,sec_t105_r,2,20,7
+NN-map,hold015,sec_t135_l,2,20,10
+NN-map,hold015,sec_t135_r,2,20,9
+NN-map,hold015,sec_t180_l,2,20,11
+NN-map,hold015,sec_t180_r,2,20,14
+NN-map,hold015,sec_tiltin_l,2,20,0
+NN-map,hold015,sec_tiltin_r,2,20,0
+NN-map,hold015,sec_tiltout_l,2,20,0
+NN-map,hold015,sec_tiltout_r,2,20,0
+NN-map wide,nowall,sec_bump_l,0,20,0
+NN-map wide,nowall,sec_bump_r,0,20,0
+NN-map wide,nowall,sec_c90_l,0,20,0
+NN-map wide,nowall,sec_c90_r,0,20,0
+NN-map wide,nowall,sec_gap12_l,0,20,0
+NN-map wide,nowall,sec_gap12_r,0,20,0
+NN-map wide,nowall,sec_gap5_l,0,20,0
+NN-map wide,nowall,sec_gap5_r,0,20,0
+NN-map wide,nowall,sec_gap8_l,0,20,0
+NN-map wide,nowall,sec_gap8_r,0,20,0
+NN-map wide,nowall,sec_jitter_a,0,20,0
+NN-map wide,nowall,sec_jitter_b,0,20,0
+NN-map wide,nowall,sec_sbend_l,0,20,1
+NN-map wide,nowall,sec_sbend_r,0,20,4
+NN-map wide,nowall,sec_start_a00_04_0,0,20,0
+NN-map wide,nowall,sec_start_a00_04_1,0,20,0
+NN-map wide,nowall,sec_start_a00_04_10,0,20,0
+NN-map wide,nowall,sec_start_a00_04_11,0,20,0
+NN-map wide,nowall,sec_start_a00_04_2,0,20,0
+NN-map wide,nowall,sec_start_a00_04_3,0,20,0
+NN-map wide,nowall,sec_start_a00_04_4,0,20,0
+NN-map wide,nowall,sec_start_a00_04_5,0,20,0
+NN-map wide,nowall,sec_start_a00_04_6,0,20,0
+NN-map wide,nowall,sec_start_a00_04_7,0,20,0
+NN-map wide,nowall,sec_start_a00_04_8,0,20,0
+NN-map wide,nowall,sec_start_a00_04_9,0,20,0
+NN-map wide,nowall,sec_start_a04_08_0,0,20,0
+NN-map wide,nowall,sec_start_a04_08_1,0,20,0
+NN-map wide,nowall,sec_start_a04_08_2,0,20,0
+NN-map wide,nowall,sec_start_a04_08_3,0,20,0
+NN-map wide,nowall,sec_start_a04_08_4,0,20,0
+NN-map wide,nowall,sec_start_a04_08_5,0,20,0
+NN-map wide,nowall,sec_start_a04_08_6,0,20,0
+NN-map wide,nowall,sec_start_a04_08_7,0,20,0
+NN-map wide,nowall,sec_start_a08_11_0,0,20,0
+NN-map wide,nowall,sec_start_a08_11_1,0,20,0
+NN-map wide,nowall,sec_start_a08_11_2,0,20,0
+NN-map wide,nowall,sec_start_a08_11_3,0,20,0
+NN-map wide,nowall,sec_start_a11_14_0,0,20,0
+NN-map wide,nowall,sec_start_a11_14_1,0,20,0
+NN-map wide,nowall,sec_startopen_l_0,0,20,0
+NN-map wide,nowall,sec_startopen_l_1,0,20,0
+NN-map wide,nowall,sec_startopen_l_2,0,20,0
+NN-map wide,nowall,sec_startopen_r_0,0,20,0
+NN-map wide,nowall,sec_startopen_r_1,0,20,0
+NN-map wide,nowall,sec_startopen_r_2,0,20,0
+NN-map wide,nowall,sec_step_both,0,20,0
+NN-map wide,nowall,sec_step_l,0,20,0
+NN-map wide,nowall,sec_step_r,0,20,0
+NN-map wide,nowall,sec_t105_l,0,20,0
+NN-map wide,nowall,sec_t105_r,0,20,0
+NN-map wide,nowall,sec_t135_l,0,20,0
+NN-map wide,nowall,sec_t135_r,0,20,3
+NN-map wide,nowall,sec_t180_l,0,20,0
+NN-map wide,nowall,sec_t180_r,0,20,4
+NN-map wide,nowall,sec_tiltin_l,0,20,0
+NN-map wide,nowall,sec_tiltin_r,0,20,0
+NN-map wide,nowall,sec_tiltout_l,0,20,0
+NN-map wide,nowall,sec_tiltout_r,0,20,0
+NN-map wide,nowall,sec_bump_l,1,20,0
+NN-map wide,nowall,sec_bump_r,1,20,0
+NN-map wide,nowall,sec_c90_l,1,20,0
+NN-map wide,nowall,sec_c90_r,1,20,0
+NN-map wide,nowall,sec_gap12_l,1,20,0
+NN-map wide,nowall,sec_gap12_r,1,20,0
+NN-map wide,nowall,sec_gap5_l,1,20,0
+NN-map wide,nowall,sec_gap5_r,1,20,0
+NN-map wide,nowall,sec_gap8_l,1,20,0
+NN-map wide,nowall,sec_gap8_r,1,20,0
+NN-map wide,nowall,sec_jitter_a,1,20,0
+NN-map wide,nowall,sec_jitter_b,1,20,0
+NN-map wide,nowall,sec_sbend_l,1,20,2
+NN-map wide,nowall,sec_sbend_r,1,20,5
+NN-map wide,nowall,sec_start_a00_04_0,1,20,0
+NN-map wide,nowall,sec_start_a00_04_1,1,20,0
+NN-map wide,nowall,sec_start_a00_04_10,1,20,0
+NN-map wide,nowall,sec_start_a00_04_11,1,20,0
+NN-map wide,nowall,sec_start_a00_04_2,1,20,0
+NN-map wide,nowall,sec_start_a00_04_3,1,20,0
+NN-map wide,nowall,sec_start_a00_04_4,1,20,0
+NN-map wide,nowall,sec_start_a00_04_5,1,20,0
+NN-map wide,nowall,sec_start_a00_04_6,1,20,0
+NN-map wide,nowall,sec_start_a00_04_7,1,20,0
+NN-map wide,nowall,sec_start_a00_04_8,1,20,0
+NN-map wide,nowall,sec_start_a00_04_9,1,20,0
+NN-map wide,nowall,sec_start_a04_08_0,1,20,0
+NN-map wide,nowall,sec_start_a04_08_1,1,20,0
+NN-map wide,nowall,sec_start_a04_08_2,1,20,0
+NN-map wide,nowall,sec_start_a04_08_3,1,20,0
+NN-map wide,nowall,sec_start_a04_08_4,1,20,0
+NN-map wide,nowall,sec_start_a04_08_5,1,20,0
+NN-map wide,nowall,sec_start_a04_08_6,1,20,0
+NN-map wide,nowall,sec_start_a04_08_7,1,20,0
+NN-map wide,nowall,sec_start_a08_11_0,1,20,0
+NN-map wide,nowall,sec_start_a08_11_1,1,20,0
+NN-map wide,nowall,sec_start_a08_11_2,1,20,0
+NN-map wide,nowall,sec_start_a08_11_3,1,20,0
+NN-map wide,nowall,sec_start_a11_14_0,1,20,0
+NN-map wide,nowall,sec_start_a11_14_1,1,20,0
+NN-map wide,nowall,sec_startopen_l_0,1,20,0
+NN-map wide,nowall,sec_startopen_l_1,1,20,1
+NN-map wide,nowall,sec_startopen_l_2,1,20,0
+NN-map wide,nowall,sec_startopen_r_0,1,20,0
+NN-map wide,nowall,sec_startopen_r_1,1,20,0
+NN-map wide,nowall,sec_startopen_r_2,1,20,0
+NN-map wide,nowall,sec_step_both,1,20,0
+NN-map wide,nowall,sec_step_l,1,20,0
+NN-map wide,nowall,sec_step_r,1,20,0
+NN-map wide,nowall,sec_t105_l,1,20,0
+NN-map wide,nowall,sec_t105_r,1,20,1
+NN-map wide,nowall,sec_t135_l,1,20,0
+NN-map wide,nowall,sec_t135_r,1,20,2
+NN-map wide,nowall,sec_t180_l,1,20,0
+NN-map wide,nowall,sec_t180_r,1,20,3
+NN-map wide,nowall,sec_tiltin_l,1,20,0
+NN-map wide,nowall,sec_tiltin_r,1,20,0
+NN-map wide,nowall,sec_tiltout_l,1,20,0
+NN-map wide,nowall,sec_tiltout_r,1,20,0
+NN-map wide,nowall,sec_bump_l,2,20,0
+NN-map wide,nowall,sec_bump_r,2,20,0
+NN-map wide,nowall,sec_c90_l,2,20,0
+NN-map wide,nowall,sec_c90_r,2,20,0
+NN-map wide,nowall,sec_gap12_l,2,20,0
+NN-map wide,nowall,sec_gap12_r,2,20,0
+NN-map wide,nowall,sec_gap5_l,2,20,0
+NN-map wide,nowall,sec_gap5_r,2,20,0
+NN-map wide,nowall,sec_gap8_l,2,20,0
+NN-map wide,nowall,sec_gap8_r,2,20,0
+NN-map wide,nowall,sec_jitter_a,2,20,0
+NN-map wide,nowall,sec_jitter_b,2,20,0
+NN-map wide,nowall,sec_sbend_l,2,20,1
+NN-map wide,nowall,sec_sbend_r,2,20,4
+NN-map wide,nowall,sec_start_a00_04_0,2,20,0
+NN-map wide,nowall,sec_start_a00_04_1,2,20,0
+NN-map wide,nowall,sec_start_a00_04_10,2,20,0
+NN-map wide,nowall,sec_start_a00_04_11,2,20,0
+NN-map wide,nowall,sec_start_a00_04_2,2,20,0
+NN-map wide,nowall,sec_start_a00_04_3,2,20,0
+NN-map wide,nowall,sec_start_a00_04_4,2,20,0
+NN-map wide,nowall,sec_start_a00_04_5,2,20,0
+NN-map wide,nowall,sec_start_a00_04_6,2,20,0
+NN-map wide,nowall,sec_start_a00_04_7,2,20,0
+NN-map wide,nowall,sec_start_a00_04_8,2,20,0
+NN-map wide,nowall,sec_start_a00_04_9,2,20,0
+NN-map wide,nowall,sec_start_a04_08_0,2,20,0
+NN-map wide,nowall,sec_start_a04_08_1,2,20,0
+NN-map wide,nowall,sec_start_a04_08_2,2,20,0
+NN-map wide,nowall,sec_start_a04_08_3,2,20,0
+NN-map wide,nowall,sec_start_a04_08_4,2,20,0
+NN-map wide,nowall,sec_start_a04_08_5,2,20,0
+NN-map wide,nowall,sec_start_a04_08_6,2,20,0
+NN-map wide,nowall,sec_start_a04_08_7,2,20,0
+NN-map wide,nowall,sec_start_a08_11_0,2,20,0
+NN-map wide,nowall,sec_start_a08_11_1,2,20,0
+NN-map wide,nowall,sec_start_a08_11_2,2,20,0
+NN-map wide,nowall,sec_start_a08_11_3,2,20,0
+NN-map wide,nowall,sec_start_a11_14_0,2,20,0
+NN-map wide,nowall,sec_start_a11_14_1,2,20,0
+NN-map wide,nowall,sec_startopen_l_0,2,20,0
+NN-map wide,nowall,sec_startopen_l_1,2,20,0
+NN-map wide,nowall,sec_startopen_l_2,2,20,0
+NN-map wide,nowall,sec_startopen_r_0,2,20,0
+NN-map wide,nowall,sec_startopen_r_1,2,20,0
+NN-map wide,nowall,sec_startopen_r_2,2,20,0
+NN-map wide,nowall,sec_step_both,2,20,0
+NN-map wide,nowall,sec_step_l,2,20,0
+NN-map wide,nowall,sec_step_r,2,20,0
+NN-map wide,nowall,sec_t105_l,2,20,0
+NN-map wide,nowall,sec_t105_r,2,20,0
+NN-map wide,nowall,sec_t135_l,2,20,0
+NN-map wide,nowall,sec_t135_r,2,20,2
+NN-map wide,nowall,sec_t180_l,2,20,0
+NN-map wide,nowall,sec_t180_r,2,20,3
+NN-map wide,nowall,sec_tiltin_l,2,20,0
+NN-map wide,nowall,sec_tiltin_r,2,20,0
+NN-map wide,nowall,sec_tiltout_l,2,20,0
+NN-map wide,nowall,sec_tiltout_r,2,20,0
+NN-map wide,wallonly,sec_bump_l,0,20,1
+NN-map wide,wallonly,sec_bump_r,0,20,0
+NN-map wide,wallonly,sec_c90_l,0,20,3
+NN-map wide,wallonly,sec_c90_r,0,20,2
+NN-map wide,wallonly,sec_gap12_l,0,20,0
+NN-map wide,wallonly,sec_gap12_r,0,20,0
+NN-map wide,wallonly,sec_gap5_l,0,20,0
+NN-map wide,wallonly,sec_gap5_r,0,20,0
+NN-map wide,wallonly,sec_gap8_l,0,20,0
+NN-map wide,wallonly,sec_gap8_r,0,20,0
+NN-map wide,wallonly,sec_jitter_a,0,20,1
+NN-map wide,wallonly,sec_jitter_b,0,20,1
+NN-map wide,wallonly,sec_sbend_l,0,20,4
+NN-map wide,wallonly,sec_sbend_r,0,20,8
+NN-map wide,wallonly,sec_start_a00_04_0,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_1,0,19,0
+NN-map wide,wallonly,sec_start_a00_04_10,0,19,0
+NN-map wide,wallonly,sec_start_a00_04_11,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_2,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_3,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_4,0,19,0
+NN-map wide,wallonly,sec_start_a00_04_5,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_6,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_7,0,19,0
+NN-map wide,wallonly,sec_start_a00_04_8,0,20,0
+NN-map wide,wallonly,sec_start_a00_04_9,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_0,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_1,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_2,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_3,0,19,0
+NN-map wide,wallonly,sec_start_a04_08_4,0,19,0
+NN-map wide,wallonly,sec_start_a04_08_5,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_6,0,20,0
+NN-map wide,wallonly,sec_start_a04_08_7,0,19,0
+NN-map wide,wallonly,sec_start_a08_11_0,0,20,0
+NN-map wide,wallonly,sec_start_a08_11_1,0,19,0
+NN-map wide,wallonly,sec_start_a08_11_2,0,20,0
+NN-map wide,wallonly,sec_start_a08_11_3,0,19,0
+NN-map wide,wallonly,sec_start_a11_14_0,0,19,0
+NN-map wide,wallonly,sec_start_a11_14_1,0,19,0
+NN-map wide,wallonly,sec_startopen_l_0,0,20,0
+NN-map wide,wallonly,sec_startopen_l_1,0,20,0
+NN-map wide,wallonly,sec_startopen_l_2,0,20,0
+NN-map wide,wallonly,sec_startopen_r_0,0,20,0
+NN-map wide,wallonly,sec_startopen_r_1,0,19,0
+NN-map wide,wallonly,sec_startopen_r_2,0,20,0
+NN-map wide,wallonly,sec_step_both,0,20,0
+NN-map wide,wallonly,sec_step_l,0,20,1
+NN-map wide,wallonly,sec_step_r,0,20,0
+NN-map wide,wallonly,sec_t105_l,0,20,3
+NN-map wide,wallonly,sec_t105_r,0,20,6
+NN-map wide,wallonly,sec_t135_l,0,20,4
+NN-map wide,wallonly,sec_t135_r,0,20,12
+NN-map wide,wallonly,sec_t180_l,0,20,9
+NN-map wide,wallonly,sec_t180_r,0,20,13
+NN-map wide,wallonly,sec_tiltin_l,0,20,1
+NN-map wide,wallonly,sec_tiltin_r,0,20,0
+NN-map wide,wallonly,sec_tiltout_l,0,20,0
+NN-map wide,wallonly,sec_tiltout_r,0,20,0
+NN-map wide,wallonly,sec_bump_l,1,20,0
+NN-map wide,wallonly,sec_bump_r,1,20,0
+NN-map wide,wallonly,sec_c90_l,1,20,3
+NN-map wide,wallonly,sec_c90_r,1,20,0
+NN-map wide,wallonly,sec_gap12_l,1,20,0
+NN-map wide,wallonly,sec_gap12_r,1,20,0
+NN-map wide,wallonly,sec_gap5_l,1,20,0
+NN-map wide,wallonly,sec_gap5_r,1,20,0
+NN-map wide,wallonly,sec_gap8_l,1,20,0
+NN-map wide,wallonly,sec_gap8_r,1,20,0
+NN-map wide,wallonly,sec_jitter_a,1,20,0
+NN-map wide,wallonly,sec_jitter_b,1,20,0
+NN-map wide,wallonly,sec_sbend_l,1,20,6
+NN-map wide,wallonly,sec_sbend_r,1,20,5
+NN-map wide,wallonly,sec_start_a00_04_0,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_1,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_10,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_11,1,18,0
+NN-map wide,wallonly,sec_start_a00_04_2,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_3,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_4,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_5,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_6,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_7,1,19,0
+NN-map wide,wallonly,sec_start_a00_04_8,1,20,0
+NN-map wide,wallonly,sec_start_a00_04_9,1,20,0
+NN-map wide,wallonly,sec_start_a04_08_0,1,20,0
+NN-map wide,wallonly,sec_start_a04_08_1,1,20,0
+NN-map wide,wallonly,sec_start_a04_08_2,1,20,0
+NN-map wide,wallonly,sec_start_a04_08_3,1,20,0
+NN-map wide,wallonly,sec_start_a04_08_4,1,19,0
+NN-map wide,wallonly,sec_start_a04_08_5,1,19,0
+NN-map wide,wallonly,sec_start_a04_08_6,1,19,0
+NN-map wide,wallonly,sec_start_a04_08_7,1,19,0
+NN-map wide,wallonly,sec_start_a08_11_0,1,19,0
+NN-map wide,wallonly,sec_start_a08_11_1,1,19,0
+NN-map wide,wallonly,sec_start_a08_11_2,1,19,0
+NN-map wide,wallonly,sec_start_a08_11_3,1,19,0
+NN-map wide,wallonly,sec_start_a11_14_0,1,18,0
+NN-map wide,wallonly,sec_start_a11_14_1,1,17,0
+NN-map wide,wallonly,sec_startopen_l_0,1,20,0
+NN-map wide,wallonly,sec_startopen_l_1,1,20,0
+NN-map wide,wallonly,sec_startopen_l_2,1,19,0
+NN-map wide,wallonly,sec_startopen_r_0,1,20,0
+NN-map wide,wallonly,sec_startopen_r_1,1,19,0
+NN-map wide,wallonly,sec_startopen_r_2,1,20,0
+NN-map wide,wallonly,sec_step_both,1,20,0
+NN-map wide,wallonly,sec_step_l,1,20,0
+NN-map wide,wallonly,sec_step_r,1,20,0
+NN-map wide,wallonly,sec_t105_l,1,20,4
+NN-map wide,wallonly,sec_t105_r,1,20,1
+NN-map wide,wallonly,sec_t135_l,1,20,5
+NN-map wide,wallonly,sec_t135_r,1,20,8
+NN-map wide,wallonly,sec_t180_l,1,20,9
+NN-map wide,wallonly,sec_t180_r,1,20,12
+NN-map wide,wallonly,sec_tiltin_l,1,20,0
+NN-map wide,wallonly,sec_tiltin_r,1,20,0
+NN-map wide,wallonly,sec_tiltout_l,1,20,0
+NN-map wide,wallonly,sec_tiltout_r,1,20,0
+NN-map wide,wallonly,sec_bump_l,2,20,1
+NN-map wide,wallonly,sec_bump_r,2,20,0
+NN-map wide,wallonly,sec_c90_l,2,20,6
+NN-map wide,wallonly,sec_c90_r,2,20,2
+NN-map wide,wallonly,sec_gap12_l,2,20,0
+NN-map wide,wallonly,sec_gap12_r,2,20,0
+NN-map wide,wallonly,sec_gap5_l,2,20,0
+NN-map wide,wallonly,sec_gap5_r,2,20,0
+NN-map wide,wallonly,sec_gap8_l,2,20,0
+NN-map wide,wallonly,sec_gap8_r,2,20,0
+NN-map wide,wallonly,sec_jitter_a,2,20,0
+NN-map wide,wallonly,sec_jitter_b,2,20,0
+NN-map wide,wallonly,sec_sbend_l,2,20,5
+NN-map wide,wallonly,sec_sbend_r,2,20,4
+NN-map wide,wallonly,sec_start_a00_04_0,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_1,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_10,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_11,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_2,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_3,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_4,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_5,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_6,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_7,2,18,0
+NN-map wide,wallonly,sec_start_a00_04_8,2,20,0
+NN-map wide,wallonly,sec_start_a00_04_9,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_0,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_1,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_2,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_3,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_4,2,19,0
+NN-map wide,wallonly,sec_start_a04_08_5,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_6,2,20,0
+NN-map wide,wallonly,sec_start_a04_08_7,2,18,0
+NN-map wide,wallonly,sec_start_a08_11_0,2,19,0
+NN-map wide,wallonly,sec_start_a08_11_1,2,18,0
+NN-map wide,wallonly,sec_start_a08_11_2,2,19,0
+NN-map wide,wallonly,sec_start_a08_11_3,2,18,0
+NN-map wide,wallonly,sec_start_a11_14_0,2,18,0
+NN-map wide,wallonly,sec_start_a11_14_1,2,18,0
+NN-map wide,wallonly,sec_startopen_l_0,2,20,0
+NN-map wide,wallonly,sec_startopen_l_1,2,20,0
+NN-map wide,wallonly,sec_startopen_l_2,2,19,0
+NN-map wide,wallonly,sec_startopen_r_0,2,20,0
+NN-map wide,wallonly,sec_startopen_r_1,2,19,0
+NN-map wide,wallonly,sec_startopen_r_2,2,20,0
+NN-map wide,wallonly,sec_step_both,2,20,0
+NN-map wide,wallonly,sec_step_l,2,20,1
+NN-map wide,wallonly,sec_step_r,2,20,0
+NN-map wide,wallonly,sec_t105_l,2,20,5
+NN-map wide,wallonly,sec_t105_r,2,20,3
+NN-map wide,wallonly,sec_t135_l,2,20,6
+NN-map wide,wallonly,sec_t135_r,2,20,6
+NN-map wide,wallonly,sec_t180_l,2,20,7
+NN-map wide,wallonly,sec_t180_r,2,20,10
+NN-map wide,wallonly,sec_tiltin_l,2,20,0
+NN-map wide,wallonly,sec_tiltin_r,2,20,1
+NN-map wide,wallonly,sec_tiltout_l,2,20,0
+NN-map wide,wallonly,sec_tiltout_r,2,20,0
+NN-map wide,hold015,sec_bump_l,0,20,0
+NN-map wide,hold015,sec_bump_r,0,20,0
+NN-map wide,hold015,sec_c90_l,0,20,3
+NN-map wide,hold015,sec_c90_r,0,20,5
+NN-map wide,hold015,sec_gap12_l,0,20,0
+NN-map wide,hold015,sec_gap12_r,0,20,0
+NN-map wide,hold015,sec_gap5_l,0,20,0
+NN-map wide,hold015,sec_gap5_r,0,20,0
+NN-map wide,hold015,sec_gap8_l,0,20,0
+NN-map wide,hold015,sec_gap8_r,0,20,0
+NN-map wide,hold015,sec_jitter_a,0,20,0
+NN-map wide,hold015,sec_jitter_b,0,20,1
+NN-map wide,hold015,sec_sbend_l,0,20,3
+NN-map wide,hold015,sec_sbend_r,0,20,11
+NN-map wide,hold015,sec_start_a00_04_0,0,20,0
+NN-map wide,hold015,sec_start_a00_04_1,0,19,0
+NN-map wide,hold015,sec_start_a00_04_10,0,19,0
+NN-map wide,hold015,sec_start_a00_04_11,0,20,0
+NN-map wide,hold015,sec_start_a00_04_2,0,20,0
+NN-map wide,hold015,sec_start_a00_04_3,0,20,0
+NN-map wide,hold015,sec_start_a00_04_4,0,19,0
+NN-map wide,hold015,sec_start_a00_04_5,0,20,0
+NN-map wide,hold015,sec_start_a00_04_6,0,20,0
+NN-map wide,hold015,sec_start_a00_04_7,0,19,0
+NN-map wide,hold015,sec_start_a00_04_8,0,20,0
+NN-map wide,hold015,sec_start_a00_04_9,0,20,0
+NN-map wide,hold015,sec_start_a04_08_0,0,20,0
+NN-map wide,hold015,sec_start_a04_08_1,0,20,0
+NN-map wide,hold015,sec_start_a04_08_2,0,20,0
+NN-map wide,hold015,sec_start_a04_08_3,0,19,0
+NN-map wide,hold015,sec_start_a04_08_4,0,19,0
+NN-map wide,hold015,sec_start_a04_08_5,0,20,0
+NN-map wide,hold015,sec_start_a04_08_6,0,20,0
+NN-map wide,hold015,sec_start_a04_08_7,0,19,0
+NN-map wide,hold015,sec_start_a08_11_0,0,20,0
+NN-map wide,hold015,sec_start_a08_11_1,0,19,0
+NN-map wide,hold015,sec_start_a08_11_2,0,20,0
+NN-map wide,hold015,sec_start_a08_11_3,0,19,0
+NN-map wide,hold015,sec_start_a11_14_0,0,19,0
+NN-map wide,hold015,sec_start_a11_14_1,0,19,0
+NN-map wide,hold015,sec_startopen_l_0,0,20,0
+NN-map wide,hold015,sec_startopen_l_1,0,20,0
+NN-map wide,hold015,sec_startopen_l_2,0,20,0
+NN-map wide,hold015,sec_startopen_r_0,0,20,0
+NN-map wide,hold015,sec_startopen_r_1,0,19,0
+NN-map wide,hold015,sec_startopen_r_2,0,20,0
+NN-map wide,hold015,sec_step_both,0,20,0
+NN-map wide,hold015,sec_step_l,0,20,1
+NN-map wide,hold015,sec_step_r,0,20,0
+NN-map wide,hold015,sec_t105_l,0,20,4
+NN-map wide,hold015,sec_t105_r,0,20,6
+NN-map wide,hold015,sec_t135_l,0,20,6
+NN-map wide,hold015,sec_t135_r,0,20,11
+NN-map wide,hold015,sec_t180_l,0,20,13
+NN-map wide,hold015,sec_t180_r,0,20,16
+NN-map wide,hold015,sec_tiltin_l,0,20,1
+NN-map wide,hold015,sec_tiltin_r,0,20,0
+NN-map wide,hold015,sec_tiltout_l,0,20,0
+NN-map wide,hold015,sec_tiltout_r,0,20,0
+NN-map wide,hold015,sec_bump_l,1,20,1
+NN-map wide,hold015,sec_bump_r,1,20,0
+NN-map wide,hold015,sec_c90_l,1,20,5
+NN-map wide,hold015,sec_c90_r,1,20,2
+NN-map wide,hold015,sec_gap12_l,1,20,0
+NN-map wide,hold015,sec_gap12_r,1,20,0
+NN-map wide,hold015,sec_gap5_l,1,20,0
+NN-map wide,hold015,sec_gap5_r,1,20,0
+NN-map wide,hold015,sec_gap8_l,1,20,0
+NN-map wide,hold015,sec_gap8_r,1,20,0
+NN-map wide,hold015,sec_jitter_a,1,20,0
+NN-map wide,hold015,sec_jitter_b,1,20,0
+NN-map wide,hold015,sec_sbend_l,1,20,12
+NN-map wide,hold015,sec_sbend_r,1,20,9
+NN-map wide,hold015,sec_start_a00_04_0,1,20,0
+NN-map wide,hold015,sec_start_a00_04_1,1,20,0
+NN-map wide,hold015,sec_start_a00_04_10,1,20,0
+NN-map wide,hold015,sec_start_a00_04_11,1,18,0
+NN-map wide,hold015,sec_start_a00_04_2,1,20,0
+NN-map wide,hold015,sec_start_a00_04_3,1,20,0
+NN-map wide,hold015,sec_start_a00_04_4,1,20,0
+NN-map wide,hold015,sec_start_a00_04_5,1,20,0
+NN-map wide,hold015,sec_start_a00_04_6,1,20,0
+NN-map wide,hold015,sec_start_a00_04_7,1,19,0
+NN-map wide,hold015,sec_start_a00_04_8,1,20,0
+NN-map wide,hold015,sec_start_a00_04_9,1,20,0
+NN-map wide,hold015,sec_start_a04_08_0,1,20,0
+NN-map wide,hold015,sec_start_a04_08_1,1,20,0
+NN-map wide,hold015,sec_start_a04_08_2,1,20,0
+NN-map wide,hold015,sec_start_a04_08_3,1,20,0
+NN-map wide,hold015,sec_start_a04_08_4,1,19,0
+NN-map wide,hold015,sec_start_a04_08_5,1,19,0
+NN-map wide,hold015,sec_start_a04_08_6,1,19,0
+NN-map wide,hold015,sec_start_a04_08_7,1,19,0
+NN-map wide,hold015,sec_start_a08_11_0,1,19,0
+NN-map wide,hold015,sec_start_a08_11_1,1,19,0
+NN-map wide,hold015,sec_start_a08_11_2,1,19,0
+NN-map wide,hold015,sec_start_a08_11_3,1,19,0
+NN-map wide,hold015,sec_start_a11_14_0,1,18,0
+NN-map wide,hold015,sec_start_a11_14_1,1,17,0
+NN-map wide,hold015,sec_startopen_l_0,1,20,0
+NN-map wide,hold015,sec_startopen_l_1,1,20,0
+NN-map wide,hold015,sec_startopen_l_2,1,19,2
+NN-map wide,hold015,sec_startopen_r_0,1,20,0
+NN-map wide,hold015,sec_startopen_r_1,1,19,0
+NN-map wide,hold015,sec_startopen_r_2,1,20,0
+NN-map wide,hold015,sec_step_both,1,20,0
+NN-map wide,hold015,sec_step_l,1,20,0
+NN-map wide,hold015,sec_step_r,1,20,0
+NN-map wide,hold015,sec_t105_l,1,20,9
+NN-map wide,hold015,sec_t105_r,1,20,2
+NN-map wide,hold015,sec_t135_l,1,20,8
+NN-map wide,hold015,sec_t135_r,1,20,8
+NN-map wide,hold015,sec_t180_l,1,20,12
+NN-map wide,hold015,sec_t180_r,1,20,13
+NN-map wide,hold015,sec_tiltin_l,1,20,1
+NN-map wide,hold015,sec_tiltin_r,1,20,0
+NN-map wide,hold015,sec_tiltout_l,1,20,0
+NN-map wide,hold015,sec_tiltout_r,1,20,0
+NN-map wide,hold015,sec_bump_l,2,20,2
+NN-map wide,hold015,sec_bump_r,2,20,0
+NN-map wide,hold015,sec_c90_l,2,20,9
+NN-map wide,hold015,sec_c90_r,2,20,4
+NN-map wide,hold015,sec_gap12_l,2,20,0
+NN-map wide,hold015,sec_gap12_r,2,20,0
+NN-map wide,hold015,sec_gap5_l,2,20,0
+NN-map wide,hold015,sec_gap5_r,2,20,0
+NN-map wide,hold015,sec_gap8_l,2,20,0
+NN-map wide,hold015,sec_gap8_r,2,20,0
+NN-map wide,hold015,sec_jitter_a,2,20,0
+NN-map wide,hold015,sec_jitter_b,2,20,0
+NN-map wide,hold015,sec_sbend_l,2,20,10
+NN-map wide,hold015,sec_sbend_r,2,20,9
+NN-map wide,hold015,sec_start_a00_04_0,2,20,0
+NN-map wide,hold015,sec_start_a00_04_1,2,20,0
+NN-map wide,hold015,sec_start_a00_04_10,2,20,0
+NN-map wide,hold015,sec_start_a00_04_11,2,20,0
+NN-map wide,hold015,sec_start_a00_04_2,2,20,0
+NN-map wide,hold015,sec_start_a00_04_3,2,20,0
+NN-map wide,hold015,sec_start_a00_04_4,2,20,0
+NN-map wide,hold015,sec_start_a00_04_5,2,20,0
+NN-map wide,hold015,sec_start_a00_04_6,2,20,0
+NN-map wide,hold015,sec_start_a00_04_7,2,18,0
+NN-map wide,hold015,sec_start_a00_04_8,2,20,0
+NN-map wide,hold015,sec_start_a00_04_9,2,20,0
+NN-map wide,hold015,sec_start_a04_08_0,2,20,0
+NN-map wide,hold015,sec_start_a04_08_1,2,20,0
+NN-map wide,hold015,sec_start_a04_08_2,2,20,0
+NN-map wide,hold015,sec_start_a04_08_3,2,20,0
+NN-map wide,hold015,sec_start_a04_08_4,2,19,0
+NN-map wide,hold015,sec_start_a04_08_5,2,20,0
+NN-map wide,hold015,sec_start_a04_08_6,2,20,0
+NN-map wide,hold015,sec_start_a04_08_7,2,18,0
+NN-map wide,hold015,sec_start_a08_11_0,2,19,0
+NN-map wide,hold015,sec_start_a08_11_1,2,18,0
+NN-map wide,hold015,sec_start_a08_11_2,2,19,0
+NN-map wide,hold015,sec_start_a08_11_3,2,18,0
+NN-map wide,hold015,sec_start_a11_14_0,2,18,0
+NN-map wide,hold015,sec_start_a11_14_1,2,18,0
+NN-map wide,hold015,sec_startopen_l_0,2,20,0
+NN-map wide,hold015,sec_startopen_l_1,2,20,1
+NN-map wide,hold015,sec_startopen_l_2,2,19,0
+NN-map wide,hold015,sec_startopen_r_0,2,20,0
+NN-map wide,hold015,sec_startopen_r_1,2,19,0
+NN-map wide,hold015,sec_startopen_r_2,2,20,0
+NN-map wide,hold015,sec_step_both,2,20,0
+NN-map wide,hold015,sec_step_l,2,20,2
+NN-map wide,hold015,sec_step_r,2,20,0
+NN-map wide,hold015,sec_t105_l,2,20,8
+NN-map wide,hold015,sec_t105_r,2,20,4
+NN-map wide,hold015,sec_t135_l,2,20,10
+NN-map wide,hold015,sec_t135_r,2,20,8
+NN-map wide,hold015,sec_t180_l,2,20,10
+NN-map wide,hold015,sec_t180_r,2,20,16
+NN-map wide,hold015,sec_tiltin_l,2,20,0
+NN-map wide,hold015,sec_tiltin_r,2,20,0
+NN-map wide,hold015,sec_tiltout_l,2,20,0
+NN-map wide,hold015,sec_tiltout_r,2,20,0

@@ -1,0 +1,7 @@
+# worst-case section tracks per controller (docs/results/failure_analysis): highest crash % at 1x first
+PID: sec_sbend_l, sec_t180_l, sec_t135_l, sec_t105_l, sec_startopen_l_1
+LineFit: sec_c90_r, sec_sbend_l, sec_t105_l, sec_t135_l, sec_startopen_l_2
+LineFit-Hough: sec_c90_r, sec_sbend_l, sec_t105_l, sec_t135_l, sec_startopen_l_0
+NN 5-8-2: sec_startopen_l_1, sec_t180_l, sec_t135_l, sec_sbend_l, sec_t105_l
+NN-map: sec_t180_r, sec_t135_r, sec_sbend_l, sec_t105_l, sec_startopen_l_2
+NN-map wide: sec_t180_r, sec_sbend_r, sec_t135_r, sec_t105_l, sec_bump_l
