@@ -1,0 +1,24 @@
+{
+ "usual": 80,
+ "sharp": 52,
+ "sbend": 60,
+ "sbend_reps": 1,
+ "episodes_per_iter": 1536,
+ "curves_and_sbends_frac": 0.719,
+ "sbend_frac": 0.365,
+ "sbend_held": [
+  "sb_60_lr_20_gap",
+  "sb_60_rl_20_gap",
+  "sb_90_lr_20_gap",
+  "sb_90_rl_20_gap",
+  "sb_105_lr_20_gap",
+  "sb_105_rl_20_gap",
+  "sb_60_lr_20_gap_rev",
+  "sb_60_rl_20_gap_rev",
+  "sb_90_lr_20_gap_rev",
+  "sb_90_rl_20_gap_rev",
+  "sb_105_lr_20_gap_rev",
+  "sb_105_rl_20_gap_rev"
+ ],
+ "committed_curvy_frac": 0.591
+}
