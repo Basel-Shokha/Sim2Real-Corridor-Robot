@@ -1,0 +1,1652 @@
+{
+ "types": [
+  [
+   "c90_l",
+   "90-deg corner L"
+  ],
+  [
+   "c90_r",
+   "90-deg corner R"
+  ],
+  [
+   "sbend",
+   "S-bend (90/90)"
+  ],
+  [
+   "t105",
+   "105-deg turn"
+  ],
+  [
+   "t135",
+   "135-deg turn"
+  ],
+  [
+   "t180",
+   "180-deg turn"
+  ],
+  [
+   "gap5",
+   "wall gap 5 cm"
+  ],
+  [
+   "gap8",
+   "wall gap 8 cm"
+  ],
+  [
+   "gap12",
+   "wall gap 12 cm"
+  ],
+  [
+   "step",
+   "width step 2 cm"
+  ],
+  [
+   "bump",
+   "bump 2 cm"
+  ],
+  [
+   "tilt",
+   "tilted wall piece"
+  ],
+  [
+   "start0",
+   "crooked start 0-4 deg"
+  ],
+  [
+   "start4",
+   "crooked start 4-8 deg"
+  ],
+  [
+   "start8",
+   "crooked start 8-11 deg"
+  ],
+  [
+   "start11",
+   "crooked start 11-14 deg"
+  ],
+  [
+   "startopen",
+   "start beside an open side"
+  ],
+  [
+   "jitter",
+   "straight, 1 cm jitter"
+  ]
+ ],
+ "controllers": [
+  "PID",
+  "LineFit",
+  "LineFit-Hough",
+  "NN 5-8-2",
+  "NN-map",
+  "NN-map wide"
+ ],
+ "crash": {
+  "PID|bump|0": [
+   0,
+   120
+  ],
+  "PID|bump|1": [
+   5,
+   120
+  ],
+  "PID|bump|2": [
+   17,
+   109
+  ],
+  "PID|c90_l|0": [
+   60,
+   60
+  ],
+  "PID|c90_l|1": [
+   50,
+   60
+  ],
+  "PID|c90_l|2": [
+   40,
+   57
+  ],
+  "PID|c90_r|0": [
+   54,
+   60
+  ],
+  "PID|c90_r|1": [
+   40,
+   60
+  ],
+  "PID|c90_r|2": [
+   39,
+   57
+  ],
+  "PID|gap12|0": [
+   0,
+   120
+  ],
+  "PID|gap12|1": [
+   2,
+   120
+  ],
+  "PID|gap12|2": [
+   25,
+   113
+  ],
+  "PID|gap5|0": [
+   0,
+   120
+  ],
+  "PID|gap5|1": [
+   1,
+   120
+  ],
+  "PID|gap5|2": [
+   14,
+   113
+  ],
+  "PID|gap8|0": [
+   0,
+   120
+  ],
+  "PID|gap8|1": [
+   3,
+   120
+  ],
+  "PID|gap8|2": [
+   19,
+   113
+  ],
+  "PID|jitter|0": [
+   0,
+   120
+  ],
+  "PID|jitter|1": [
+   3,
+   120
+  ],
+  "PID|jitter|2": [
+   37,
+   104
+  ],
+  "PID|sbend|0": [
+   120,
+   120
+  ],
+  "PID|sbend|1": [
+   118,
+   120
+  ],
+  "PID|sbend|2": [
+   108,
+   114
+  ],
+  "PID|start0|0": [
+   0,
+   720
+  ],
+  "PID|start0|1": [
+   0,
+   711
+  ],
+  "PID|start0|2": [
+   10,
+   612
+  ],
+  "PID|start4|0": [
+   0,
+   480
+  ],
+  "PID|start4|1": [
+   0,
+   469
+  ],
+  "PID|start4|2": [
+   8,
+   387
+  ],
+  "PID|start8|0": [
+   0,
+   240
+  ],
+  "PID|start8|1": [
+   0,
+   228
+  ],
+  "PID|start8|2": [
+   2,
+   173
+  ],
+  "PID|start11|0": [
+   0,
+   120
+  ],
+  "PID|start11|1": [
+   0,
+   109
+  ],
+  "PID|start11|2": [
+   0,
+   72
+  ],
+  "PID|startopen|0": [
+   16,
+   360
+  ],
+  "PID|startopen|1": [
+   74,
+   355
+  ],
+  "PID|startopen|2": [
+   93,
+   326
+  ],
+  "PID|step|0": [
+   0,
+   180
+  ],
+  "PID|step|1": [
+   4,
+   180
+  ],
+  "PID|step|2": [
+   31,
+   166
+  ],
+  "PID|t105|0": [
+   118,
+   120
+  ],
+  "PID|t105|1": [
+   103,
+   120
+  ],
+  "PID|t105|2": [
+   96,
+   112
+  ],
+  "PID|t135|0": [
+   118,
+   120
+  ],
+  "PID|t135|1": [
+   104,
+   120
+  ],
+  "PID|t135|2": [
+   102,
+   112
+  ],
+  "PID|t180|0": [
+   120,
+   120
+  ],
+  "PID|t180|1": [
+   112,
+   120
+  ],
+  "PID|t180|2": [
+   107,
+   112
+  ],
+  "PID|tilt|0": [
+   0,
+   240
+  ],
+  "PID|tilt|1": [
+   5,
+   240
+  ],
+  "PID|tilt|2": [
+   28,
+   218
+  ],
+  "LineFit|bump|0": [
+   0,
+   120
+  ],
+  "LineFit|bump|1": [
+   3,
+   120
+  ],
+  "LineFit|bump|2": [
+   15,
+   109
+  ],
+  "LineFit|c90_l|0": [
+   60,
+   60
+  ],
+  "LineFit|c90_l|1": [
+   60,
+   60
+  ],
+  "LineFit|c90_l|2": [
+   56,
+   57
+  ],
+  "LineFit|c90_r|0": [
+   60,
+   60
+  ],
+  "LineFit|c90_r|1": [
+   60,
+   60
+  ],
+  "LineFit|c90_r|2": [
+   57,
+   57
+  ],
+  "LineFit|gap12|0": [
+   0,
+   120
+  ],
+  "LineFit|gap12|1": [
+   1,
+   120
+  ],
+  "LineFit|gap12|2": [
+   16,
+   113
+  ],
+  "LineFit|gap5|0": [
+   0,
+   120
+  ],
+  "LineFit|gap5|1": [
+   0,
+   120
+  ],
+  "LineFit|gap5|2": [
+   13,
+   113
+  ],
+  "LineFit|gap8|0": [
+   0,
+   120
+  ],
+  "LineFit|gap8|1": [
+   1,
+   120
+  ],
+  "LineFit|gap8|2": [
+   16,
+   113
+  ],
+  "LineFit|jitter|0": [
+   0,
+   120
+  ],
+  "LineFit|jitter|1": [
+   3,
+   120
+  ],
+  "LineFit|jitter|2": [
+   33,
+   104
+  ],
+  "LineFit|sbend|0": [
+   120,
+   120
+  ],
+  "LineFit|sbend|1": [
+   120,
+   120
+  ],
+  "LineFit|sbend|2": [
+   114,
+   114
+  ],
+  "LineFit|start0|0": [
+   0,
+   720
+  ],
+  "LineFit|start0|1": [
+   0,
+   711
+  ],
+  "LineFit|start0|2": [
+   7,
+   612
+  ],
+  "LineFit|start4|0": [
+   0,
+   480
+  ],
+  "LineFit|start4|1": [
+   0,
+   469
+  ],
+  "LineFit|start4|2": [
+   6,
+   387
+  ],
+  "LineFit|start8|0": [
+   0,
+   240
+  ],
+  "LineFit|start8|1": [
+   1,
+   228
+  ],
+  "LineFit|start8|2": [
+   3,
+   173
+  ],
+  "LineFit|start11|0": [
+   0,
+   120
+  ],
+  "LineFit|start11|1": [
+   0,
+   109
+  ],
+  "LineFit|start11|2": [
+   0,
+   72
+  ],
+  "LineFit|startopen|0": [
+   265,
+   360
+  ],
+  "LineFit|startopen|1": [
+   210,
+   355
+  ],
+  "LineFit|startopen|2": [
+   177,
+   326
+  ],
+  "LineFit|step|0": [
+   0,
+   180
+  ],
+  "LineFit|step|1": [
+   5,
+   180
+  ],
+  "LineFit|step|2": [
+   30,
+   166
+  ],
+  "LineFit|t105|0": [
+   120,
+   120
+  ],
+  "LineFit|t105|1": [
+   120,
+   120
+  ],
+  "LineFit|t105|2": [
+   112,
+   112
+  ],
+  "LineFit|t135|0": [
+   120,
+   120
+  ],
+  "LineFit|t135|1": [
+   120,
+   120
+  ],
+  "LineFit|t135|2": [
+   112,
+   112
+  ],
+  "LineFit|t180|0": [
+   120,
+   120
+  ],
+  "LineFit|t180|1": [
+   120,
+   120
+  ],
+  "LineFit|t180|2": [
+   112,
+   112
+  ],
+  "LineFit|tilt|0": [
+   0,
+   240
+  ],
+  "LineFit|tilt|1": [
+   2,
+   240
+  ],
+  "LineFit|tilt|2": [
+   22,
+   218
+  ],
+  "LineFit-Hough|bump|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|bump|1": [
+   3,
+   120
+  ],
+  "LineFit-Hough|bump|2": [
+   22,
+   109
+  ],
+  "LineFit-Hough|c90_l|0": [
+   60,
+   60
+  ],
+  "LineFit-Hough|c90_l|1": [
+   60,
+   60
+  ],
+  "LineFit-Hough|c90_l|2": [
+   57,
+   58
+  ],
+  "LineFit-Hough|c90_r|0": [
+   60,
+   60
+  ],
+  "LineFit-Hough|c90_r|1": [
+   60,
+   60
+  ],
+  "LineFit-Hough|c90_r|2": [
+   58,
+   58
+  ],
+  "LineFit-Hough|gap12|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap12|1": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap12|2": [
+   20,
+   113
+  ],
+  "LineFit-Hough|gap5|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap5|1": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap5|2": [
+   20,
+   113
+  ],
+  "LineFit-Hough|gap8|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap8|1": [
+   0,
+   120
+  ],
+  "LineFit-Hough|gap8|2": [
+   21,
+   113
+  ],
+  "LineFit-Hough|jitter|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|jitter|1": [
+   3,
+   120
+  ],
+  "LineFit-Hough|jitter|2": [
+   47,
+   105
+  ],
+  "LineFit-Hough|sbend|0": [
+   120,
+   120
+  ],
+  "LineFit-Hough|sbend|1": [
+   120,
+   120
+  ],
+  "LineFit-Hough|sbend|2": [
+   114,
+   114
+  ],
+  "LineFit-Hough|start0|0": [
+   0,
+   720
+  ],
+  "LineFit-Hough|start0|1": [
+   0,
+   711
+  ],
+  "LineFit-Hough|start0|2": [
+   85,
+   614
+  ],
+  "LineFit-Hough|start4|0": [
+   0,
+   480
+  ],
+  "LineFit-Hough|start4|1": [
+   0,
+   470
+  ],
+  "LineFit-Hough|start4|2": [
+   50,
+   388
+  ],
+  "LineFit-Hough|start8|0": [
+   0,
+   240
+  ],
+  "LineFit-Hough|start8|1": [
+   1,
+   228
+  ],
+  "LineFit-Hough|start8|2": [
+   27,
+   173
+  ],
+  "LineFit-Hough|start11|0": [
+   0,
+   120
+  ],
+  "LineFit-Hough|start11|1": [
+   0,
+   109
+  ],
+  "LineFit-Hough|start11|2": [
+   9,
+   72
+  ],
+  "LineFit-Hough|startopen|0": [
+   223,
+   360
+  ],
+  "LineFit-Hough|startopen|1": [
+   154,
+   355
+  ],
+  "LineFit-Hough|startopen|2": [
+   141,
+   326
+  ],
+  "LineFit-Hough|step|0": [
+   0,
+   180
+  ],
+  "LineFit-Hough|step|1": [
+   5,
+   180
+  ],
+  "LineFit-Hough|step|2": [
+   40,
+   168
+  ],
+  "LineFit-Hough|t105|0": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t105|1": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t105|2": [
+   114,
+   114
+  ],
+  "LineFit-Hough|t135|0": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t135|1": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t135|2": [
+   114,
+   114
+  ],
+  "LineFit-Hough|t180|0": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t180|1": [
+   120,
+   120
+  ],
+  "LineFit-Hough|t180|2": [
+   114,
+   114
+  ],
+  "LineFit-Hough|tilt|0": [
+   0,
+   240
+  ],
+  "LineFit-Hough|tilt|1": [
+   2,
+   240
+  ],
+  "LineFit-Hough|tilt|2": [
+   41,
+   218
+  ],
+  "NN 5-8-2|bump|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|bump|1": [
+   5,
+   120
+  ],
+  "NN 5-8-2|bump|2": [
+   16,
+   109
+  ],
+  "NN 5-8-2|c90_l|0": [
+   0,
+   60
+  ],
+  "NN 5-8-2|c90_l|1": [
+   22,
+   60
+  ],
+  "NN 5-8-2|c90_l|2": [
+   36,
+   57
+  ],
+  "NN 5-8-2|c90_r|0": [
+   11,
+   60
+  ],
+  "NN 5-8-2|c90_r|1": [
+   22,
+   60
+  ],
+  "NN 5-8-2|c90_r|2": [
+   40,
+   57
+  ],
+  "NN 5-8-2|gap12|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|gap12|1": [
+   1,
+   120
+  ],
+  "NN 5-8-2|gap12|2": [
+   16,
+   113
+  ],
+  "NN 5-8-2|gap5|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|gap5|1": [
+   1,
+   120
+  ],
+  "NN 5-8-2|gap5|2": [
+   13,
+   113
+  ],
+  "NN 5-8-2|gap8|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|gap8|1": [
+   1,
+   120
+  ],
+  "NN 5-8-2|gap8|2": [
+   15,
+   113
+  ],
+  "NN 5-8-2|jitter|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|jitter|1": [
+   2,
+   120
+  ],
+  "NN 5-8-2|jitter|2": [
+   39,
+   104
+  ],
+  "NN 5-8-2|sbend|0": [
+   74,
+   120
+  ],
+  "NN 5-8-2|sbend|1": [
+   90,
+   120
+  ],
+  "NN 5-8-2|sbend|2": [
+   101,
+   114
+  ],
+  "NN 5-8-2|start0|0": [
+   0,
+   720
+  ],
+  "NN 5-8-2|start0|1": [
+   0,
+   711
+  ],
+  "NN 5-8-2|start0|2": [
+   14,
+   612
+  ],
+  "NN 5-8-2|start4|0": [
+   0,
+   480
+  ],
+  "NN 5-8-2|start4|1": [
+   0,
+   469
+  ],
+  "NN 5-8-2|start4|2": [
+   7,
+   387
+  ],
+  "NN 5-8-2|start8|0": [
+   0,
+   240
+  ],
+  "NN 5-8-2|start8|1": [
+   0,
+   228
+  ],
+  "NN 5-8-2|start8|2": [
+   3,
+   173
+  ],
+  "NN 5-8-2|start11|0": [
+   0,
+   120
+  ],
+  "NN 5-8-2|start11|1": [
+   0,
+   109
+  ],
+  "NN 5-8-2|start11|2": [
+   0,
+   72
+  ],
+  "NN 5-8-2|startopen|0": [
+   360,
+   360
+  ],
+  "NN 5-8-2|startopen|1": [
+   349,
+   355
+  ],
+  "NN 5-8-2|startopen|2": [
+   294,
+   326
+  ],
+  "NN 5-8-2|step|0": [
+   0,
+   180
+  ],
+  "NN 5-8-2|step|1": [
+   8,
+   180
+  ],
+  "NN 5-8-2|step|2": [
+   29,
+   166
+  ],
+  "NN 5-8-2|t105|0": [
+   21,
+   120
+  ],
+  "NN 5-8-2|t105|1": [
+   68,
+   120
+  ],
+  "NN 5-8-2|t105|2": [
+   88,
+   112
+  ],
+  "NN 5-8-2|t135|0": [
+   62,
+   120
+  ],
+  "NN 5-8-2|t135|1": [
+   89,
+   120
+  ],
+  "NN 5-8-2|t135|2": [
+   96,
+   112
+  ],
+  "NN 5-8-2|t180|0": [
+   93,
+   120
+  ],
+  "NN 5-8-2|t180|1": [
+   111,
+   120
+  ],
+  "NN 5-8-2|t180|2": [
+   111,
+   112
+  ],
+  "NN 5-8-2|tilt|0": [
+   0,
+   240
+  ],
+  "NN 5-8-2|tilt|1": [
+   4,
+   240
+  ],
+  "NN 5-8-2|tilt|2": [
+   27,
+   218
+  ],
+  "NN-map|bump|0": [
+   0,
+   120
+  ],
+  "NN-map|bump|1": [
+   2,
+   120
+  ],
+  "NN-map|bump|2": [
+   15,
+   109
+  ],
+  "NN-map|c90_l|0": [
+   0,
+   60
+  ],
+  "NN-map|c90_l|1": [
+   14,
+   60
+  ],
+  "NN-map|c90_l|2": [
+   27,
+   58
+  ],
+  "NN-map|c90_r|0": [
+   0,
+   60
+  ],
+  "NN-map|c90_r|1": [
+   10,
+   60
+  ],
+  "NN-map|c90_r|2": [
+   21,
+   58
+  ],
+  "NN-map|gap12|0": [
+   0,
+   120
+  ],
+  "NN-map|gap12|1": [
+   0,
+   120
+  ],
+  "NN-map|gap12|2": [
+   12,
+   113
+  ],
+  "NN-map|gap5|0": [
+   0,
+   120
+  ],
+  "NN-map|gap5|1": [
+   0,
+   120
+  ],
+  "NN-map|gap5|2": [
+   9,
+   113
+  ],
+  "NN-map|gap8|0": [
+   0,
+   120
+  ],
+  "NN-map|gap8|1": [
+   0,
+   120
+  ],
+  "NN-map|gap8|2": [
+   8,
+   113
+  ],
+  "NN-map|jitter|0": [
+   0,
+   120
+  ],
+  "NN-map|jitter|1": [
+   2,
+   120
+  ],
+  "NN-map|jitter|2": [
+   35,
+   105
+  ],
+  "NN-map|sbend|0": [
+   0,
+   120
+  ],
+  "NN-map|sbend|1": [
+   36,
+   120
+  ],
+  "NN-map|sbend|2": [
+   76,
+   114
+  ],
+  "NN-map|start0|0": [
+   0,
+   720
+  ],
+  "NN-map|start0|1": [
+   0,
+   711
+  ],
+  "NN-map|start0|2": [
+   3,
+   614
+  ],
+  "NN-map|start4|0": [
+   0,
+   480
+  ],
+  "NN-map|start4|1": [
+   0,
+   470
+  ],
+  "NN-map|start4|2": [
+   1,
+   388
+  ],
+  "NN-map|start8|0": [
+   0,
+   240
+  ],
+  "NN-map|start8|1": [
+   0,
+   228
+  ],
+  "NN-map|start8|2": [
+   1,
+   173
+  ],
+  "NN-map|start11|0": [
+   0,
+   120
+  ],
+  "NN-map|start11|1": [
+   0,
+   109
+  ],
+  "NN-map|start11|2": [
+   0,
+   72
+  ],
+  "NN-map|startopen|0": [
+   0,
+   360
+  ],
+  "NN-map|startopen|1": [
+   3,
+   355
+  ],
+  "NN-map|startopen|2": [
+   14,
+   326
+  ],
+  "NN-map|step|0": [
+   0,
+   180
+  ],
+  "NN-map|step|1": [
+   4,
+   180
+  ],
+  "NN-map|step|2": [
+   33,
+   168
+  ],
+  "NN-map|t105|0": [
+   0,
+   120
+  ],
+  "NN-map|t105|1": [
+   30,
+   120
+  ],
+  "NN-map|t105|2": [
+   60,
+   114
+  ],
+  "NN-map|t135|0": [
+   0,
+   120
+  ],
+  "NN-map|t135|1": [
+   40,
+   120
+  ],
+  "NN-map|t135|2": [
+   78,
+   114
+  ],
+  "NN-map|t180|0": [
+   0,
+   120
+  ],
+  "NN-map|t180|1": [
+   57,
+   120
+  ],
+  "NN-map|t180|2": [
+   94,
+   114
+  ],
+  "NN-map|tilt|0": [
+   0,
+   240
+  ],
+  "NN-map|tilt|1": [
+   2,
+   240
+  ],
+  "NN-map|tilt|2": [
+   25,
+   218
+  ],
+  "NN-map wide|bump|0": [
+   0,
+   120
+  ],
+  "NN-map wide|bump|1": [
+   3,
+   120
+  ],
+  "NN-map wide|bump|2": [
+   18,
+   109
+  ],
+  "NN-map wide|c90_l|0": [
+   0,
+   60
+  ],
+  "NN-map wide|c90_l|1": [
+   9,
+   60
+  ],
+  "NN-map wide|c90_l|2": [
+   24,
+   58
+  ],
+  "NN-map wide|c90_r|0": [
+   0,
+   60
+  ],
+  "NN-map wide|c90_r|1": [
+   6,
+   60
+  ],
+  "NN-map wide|c90_r|2": [
+   29,
+   58
+  ],
+  "NN-map wide|gap12|0": [
+   0,
+   120
+  ],
+  "NN-map wide|gap12|1": [
+   0,
+   120
+  ],
+  "NN-map wide|gap12|2": [
+   10,
+   113
+  ],
+  "NN-map wide|gap5|0": [
+   0,
+   120
+  ],
+  "NN-map wide|gap5|1": [
+   0,
+   120
+  ],
+  "NN-map wide|gap5|2": [
+   12,
+   113
+  ],
+  "NN-map wide|gap8|0": [
+   0,
+   120
+  ],
+  "NN-map wide|gap8|1": [
+   0,
+   120
+  ],
+  "NN-map wide|gap8|2": [
+   12,
+   113
+  ],
+  "NN-map wide|jitter|0": [
+   0,
+   120
+  ],
+  "NN-map wide|jitter|1": [
+   1,
+   120
+  ],
+  "NN-map wide|jitter|2": [
+   27,
+   105
+  ],
+  "NN-map wide|sbend|0": [
+   0,
+   120
+  ],
+  "NN-map wide|sbend|1": [
+   48,
+   120
+  ],
+  "NN-map wide|sbend|2": [
+   92,
+   114
+  ],
+  "NN-map wide|start0|0": [
+   0,
+   720
+  ],
+  "NN-map wide|start0|1": [
+   0,
+   711
+  ],
+  "NN-map wide|start0|2": [
+   1,
+   614
+  ],
+  "NN-map wide|start4|0": [
+   0,
+   480
+  ],
+  "NN-map wide|start4|1": [
+   0,
+   470
+  ],
+  "NN-map wide|start4|2": [
+   0,
+   388
+  ],
+  "NN-map wide|start8|0": [
+   0,
+   240
+  ],
+  "NN-map wide|start8|1": [
+   0,
+   228
+  ],
+  "NN-map wide|start8|2": [
+   0,
+   173
+  ],
+  "NN-map wide|start11|0": [
+   0,
+   120
+  ],
+  "NN-map wide|start11|1": [
+   0,
+   109
+  ],
+  "NN-map wide|start11|2": [
+   0,
+   72
+  ],
+  "NN-map wide|startopen|0": [
+   0,
+   360
+  ],
+  "NN-map wide|startopen|1": [
+   3,
+   355
+  ],
+  "NN-map wide|startopen|2": [
+   19,
+   326
+  ],
+  "NN-map wide|step|0": [
+   0,
+   180
+  ],
+  "NN-map wide|step|1": [
+   3,
+   180
+  ],
+  "NN-map wide|step|2": [
+   30,
+   168
+  ],
+  "NN-map wide|t105|0": [
+   0,
+   120
+  ],
+  "NN-map wide|t105|1": [
+   24,
+   120
+  ],
+  "NN-map wide|t105|2": [
+   67,
+   114
+  ],
+  "NN-map wide|t135|0": [
+   0,
+   120
+  ],
+  "NN-map wide|t135|1": [
+   43,
+   120
+  ],
+  "NN-map wide|t135|2": [
+   84,
+   114
+  ],
+  "NN-map wide|t180|0": [
+   0,
+   120
+  ],
+  "NN-map wide|t180|1": [
+   63,
+   120
+  ],
+  "NN-map wide|t180|2": [
+   99,
+   114
+  ],
+  "NN-map wide|tilt|0": [
+   0,
+   240
+  ],
+  "NN-map wide|tilt|1": [
+   2,
+   240
+  ],
+  "NN-map wide|tilt|2": [
+   25,
+   218
+  ]
+ },
+ "worst": {
+  "PID": [
+   [
+    "sec_sbend_l",
+    59,
+    60,
+    55,
+    60
+   ],
+   [
+    "sec_t180_l",
+    58,
+    60,
+    54,
+    60
+   ],
+   [
+    "sec_t135_l",
+    53,
+    60,
+    54,
+    59
+   ],
+   [
+    "sec_t105_l",
+    53,
+    60,
+    50,
+    60
+   ],
+   [
+    "sec_startopen_l_1",
+    22,
+    60,
+    24,
+    14
+   ]
+  ],
+  "LineFit": [
+   [
+    "sec_c90_r",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_sbend_l",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_t105_l",
+    60,
+    60,
+    56,
+    60
+   ],
+   [
+    "sec_t135_l",
+    60,
+    60,
+    56,
+    60
+   ],
+   [
+    "sec_startopen_l_2",
+    46,
+    58,
+    36,
+    60
+   ]
+  ],
+  "LineFit-Hough": [
+   [
+    "sec_c90_r",
+    60,
+    60,
+    58,
+    60
+   ],
+   [
+    "sec_sbend_l",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_t105_l",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_t135_l",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_startopen_l_0",
+    34,
+    60,
+    26,
+    57
+   ]
+  ],
+  "NN 5-8-2": [
+   [
+    "sec_startopen_l_1",
+    60,
+    60,
+    57,
+    60
+   ],
+   [
+    "sec_t180_l",
+    59,
+    60,
+    55,
+    60
+   ],
+   [
+    "sec_t135_l",
+    53,
+    60,
+    51,
+    60
+   ],
+   [
+    "sec_sbend_l",
+    49,
+    60,
+    52,
+    60
+   ],
+   [
+    "sec_t105_l",
+    45,
+    60,
+    46,
+    21
+   ]
+  ],
+  "NN-map": [
+   [
+    "sec_t180_r",
+    34,
+    60,
+    49,
+    0
+   ],
+   [
+    "sec_t135_r",
+    23,
+    60,
+    39,
+    0
+   ],
+   [
+    "sec_sbend_l",
+    19,
+    60,
+    36,
+    0
+   ],
+   [
+    "sec_t105_l",
+    17,
+    60,
+    29,
+    0
+   ],
+   [
+    "sec_startopen_l_2",
+    3,
+    58,
+    5,
+    0
+   ]
+  ],
+  "NN-map wide": [
+   [
+    "sec_t180_r",
+    36,
+    60,
+    54,
+    0
+   ],
+   [
+    "sec_sbend_r",
+    28,
+    60,
+    48,
+    0
+   ],
+   [
+    "sec_t135_r",
+    27,
+    60,
+    44,
+    0
+   ],
+   [
+    "sec_t105_l",
+    14,
+    60,
+    30,
+    0
+   ],
+   [
+    "sec_bump_l",
+    3,
+    60,
+    12,
+    0
+   ]
+  ]
+ },
+ "existing": {
+  "PID": {
+   "curve": 215,
+   "spawn": 149,
+   "slant": 11,
+   "width_step": 84,
+   "straight_wall": 4,
+   "shift_bump": 3,
+   "gap_edge": 4
+  },
+  "LineFit": {
+   "spawn": 138,
+   "gap_edge": 5,
+   "straight_wall": 13,
+   "slant": 9,
+   "width_step": 86,
+   "curve": 298,
+   "shift_bump": 3
+  },
+  "LineFit-Hough": {
+   "spawn": 148,
+   "curve": 311,
+   "gap_edge": 11,
+   "slant": 7,
+   "straight_wall": 14,
+   "width_step": 57,
+   "shift_bump": 3
+  },
+  "NN 5-8-2": {
+   "spawn": 176,
+   "straight_wall": 31,
+   "slant": 4,
+   "width_step": 128,
+   "curve": 181,
+   "gap_edge": 12,
+   "shift_bump": 1
+  },
+  "NN-map": {
+   "spawn": 23,
+   "slant": 6,
+   "width_step": 6,
+   "straight_wall": 15,
+   "curve": 124,
+   "gap_edge": 6
+  }
+ }
+}
