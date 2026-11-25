@@ -107,7 +107,9 @@ def run(tick, only):
     print("wrote", os.path.relpath(path, ROOT))
 
 
-TRAJ = ("straight/s20_err", 1.0, 1, 3)  # track, noise, seed0, trial: a random crooked start, the same for every method
+# track, noise, seed0, trial: a random crooked start, the same for every method; a typical run (2 of 7 methods crash,
+# the 20 cm / errors / 1x average is 1-2 of 7). The FULL track list is passed: the start draw depends on the track's index.
+TRAJ = ("straight/s20_err", 1.0, 0, 2)
 
 
 def traj(tick):
@@ -117,9 +119,9 @@ def traj(tick):
         wr = csv.writer(f)
         wr.writerow(["kind", "method", "a", "b", "c", "d", "e", "crash"])  # X: t, x, y, lat_mm, theta | Y: wall x1, y1, x2, y2
         for label in METHODS:
-            out = call(label, tick, ["--tracks", tr, "--trials", str(k + 1), "--mults", f"{m:g}", "--seed0", str(s),
+            out = call(label, tick, ["--tracks", ",".join(TRACKS), "--trials", str(k + 1), "--mults", f"{m:g}", "--seed0", str(s),
                                      "--dump", f"{tr},{m:g},{k}"])
-            crash = next(ln.split(",")[4] for ln in out if ln.startswith("P,") and ln.split(",")[3] == str(k))
+            crash = next(ln.split(",")[4] for ln in out if ln.startswith(f"P,{tr},") and ln.split(",")[3] == str(k))
             for ln in out:
                 t = ln.split(",")
                 if t[0] in ("X", "Y"):
