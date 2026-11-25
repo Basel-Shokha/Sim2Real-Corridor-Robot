@@ -78,18 +78,29 @@ def train(ctrl, a):
     pts, names = points(ctrl)
     tag = ctrl.lower()
     print(f"{ctrl} (constant speed) grid: {len(pts)} points x {a.coarse} trials", flush=True)
-    out, fine = tune.grid_then_refine(folder, f"cs_{tag}_grid", pts, mk, overrides=CS, coarse=a.coarse, fine=a.fine, top=10)
-    tune.write_csv(f"{tag}_grid.csv", names + ["score", "crash_1x", "crash_2x"],
-                   [(*p, round(s, 2), round(r["all_1"], 2), round(r["all_2"], 2)) for s, p, r in out])
-    tune.write_csv(f"{tag}_grid_top.csv", names + ["score", "crash_1x", "crash_2x", "train_1x", "held_1x"],
-                   [(*p, round(s, 2), round(r["all_1"], 2), round(r["all_2"], 2), round(r["train_1"], 2), round(r["held_1"], 2))
-                    for s, _, p, r in fine])
-    gs, g1, p, r = fine[0]
-    print(f"{ctrl} grid best {dict(zip(names, p))}: {summary(r)}", flush=True)
-    t_grid = time.time() - t0
     chunk = 20 if ctrl == "PID" else 10  # = train.py
-    hist, best = tune.ga(folder, f"cs_{tag}_ga", mk(*p), chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine, overrides=CS,
-                         score_patience=3)
+    if a.resume:  # resume a killed GA: grid done (training/<tag>_grid_top.csv), checkpoints in --resume (JSON list)
+        import csv
+        import json
+        top = next(csv.DictReader(open(os.path.join(TR, f"{tag}_grid_top.csv"))))
+        p = tuple(float(top[n]) for n in names)
+        prior = [tuple(x) for x in json.load(open(a.resume))]
+        t_grid = 0.0
+        hist, best = tune.ga(folder, f"cs_{tag}_ga", mk(*p), chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine,
+                             overrides=CS, score_patience=3, prior=prior)
+        gs, g1, r = hist[0][3]["score"], hist[0][3]["all_1"], hist[0][3]
+    else:
+        out, fine = tune.grid_then_refine(folder, f"cs_{tag}_grid", pts, mk, overrides=CS, coarse=a.coarse, fine=a.fine, top=10)
+        tune.write_csv(f"{tag}_grid.csv", names + ["score", "crash_1x", "crash_2x"],
+                       [(*p, round(s, 2), round(r["all_1"], 2), round(r["all_2"], 2)) for s, p, r in out])
+        tune.write_csv(f"{tag}_grid_top.csv", names + ["score", "crash_1x", "crash_2x", "train_1x", "held_1x"],
+                       [(*p, round(s, 2), round(r["all_1"], 2), round(r["all_2"], 2), round(r["train_1"], 2),
+                         round(r["held_1"], 2)) for s, _, p, r in fine])
+        gs, g1, p, r = fine[0]
+        print(f"{ctrl} grid best {dict(zip(names, p))}: {summary(r)}", flush=True)
+        t_grid = time.time() - t0
+        hist, best = tune.ga(folder, f"cs_{tag}_ga", mk(*p), chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine,
+                             overrides=CS, score_patience=3)
     tune.write_csv(f"{tag}_ga.csv", ["gens", "fitness", "score", "crash_1x", "crash_2x", "train_1x", "held_1x"],
                    [(g, f, round(r_["score"], 2), round(r_["all_1"], 2), round(r_["all_2"], 2), round(r_["train_1"], 2),
                      round(r_["held_1"], 2)) for g, f, t, r_ in hist])
@@ -121,5 +132,6 @@ if __name__ == "__main__":
     ap.add_argument("--coarse", type=int, default=6)
     ap.add_argument("--fine", type=int, default=30)
     ap.add_argument("--gens", type=int, default=120)
+    ap.add_argument("--resume", default="", help="JSON [[gens, fitness, model_text], ...] of a killed GA run (gen 0 first)")
     a = ap.parse_args()
     install() if a.what == "install" else train(a.what, a)

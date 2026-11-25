@@ -295,12 +295,14 @@ def build_train(folder):
                              "train.cpp", "-o", exe], os.path.join(ROOT, folder))
 
 
-def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None, score_patience=None):
+def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None, score_patience=None, prior=None):
     """GA (train.cpp, fitness on the training tracks) from start_model, in chunks; after every chunk the current
     best is scored by CRASH RATE (1x + 2x, training + held-out). Stops when the fitness has not improved for
     `patience` chunks or after max_gens. Returns all checkpoints and the best by crash rate.
     score_patience=N (default off): also stop after N checkpoints in a row that do not beat the best selection score so
-    far (ga.stop_reason says which rule stopped it)."""
+    far (ga.stop_reason says which rule stopped it).
+    prior=[(gens, fitness, model_text), ...] (default none): resume a killed run - the checkpoints already made (gen 0
+    first) are re-scored (same seeds, same scores) and the GA continues from the last one."""
     exe = build_train(folder)
     d = workdir(folder, label, overrides, start_model)
     cur = MODEL[folder]
@@ -309,6 +311,18 @@ def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50
     hist.append((0, None, start_model, r))
     print(f"  {label} gen 0: 1x {r['all_1']:.2f} % 2x {r['all_2']:.2f} %", flush=True)
     best_sc, sc_stale = (r["score"], r["all_1"]), 0
+    for g, fit, text in (prior or [])[1:]:
+        r = evaluate(folder, f"{label}_c{g}", text, overrides, trials)
+        hist.append((g, fit, text, r))
+        stale = stale + 1 if fit <= best_fit * 1.002 else 0
+        best_fit = max(best_fit, fit)
+        if (r["score"], r["all_1"]) < best_sc:
+            best_sc, sc_stale = (r["score"], r["all_1"]), 0
+        else:
+            sc_stale += 1
+        gens = g
+        open(os.path.join(d, cur), "w").write(text)
+        print(f"  {label} gen {g} (resumed): fitness {fit:.1f}, 1x {r['all_1']:.2f} % 2x {r['all_2']:.2f} %", flush=True)
     ga.stop_reason = f"max {max_gens} generations"
     while gens < max_gens and stale < patience:
         if score_patience and sc_stale >= score_patience:
