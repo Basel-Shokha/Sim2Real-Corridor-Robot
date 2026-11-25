@@ -73,6 +73,12 @@ struct LineFitBrain {
 
     // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
     float base_speed_frac = 1.0f;
+    // Constant cruise speed (SimConfig cs_*; on with cs_mode 1 or "const_speed 1" in the model file): base =
+    // cs_v_min + cs_frac * (top - cs_v_min) for the whole run, also in the PID fallback: no cos^2 slow-down, no speed
+    // law, no surprise brake, no front brake. Off by default: the old models drive exactly as before.
+    bool const_speed = false;
+    float cs_frac = 0.75f, cs_vmin = 0.013f, cs_base = 0.0f;
+    float CsBase(float top_v) const { return cs_base > 0.0f ? cs_base : cs_vmin + cs_frac * (top_v - cs_vmin); }
     float max_point_range_m = 1.0f;     // readings farther than this are not used as wall points
     float max_aim_offset_rad = 0.35f;   // centring never asks for more than this angle off the axis
     float min_fit_spread_m = 0.12f;     // a line needs points covering at least this length
@@ -179,6 +185,7 @@ struct LineFitBrain {
         fallback_enabled = cfg.lf_fallback != 0;
         fb_q_low = cfg.lf_fb_q_low; fb_q_high = cfg.lf_fb_q_high;
         fb_kp = cfg.lf_fb_kp; fb_ki = cfg.lf_fb_ki; fb_kd = cfg.lf_fb_kd; fb_base = cfg.lf_fb_base_frac;
+        const_speed = cfg.cs_mode != 0; cs_frac = cfg.cs_speed_frac; cs_vmin = cfg.cs_v_min_mps; cs_base = cfg.cs_base_mps;
         fb_left_idx = 0; fb_right_idx = 0;  // as PidBrain: largest mount angle looks left
         for (int i = 1; i < 3; ++i) {
             if (cfg.sensors[i].angle_deg > cfg.sensors[fb_left_idx].angle_deg) fb_left_idx = i;
@@ -515,6 +522,7 @@ struct LineFitBrain {
         float turn = std::clamp(turn_req, -max_v, max_v);
         float sf = std::clamp(fb_slow, 0.0f, 1.0f);
         float base = fb_base * top_v * (1.0f - sf * std::abs(turn) / max_v);
+        if (const_speed) base = CsBase(top_v);
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost to the clamps
@@ -589,6 +597,7 @@ struct LineFitBrain {
         if (SurpriseAhead(dists)) base *= brake_frac;
         if (front_slow_m > front_stop_m)
             base *= std::clamp((dists[center_idx] - front_stop_m) / (front_slow_m - front_stop_m), 0.0f, 1.0f);
+        if (const_speed) base = CsBase(top_v);  // constant cruise: replaces cos^2, speed law and both brakes
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(k_heading * heading_err - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
@@ -644,6 +653,7 @@ struct LineFitBrain {
         f << "k_center " << k_center << "\n";
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
+        if (const_speed) f << "const_speed 1\n";
         f << "track_width " << hw.track_width << "\n";
         if (front_slow_m > 0.0f) f << "front_slow_m " << front_slow_m << "\nfront_stop_m " << front_stop_m << "\n";
         if (brake_margin_m != 0.04f) f << "brake_margin_m " << brake_margin_m << "\n";
@@ -676,6 +686,7 @@ struct LineFitBrain {
             else if (key == "front_slow_m") front_slow_m = v;
             else if (key == "front_stop_m") front_stop_m = v;
             else if (key == "brake_margin_m") brake_margin_m = v;
+            else if (key == "const_speed") const_speed = const_speed || v != 0.0f;
         }
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";

@@ -442,6 +442,14 @@ struct Robot {
             // NN-map in control (or, in training, the teacher).
             if (teacher_drive) { v_l = teacher_l; v_r = teacher_r; }
             else brain.Control(v_l, v_r);
+            if (!teacher_drive && cfg.fixed_speed_mps > 0.0f) {  // fixed-speed benchmark (SimConfig.hpp): speed output ignored
+                const nnmap::Params& P = brain.P;
+                const float wm = P.wheel_max > 0.0f ? P.wheel_max : P.top_speed;
+                const float turn = 0.5f * P.omega_max * std::tanh(brain.last_out[1]) * P.track_w;  // the requested turn
+                v_l = cfg.fixed_speed_mps - turn; v_r = cfg.fixed_speed_mps + turn;
+                const float m = std::max(std::abs(v_l), std::abs(v_r));
+                if (m > wm) { v_l *= wm / m; v_r *= wm / m; }  // as nnmap::Wheels
+            }
             slow.enabled = cfg.slow_on; slow.slow_m = cfg.slow_m; slow.slow_frac = cfg.slow_frac; slow.keep_turn = cfg.slow_keep_turn;
             slow.Apply(dists, v_l, v_r);  // benchmark only (reflex.h)
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;

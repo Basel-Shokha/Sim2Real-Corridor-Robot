@@ -466,6 +466,12 @@ struct Robot {
                 // A wheel output pinned at its limit: the network cannot ask for more turn on that side.
                 ctrl_sat = std::max(std::abs(out[0]), std::abs(out[1])) > 0.98f;
             }
+            if (cfg.fixed_speed_mps > 0.0f) {  // fixed-speed benchmark (SimConfig.hpp): the network only steers
+                const float wm = cfg.exp_wheel_max_mps > 0.0f ? cfg.exp_wheel_max_mps : brain.hw.max_linear_speed;
+                const float turn = 0.5f * (v_r - v_l);
+                v_l = std::clamp(cfg.fixed_speed_mps - turn, -wm, wm);
+                v_r = std::clamp(cfg.fixed_speed_mps + turn, -wm, wm);
+            }
             slow.enabled = cfg.slow_on; slow.slow_m = cfg.slow_m; slow.slow_frac = cfg.slow_frac; slow.keep_turn = cfg.slow_keep_turn;
             slow.Apply(dists, v_l, v_r);  // benchmark only (reflex.h)
             steer.p.enabled = cfg.steer_smooth; steer.p.turn_tau_s = cfg.steer_tau_s;
