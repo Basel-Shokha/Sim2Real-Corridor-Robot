@@ -66,6 +66,9 @@ def cmd_main(labels):
     os.makedirs(os.path.join(OUT, "main"), exist_ok=True)
     for label in labels or ALL:
         folder, _, model = ALL[label]
+        if os.path.exists(os.path.join(OUT, "main", f"eval_{slug(label)}.json")) and not os.environ.get("CS_REDO"):
+            print(label, "already evaluated (main/eval_*.json; CS_REDO=1 to redo)", flush=True)
+            continue
         real_build = tune.build
         tune.build = lambda f, _l=label: exe(_l)  # common.run_raw builds through tune.build
         try:
