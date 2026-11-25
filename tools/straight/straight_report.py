@@ -154,7 +154,7 @@ def plots(cells25):
             for i, me in enumerate(METHODS):
                 ys = [stats(cells25[(me, w, wl, 1.0)])[key] for w in WIDTHS]
                 ax.plot(WIDTHS, ys, color=COLORS[i], marker=MARKERS[i], lw=2, ms=7, label=me)
-            ax.set_title(f"{wl} walls, 1x noise", fontsize=10, color="#191919")
+            ax.set_title(("perfect walls" if wl == "perfect" else "walls with errors") + ", 1x noise", fontsize=10, color="#191919")
             ax.set_xlabel("corridor width (cm)")
             ax.set_xticks(WIDTHS)
             ax.grid(axis="y", color="#e6e6e6", lw=0.8)
@@ -173,25 +173,25 @@ def plots(cells25):
     tp = os.path.join(OUT, "traj_25ms.csv")
     if not os.path.exists(tp):
         return
-    tr = defaultdict(list)
-    crash = {}
+    tr, walls, crash = defaultdict(list), defaultdict(list), {}
     for r in csv.DictReader(open(tp)):
-        tr[r["method"]].append((float(r["x"]), float(r["y"])))
+        if r["kind"] == "X":
+            tr[r["method"]].append((float(r["b"]), float(r["c"]), float(r["e"])))
+        else:
+            walls[r["method"]].append(tuple(float(r[k]) for k in "abcd"))
         crash[r["method"]] = r["crash"] == "1"
-    walls = []
-    for ln in open(os.path.join(B.ROOT, "tracks", B.TRAJ[0] + ".track")):
-        t = ln.split()
-        if t and t[0] == "wall":
-            walls.append(tuple(map(float, t[1:5])))
+    import matplotlib.patches as mp
     fig, axs = plt.subplots(len(METHODS), 1, figsize=(11, 1.25 * len(METHODS) + 0.6), sharex=True)
     for i, (ax, me) in enumerate(zip(axs, METHODS)):
-        for x1, y1, x2, y2 in walls:
+        for x1, y1, x2, y2 in walls[me]:
             ax.plot([x1, x2], [100 * y1, 100 * y2], color="#666666", lw=1.2)
         ax.axhline(0, color="#cccccc", lw=0.8, ls="--")
-        xs, ys = zip(*tr[me])
+        xs, ys, th = zip(*tr[me])
         ax.plot(xs, [100 * y for y in ys], color=COLORS[i], lw=2)
-        if crash[me]:
-            ax.plot(xs[-1], 100 * ys[-1], marker="x", color="#191919", ms=9, mew=2)
+        if crash[me]:  # the body (180 x 140 mm, axle 40 mm from the rear) where it touched the wall
+            c, s_ = math.cos(th[-1]), math.sin(th[-1])
+            pts = [(xs[-1] + c * a - s_ * b, 100 * (ys[-1] + s_ * a + c * b)) for a, b in ((0.14, -0.07), (0.14, 0.07), (-0.04, 0.07), (-0.04, -0.07))]
+            ax.add_patch(mp.Polygon(pts, closed=True, fill=False, ec="#191919", lw=1.5))
         ax.set_ylim(-13, 13)
         ax.set_yticks([-10, 0, 10])
         ax.text(1.005, 0.5, me + ("  (crash)" if crash[me] else ""), transform=ax.transAxes, va="center", fontsize=9, color="#191919")
@@ -199,7 +199,8 @@ def plots(cells25):
     axs[len(METHODS) // 2].set_ylabel("sideways (cm)")
     tk, m, s, k = B.TRAJ
     fig.suptitle(f"One run per method: 20 cm corridor with wall errors, 1x noise, the same crooked start "
-                 f"(seed {s}, run {k}); sideways scale exaggerated", fontsize=10, color="#191919")
+                 f"(seed {s}, run {k}); sideways scale exaggerated;\n"
+                 f"walls as jittered in this run (1x wall noise); black box = the robot body where it touched a wall", fontsize=10, color="#191919")
     fig.tight_layout(rect=(0, 0, 0.88, 1))
     fig.savefig(os.path.join(OUT, "trajectories_20cm_errors.png"), dpi=150)
     plt.close(fig)

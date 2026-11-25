@@ -11,7 +11,8 @@
 //   corridor direction; both over every NAVIGATING tick of the run (start transient included).
 //   progress = distance along the centre line from the start pose to the last pose.
 //   settle = first time from which |lat| stays <= 10 mm for 1.0 s without a break (-1: never in this run).
-//   --dump: also  X,<t>,<x>,<y>,<lat mm>  for every tick of that one run (trajectory plot).
+//   --dump: also  X,<t>,<x>,<y>,<lat mm>,<heading rad>  for every tick of that one run, and  Y,<x1>,<y1>,<x2>,<y2>  for
+//           every wall of that run AS PERTURBED (the 1x / 2x wall jitter): the trajectory plot.
 #include <fstream>
 #include "Robot.hpp"
 #include "Track.hpp"
@@ -164,7 +165,8 @@ int main(int argc, char** argv) {
         float s_last = s_start;
         int steps = cfg.MaxSteps(), s = 0;
         double in_since = -1;  // start of the current run of ticks within 10 mm
-        char buf[128];
+        char buf[160];
+        if (dumping) for (const Wall& w : active) { std::snprintf(buf, sizeof buf, "Y,%.4f,%.4f,%.4f,%.4f\n", w.p1.x, w.p1.y, w.p2.x, w.p2.y); r.traj += buf; }
         for (; s < steps; ++s) {
             bot.Step(active, cfg, rng, fin);
             const double tnow = (s + 1) * SIMULATION_DT;
@@ -176,7 +178,7 @@ int main(int argc, char** argv) {
                 if (lat <= 10.0) { if (in_since < 0) in_since = tnow; if (r.settle < 0 && tnow - in_since >= 1.0 - 1e-6) r.settle = in_since; }
                 else in_since = -1;
             } else in_since = -1;
-            if (dumping) { std::snprintf(buf, sizeof buf, "X,%.3f,%.4f,%.4f,%.2f\n", tnow, bot.pos.x, bot.pos.y, q.ok ? 1000.0 * q.center_err : 0.0); r.traj += buf; }
+            if (dumping) { std::snprintf(buf, sizeof buf, "X,%.3f,%.4f,%.4f,%.2f,%.4f\n", tnow, bot.pos.x, bot.pos.y, q.ok ? 1000.0 * q.center_err : 0.0, bot.theta); r.traj += buf; }
             if (!bot.alive || bot.finished) break;
         }
         r.prog = s_last - s_start;

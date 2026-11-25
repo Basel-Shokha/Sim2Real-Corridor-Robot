@@ -56,9 +56,16 @@ def exe(label):
                                   os.path.join(ROOT, folder))
 
 
+# Starts: as far off-centre and as crooked as fits (the user's rule), instead of the main benchmark's 20 mm margin and
+# half the lateral room (with those, every 18 cm start is straight and centred). Margin 10 mm = the track generator's
+# spawn rule (gen_narrow_tracks.SPAWN_MARGIN); heading cap 30 deg and |heading| >= 1/3 of the largest that fits stay.
+START = {"spawn_margin_m": "0.010", "spawn_lateral_random_frac": "1.0"}
+
+
 def workdir(label, tick):
     folder, _, model = METHODS[label]
-    ov = nnmap_run25.OVERRIDES if tick == 68 else None
+    ov = {f: dict(kv) for f, kv in (nnmap_run25.OVERRIDES if tick == 68 else {}).items()}
+    ov.setdefault("error_params.txt", {}).update(START)
     if tick == 68 and label == "NN-map":
         model = nnmap_run25.OUT
     d = tune.workdir(folder, f"straight_{tick}_{label.replace(' ', '_')}", ov, open(model).read() if model else None)
@@ -108,14 +115,15 @@ def traj(tick):
     path = os.path.join(OUT, f"traj_{tick}ms.csv")
     with open(path, "w", newline="") as f:
         wr = csv.writer(f)
-        wr.writerow(["method", "t", "x", "y", "lat_mm", "crash"])
+        wr.writerow(["kind", "method", "a", "b", "c", "d", "e", "crash"])  # X: t, x, y, lat_mm, theta | Y: wall x1, y1, x2, y2
         for label in METHODS:
             out = call(label, tick, ["--tracks", tr, "--trials", str(k + 1), "--mults", f"{m:g}", "--seed0", str(s),
                                      "--dump", f"{tr},{m:g},{k}"])
             crash = next(ln.split(",")[4] for ln in out if ln.startswith("P,") and ln.split(",")[3] == str(k))
             for ln in out:
-                if ln.startswith("X,"):
-                    wr.writerow([label] + ln.split(",")[1:] + [crash])
+                t = ln.split(",")
+                if t[0] in ("X", "Y"):
+                    wr.writerow([t[0], label] + t[1:] + [""] * (5 - len(t[1:])) + [crash])
     print("wrote", os.path.relpath(path, ROOT))
 
 
