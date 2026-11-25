@@ -114,6 +114,7 @@ int main(int argc, char** argv) {
         lf.outlier_m = b.outlier_m; lf.acquire_turn_speed = b.acquire_turn_speed;
         lf.max_parallel_deg = b.max_parallel_deg; lf.max_fit_rms_m = b.max_fit_rms_m; lf.cone_half_rad = b.cone_half_rad;
         lf.brake_frac = b.brake_frac; lf.brake_margin_m = b.brake_margin_m;
+        lf.front_slow_m = b.front_slow_m; lf.front_stop_m = b.front_stop_m;
         lf.window_m = b.window_m; lf.fallback_enabled = b.fallback_enabled;
         lf.fb_q_low = b.fb_q_low; lf.fb_q_high = b.fb_q_high;
         lf.fb_pid.max_speed = b.hw.max_linear_speed; lf.fb_pid.kp = b.fb_kp; lf.fb_pid.ki = b.fb_ki; lf.fb_pid.kd = b.fb_kd;
