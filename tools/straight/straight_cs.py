@@ -55,9 +55,12 @@ def setup(mode):
     B.START = dict(base_start, **extra)
 
 
-def run(mode):
+def run(mode, only=()):
     setup(mode)
-    B.run(25, [])
+    mine = os.path.join(OUT, f"runs_{mode}.csv")
+    if only and os.path.exists(mine):  # keep the rows of the methods not re-run now
+        os.replace(mine, os.path.join(OUT, "runs_25ms.csv"))
+    B.run(25, list(only))
     os.replace(os.path.join(OUT, "runs_25ms.csv"), os.path.join(OUT, f"runs_{mode}.csv"))
 
 
@@ -160,5 +163,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["run", "traj", "report"])
     ap.add_argument("--mode", choices=list(MODES), default="A010")
+    ap.add_argument("--only", default="", help="comma-separated methods (the other methods' rows are kept)")
     a = ap.parse_args()
-    {"run": lambda: run(a.mode), "traj": lambda: traj(a.mode), "report": report}[a.what]()
+    {"run": lambda: run(a.mode, [x for x in a.only.split(",") if x]), "traj": lambda: traj(a.mode), "report": report}[a.what]()

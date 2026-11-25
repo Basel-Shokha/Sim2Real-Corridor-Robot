@@ -295,10 +295,12 @@ def build_train(folder):
                              "train.cpp", "-o", exe], os.path.join(ROOT, folder))
 
 
-def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None):
+def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None, score_patience=None):
     """GA (train.cpp, fitness on the training tracks) from start_model, in chunks; after every chunk the current
     best is scored by CRASH RATE (1x + 2x, training + held-out). Stops when the fitness has not improved for
-    `patience` chunks or after max_gens. Returns all checkpoints and the best by crash rate."""
+    `patience` chunks or after max_gens. Returns all checkpoints and the best by crash rate.
+    score_patience=N (default off): also stop after N checkpoints in a row that do not beat the best selection score so
+    far (ga.stop_reason says which rule stopped it)."""
     exe = build_train(folder)
     d = workdir(folder, label, overrides, start_model)
     cur = MODEL[folder]
@@ -306,7 +308,13 @@ def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50
     r = evaluate(folder, label + "_c0", start_model, overrides, trials)
     hist.append((0, None, start_model, r))
     print(f"  {label} gen 0: 1x {r['all_1']:.2f} % 2x {r['all_2']:.2f} %", flush=True)
+    best_sc, sc_stale = (r["score"], r["all_1"]), 0
+    ga.stop_reason = f"max {max_gens} generations"
     while gens < max_gens and stale < patience:
+        if score_patience and sc_stale >= score_patience:
+            ga.stop_reason = (f"early stop: {score_patience} checkpoints in a row ({score_patience * chunk} generations) "
+                              "did not beat the best selection score so far")
+            break
         p = subprocess.run([exe, "--gens", str(chunk), "--resume", cur, "--out", "ga.txt", "--quiet", "--seed", str(gens + 1)],
                            cwd=d, capture_output=True, text=True, env=dict(os.environ, OMP_NUM_THREADS=THREADS))
         gens += chunk
@@ -318,6 +326,12 @@ def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50
         hist.append((gens, fit, text, r))
         stale = stale + 1 if fit <= best_fit * 1.002 else 0
         best_fit = max(best_fit, fit)
+        if (r["score"], r["all_1"]) < best_sc:
+            best_sc, sc_stale = (r["score"], r["all_1"]), 0
+        else:
+            sc_stale += 1
+        if stale >= patience:
+            ga.stop_reason = f"GA fitness did not improve for {patience} chunks"
         print(f"  {label} gen {gens}: fitness {fit:.1f}, 1x {r['all_1']:.2f} % 2x {r['all_2']:.2f} %", flush=True)
     best = min(hist, key=lambda h: (h[3]["score"], h[3]["all_1"]))
     return hist, best

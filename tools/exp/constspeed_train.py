@@ -7,7 +7,8 @@
 Same pipeline, budget and selection as tools/train.py (which made the committed models): grid search, the best 10 grid
 points re-scored with --fine runs, then the GA (train.cpp) in chunks from the grid winner, every checkpoint scored by
 crash rate (1x + 2x, training + held-out tracks of sim_config.txt, + centring / smoothness / finish time, tools/tune
-score()), patience 3, max --gens generations; the grid winner is kept if no checkpoint beats it. Defaults are
+score()), patience 3, max --gens generations, and (new) an early stop after 3 checkpoints in a row (30 generations
+for LineFit, 60 for PID) that do not beat the best selection score so far; the grid winner is kept if no checkpoint beats it. Defaults are
 train.py's: --coarse 6, --fine 30, --gens 120.
 
 Differences, all forced by the speed mode:
@@ -87,7 +88,8 @@ def train(ctrl, a):
     print(f"{ctrl} grid best {dict(zip(names, p))}: {summary(r)}", flush=True)
     t_grid = time.time() - t0
     chunk = 20 if ctrl == "PID" else 10  # = train.py
-    hist, best = tune.ga(folder, f"cs_{tag}_ga", mk(*p), chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine, overrides=CS)
+    hist, best = tune.ga(folder, f"cs_{tag}_ga", mk(*p), chunk=chunk, max_gens=a.gens, patience=3, trials=a.fine, overrides=CS,
+                         score_patience=3)
     tune.write_csv(f"{tag}_ga.csv", ["gens", "fitness", "score", "crash_1x", "crash_2x", "train_1x", "held_1x"],
                    [(g, f, round(r_["score"], 2), round(r_["all_1"], 2), round(r_["all_2"], 2), round(r_["train_1"], 2),
                      round(r_["held_1"], 2)) for g, f, t, r_ in hist])
@@ -100,7 +102,7 @@ def train(ctrl, a):
     open(os.path.join(MODELS, f"{ctrl}.txt"), "w").write(text)
     dt = time.time() - t0
     msg = (f"{ctrl}: training wall time {dt / 60:.1f} min on {os.cpu_count()} CPU threads (grid {t_grid / 60:.1f} min, "
-           f"{len(pts)} points; GA {hist[-1][0]} generations, {len(hist) - 1} checkpoints); winner: {src}: {summary(wr)}\n")
+           f"{len(pts)} points; GA {hist[-1][0]} generations, {len(hist) - 1} checkpoints, stopped by: {tune.ga.stop_reason}); winner: {src}: {summary(wr)}\n")
     open(os.path.join(TR, f"train_time_{ctrl}.txt"), "w").write(msg)
     print(msg, end="", flush=True)
 

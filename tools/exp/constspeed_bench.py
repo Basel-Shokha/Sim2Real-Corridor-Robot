@@ -2,7 +2,7 @@
 """constspeed_bench.py - benchmarks of the constant-speed models (docs/results/constspeed/).
 
     python tools/exp/constspeed_bench.py main [LABEL ...]   # main benchmark -> main/eval_<label>.json
-    python tools/exp/constspeed_bench.py fa                 # failure analysis on the 59 section tracks -> failure/
+    python tools/exp/constspeed_bench.py fa [LABEL...]           # failure analysis on the 59 section tracks -> failure/
     python tools/exp/constspeed_bench.py report             # main/README tables (and failure tables) as markdown
 
 Main benchmark = tools/exp/common.py (as docs/results/SUMMARY_2026-11.md): the 72 real-width tracks, 3 evaluation seeds
@@ -85,12 +85,24 @@ FA_CTRL = {**{k.replace(" (constant speed)", " (const)"): v for k, v in NEW.item
            "LineFit-RANSAC (as designed)": OLD["LineFit-RANSAC (as designed)"]}
 
 
-def cmd_fa():
+def cmd_fa(labels=()):
+    """labels: evaluate only these controllers and keep the other controllers' rows of per_track.csv / crashes.csv."""
+    import csv
     import failure_analysis as FA
     FA.OUT = os.path.join(OUT, "failure")
     os.makedirs(FA.OUT, exist_ok=True)
-    FA.CTRL = {k: (f, m, {}) for k, (f, _, m) in FA_CTRL.items()}
+    FA.CTRL = {k: (f, m, {}) for k, (f, _, m) in FA_CTRL.items() if not labels or k in labels}
+    keep = {}
+    for name in ("per_track.csv", "crashes.csv"):
+        p = os.path.join(FA.OUT, name)
+        if labels and os.path.exists(p):
+            keep[name] = [r for r in csv.reader(open(p))][1:]
+            keep[name] = [r for r in keep[name] if r[0] not in labels]
     FA.cmd_eval()
+    for name, old in keep.items():
+        p = os.path.join(FA.OUT, name)
+        rows = list(csv.reader(open(p)))
+        csv.writer(open(p, "w", newline=""), lineterminator="\n").writerows(rows[:1] + old + rows[1:])
 
 
 if __name__ == "__main__":
@@ -98,6 +110,6 @@ if __name__ == "__main__":
     if w == "main":
         cmd_main(sys.argv[2:])
     elif w == "fa":
-        cmd_fa()
+        cmd_fa(sys.argv[2:])
     else:
         sys.exit(__doc__)
