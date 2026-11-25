@@ -92,6 +92,9 @@ int main(int argc, char** argv) {
         pid.base_speed_frac = b.base_speed_frac; pid.error_clip_m = b.error_clip_m;
         pid.integral_limit = b.integral_limit; pid.d_filter_alpha = b.d_filter_alpha;
         pid.slowdown_frac = b.slowdown_frac; pid.SetMounts(m);
+#ifdef FW_CONSTSPEED  // firmware/robot_fw_run25_constspeed (run_equiv_run25_constspeed.sh)
+        pid.const_speed = b.const_speed; pid.speed_frac = b.cs_frac; pid.v_min = b.cs_vmin;
+#endif
     }
 #elif defined(CTRL_NNMAP)
     {
@@ -120,6 +123,10 @@ int main(int argc, char** argv) {
         lf.fb_pid.max_speed = b.hw.max_linear_speed; lf.fb_pid.kp = b.fb_kp; lf.fb_pid.ki = b.fb_ki; lf.fb_pid.kd = b.fb_kd;
         lf.fb_pid.base_speed_frac = b.fb_base; lf.fb_pid.error_clip_m = b.fb_clip; lf.fb_pid.integral_limit = b.fb_ilim;
         lf.fb_pid.d_filter_alpha = b.fb_alpha; lf.fb_pid.slowdown_frac = b.fb_slow; lf.fb_pid.SetMounts(m);
+#ifdef FW_CONSTSPEED
+        lf.const_speed = lf.fb_pid.const_speed = b.const_speed; lf.speed_frac = lf.fb_pid.speed_frac = b.cs_frac;
+        lf.v_min = lf.fb_pid.v_min = b.cs_vmin; lf.cone_from_start = b.cone_from_start;
+#endif
     }
 #endif
     fw::RobotLogic logic;
