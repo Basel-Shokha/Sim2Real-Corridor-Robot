@@ -108,10 +108,59 @@ def cmd_fa(labels=()):
         csv.writer(open(p, "w", newline=""), lineterminator="\n").writerows(rows[:1] + old + rows[1:])
 
 
+PAIRS = [("PID", "PID"), ("LineFit", "LineFit"), ("LineFit-Hough", "LineFit-Hough"), ("LineFit-RANSAC", "LineFit-RANSAC")]
+
+
+def cmd_report():
+    """Markdown tables (stdout): main old vs new + NNs, failure analysis per section type old vs new."""
+    def ld(label):
+        p = os.path.join(OUT, "main", f"eval_{slug(label)}.json")
+        return json.load(open(p)) if os.path.exists(p) else None
+
+    def cell(r, m):
+        return f"{r[m]['crash']:.1f} ± {r[m]['std']:.1f}" if r else "–"
+    out = ["| Controller | version | crash 0x | crash 1x | crash 2x | finish 1x (s) | speed 1x (m/s) | centre 1x (mm) |",
+           "|---|---|---|---|---|---|---|---|"]
+    for name, _ in PAIRS:
+        for ver in ("as designed", "constant speed"):
+            r = ld(f"{name} ({ver})")
+            if r:
+                out.append(f"| {name} | {ver} | {cell(r, '0.0')} | {cell(r, '1.0')} | {cell(r, '2.0')} | {r['1.0']['finish_s']:.1f} | "
+                           f"{r['1.0']['speed']:.3f} | {r['1.0']['centre_mm']:.1f} |")
+    for name in NNS:
+        r = ld(name)
+        if r:
+            out.append(f"| {name} | as is | {cell(r, '0.0')} | {cell(r, '1.0')} | {cell(r, '2.0')} | {r['1.0']['finish_s']:.1f} | "
+                       f"{r['1.0']['speed']:.3f} | {r['1.0']['centre_mm']:.1f} |")
+    print("## main\n" + "\n".join(out))
+    import failure_analysis as FA
+    FA.OUT = os.path.join(C.RESULTS, "failure_analysis")
+    old = FA.per_type(FA.load_per_track())
+    FA.OUT = os.path.join(OUT, "failure")
+    if not os.path.exists(os.path.join(FA.OUT, "per_track.csv")):
+        return
+    new = FA.per_type(FA.load_per_track())
+    types = sorted({t for _, t, _ in new})
+    cols = [("PID", "PID"), ("LineFit", "LineFit"), ("LineFit-Hough", "LineFit-Hough"), (None, "LineFit-RANSAC")]
+    for m in (1.0, 2.0):
+        hdr = "| section type | " + " | ".join(f"{n} old | {n} const" for _, n in cols) + " |"
+        lines = [hdr, "|---" * (1 + 2 * len(cols)) + "|"]
+        for t in types:
+            row = [t]
+            for o, n in cols:
+                a = old.get((o, t, m)) if o else new.get(("LineFit-RANSAC (as designed)", t, m))
+                b = new.get((n + " (const)", t, m))
+                row += [f"{100 * a[1] / a[0]:.0f}" if a and a[0] else "–", f"{100 * b[1] / b[0]:.0f}" if b and b[0] else "–"]
+            lines.append("| " + " | ".join(row) + " |")
+        print(f"## failure {m:g}x (crash %)\n" + "\n".join(lines))
+
+
 if __name__ == "__main__":
     w = sys.argv[1] if len(sys.argv) > 1 else ""
     if w == "main":
         cmd_main(sys.argv[2:])
+    elif w == "report":
+        cmd_report()
     elif w == "fa":
         cmd_fa(sys.argv[2:])
     else:
