@@ -54,3 +54,22 @@ Diagrams of every network with these numbers: `docs/results/networks/nn_atlas.ht
 | 11 fixed clock | at 10/20 ms the same crash rate as wait-for-all-3 for every controller (within ± 2 points); 38 ms makes the robot slower; one exception: the old NN at 20 ms stayed safe up to 0.25 m/s (one training seed) | `fixed_clock` |
 | NN-map timing (36 ms ToF) | retrained, 3 seeds each: 68 ms tick 14.0 %, 36 ms 14.0 %, 10 ms + odometry 15.1 %, 10 ms frozen 14.5 % at 1x (all within noise); faster tick drives faster (0.099 -> 0.124 -> 0.142 m/s); odometry update between readings gains nothing; held-out slightly worse at 10 ms + odometry (A 19.3 vs C 22.1 %) | `nnmap_timing` |
 | failure analysis | per SECTION type, 6 controllers, 60-720 runs per cell: **curves are the problem for all** (1x: PID 67-98 %, LineFit / LineFit-Hough 100 %, also at 0x; NN 5-8-2 37-92 %; NN-map 17-48 %, wide 10-52 %); start beside an open side next (NN 98 %, LineFit 59 %, Hough 43 %, PID 21 %, NN-map 1 %); gaps / steps / bumps / tilts / 1 cm jitter <= 4 %; crooked starts up to 14 deg 0 %. NN-map's curve crashes need the wall jitter (0 % without, passable instances); shortening the ToF glitch hold makes corners worse for all. Worst-case tracks with build sheets in `tracks/failure/`, 30 exact crash replays | `failure_analysis` |
+
+## Constant cruise speed (2026-11-26)
+
+`docs/results/constspeed` (+ `docs/results/straight_constspeed`):
+
+- **What was done:** PID, LineFit, LineFit-Hough and LineFit-RANSAC were retrained at one constant speed,
+  base = v_min + 0.75 (v_max − v_min) = 0.120 m/s.
+- **Main benchmark, crash % at 1x, as designed → constant speed:**
+
+  | Controller | As designed | Constant speed |
+  |---|---|---|
+  | PID | 34.0 % | 35.5 % |
+  | LineFit | 35.7 % | 36.0 % |
+  | LineFit-Hough | 36.0 % | 35.8 % |
+  | LineFit-RANSAC | 38.0 % | 40.2 % |
+
+- **Finish time:** about 4 s longer.
+- **Failure analysis:** fewer crashes in the 90° corners for the LineFits, more crashes on `startopen`.
+- **Firmware:** `firmware/robot_fw_run25_constspeed`.

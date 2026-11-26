@@ -111,6 +111,27 @@ def cmd_fa(labels=()):
 PAIRS = [("PID", "PID"), ("LineFit", "LineFit"), ("LineFit-Hough", "LineFit-Hough"), ("LineFit-RANSAC", "LineFit-RANSAC")]
 
 
+def plot_main(ld):
+    """main/crash_old_vs_new.png: crash % at 0x / 1x / 2x, as designed vs constant speed, per controller."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
+    fig, axs = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
+    names = [n for n, _ in PAIRS]
+    for ax, m in zip(axs, ("0.0", "1.0", "2.0")):
+        for j, (ver, col) in enumerate((("as designed", "#2a78d6"), ("constant speed", "#f29a2e"))):
+            rs = [ld(f"{n} ({ver})") for n in names]
+            ax.bar([i + (j - 0.5) * 0.38 for i in range(len(names))], [r[m]["crash"] for r in rs], 0.36,
+                   yerr=[r[m]["std"] for r in rs], color=col, label=ver, capsize=2)
+        ax.set_xticks(range(len(names))); ax.set_xticklabels(names, rotation=20, fontsize=9)
+        ax.set_title(f"noise {float(m):g}x", fontsize=10); ax.grid(axis="y", color="#e6e6e6")
+    axs[0].set_ylabel("crash % (72 tracks, 3 seeds x 10 runs)")
+    axs[0].legend(frameon=False, fontsize=9)
+    fig.suptitle("Main benchmark: as designed vs constant cruise speed", fontsize=11)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, "main", "crash_old_vs_new.png"), dpi=150); plt.close(fig)
+
+
 def cmd_report():
     """Markdown tables (stdout): main old vs new + NNs, failure analysis per section type old vs new."""
     def ld(label):
@@ -133,6 +154,7 @@ def cmd_report():
             out.append(f"| {name} | as is | {cell(r, '0.0')} | {cell(r, '1.0')} | {cell(r, '2.0')} | {r['1.0']['finish_s']:.1f} | "
                        f"{r['1.0']['speed']:.3f} | {r['1.0']['centre_mm']:.1f} |")
     print("## main\n" + "\n".join(out))
+    plot_main(ld)
     import failure_analysis as FA
     FA.OUT = os.path.join(C.RESULTS, "failure_analysis")
     old = FA.per_type(FA.load_per_track())
