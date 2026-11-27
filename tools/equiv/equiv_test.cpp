@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
         pid.base_speed_frac = b.base_speed_frac; pid.error_clip_m = b.error_clip_m;
         pid.integral_limit = b.integral_limit; pid.d_filter_alpha = b.d_filter_alpha;
         pid.slowdown_frac = b.slowdown_frac; pid.SetMounts(m);
-#ifdef FW_CONSTSPEED  // firmware/robot_fw_run25_constspeed (run_equiv_run25_constspeed.sh)
+#ifdef FW_CONSTSPEED  // firmware/newest_firmware (run_equiv_run25_constspeed.sh)
         pid.const_speed = b.const_speed; pid.speed_frac = b.cs_frac; pid.v_min = b.cs_vmin;
 #endif
     }

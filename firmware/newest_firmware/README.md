@@ -1,8 +1,11 @@
-# robot_fw_run25_constspeed: run25_nnmap + constant cruise speed for PID / LineFit / LF-Hough
+# newest_firmware: the firmware to flash (constant cruise speed for PID / LineFit / LF-Hough, plus NN-map)
+
+Formerly `robot_fw_run25_constspeed`. The older in-between versions (`robot_fw_run25`, `robot_fw_run25_nnmap`) were
+removed; they are in git history. Arduino IDE: open `newest_firmware/newest_firmware.ino`.
 
 A copy of `firmware/robot_fw_run25_nnmap` (that folder is **unchanged**, it stays the build to flash for the as-designed
 controllers). This variant adds the constant-cruise-speed mode of `docs/results/constspeed`. Arduino IDE: open
-`robot_fw_run25_constspeed.ino`. Use the same board, libraries and settings as run25_nnmap: ESP32 Dev Module, esp32 core 3.3.x,
+`newest_firmware.ino`. Use the same board, libraries and settings as run25_nnmap: ESP32 Dev Module, esp32 core 3.3.x,
 ESP32Encoder, Pololu VL53L1X and Adafruit SH110X.
 
 ## What changed against robot_fw_run25_nnmap

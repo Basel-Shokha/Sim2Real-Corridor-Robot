@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_fw_constspeed.py - firmware/robot_fw_run25_constspeed/constspeed_defaults.h from the constant-speed models
+"""gen_fw_constspeed.py - firmware/newest_firmware/constspeed_defaults.h from the constant-speed models
 (never copy numbers by hand).
 
 Sources (read-only):
@@ -13,7 +13,7 @@ import os
 import re
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT = os.path.join(ROOT, "firmware", "robot_fw_run25_constspeed", "constspeed_defaults.h")
+OUT = os.path.join(ROOT, "firmware", "newest_firmware", "constspeed_defaults.h")
 
 
 def kv(path):
