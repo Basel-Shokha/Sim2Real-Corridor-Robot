@@ -75,8 +75,13 @@ def evalrun_exe(label):
     return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, folder))
 
 
+OVR = {}  # label -> config overrides for that controller (e.g. the 36 ms timing, tools/exp/nnmap_36ms.py)
+
+
 def workdir(label, overrides=None, tag=""):
     folder, model, _ = CTRL[label]
+    if label in OVR:
+        overrides = {f: {**OVR[label].get(f, {}), **(overrides or {}).get(f, {})} for f in set(OVR[label]) | set(overrides or {})}
     return tune.workdir(folder, "fa_" + re.sub(r"\W", "_", label) + tag, overrides, open(model).read() if model else None)
 
 
