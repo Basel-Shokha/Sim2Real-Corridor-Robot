@@ -1,0 +1,46 @@
+NN-map: 1626 weights, 132 tracks, 4 threads, control period 36 ms
+planning teacher: 22 ticks x 36 ms, 11 x 11 turn rates x 4 speeds, body +0.140/-0.040 m, width 0.144 m
+resumed from start.txt
+[DAgger start] resumed model: crash 155/528
+[DAgger 0] teacher share 0.50: 400/1056 episodes crashed while collecting, 408740 samples (361 s)
+    epoch 5: train loss 0.0496, validation loss 0.0471
+    epoch 10: train loss 0.0480, validation loss 0.0477
+    epoch 15: train loss 0.0471, validation loss 0.0459
+    epoch 20: train loss 0.0463, validation loss 0.0450
+    epoch 25: train loss 0.0458, validation loss 0.0447
+[DAgger 0] network alone: crash 179/528, finished 342, mean finish 16.64 s
+[DAgger 1] teacher share 0.25: 384/1056 episodes crashed while collecting, 700000 samples (374 s)
+    epoch 5: train loss 0.0535, validation loss 0.0557
+    epoch 10: train loss 0.0519, validation loss 0.0523
+    epoch 15: train loss 0.0512, validation loss 0.0514
+    epoch 20: train loss 0.0506, validation loss 0.0509
+    epoch 25: train loss 0.0500, validation loss 0.0508
+[DAgger 1] network alone: crash 199/528, finished 323, mean finish 16.67 s
+[DAgger 2] teacher share 0.12: 366/1056 episodes crashed while collecting, 700000 samples (358 s)
+    epoch 5: train loss 0.0557, validation loss 0.0574
+    epoch 10: train loss 0.0544, validation loss 0.0560
+    epoch 15: train loss 0.0535, validation loss 0.0544
+    epoch 20: train loss 0.0528, validation loss 0.0539
+    epoch 25: train loss 0.0523, validation loss 0.0538
+[DAgger 2] network alone: crash 194/528, finished 327, mean finish 16.85 s
+[DAgger 3] teacher share 0.06: 343/1056 episodes crashed while collecting, 700000 samples (384 s)
+    epoch 5: train loss 0.0569, validation loss 0.0563
+    epoch 10: train loss 0.0557, validation loss 0.0554
+    epoch 15: train loss 0.0548, validation loss 0.0546
+    epoch 20: train loss 0.0541, validation loss 0.0539
+    epoch 25: train loss 0.0536, validation loss 0.0538
+[DAgger 3] network alone: crash 218/528, finished 304, mean finish 17.04 s
+[DAgger 4] teacher share 0.03: 340/1056 episodes crashed while collecting, 700000 samples (384 s)
+    epoch 5: train loss 0.0578, validation loss 0.0580
+    epoch 10: train loss 0.0567, validation loss 0.0588
+    epoch 15: train loss 0.0560, validation loss 0.0567
+    epoch 20: train loss 0.0554, validation loss 0.0554
+    epoch 25: train loss 0.0549, validation loss 0.0552
+[DAgger 4] network alone: crash 209/528, finished 312, mean finish 16.85 s
+[DAgger 5] teacher share 0.02: 346/1056 episodes crashed while collecting, 700000 samples (380 s)
+    epoch 5: train loss 0.0593, validation loss 0.0578
+    epoch 10: train loss 0.0583, validation loss 0.0575
+    epoch 15: train loss 0.0576, validation loss 0.0568
+    epoch 20: train loss 0.0570, validation loss 0.0566
+    epoch 25: train loss 0.0565, validation loss 0.0558
+[DAgger 5] network alone: crash 262/528, finished 260, mean finish 17.45 s
