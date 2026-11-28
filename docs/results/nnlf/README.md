@@ -27,3 +27,6 @@ NN-map (14 %) on every track set and noise level, and twice as bad on new layout
 measured): LineFit's outputs summarise the walls as one straight line per side, so the shape ahead (a bend, a gap) that
 NN-map sees in its point map is lost. NN-map stays
 the better design; NN-LineFit is the cheapest network (~450 multiply-adds vs ~20 000).
+
+
+**Update (full budget).** Trained again with the final NN-map recipe (DAgger 6 × 8 with the planning teacher, then 2 h of ES, 36 ms tick): no improvement, so the model is unchanged. A variant with LineFit's start-up PID fallback fixes the straight-corridor start crashes but is worse on the main benchmark. See [`../nnlf_full/README.md`](../nnlf_full/README.md).

@@ -2670,9 +2670,9 @@
     "semantic_hash": ""
   },
   "docs/results/nnlf/README.md": {
-    "mtime": 1795813578.150936,
-    "seen": 1795831978.963401,
-    "ast_hash": "024d9d523d806651ebf8d090b9b43d36",
+    "mtime": 1795845786.7746997,
+    "seen": 1795845814.2054985,
+    "ast_hash": "f5d3605a5beb5356433e24b6d8229894",
     "semantic_hash": ""
   },
   "docs/results/nnmap_capacity/README.md": {
@@ -9795,6 +9795,102 @@
     "mtime": 1795838848.2112455,
     "seen": 1795838985.762712,
     "ast_hash": "948c8a7ea7d1560de56e4aebaa03610c",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/hidden/eval_new_25ms.json": {
+    "mtime": 1795845736.0052905,
+    "seen": 1795845814.2046077,
+    "ast_hash": "eefa56d6b7c20b66242a10fb22f9bbae",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/hidden/eval_new_36ms.json": {
+    "mtime": 1795844748.0,
+    "seen": 1795845814.204611,
+    "ast_hash": "cc5deca7b8259eed6f9e9b5b6faa95e8",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/main/eval_new_25ms.json": {
+    "mtime": 1795845731.9329436,
+    "seen": 1795845814.2046163,
+    "ast_hash": "e9eeb42c4edf3760554d1b3916ca0007",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/main/eval_new_36ms.json": {
+    "mtime": 1795844737.0,
+    "seen": 1795845814.204619,
+    "ast_hash": "872ae338ba7ae67f991f19efa0f0c6a7",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/select.json": {
+    "mtime": 1795844710.0,
+    "seen": 1795845814.204625,
+    "ast_hash": "797b51a375e0a6b2576dcdc3d0a736b6",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/hidden/eval_new_36ms.json": {
+    "mtime": 1795843376.0,
+    "seen": 1795845814.2046268,
+    "ast_hash": "7fe3f564d17f7ae7349da6a5a41cc1c6",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/main/eval_new_36ms.json": {
+    "mtime": 1795843365.0,
+    "seen": 1795845814.2046354,
+    "ast_hash": "78b3823eda056f84b3fd9a9670aed9fc",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/select.json": {
+    "mtime": 1795843341.0,
+    "seen": 1795845814.2046428,
+    "ast_hash": "080d9c99ac4af1511998bd9afb432fd8",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/README.md": {
+    "mtime": 1795845786.7736683,
+    "seen": 1795845814.2055006,
+    "ast_hash": "fb2265b687b24cf82d04bad333d3b5bb",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/dagger.txt": {
+    "mtime": 1795837494.0,
+    "seen": 1795845814.2055027,
+    "ast_hash": "2dbaa3548c9ecb66c6acefc895ead5f6",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/es.txt": {
+    "mtime": 1795844695.0,
+    "seen": 1795845814.2055047,
+    "ast_hash": "ea21f188e3edea990f3a1b4564fca051",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/model.txt": {
+    "mtime": 1795844710.0,
+    "seen": 1795845814.2055066,
+    "ast_hash": "ea21f188e3edea990f3a1b4564fca051",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/README.md": {
+    "mtime": 1795845786.7736225,
+    "seen": 1795845814.2055078,
+    "ast_hash": "cbe3c253ad53f6e27eeec25cd50bebea",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/dagger.txt": {
+    "mtime": 1795836127.0,
+    "seen": 1795845814.2055097,
+    "ast_hash": "2dbaa3548c9ecb66c6acefc895ead5f6",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/es.txt": {
+    "mtime": 1795843328.0,
+    "seen": 1795845814.205511,
+    "ast_hash": "1acf55533d7589c990595b17d285fba0",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_full/model.txt": {
+    "mtime": 1795843341.0,
+    "seen": 1795845814.2055128,
+    "ast_hash": "2dbaa3548c9ecb66c6acefc895ead5f6",
     "semantic_hash": ""
   }
 }
