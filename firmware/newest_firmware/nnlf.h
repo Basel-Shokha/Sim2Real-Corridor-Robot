@@ -31,13 +31,13 @@ inline float Clamp(float v, float lo, float hi) { return v < lo ? lo : (v > hi ?
 // = LfNet.hpp MapBrain::BuildInputs. d: this tick's (glitch-filtered) readings; enc: this tick's encoder speeds.
 template <class LF>
 inline void BuildInputs(const LF& lf, const float d[3], float enc_l, float enc_r, float top_speed, Inputs& in) {
-    const float PI = 3.14159265359f;
+    const float kPi = 3.14159265359f;  // not "PI": Arduino.h defines PI as a macro
     float rel = lf.axis_known ? LF::Wrap(lf.oth - lf.axis) : 0.0f;
     float left = -1.0f, right = -1.0f;
     if (lf.axis_known && fabsf(rel) < 0.6f) {
         for (int i = 0; i < 3; ++i) {
             if (i == lf.center_idx || d[i] >= lf.max_point_range_m) continue;
-            float a = rel + lf.mounts[i].angle_deg * (PI / 180.0f);
+            float a = rel + lf.mounts[i].angle_deg * (kPi / 180.0f);
             if (fabsf(sinf(a)) <= 0.3f) continue;
             float lat = d[i] * sinf(a);
             if (lat > 0.0f) left = left < 0.0f ? lat : Min(left, lat);
