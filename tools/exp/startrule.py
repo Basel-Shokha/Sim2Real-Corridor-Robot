@@ -117,6 +117,7 @@ def run(labels):
     rule_only_models()
     install_into_classic()
     import failure_analysis as FA
+    sys.path.insert(0, os.path.join(C.ROOT, "tools", "straight"))
     import straight_cs as S
     for lab in labels:
         folder, defs, model, ov, cs = MODELS[lab]
