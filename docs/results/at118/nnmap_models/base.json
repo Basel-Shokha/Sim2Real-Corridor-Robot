@@ -1,0 +1,13 @@
+{
+ "variant": "base",
+ "chosen": "dagger.txt",
+ "train_minutes": 6.6,
+ "dagger_minutes": 5.1,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 20,
+ "seed": 11,
+ "defines": {},
+ "step_m": null,
+ "extra": {}
+}

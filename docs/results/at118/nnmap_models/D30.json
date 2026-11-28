@@ -1,0 +1,13 @@
+{
+ "variant": "D30",
+ "chosen": "dagger.txt",
+ "train_minutes": 7.0,
+ "dagger_minutes": 5.5,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 20,
+ "seed": 11,
+ "defines": {},
+ "step_m": 0.015,
+ "extra": {}
+}

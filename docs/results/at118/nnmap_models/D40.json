@@ -1,0 +1,13 @@
+{
+ "variant": "D40",
+ "chosen": "es.txt",
+ "train_minutes": 6.0,
+ "dagger_minutes": 4.6,
+ "iters": 6,
+ "episodes": 4,
+ "es_gens": 20,
+ "seed": 11,
+ "defines": {},
+ "step_m": 0.02,
+ "extra": {}
+}
