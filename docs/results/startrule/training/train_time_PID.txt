@@ -1,0 +1,1 @@
+PID: training wall time 96.2 min on 4 CPU threads (grid 16.9 min, 384 points; GA 80 generations, 4 checkpoints, stopped by: GA fitness did not improve for 3 chunks); winner: GA checkpoint gen 80: 1x 24.3 % 2x 15.4 % (train 1x 24.3, held-out 1x 23.3), centre 9.2 mm, finish 29.4 s

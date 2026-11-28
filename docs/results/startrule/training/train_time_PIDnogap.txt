@@ -1,0 +1,1 @@
+PIDnogap: training wall time 54.6 min on 4 CPU threads (grid 20.0 min, 384 points; GA 30 generations, 3 checkpoints, stopped by: early stop: 3 checkpoints in a row (30 generations) did not beat the best selection score so far); winner: grid winner: 1x 31.6 % 2x 3.3 % (train 1x 32.4, held-out 1x 0.0), centre 11.2 mm, finish 29.8 s
