@@ -1,6 +1,7 @@
 #pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
+#include "BlindStart.hpp"
 #include <algorithm>
 #include <random>
 #include <cmath>
@@ -61,6 +62,10 @@ struct PidBrain {
     float CsBase(float top_v) const { return cs_base > 0.0f ? cs_base : cs_vmin + cs_frac * (top_v - cs_vmin); }
 
     // --- Fixed shaping, from pid_params.txt (not trained, not saved) --------------------------------
+    // Gap-aware error (BlindStart.hpp, Nov 28 2026): a side reading >= bs_width_m + bs_margin_m is a gap -> follow the
+    // other wall at half the expected width; both far -> straight on. On with "gap_aware 1" in the model file.
+    BlindStart gap;
+    float gap_yl = 0.0f, gap_al = 45.0f, gap_yr = 0.0f, gap_ar = -45.0f;
     bool train_base_speed = false;
     float error_clip_m = 0.30f;
     float integral_limit = 0.50f;
@@ -105,6 +110,9 @@ struct PidBrain {
             if (cfg.sensors[i].angle_deg > cfg.sensors[left_idx].angle_deg) left_idx = i;
             if (cfg.sensors[i].angle_deg < cfg.sensors[right_idx].angle_deg) right_idx = i;
         }
+        gap_yl = cfg.sensors[left_idx].y_m; gap_al = cfg.sensors[left_idx].angle_deg;
+        gap_yr = cfg.sensors[right_idx].y_m; gap_ar = cfg.sensors[right_idx].angle_deg;
+        gap.SetTargets(gap_yl, gap_al, gap_yr, gap_ar);
         InitRandomGains(seed);
     }
 
@@ -138,7 +146,15 @@ struct PidBrain {
 
         // P: where we are now. Clipped so an opening in one wall (a gap reads 4 m) cannot command
         // a violent turn on its own.
-        float err = std::clamp(dists[left_idx] - dists[right_idx], -error_clip_m, error_clip_m);
+        float e_raw = dists[left_idx] - dists[right_idx];
+        if (gap.on && gap.Error(dists[left_idx], dists[right_idx], e_raw) == 3) {  // no wall either side: straight on
+            float base_s = base_speed_frac * top_v;
+            if (const_speed) base_s = CsBase(top_v);
+            v_l = v_r = std::clamp(base_s, -max_v, max_v);
+            sat = false;
+            return;  // PID state frozen
+        }
+        float err = std::clamp(e_raw, -error_clip_m, error_clip_m);
 
         // I: accumulated error, with anti-windup so a long transient cannot charge it up forever.
         integral = std::clamp(integral + err * dt, -integral_limit, integral_limit);
@@ -211,6 +227,7 @@ struct PidBrain {
         f << "error_clip_m " << error_clip_m << "\n";
         if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
         if (const_speed) f << "const_speed 1\n";
+        if (gap.on) f << "gap_aware 1\nbs_width_m " << gap.width_m << "\nbs_margin_m " << gap.margin_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -246,7 +263,11 @@ struct PidBrain {
             else if (key == "k_slow") { k_slow = v; speed_law = true; }
             else if (key == "k_slow_d") { k_slow_d = v; speed_law = true; }
             else if (key == "v_min") { v_min = v; speed_law = true; }  // optional: overrides pid_params.txt (narrow-corridor models)
+            else if (key == "gap_aware") gap.on = v != 0.0f;
+            else if (key == "bs_width_m") gap.width_m = v;
+            else if (key == "bs_margin_m") gap.margin_m = v;
         }
+        gap.SetTargets(gap_yl, gap_al, gap_yr, gap_ar);
         if (!got_kp || !got_ki || !got_kd) {
             std::cerr << "Load: " << filename << " is missing kp, ki or kd.\n";
             return false;

@@ -2,6 +2,7 @@
 #pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
+#include "BlindStart.hpp"
 #include <algorithm>
 #include <deque>
 #include <random>
@@ -90,6 +91,12 @@ struct LineFitBrain {
 
     // --- Fixed shaping, from linefit_params.txt (not trained, not saved) -----------------------------
     float base_speed_frac = 1.0f;
+    // Constant cruise speed (SimConfig cs_*; on with cs_mode 1 or "const_speed 1" in the model file): base =
+    // cs_v_min + cs_frac * (top - cs_v_min) for the whole run, also in the PID fallback: no cos^2 slow-down, no speed
+    // law, no surprise brake, no front brake. Off by default: the old models drive exactly as before.
+    bool const_speed = false;
+    float cs_frac = 0.75f, cs_vmin = 0.013f, cs_base = 0.0f;
+    float CsBase(float top_v) const { return cs_base > 0.0f ? cs_base : cs_vmin + cs_frac * (top_v - cs_vmin); }
     float max_point_range_m = 1.0f;     // readings farther than this are not used as wall points
     float max_aim_offset_rad = 0.35f;   // centring never asks for more than this angle off the axis
     float min_fit_spread_m = 0.12f;     // a line needs points covering at least this length
@@ -112,6 +119,11 @@ struct LineFitBrain {
     bool drop_moved = true;             // lf_drop_moved (sim only, A3 test): 0 = never forget a side's old points on a step        // lf_cone_from_start: correct the first points too (0 = old behaviour)
     float brake_frac = 0.35f;           // forward speed multiplier while the brake reflex is on
     float brake_margin_m = 0.04f;       // a reading this much shorter than the fitted wall predicts = surprise
+    // Front brake (Nov 15): forward speed x clamp((front - front_stop_m) / (front_slow_m - front_stop_m), 0, 1), so the
+    // robot is at full speed with >= front_slow_m free ahead and stops moving forward at front_stop_m (it can still turn).
+    // The side-only surprise brake above never looks ahead: real run 103 drove into a wall at 82 mm with it off.
+    // Off (0) unless the model file sets front_slow_m.
+    float front_slow_m = 0.0f, front_stop_m = 0.08f;
     int center_idx = 1;                 // the sensor with the mount angle closest to straight ahead
 
     // --- Fit quality + PID fallback (tasks.txt A2; linefit_params.txt lf_fallback*) ----------------------
@@ -129,6 +141,10 @@ struct LineFitBrain {
     bool h_has_prev = false;
     bool fb_has_prev = false, in_fallback = false;
     float quality = 0.0f;
+    // Start rule (BlindStart.hpp): gap-aware PID + slow start while there is no axis yet. Model keys blind_start,
+    // bs_width_m, bs_margin_m, bs_speed_frac; min_fit_spread_m in the model file overrides lf_min_fit_spread_m.
+    BlindStart bs;
+    bool spread_in_model = false;
 
     SensorMount mounts[3];
 
@@ -190,11 +206,13 @@ struct LineFitBrain {
         fallback_enabled = cfg.lf_fallback != 0;
         fb_q_low = cfg.lf_fb_q_low; fb_q_high = cfg.lf_fb_q_high;
         fb_kp = cfg.lf_fb_kp; fb_ki = cfg.lf_fb_ki; fb_kd = cfg.lf_fb_kd; fb_base = cfg.lf_fb_base_frac;
+        const_speed = cfg.cs_mode != 0; cs_frac = cfg.cs_speed_frac; cs_vmin = cfg.cs_v_min_mps; cs_base = cfg.cs_base_mps;
         fb_left_idx = 0; fb_right_idx = 0;  // as PidBrain: largest mount angle looks left
         for (int i = 1; i < 3; ++i) {
             if (cfg.sensors[i].angle_deg > cfg.sensors[fb_left_idx].angle_deg) fb_left_idx = i;
             if (cfg.sensors[i].angle_deg < cfg.sensors[fb_right_idx].angle_deg) fb_right_idx = i;
         }
+        BsTargets();
         InitRandom(seed);
     }
 
@@ -466,10 +484,36 @@ struct LineFitBrain {
         float straight = std::clamp(1.0f - L.rms / max_fit_rms_m, 0.0f, 1.0f);
         return cover * straight;
     }
-    // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains.
-    void FallbackPid(const float d[3], float dt, float& v_l, float& v_r) {
+    void BsTargets() {
+        bs.SetTargets(mounts[fb_left_idx].y_m, mounts[fb_left_idx].angle_deg, mounts[fb_right_idx].y_m, mounts[fb_right_idx].angle_deg);
+    }
+    // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains. blind = no axis yet: with
+    // the start rule on, the gap-aware error and the slow start speed (BlindStart.hpp).
+    void FallbackPid(const float d[3], float dt, float& v_l, float& v_r, bool blind = false) {
         const float max_v = wheel_max > 0.0f ? wheel_max : hw.max_linear_speed;
         const float top_v = top_speed > 0.0f ? top_speed : max_v;
+        if (blind && bs.on) {
+            float e = 0.0f;
+            const float base = cs_vmin + bs.speed_frac * (top_v - cs_vmin);
+            if (bs.Error(d[fb_left_idx], d[fb_right_idx], e) == 3) {  // both sides far: straight on, PID state frozen
+                v_l = v_r = std::clamp(base, -max_v, max_v);
+                sat = false;
+                return;
+            }
+            float err = std::clamp(e, -fb_clip, fb_clip);
+            fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
+            float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
+            float a = 1.0f - std::pow(1.0f - std::clamp(fb_alpha, 0.0f, 1.0f), dt / 0.05f);
+            fb_d = a * raw_d + (1.0f - a) * fb_d;
+            fb_prev_err = err;
+            fb_has_prev = true;
+            float turn_req = fb_kp * err + fb_ki * fb_integral + fb_kd * fb_d;
+            float turn = std::clamp(turn_req, -max_v, max_v);
+            v_l = std::clamp(base - turn, -max_v, max_v);
+            v_r = std::clamp(base + turn, -max_v, max_v);
+            sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;
+            return;
+        }
         float err = std::clamp(d[fb_left_idx] - d[fb_right_idx], -fb_clip, fb_clip);
         fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
         float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
@@ -481,6 +525,7 @@ struct LineFitBrain {
         float turn = std::clamp(turn_req, -max_v, max_v);
         float sf = std::clamp(fb_slow, 0.0f, 1.0f);
         float base = fb_base * top_v * (1.0f - sf * std::abs(turn) / max_v);
+        if (const_speed) base = CsBase(top_v);
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost to the clamps
@@ -496,14 +541,14 @@ struct LineFitBrain {
             bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
             if (want && !in_fallback) { fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; }
             in_fallback = want;
-            if (in_fallback) { h_has_prev = false; h_int = 0.0f; FallbackPid(dists, dt_, v_l, v_r); return; }
+            if (in_fallback) { h_has_prev = false; h_int = 0.0f; FallbackPid(dists, dt_, v_l, v_r, !axis_known); return; }
         }
 
         if (!axis_known) {
             // Nothing fitted yet: steer with the fallback PID law on the side readings. (It used to turn in place
             // to sweep for walls: impossible in a 20-25 cm corridor and removed, Nov 2026.)
             h_has_prev = false; h_int = 0.0f;
-            FallbackPid(dists, dt_, v_l, v_r);
+            FallbackPid(dists, dt_, v_l, v_r, true);
             return;
         }
 
@@ -570,6 +615,9 @@ struct LineFitBrain {
         // wall juts in ahead (the corridor steps sideways or narrows). Slow down, so the fit has time
         // to follow the new wall and the robot has time to move over.
         if (SurpriseAhead(dists)) base *= brake_frac;
+        if (front_slow_m > front_stop_m)
+            base *= std::clamp((dists[center_idx] - front_stop_m) / (front_slow_m - front_stop_m), 0.0f, 1.0f);
+        if (const_speed) base = CsBase(top_v);  // constant cruise: replaces cos^2, speed law and both brakes
         v_l = std::clamp(base - turn, -max_v, max_v);
         v_r = std::clamp(base + turn, -max_v, max_v);
         sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;  // > 2 mm/s of the requested turn lost
@@ -635,7 +683,12 @@ struct LineFitBrain {
         else f << "window_s " << window_s << "\n";
         if (heading_pid) f << "ki_heading " << ki_heading << "\nkd_heading " << kd_heading << "\n";
         if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
+        if (front_slow_m > 0.0f) f << "front_slow_m " << front_slow_m << "\nfront_stop_m " << front_stop_m << "\n";
+        if (brake_margin_m != 0.04f) f << "brake_margin_m " << brake_margin_m << "\n";
         if (fit_method) f << "fit_method " << fit_method << "\nransac_thr_m " << ransac_thr_m << "\n";
+        if (const_speed) f << "const_speed 1\n";
+        if (bs.on) f << "blind_start 1\nbs_width_m " << bs.width_m << "\nbs_margin_m " << bs.margin_m << "\nbs_speed_frac " << bs.speed_frac << "\n";
+        if (spread_in_model) f << "min_fit_spread_m " << min_fit_spread_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -664,7 +717,18 @@ struct LineFitBrain {
             else if (key == "k_slow_d") { k_slow_d = v; speed_law = true; }
             else if (key == "v_min") { v_min = v; speed_law = true; }
             else if (key == "ransac_thr_m") ransac_thr_m = v;
+            else if (key == "front_slow_m") front_slow_m = v;
+            else if (key == "front_stop_m") front_stop_m = v;
+            else if (key == "brake_margin_m") brake_margin_m = v;
+            else if (key == "const_speed") const_speed = const_speed || v != 0.0f;
+            else if (key == "brake_frac") brake_frac = v;
+            else if (key == "blind_start") bs.on = v != 0.0f;
+            else if (key == "bs_width_m") bs.width_m = v;
+            else if (key == "bs_margin_m") bs.margin_m = v;
+            else if (key == "bs_speed_frac") bs.speed_frac = v;
+            else if (key == "min_fit_spread_m") { min_fit_spread_m = v; spread_in_model = true; }
         }
+        BsTargets();
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";
             return false;

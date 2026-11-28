@@ -1,6 +1,7 @@
 #pragma once
 #include "Types.hpp"
 #include "SimConfig.hpp"
+#include "BlindStart.hpp"
 #include <algorithm>
 #include <deque>
 #include <random>
@@ -127,6 +128,10 @@ struct LineFitBrain {
     float fb_integral = 0.0f, fb_prev_err = 0.0f, fb_d = 0.0f;
     bool fb_has_prev = false, in_fallback = false;
     float quality = 0.0f;
+    // Start rule (BlindStart.hpp): gap-aware PID + slow start while there is no axis yet. Model keys blind_start,
+    // bs_width_m, bs_margin_m, bs_speed_frac; min_fit_spread_m in the model file overrides lf_min_fit_spread_m.
+    BlindStart bs;
+    bool spread_in_model = false;
 
     SensorMount mounts[3];
 
@@ -191,6 +196,7 @@ struct LineFitBrain {
             if (cfg.sensors[i].angle_deg > cfg.sensors[fb_left_idx].angle_deg) fb_left_idx = i;
             if (cfg.sensors[i].angle_deg < cfg.sensors[fb_right_idx].angle_deg) fb_right_idx = i;
         }
+        BsTargets();
         InitRandom(seed);
     }
 
@@ -507,10 +513,36 @@ struct LineFitBrain {
         float straight = std::clamp(1.0f - L.rms / max_fit_rms_m, 0.0f, 1.0f);
         return cover * straight;
     }
-    // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains.
-    void FallbackPid(const float d[3], float dt, float& v_l, float& v_r) {
+    void BsTargets() {
+        bs.SetTargets(mounts[fb_left_idx].y_m, mounts[fb_left_idx].angle_deg, mounts[fb_right_idx].y_m, mounts[fb_right_idx].angle_deg);
+    }
+    // The PID law of PidController.hpp / firmware PidCtrl::Control, on the fallback gains. blind = no axis yet: with
+    // the start rule on, the gap-aware error and the slow start speed (BlindStart.hpp).
+    void FallbackPid(const float d[3], float dt, float& v_l, float& v_r, bool blind = false) {
         const float max_v = wheel_max > 0.0f ? wheel_max : hw.max_linear_speed;
         const float top_v = top_speed > 0.0f ? top_speed : max_v;
+        if (blind && bs.on) {
+            float e = 0.0f;
+            const float base = cs_vmin + bs.speed_frac * (top_v - cs_vmin);
+            if (bs.Error(d[fb_left_idx], d[fb_right_idx], e) == 3) {  // both sides far: straight on, PID state frozen
+                v_l = v_r = std::clamp(base, -max_v, max_v);
+                sat = false;
+                return;
+            }
+            float err = std::clamp(e, -fb_clip, fb_clip);
+            fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
+            float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
+            float a = 1.0f - std::pow(1.0f - std::clamp(fb_alpha, 0.0f, 1.0f), dt / 0.05f);
+            fb_d = a * raw_d + (1.0f - a) * fb_d;
+            fb_prev_err = err;
+            fb_has_prev = true;
+            float turn_req = fb_kp * err + fb_ki * fb_integral + fb_kd * fb_d;
+            float turn = std::clamp(turn_req, -max_v, max_v);
+            v_l = std::clamp(base - turn, -max_v, max_v);
+            v_r = std::clamp(base + turn, -max_v, max_v);
+            sat = std::abs(turn_req - 0.5f * (v_r - v_l)) > 0.002f;
+            return;
+        }
         float err = std::clamp(d[fb_left_idx] - d[fb_right_idx], -fb_clip, fb_clip);
         fb_integral = std::clamp(fb_integral + err * dt, -fb_ilim, fb_ilim);
         float raw_d = fb_has_prev ? (err - fb_prev_err) / dt : 0.0f;
@@ -538,13 +570,13 @@ struct LineFitBrain {
             bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
             if (want && !in_fallback) { fb_integral = fb_prev_err = fb_d = 0.0f; fb_has_prev = false; }
             in_fallback = want;
-            if (in_fallback) { FallbackPid(dists, dt_, v_l, v_r); return; }
+            if (in_fallback) { FallbackPid(dists, dt_, v_l, v_r, !axis_known); return; }
         }
 
         if (!axis_known) {
             // Nothing fitted yet: steer with the fallback PID law on the side readings. (It used to turn in place
             // to sweep for walls: impossible in a 20-25 cm corridor and removed, Nov 2026.)
-            FallbackPid(dists, dt_, v_l, v_r);
+            FallbackPid(dists, dt_, v_l, v_r, true);
             return;
         }
 
@@ -654,6 +686,8 @@ struct LineFitBrain {
         if (window_m > 0.0f) f << "window_m " << window_m << "\n";
         else f << "window_s " << window_s << "\n";
         if (const_speed) f << "const_speed 1\n";
+        if (bs.on) f << "blind_start 1\nbs_width_m " << bs.width_m << "\nbs_margin_m " << bs.margin_m << "\nbs_speed_frac " << bs.speed_frac << "\n";
+        if (spread_in_model) f << "min_fit_spread_m " << min_fit_spread_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         if (front_slow_m > 0.0f) f << "front_slow_m " << front_slow_m << "\nfront_stop_m " << front_stop_m << "\n";
         if (brake_margin_m != 0.04f) f << "brake_margin_m " << brake_margin_m << "\n";
@@ -687,7 +721,13 @@ struct LineFitBrain {
             else if (key == "front_stop_m") front_stop_m = v;
             else if (key == "brake_margin_m") brake_margin_m = v;
             else if (key == "const_speed") const_speed = const_speed || v != 0.0f;
+            else if (key == "blind_start") bs.on = v != 0.0f;
+            else if (key == "bs_width_m") bs.width_m = v;
+            else if (key == "bs_margin_m") bs.margin_m = v;
+            else if (key == "bs_speed_frac") bs.speed_frac = v;
+            else if (key == "min_fit_spread_m") { min_fit_spread_m = v; spread_in_model = true; }
         }
+        BsTargets();
         if (!a || !b || !c) {
             std::cerr << "Load: " << filename << " is missing k_heading, k_center or window.\n";
             return false;
