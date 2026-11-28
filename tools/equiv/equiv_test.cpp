@@ -20,6 +20,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <chrono>
 
 #if defined(CTRL_NN)
 static const char* MODEL = "best_robot_model.txt";
@@ -30,17 +32,21 @@ static const fw::Mode MODE = fw::Mode::PID;
 #elif defined(CTRL_LINEFIT)
 static const char* MODEL = "best_linefit_model.txt";
 static const fw::Mode MODE = fw::Mode::LINEFIT;
+#elif defined(CTRL_NNLF)  // NN-LineFit: build in NNMap/ with -DNNLF=1 (the model file holds "topology nnlf")
+static const char* MODEL = "best_nnmap_model.txt";
+static const fw::Mode MODE = fw::Mode::NNLINEFIT;
 #elif defined(CTRL_NNMAP)
 static const char* MODEL = "best_nnmap_model.txt";
 static const fw::Mode MODE = fw::Mode::NNMAP;
 #else
-#error define CTRL_NN, CTRL_PID, CTRL_LINEFIT or CTRL_NNMAP
+#error define CTRL_NN, CTRL_PID, CTRL_LINEFIT, CTRL_NNLF or CTRL_NNMAP
 #endif
 
 struct TickRec { float raw[3], enc_l, enc_r, v_l, v_r; int state; };
 
 int main(int argc, char** argv) {
     const char* dump = nullptr;
+    bool time_ticks = false; std::vector<float> tick_us;
     // --replay RUNLOG.csv OUT.csv: feed a real run's logged inputs (firmware run log, LOG GET) to the logic configured
     // from THIS folder's sim files and write what the simulation would have commanded (tools/analyze_run.py).
     const char* replay_in = nullptr; const char* replay_out = nullptr;
@@ -49,6 +55,7 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[i], "--dump") && i + 1 < argc) dump = argv[i + 1];
         else if (!strcmp(argv[i], "--lf-window-m") && i + 1 < argc) lf_window_m = (float)atof(argv[i + 1]);
         else if (!strcmp(argv[i], "--lf-fallback")) lf_fallback = true;
+        else if (!strcmp(argv[i], "--time")) time_ticks = true;  // host time of each firmware tick (fw::RobotLogic::Step)
         else if (!strcmp(argv[i], "--replay") && i + 2 < argc) { replay_in = argv[i + 1]; replay_out = argv[i + 2]; }
     }
 
@@ -76,6 +83,9 @@ int main(int argc, char** argv) {
     fw::Mount m[3];
     for (int i = 0; i < 3; ++i) m[i] = {cfg.sensors[i].x_m, cfg.sensors[i].y_m, cfg.sensors[i].angle_deg};
     static fw::NnCtrl nn; static fw::PidCtrl pid; static fw::LineFitCtrl lf; static fw::MapCtrl nnm;
+#ifdef FW_HAS_NNLF
+    static fw::NnLfCtrl nnlf;
+#endif
 #if defined(CTRL_NN)
     {
         const auto& b = proto.brain;
@@ -95,6 +105,22 @@ int main(int argc, char** argv) {
 #ifdef FW_CONSTSPEED  // firmware/newest_firmware (run_equiv_run25_constspeed.sh)
         pid.const_speed = b.const_speed; pid.speed_frac = b.cs_frac; pid.v_min = b.cs_vmin;
 #endif
+    }
+#elif defined(CTRL_NNLF)
+    {
+        // Firmware values exactly as newest_firmware.ino applyParams() sets them for MODE NN-LineFit: the LineFit
+        // shaping (lf_*), the model's window, TLS fits, no Hough; the NN-map output mapping.
+        const auto& b = proto.brain;
+        const auto& L = b.lf;
+        lf.SetMounts(m);
+        lf.track_width = L.hw.track_width; lf.max_point_range_m = L.max_point_range_m;
+        lf.min_fit_spread_m = L.min_fit_spread_m; lf.outlier_m = L.outlier_m; lf.max_parallel_deg = L.max_parallel_deg;
+        lf.max_fit_rms_m = L.max_fit_rms_m; lf.cone_half_rad = L.cone_half_rad; lf.cone_from_start = L.cone_from_start;
+        lf.window_s = L.window_s; lf.window_m = L.window_m; lf.fit_method = L.fit_method; lf.use_hough = false;
+        nnlf.lf = &lf;
+        nnlf.P.top_speed = cfg.max_linear_speed_mps; nnlf.P.track_w = cfg.track_width_m;
+        nnlf.P.omega_max = 2.0f * cfg.max_linear_speed_mps / cfg.track_width_m;
+        nnlf.SetFlat(b.Flat());
     }
 #elif defined(CTRL_NNMAP)
     {
@@ -126,11 +152,17 @@ int main(int argc, char** argv) {
 #ifdef FW_CONSTSPEED
         lf.const_speed = lf.fb_pid.const_speed = b.const_speed; lf.speed_frac = lf.fb_pid.speed_frac = b.cs_frac;
         lf.v_min = lf.fb_pid.v_min = b.cs_vmin; lf.cone_from_start = b.cone_from_start;
+#ifdef FW_HAS_NNLF
+        lf.fit_method = b.fit_method; lf.ransac_thr_m = b.ransac_thr_m; lf.ransac_lines = b.ransac_lines;  // LF-RANSAC
+#endif
 #endif
     }
 #endif
     fw::RobotLogic logic;
     logic.nn = &nn; logic.pid = &pid; logic.lf = &lf; logic.nnm = &nnm;
+#ifdef FW_HAS_NNLF
+    logic.nnlf = &nnlf;
+#endif
     logic.p.dt = SIMULATION_DT;
     logic.p.tof_max_range = cfg.tof_max_range_m;
     logic.p.tof_min_range = cfg.tof_min_range_m;
@@ -213,7 +245,9 @@ int main(int argc, char** argv) {
                 // Wheel-PID ticks inside this Step ran on the targets chosen in this Step (the sim sets
                 // v_l/v_r, then runs the inner loop): compare after the outer logic below.
                 if (!bot.alive) break;  // the sim returns before the controller on a crash tick
+                auto t0 = std::chrono::steady_clock::now();
                 logic.Step(bot.raw_dists, bot.enc_l, bot.enc_r, SIMULATION_DT);
+                if (time_ticks) tick_us.push_back(std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - t0).count());
                 if (cfg.wheel_model == 1) {
                     fw_target[0] = fw::MpsToTp(logic.v_l, mpt, pid_period_s);
                     fw_target[1] = fw::MpsToTp(logic.v_r, mpt, pid_period_s);
@@ -253,6 +287,12 @@ int main(int argc, char** argv) {
     std::printf("%s: %d episodes (%d with an emergency manoeuvre), %ld ticks, %ld mismatching ticks, max |dv| = %.3g m/s -> %s\n",
                 MODEL, episodes, scans, ticks, mismatches, max_err, (mismatches == 0 && pid_mismatch == 0) ? "PASS" : "FAIL");
     total_fail += (mismatches != 0) + (pid_mismatch != 0);
+    if (time_ticks && !tick_us.empty()) {
+        std::sort(tick_us.begin(), tick_us.end());
+        std::printf("host time per firmware tick: median %.2f us, p99 %.2f us, max %.2f us (%zu ticks)\n", tick_us[tick_us.size() / 2],
+                    tick_us[tick_us.size() * 99 / 100], tick_us.back(), tick_us.size());
+        tick_us.clear();
+    }
     }  // pass
     return total_fail == 0 ? 0 : 1;
 }

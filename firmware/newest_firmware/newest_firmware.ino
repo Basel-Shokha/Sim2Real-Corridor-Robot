@@ -44,6 +44,7 @@
 
 #include "config.h"
 #include "model_defaults.h"
+#include "nnlf_model.h"    // NN-LineFit weights (tools/gen_nnlf_header.py from docs/results/nnmap_models/nnlf.txt)
 #include "nnmap_model.h"   // NN-map weights for THIS firmware's timing (tools/gen_nnmap_header.py --run25)
 #include "params.h"
 #include "controllers.h"
@@ -68,6 +69,7 @@ static fw::NnCtrl g_nn;
 static fw::PidCtrl g_pid;
 static fw::LineFitCtrl g_lf;
 static fw::MapCtrl g_map;
+static fw::NnLfCtrl g_nnlf;  // MODE NN-LineFit: uses g_lf for the line fits (one mode at a time)
 static fw::RobotLogic g_logic;
 
 static Preferences prefs;
@@ -174,6 +176,7 @@ static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile Mode g_mode = Mode::IDLE;     // selected controller
 static volatile bool g_run = false;           // a run is active
 static volatile bool g_lf_hough = false;   // MODE LFH = Mode::LINEFIT with Hough wall finding (logged as mode 7)
+static volatile bool g_lf_ransac = false;  // MODE LF-RANSAC = Mode::LINEFIT with RANSAC line fits (logged as mode 8)
 static volatile bool g_start_req = false;     // controlTask resets the logic before the first tick
 static volatile uint32_t g_last_link_ms = 0;  // last command/heartbeat (MANUAL watchdog)
 static volatile float g_manual_l = 0, g_manual_r = 0;
@@ -263,7 +266,7 @@ static inline float pidPeriodS() { return fw::clampv((float)lroundf(P.w_period_m
 static inline float t50ToMps(int w, float t50) { return fw::TpToMps(t50, mPerTick(w), 0.05f); }
 static inline float mpsToTp(int w, float v) { return fw::MpsToTp(v, mPerTick(w), pidPeriodS()); }
 static const char* modeName(Mode m) {
-    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return g_lf_hough ? "LFH" : "LF"; case Mode::NNMAP: return "MAP";
+    switch (m) { case Mode::NN: return "NN"; case Mode::PID: return "PID"; case Mode::LINEFIT: return g_lf_hough ? "LFH" : g_lf_ransac ? "LF-RANSAC" : "LF"; case Mode::NNMAP: return "MAP"; case Mode::NNLINEFIT: return "NN-LineFit";
                  case Mode::MANUAL: return "MANUAL"; case Mode::CALIB: return "CAL"; default: return "IDLE"; }
 }
 
@@ -310,12 +313,16 @@ static void applyParams() {  // controlTask only
     g_lf.use_hough = g_lf_hough;  // MODE LFH: Hough wall finding + its own trained gains
     if (g_lf_hough) { g_lf.k_heading = P.lfh_kh; g_lf.k_center = P.lfh_kc; g_lf.window_m = P.lfh_win_m;
                       g_lf.hough_band_m = P.lfh_band_m; g_lf.hough_search_deg = P.lfh_search; }
+    if (g_mode == Mode::NNLINEFIT) { g_lf.use_hough = false; g_lf_ransac = false; g_lf.window_m = NNLF_WINDOW_M; }  // = LfNet.hpp
+    g_lf.fit_method = g_lf_ransac ? 2 : 0;  // MODE LF-RANSAC: RANSAC line fits + its own trained gains
+    if (g_lf_ransac) { g_lf.k_heading = P.lfr_kh; g_lf.k_center = P.lfr_kc; g_lf.window_m = P.lfr_win_m; g_lf.ransac_thr_m = P.lfr_thr_m; }
     g_lf.fallback_enabled = P.lf_fallback > 0.5f; g_lf.fb_q_low = P.lf_fb_qlo; g_lf.fb_q_high = P.lf_fb_qhi;
     g_lf.fb_pid = g_pid;  // same shaping as the PID controller (clip, integral limit, D filter, slowdown, mounts)
     g_lf.fb_pid.kp = P.lf_fb_kp; g_lf.fb_pid.ki = P.lf_fb_ki; g_lf.fb_pid.kd = P.lf_fb_kd; g_lf.fb_pid.base_speed_frac = P.lf_fb_base;
     // NN-map: same values as NNMap/MapBrain.hpp takes from sim_config.txt
     g_map.P.top_speed = P.model_vmax; g_map.P.track_w = P.track_w; g_map.P.omega_max = 2.0f * P.model_vmax / P.track_w;
     for (int i = 0; i < 3; ++i) { g_map.P.sx[i] = m[i].x_m; g_map.P.sy[i] = m[i].y_m; g_map.P.sa[i] = m[i].angle_deg * fw::PI_F / 180.0f; }
+    g_nnlf.P = g_map.P;  // NN-LineFit: the NN-map output mapping (LfNet.hpp)
     g_map.P.map_range_m = NNMAP_MAP[0]; g_map.P.norm_m = NNMAP_MAP[1]; g_map.P.step_m = NNMAP_MAP[2]; g_map.P.step_rad = NNMAP_MAP[3];
     fw::LogicParams& lp = g_logic.p;
     lp.dt = TOF_PERIOD_MS / 1000.0f;  // nominal; each Step gets the measured period
@@ -934,6 +941,7 @@ static void controlTask(void*) {
             if (m == Mode::NN) { for (int i = 0; i < 4; ++i) c[i] = g_logic.nn_in[i]; }
             else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
             else if (m == Mode::NNMAP) { c[0] = 1.0f / (1.0f + expf(-g_map.out[0])); c[1] = tanhf(g_map.out[1]); c[2] = g_map.in.n; c[3] = g_map.mem.oth; }
+            else if (m == Mode::NNLINEFIT) { c[0] = 1.0f / (1.0f + expf(-g_nnlf.out[0])); c[1] = tanhf(g_nnlf.out[1]); c[2] = g_lf.axis_known ? g_lf.axis : NAN; c[3] = g_lf.walls_seen; }
             else if (m == Mode::LINEFIT) { c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake; }
         }
         // ---- REACT test: straight until the side error changes, then the controller; the wheel task times the response
@@ -971,7 +979,7 @@ static void controlTask(void*) {
         WheelShared ws; portENTER_CRITICAL(&mux); ws = W; portEXIT_CRITICAL(&mux);
         if (g_profile == Profile::FINAL && g_run && m != Mode::CALIB) {
             RunRec r;
-            r.t_us = t_start; r.run = g_run_id; r.mode = (m == Mode::LINEFIT && g_lf_hough) ? 7 : (uint8_t)m; r.state = (uint8_t)g_logic.state;
+            r.t_us = t_start; r.run = g_run_id; r.mode = (m == Mode::LINEFIT && g_lf_hough) ? 7 : (m == Mode::LINEFIT && g_lf_ransac) ? 8 : (uint8_t)m; r.state = (uint8_t)g_logic.state;
             for (int k = 0; k < 3; ++k) {
                 r.in_m[k] = g_tofs.m[k]; r.mm[k] = g_tofs.mm[k]; r.st[k] = g_tofs.status[k];
                 r.age_10us[k] = (uint16_t)fw::minv<uint32_t>(age_us[k] / 10u, 65535u);
@@ -993,6 +1001,7 @@ static void controlTask(void*) {
             if (m == Mode::NN) { for (int i = 0; i < 5; ++i) c[i] = g_logic.nn_in[i]; }
             else if (m == Mode::PID) { c[0] = g_pid.last_err; c[1] = g_pid.integral; c[2] = g_pid.d_filtered; c[3] = g_pid.last_turn; }
             else if (m == Mode::NNMAP) { c[0] = 1.0f / (1.0f + expf(-g_map.out[0])); c[1] = tanhf(g_map.out[1]); c[2] = g_map.in.n; c[3] = g_map.mem.oth; }
+            else if (m == Mode::NNLINEFIT) { c[0] = 1.0f / (1.0f + expf(-g_nnlf.out[0])); c[1] = tanhf(g_nnlf.out[1]); c[2] = g_lf.axis_known ? g_lf.axis : NAN; c[3] = g_lf.walls_seen; }
             else if (m == Mode::LINEFIT) {
                 const fw::Line2* L[2] = {&g_lf.left_line, &g_lf.right_line};
                 c[0] = g_lf.axis_known ? g_lf.axis : NAN; c[1] = g_lf.walls_seen; c[2] = g_lf.last_centre_err; c[3] = g_lf.last_brake;
@@ -1033,7 +1042,7 @@ static const char* TEL_HEADER =
 // ============================================================================================ commands
 // One command set for Serial, TCP (port 3333) and the web page (/cmd?c=...). Output goes to `out`.
 static const char* HELP_TEXT =
-    "HELP | STATUS | MODE NN|PID|LF|MAP|MANUAL | START [FORCE] | STOP | CUT (new log segment, keeps driving) | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
+    "HELP | STATUS | MODE NN|PID|LF|LFH|LF-RANSAC|MAP|NN-LINEFIT|MANUAL | START [FORCE] | STOP | CUT (new log segment, keeps driving) | M <v_l> <v_r> (m/s, MANUAL) | HB\n"
     "GET [name] | SET <name> <value> | SAVE | LOAD | DEFAULTS | PARAMS (json)\n"
     "NNW <66 numbers or a pasted best_robot_model.txt> | NNGET\n"
     "TEL ON|OFF (this link) | TELHDR\n"
@@ -1266,12 +1275,17 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
         String s = String(a); s.toUpperCase();
         if (g_run) stopAll("mode change");
         if (s == "NN") g_mode = Mode::NN; else if (s == "PID") g_mode = Mode::PID;
-        else if (s == "LF" || s == "LINEFIT" || s == "LFH" || s == "HOUGH") {
-            g_mode = Mode::LINEFIT; g_lf_hough = (s == "LFH" || s == "HOUGH"); g_params_dirty = true;
+        else if (s == "LF" || s == "LINEFIT" || s == "LFH" || s == "HOUGH" || s == "LF-RANSAC" || s == "LFR" || s == "RANSAC") {
+            g_mode = Mode::LINEFIT; g_lf_hough = (s == "LFH" || s == "HOUGH");
+            g_lf_ransac = (s == "LF-RANSAC" || s == "LFR" || s == "RANSAC"); g_params_dirty = true;
         } else if (s == "MANUAL") g_mode = Mode::MANUAL;
         else if (s == "MAP" || s == "NNMAP") {
             if (!NNMAP_TRAINED) { out.println("ERR no trained NN-map model in this build (tools/gen_nnmap_header.py)"); return; }
             g_mode = Mode::NNMAP;
+        }
+        else if (s == "NN-LINEFIT" || s == "NNLF" || s == "NNLINEFIT") {
+            if (!NNLF_TRAINED) { out.println("ERR no trained NN-LineFit model in this build (tools/gen_nnlf_header.py)"); return; }
+            g_mode = Mode::NNLINEFIT; g_lf_hough = false; g_lf_ransac = false; g_params_dirty = true;
         }
         else if (s == "IDLE") g_mode = Mode::IDLE; else { out.println("ERR unknown mode"); return; }
         out.printf("OK mode %s\n", modeName(g_mode)); return;
@@ -1726,7 +1740,8 @@ void setup() {
     initTof();
     g_battery = readBattery();
 
-    g_logic.nn = &g_nn; g_logic.pid = &g_pid; g_logic.lf = &g_lf; g_logic.nnm = &g_map;
+    g_logic.nn = &g_nn; g_logic.pid = &g_pid; g_logic.lf = &g_lf; g_logic.nnm = &g_map; g_logic.nnlf = &g_nnlf;
+    g_nnlf.lf = &g_lf; g_nnlf.SetFlat(NNLF_WEIGHTS);
     g_map.SetFlat(NNMAP_WEIGHTS);
     applyParams(); g_params_dirty = false;
 

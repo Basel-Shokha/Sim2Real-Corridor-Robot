@@ -26,6 +26,7 @@ struct Params {
     float lf_kh, lf_kc, lf_window_s, lf_base, lf_maxrange, lf_aim_deg, lf_spread, lf_outlier, lf_acq_turn;
     float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m, lf_cone_deg, lf_front_m, lf_fstop_m;
     float lfh_kh, lfh_kc, lfh_win_m, lfh_band_m, lfh_search;
+    float lfr_kh, lfr_kc, lfr_win_m, lfr_thr_m;
     float lf_fallback, lf_fb_qlo, lf_fb_qhi, lf_fb_kp, lf_fb_ki, lf_fb_kd, lf_fb_base;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
@@ -113,6 +114,12 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lfh_win_m,   CS_DEF_LFH_WINDOW_M, 0.05, 2, "linefit", "LF-Hough window (metres driven)"),
     PD(lfh_band_m,  CS_DEF_LFH_BAND_M, 0.005, 0.05, "linefit", "LF-Hough: a wall's votes within +- this (m)"),
     PD(lfh_search,  CS_DEF_LFH_SEARCH_DEG, 8, 90, "linefit", "LF-Hough: search +- this many deg around the known axis"),
+    // MODE LF-RANSAC (LineFit with RANSAC line fits): its own gains (LineFit/best_linefit_model_ransac_constspeed.txt,
+    // retrained at the 36 ms tick); the other lf_* values are shared with LineFit.
+    PD(lfr_kh,      CS_DEF_LFR_K_HEADING, 0, 20, "linefit", "LF-RANSAC k_heading"),
+    PD(lfr_kc,      CS_DEF_LFR_K_CENTER, 0, 100, "linefit", "LF-RANSAC k_center"),
+    PD(lfr_win_m,   CS_DEF_LFR_WINDOW_M, 0.05, 2, "linefit", "LF-RANSAC window (metres driven)"),
+    PD(lfr_thr_m,   CS_DEF_LFR_THR_M, 0.002, 0.05, "linefit", "LF-RANSAC: inlier distance from a 2-point line (m)"),
     PD(lf_window_m, CS_DEF_LF_WINDOW_M, 0, 3, "linefit", "window in METRES of wall driven (0 = use lf_window_s)"),
     PD(lf_fallback, DEF_LF_FALLBACK, 0, 1, "linefit", "1 = PID steering when the wall fit is poor (tasks.txt A2)"),
     PD(lf_fb_qlo,   DEF_LF_FB_Q_LOW, 0, 1, "linefit", "fallback: switch to PID below this fit quality"),

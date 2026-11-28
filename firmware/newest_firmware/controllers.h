@@ -19,6 +19,9 @@
 #include "emergency.h"
 #include "steer_smooth.h"
 #include "nnmap.h"
+#include "nnlf.h"
+
+#define FW_HAS_NNLF 1  // NnLfCtrl, Mode::NNLINEFIT, LineFitCtrl::fit_method (tools/equiv/equiv_test.cpp)
 
 namespace fw {
 
@@ -156,6 +159,11 @@ struct LineFitCtrl {
     float hough_band_m = 0.02f, hough_search_deg = 30.0f;
     static constexpr float HOUGH_TH_STEP_DEG = 2.0f, HOUGH_RHO_STEP_M = 0.01f, HOUGH_RHO_MAX_M = 1.0f;
     static const int HOUGH_HALF = 100, HOUGH_NR = 2 * HOUGH_HALF + 1;  // = lround(RHO_MAX / RHO_STEP)
+    // RANSAC line fit (= LineFit/LineFitController.hpp fit_method 2 / RansacFit; MODE LF-RANSAC): ransac_lines random
+    // 2-point lines, the one with the most points within ransac_thr_m wins, TLS refit on its inliers.
+    int fit_method = 0;  // 0 = TLS + outlier refit, 2 = RANSAC
+    float ransac_thr_m = 0.01f;
+    int ransac_lines = 50;
     float cone_half_rad = 0.0f;  // ToF cone correction (= LineFitController.hpp PointDirection); 0 = off
     int center_idx = 1;
     Mount mounts[3];
@@ -210,7 +218,38 @@ struct LineFitCtrl {
         L.ok = true;
         return L;
     }
+    // Deterministic pseudo-random pairs (LCG seeded by the newest point), exactly as the sim's RansacFit.
+    Line2 RansacFit(const Pt* pts, int n) {
+        Line2 L;
+        if (n < 4) { L.n = n; return L; }
+        unsigned st = 2654435761u * (unsigned)(pts[n - 1].seq + 1) + (unsigned)n;
+        int best_in = -1; float best_res = 1e30f, bdx = 1, bdy = 0, bx = 0, by = 0;
+        for (int k = 0; k < ransac_lines; ++k) {
+            st = st * 1664525u + 1013904223u; int i = (int)((st >> 8) % (unsigned)n);
+            st = st * 1664525u + 1013904223u; int j = (int)((st >> 8) % (unsigned)n);
+            if (i == j) continue;
+            float dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, len = sqrtf(dx * dx + dy * dy);
+            if (len < 0.02f) continue;
+            dx /= len; dy /= len;
+            int in = 0; float res = 0.0f;
+            for (int q = 0; q < n; ++q) {
+                float r = fabsf(dx * (pts[q].y - pts[i].y) - dy * (pts[q].x - pts[i].x));
+                if (r <= ransac_thr_m) { ++in; res += r; }
+            }
+            if (in > best_in || (in == best_in && res < best_res)) { best_in = in; best_res = res; bdx = dx; bdy = dy; bx = pts[i].x; by = pts[i].y; }
+        }
+        if (best_in < 4) return Fit(pts, n);
+        int k = 0;
+        for (int q = 0; q < n; ++q)
+            if (fabsf(bdx * (pts[q].y - by) - bdy * (pts[q].x - bx)) <= ransac_thr_m) s_kept[k++] = pts[q];
+        return Fit(s_kept, k);
+    }
     Line2 RobustFit(const Pt* pts, int n) {
+        if (fit_method == 2) {
+            Line2 L = RansacFit(pts, n);
+            L.ok = L.ok && L.n >= 6 && L.spread >= min_fit_spread_m && L.rms <= max_fit_rms_m;
+            return L;
+        }
         Line2 L = Fit(pts, n);
         if (!L.ok) return L;
         int k = 0;
@@ -516,8 +555,34 @@ struct MapCtrl {
     void SetFlat(const float* p) { memcpy(&W, p, sizeof W); }
 };
 
+// ===================================================================================== NN-LineFit
+// NNMap/LfNet.hpp (-DNNLF): LineFit (odometry, wall points, line fits; its steering law unused) + a 10-16-16-2 network
+// on LineFit's outputs, output mapping as NN-map. The LineFit instance is the firmware's own (shared with MODE LF:
+// only one mode runs at a time), configured with the NN-LineFit model's window.
+struct NnLfCtrl {
+    LineFitCtrl* lf = nullptr;
+    nnmap::Params P;       // output mapping (top speed, omega_max, track), as NN-map
+    lfnet::Weights W;
+    lfnet::Inputs in;
+    float last_d[3] = {0, 0, 0}, last_enc_l = 0, last_enc_r = 0;
+    float out[2] = {0, 0};
+    void ResetState() { if (lf) lf->ResetState(); last_enc_l = last_enc_r = 0; out[0] = out[1] = 0; last_d[0] = last_d[1] = last_d[2] = 0; }
+    void Observe(const float d[3], float enc_l, float enc_r, float dt) {
+        lf->Observe(d, enc_l, enc_r, dt);
+        last_enc_l = enc_l; last_enc_r = enc_r;
+        for (int i = 0; i < 3; ++i) last_d[i] = d[i];
+    }
+    void Control(float& v_l, float& v_r) {
+        lfnet::BuildInputs(*lf, last_d, last_enc_l, last_enc_r, P.top_speed, in);
+        lfnet::Forward(W, in, out);
+        nnmap::Wheels(P, out, v_l, v_r);
+    }
+    void SetFlat(const float* p) { memcpy(&W, p, sizeof W); }
+};
+
 // ===================================================================================== Robot logic
-enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5, NNMAP = 6 };
+// NNLINEFIT = 9 (7 / 8 are the run-log codes of LF-Hough / LF-RANSAC, which run as LINEFIT).
+enum class Mode : uint8_t { IDLE = 0, NN = 1, PID = 2, LINEFIT = 3, MANUAL = 4, CALIB = 5, NNMAP = 6, NNLINEFIT = 9 };
 enum class RState : uint8_t { NAVIGATING = 0, EMERG_STOP = 1, EMERG_REVERSE = 2 };  // = sim RobotState
 
 struct LogicParams {
@@ -539,6 +604,7 @@ struct RobotLogic {
     PidCtrl* pid = nullptr;
     LineFitCtrl* lf = nullptr;
     MapCtrl* nnm = nullptr;
+    NnLfCtrl* nnlf = nullptr;
 
     float dists[3] = {4, 4, 4}, last_valid[3] = {4, 4, 4};
     int hold[3] = {0, 0, 0};
@@ -561,6 +627,7 @@ struct RobotLogic {
         if (pid) pid->ResetState();
         if (lf) lf->ResetState();
         if (nnm) nnm->ResetState();
+        if (nnlf && mode == Mode::NNLINEFIT) nnlf->ResetState();
     }
 
     // dt: time since the previous Step (s). The sim passes its fixed step; the robot the measured period.
@@ -577,10 +644,11 @@ struct RobotLogic {
             }
         }
         if (mode == Mode::MANUAL) { v_l = raw_l = manual_l; v_r = raw_r = manual_r; return; }
-        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT && mode != Mode::NNMAP) { v_l = v_r = raw_l = raw_r = 0; return; }
+        if (mode != Mode::NN && mode != Mode::PID && mode != Mode::LINEFIT && mode != Mode::NNMAP && mode != Mode::NNLINEFIT) { v_l = v_r = raw_l = raw_r = 0; return; }
 
         if (mode == Mode::LINEFIT && lf) lf->Observe(dists, enc_l, enc_r, p.dt);
         if (mode == Mode::NNMAP && nnm) nnm->Observe(dists, enc_l, enc_r, p.dt);  // = NNMap/Robot.hpp, every tick
+        if (mode == Mode::NNLINEFIT && nnlf) nnlf->Observe(dists, enc_l, enc_r, p.dt);  // = NNMap/Robot.hpp (-DNNLF)
 
         // Emergency manoeuvre (emergency.h; same code as */Robot.hpp). OFF by default (emerg_on 0): it reversed.
         emergency.p = p.emerg;
@@ -598,6 +666,7 @@ struct RobotLogic {
         else if (mode == Mode::PID && pid) pid->Control(dists, p.dt, v_l, v_r);
         else if (mode == Mode::LINEFIT && lf) lf->Control(dists, v_l, v_r);
         else if (mode == Mode::NNMAP && nnm) nnm->Control(enc_l, enc_r, v_l, v_r);
+        else if (mode == Mode::NNLINEFIT && nnlf) nnlf->Control(v_l, v_r);
         raw_l = v_l; raw_r = v_r;
         steer.p = p.steer;
         steer.Apply(v_l, v_r, p.dt);
