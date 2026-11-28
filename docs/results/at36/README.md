@@ -96,7 +96,19 @@ The teacher itself cannot pass that bend reliably: 55-60 % at 1x, 100 % without 
 
 ## 7. LineFit-RANSAC
 
-RANSAC_PLACEHOLDER
+Retrained at 36 ms with its own recipe (`tools/exp/constspeed_train.py`: grid of 216 points, best 10 re-scored,
+GA), every evaluation at 36 ms: **209 min** on Kaggle (grid 58 min, GA 40 generations). The GA checkpoint of
+generation 10 won. It is **better at 36 ms, so it replaces** `LineFit/best_linefit_model_ransac_constspeed.txt`.
+
+| | main 0x | main 1x | main 2x | hidden hr_* 1x | section tracks 0x / 1x / 2x |
+|---|---|---|---|---|---|
+| 25 ms model at 25 ms (report) | 28.9 ± 1.1 | 40.2 ± 0.8 | 68.0 ± 2.2 | 35.0 ± 1.4 | 24.6 / 25.7 / 31.7 |
+| 25 ms model at 36 ms | 30.6 ± 0.3 | 41.8 ± 0.3 | 69.8 ± 2.2 | 37.8 ± 0.8 | 27.1 / 27.1 / 34.5 |
+| **36 ms retrained** | **26.6 ± 0.5** | **38.0 ± 1.1** | **67.9 ± 1.9** | **36.9 ± 1.7** | **23.6 / 25.2 / 30.9** |
+
+The firmware does not run RANSAC (`newest_firmware` has PID / LineFit / LineFit-Hough), so its defaults are unchanged:
+`gen_fw_constspeed.py` regenerates an identical file. The equivalence tests (all PASS) and the host compile check
+(OK) were rerun. All classic controllers' tables: `docs/results/classic_36ms/tables.md`.
 
 ## Files
 
