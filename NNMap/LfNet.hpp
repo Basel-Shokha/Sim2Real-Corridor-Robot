@@ -109,6 +109,9 @@ struct MapBrain {
         // takes over once the axis is known. Compile-time only: the model file format is unchanged.
         if (!lf.axis_known) { lf.FallbackPid(last_d, lf.dt_, v_l, v_r); sat = lf.sat; return; }
 #endif
+        // Start rule (BlindStart.hpp, model key blind_start 1): until LineFit has an axis, LineFit's gap-aware PID at the
+        // slow start speed; the network once the axis exists.
+        if (lf.bs.on && !lf.axis_known) { lf.FallbackPid(last_d, lf.dt_, v_l, v_r, true); sat = lf.sat; return; }
         nnlf::Inputs in;
         BuildInputs(in);
         nnlf::Forward(W, in, last_out);
@@ -122,6 +125,8 @@ struct MapBrain {
         const float* w = Flat();
         for (int i = 0; i < nnlf::NW; ++i) f << w[i] << ((i + 1) % 16 ? " " : "\n");
         f << "\nlinefit_window_m " << lf.window_m << "\n";
+        if (lf.bs.on) f << "blind_start 1\nbs_width_m " << lf.bs.width_m << "\nbs_margin_m " << lf.bs.margin_m << "\nbs_speed_frac " << lf.bs.speed_frac << "\n";
+        if (lf.spread_in_model) f << "min_fit_spread_m " << lf.min_fit_spread_m << "\n";
         return true;
     }
     bool Load(const std::string& fn) {
@@ -132,8 +137,17 @@ struct MapBrain {
             || h2 != nnlf::H2 || no != nnlf::NO) { std::cerr << "Load: " << fn << " is not an NN-LineFit model.\n"; return false; }
         float* w = Flat();
         for (int i = 0; i < nnlf::NW; ++i) f >> w[i];
-        std::string tag; float wm;
-        if (f >> tag >> wm && tag == "linefit_window_m") lf.window_m = wm;
-        return (bool)f || f.eof();
+        if (!f) return false;
+        std::string tag; float v;
+        while (f >> tag >> v) {
+            if (tag == "linefit_window_m") lf.window_m = v;
+            else if (tag == "blind_start") lf.bs.on = v != 0.0f;
+            else if (tag == "bs_width_m") lf.bs.width_m = v;
+            else if (tag == "bs_margin_m") lf.bs.margin_m = v;
+            else if (tag == "bs_speed_frac") lf.bs.speed_frac = v;
+            else if (tag == "min_fit_spread_m") { lf.min_fit_spread_m = v; lf.spread_in_model = true; }
+        }
+        lf.BsTargets();
+        return true;
     }
 };
