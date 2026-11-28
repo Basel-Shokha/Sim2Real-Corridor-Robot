@@ -1,4 +1,14 @@
-# robot_fw: on-board firmware
+# Firmware
+
+| Folder | What |
+|---|---|
+| `newest_firmware/` | **the one to flash on the robot**: constant-speed PID / LineFit / LineFit-Hough, NN 5-8-2, NN-map |
+| `robot_fw/` | the original firmware; the simulator also compiles its shared files (wheel PID, controllers, equivalence test) |
+| `tom_reference/` | Tom's original sketch, for reference |
+
+Older versions (`robot_fw_run25`, `robot_fw_run25_nnmap`) were removed; they are in git history.
+
+## robot_fw: on-board firmware
 
 Everything runs on the ESP32: ToF sensing, the outer controller (**NN**, **PID**, **LineFit** or **MANUAL**),
 the simulator's emergency scan, and a speed PID per wheel. Tuning works over WiFi (web page or TCP) or USB serial,

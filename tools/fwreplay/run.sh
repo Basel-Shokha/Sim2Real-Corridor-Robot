@@ -1,6 +1,6 @@
 #!/bin/sh
 # Replays real robot run logs through a firmware folder's logic (see replay_fw.cpp).
-# Usage (repo root): sh tools/fwreplay/run.sh robot_fw_run25_nnmap LOG.csv [LOG2.csv ...]
+# Usage (repo root): sh tools/fwreplay/run.sh newest_firmware LOG.csv [LOG2.csv ...]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FW="$ROOT/firmware/$1"; shift

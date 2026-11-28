@@ -74,14 +74,14 @@ The gain is in the turns: 105, 135 and 180 deg, and both 90-deg corners. "Start 
 
 ## Firmware
 
-- `firmware/robot_fw_run25_constspeed/nnmap_model.h`: regenerated from the new main model
-  (`python tools/gen_nnmap_header.py --constspeed`).
+- `firmware/newest_firmware/nnmap_model.h` (was `robot_fw_run25_constspeed`, renamed on main): regenerated from the new main model
+  (`python tools/gen_nnmap_header.py --newest`).
 - `ctrl_min_ms` default: 36 (was 68; `params.h`, and the comment in the `.ino`).
 - `tools/equiv/run_equiv_run25_constspeed.sh` has a new NN-map block, run at the 36 ms clocks: 0 mismatching ticks in
   both wheel models, along with PID, LineFit and Hough (all PASS / IDENTICAL).
-- `tools/fwcheck/run.sh robot_fw_run25_constspeed`: OK.
+- `tools/fwcheck/run.sh newest_firmware`: OK.
 - `tools/equiv/run_equiv.sh` (firmware/robot_fw, which loads the model file at run time): PASS.
-- `firmware/robot_fw/nnmap_model.h` and `firmware/robot_fw_run25_nnmap` were not regenerated: not part of this task.
+- `firmware/robot_fw/nnmap_model.h` was not regenerated: not part of this task.
 
 ## Crash replays
 

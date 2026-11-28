@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sim vs firmware equivalence for firmware/robot_fw_run25_constspeed: PID and LineFit in the CONSTANT-SPEED mode with
+# Sim vs firmware equivalence for firmware/newest_firmware: PID and LineFit in the CONSTANT-SPEED mode with
 # the constant-speed models (PID/best_pid_model_constspeed.txt, LineFit/best_linefit_model_constspeed.txt), and the
 # as-designed mode (speed_mode 0) with the committed models, at the simulator's 25 ms tick (the tick the models were
 # trained at). As run_equiv_run25_nnmap.sh, the simulator is built against the firmware folder's OWN copies of the
@@ -7,7 +7,7 @@
 # Usage (repo root): sh tools/equiv/run_equiv_run25_constspeed.sh
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-FW="$ROOT/firmware/robot_fw_run25_constspeed"
+FW="$ROOT/firmware/newest_firmware"
 for f in steer_smooth.h emergency.h wheel_pid.h; do cmp -s "$ROOT/firmware/robot_fw/$f" "$FW/$f" || { echo "FAIL: $f differs from firmware/robot_fw/$f"; exit 1; }; done
 rc=0
 for pair in PID:CTRL_PID:best_pid_model LineFit:CTRL_LINEFIT:best_linefit_model; do

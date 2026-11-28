@@ -1,7 +1,7 @@
-// hough_equiv.cpp - the firmware's Hough wall finder (robot_fw_run25_nnmap/controllers.h, MODE LFH) must find the same
+// hough_equiv.cpp - the firmware's Hough wall finder (newest_firmware/controllers.h, MODE LFH) must find the same
 // walls as the simulator's (LineFitHough/LineFitController.hpp HoughWalls) on the same points.
 // Build + run from the repo root:
-//   g++ -std=c++17 -O2 -ILineFitHough -Ifirmware/robot_fw_run25_nnmap -Itools/fwcheck/stubs tools/equiv/hough_equiv.cpp -o /tmp/hough_equiv && /tmp/hough_equiv
+//   g++ -std=c++17 -O2 -ILineFitHough -Ifirmware/newest_firmware -Itools/fwcheck/stubs tools/equiv/hough_equiv.cpp -o /tmp/hough_equiv && /tmp/hough_equiv
 // Random corridors (two noisy walls, a gap with a back wall, stray points), random robot pose, full and windowed search.
 #include "Raycast.hpp"  // PI_F
 #include "LineFitController.hpp"
