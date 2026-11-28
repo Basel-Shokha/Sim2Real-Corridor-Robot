@@ -52,6 +52,28 @@ ESP32Encoder, Pololu VL53L1X and Adafruit SH110X.
 x 30-50 for the ESP32: LineFit ~0.05-0.2 ms, LF-RANSAC ~0.4-0.6 ms median / <= 1.4 ms p99, NN-LineFit ~0.07-0.2 ms,
 NN-map ~0.9-1.4 ms median / <= 3 ms p99. All far inside the 36 ms tick. Check `compute_us` in the telemetry on the robot.
 
+**Bluetooth LE link (`ble_link.h`), extra to USB and WiFi**
+* The same line protocol as USB / TCP over the Nordic UART Service, with **Robot Tuner's UUIDs** (service
+  `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`, RX write `...0002...`, TX notify `...0003...`). Name `STR-Robot-XXXX`.
+* Input: the BLE callback fills a ring buffer, `loop()` runs whole lines through `handleCommand()` (like serial / TCP).
+  Output: a ring buffer drained by a priority-1 task on **core 0** (control and wheel tasks are on core 1), one
+  notification of up to MTU-3 bytes every ~3 ms; telemetry is dropped first if the buffer fills (STATUS `ble ... dropped`).
+  The robot asks for a 7.5-15 ms connection interval at connect.
+* New commands: `PING` -> `PONG usb|wifi|bluetooth`, `BLE STATUS`, `BLE ON|OFF` (+ `REBOOT`, NVS `ble_on`, default ON).
+  `LINK bluetooth connected|disconnected` is printed on every link. STATUS has a `ble` line and a `heap free` line.
+* **Partition scheme**: WiFi + web server + Bluedroid BLE do not fit the default 1.25 MB app partition. Use
+  Tools > Partition Scheme > **No OTA (2MB APP/2MB SPIFFS)**. NVS stays at the same address (saved parameters are kept);
+  the LittleFS logs are formatted once (download them first). `#define USE_BLE 0` in `ble_link.h` builds without BLE.
+* **The tuning page over BLE**: Web Bluetooth only works on a secure page, and `http://<robot-ip>/` is not one. The page
+  (`webpage.h`) now has a second transport: opened from `http://localhost` or `https://`, it shows **Connect Bluetooth**
+  and sends each request as `WEB <id> TEL|PARAMS|LOG|MAP|CMD|NNW ...` (answer framed by `@<id>{` / `@<id>}` lines);
+  STOP is a plain `STOP` line (3x, acknowledged). `web/index.html` is the same page, written by
+  `python tools/gen_ble_page.py`. Simplest use: `python -m http.server 8000 --directory firmware/newest_firmware/web`,
+  open `http://localhost:8000` in Chrome / Edge. For a phone: publish `web/` on GitHub Pages (see the report).
+  Log downloads stay USB only.
+* Measure the links: `python tools/link_bench.py --usb COM5 --tcp <ip> --ble` (PING round trip, telemetry lines/s,
+  STATUS period / overruns before and after).
+
 **LineFit tilt fix**
 * LineFit counts its cone from the start of the window (`cone_from_start`).
 * `tools/equiv/run_equiv_run25_constspeed.sh` checks this against the simulator.
@@ -64,4 +86,5 @@ NN-map ~0.9-1.4 ms median / <= 3 ms p99. All far inside the 36 ms tick. Check `c
 | The same script: Hough line finder | 8000 cases, 0 differ → IDENTICAL |
 | `sh tools/equiv/run_equiv.sh`: the original firmware, default off | All PASS, 0 mismatches |
 | `sh tools/fwcheck/run.sh newest_firmware`: host compile against the Arduino stubs | OK (syntax / types) |
+| Tuning page over BLE: headless Chromium against a mock NUS robot (connect, params, telemetry, MODE, STOP + ack) | OK |
 | ESP32 compile with arduino-cli | **Not run.** Downloading arduino-cli was refused in this session; build it once in the Arduino IDE before flashing. |

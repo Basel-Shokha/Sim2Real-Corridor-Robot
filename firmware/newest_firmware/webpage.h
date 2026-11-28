@@ -1,5 +1,8 @@
 // webpage.h - the tuning page served at http://<robot>/ . Plain HTML/JS, no internet needed.
 // It only talks to the robot through /cmd (the same text commands as serial/TCP), /params, /tel, /log, /nnw, /map.
+// The SAME page also runs over Bluetooth LE: opened from a secure page (http://localhost, https, e.g. GitHub Pages;
+// web/index.html is this page, written by tools/gen_ble_page.py) it shows "Connect Bluetooth" and sends each request
+// as a "WEB <id> ..." line over the Nordic UART Service (ble_link.h, bleWeb in newest_firmware.ino).
 #pragma once
 static const char WEB_PAGE[] = R"WEBPAGE(<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,6 +26,7 @@ td input{width:90px}.mut{color:var(--mut);font-size:12px}
 </style></head><body>
 <header><b>Robot</b>
 <button data-m="NN">NN</button><button data-m="PID">PID</button><button data-m="LF">LineFit</button><button data-m="LFH" title="LineFit with Hough wall finding">LF-Hough</button><button data-m="LF-RANSAC" title="LineFit with RANSAC line fits">LF-RANSAC</button><button data-m="MAP">NN-map</button><button data-m="NN-LineFit" title="network on LineFit's outputs">NN-LineFit</button><button data-m="MANUAL">Manual</button>
+<button id="blec" style="display:none" title="Web Bluetooth (Chrome / Edge)">Connect Bluetooth</button>
 <button id="start">START</button><button class="stop" id="stop" title="Space or Esc">STOP (Space)</button>
 <button id="cut" title="C: save the log so far as a file, keep driving">CUT LOG (C)</button><span class="mut">Logs: USB cable only (get_log.bat)</span>
 <span id="hdr" class="mut"></span></header>
@@ -69,8 +73,35 @@ reading age, loop period, sensor rate, noise and the <b>tof_latency_s</b> value 
 </main>
 <script>
 const $=id=>document.getElementById(id);
+// ---- link: HTTP when the robot served this page, Bluetooth LE otherwise (same requests, see bleWeb in the firmware)
+const ON_ROBOT=location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname);
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const B={rx:null,dev:null,q:Promise.resolve(),buf:'',id:0,pend:new Map(),cur:null,body:[],onLine:null};
+function bleFeed(t){B.buf+=t;let i;while((i=B.buf.indexOf('\n'))>=0){let l=B.buf.slice(0,i);B.buf=B.buf.slice(i+1);if(l.endsWith('\r'))l=l.slice(0,-1);
+ let m;if(B.cur===null&&(m=/^@(\d+)\{$/.exec(l))){B.cur=+m[1];B.body=[];continue;}
+ if(B.cur!==null&&l==='@'+B.cur+'}'){const p=B.pend.get(B.cur);B.pend.delete(B.cur);B.cur=null;if(p){clearTimeout(p.tm);p.res(B.body.join('\n'));}continue;}
+ if(B.cur!==null){B.body.push(l);continue;}
+ if(B.onLine)B.onLine(l);}}
+function bleWrite(t){const by=new TextEncoder().encode(t+'\n');B.q=B.q.then(async()=>{for(let i=0;i<by.length;i+=20){const p=by.slice(i,i+20);
+ if(B.rx.writeValueWithoutResponse)await B.rx.writeValueWithoutResponse(p);else await B.rx.writeValue(p);}}).catch(()=>{});return B.q;}
+async function bleConnect(){const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'STR-Robot'}],optionalServices:[NUS]});
+ const svc=await (await dev.gatt.connect()).getPrimaryService(NUS);B.rx=await svc.getCharacteristic(NUS_RX);const tx=await svc.getCharacteristic(NUS_TX);
+ const dec=new TextDecoder();tx.addEventListener('characteristicvaluechanged',e=>bleFeed(dec.decode(e.target.value,{stream:true})));await tx.startNotifications();
+ dev.addEventListener('gattserverdisconnected',()=>{B.dev=null;B.rx=null;$('blec').textContent='Connect Bluetooth';addLog('# Bluetooth link lost');});
+ B.dev=dev;B.buf='';B.cur=null;$('blec').textContent='Bluetooth: '+dev.name;addLog('# connected over Bluetooth to '+dev.name);loadParams();}
+function bleReq(r){if(!B.rx)return Promise.reject(new Error('not connected'));const id=++B.id;
+ return new Promise((res,rej)=>{const tm=setTimeout(()=>{B.pend.delete(id);rej(new Error('timeout'));},5000);B.pend.set(id,{res,tm});bleWrite('WEB '+id+' '+r);});}
+// api(): fetch() over HTTP, or the same request over Bluetooth; answers have .text() / .json() like a fetch Response.
+async function api(path,opt){if(ON_ROBOT)return fetch(path,opt);
+ const u=new URL(path,'http://x'),q=u.searchParams;let r;
+ if(u.pathname==='/cmd')r='CMD '+(q.get('c')||'');else if(u.pathname==='/tel')r='TEL';else if(u.pathname==='/params')r='PARAMS';
+ else if(u.pathname==='/log')r='LOG '+(q.get('since')||0);else if(u.pathname==='/map')r='MAP '+(q.get('since')||0);
+ else if(u.pathname==='/nnw')r='NNW '+String(opt&&opt.body||'').replace(/\s+/g,' ').trim();else throw new Error('not over Bluetooth: '+path);
+ const t=await bleReq(r);return {text:async()=>t,json:async()=>JSON.parse(t)};}
+if(!ON_ROBOT){$('blec').style.display='';$('blec').onclick=()=>bleConnect().catch(e=>addLog('# Bluetooth: '+e.message));
+ if(!('bluetooth' in navigator))addLog('# This browser has no Web Bluetooth: use Chrome or Edge (desktop or Android), from https or http://localhost.');}
 let mode='',run=0,runid=0,logseq=0,hdr=[];
-async function cmd(c){const r=await fetch('/cmd?c='+encodeURIComponent(c));const t=await r.text();addLog('> '+c+'\n'+t.trim());return t;}
+async function cmd(c){const r=await api('/cmd?c='+encodeURIComponent(c));const t=await r.text();addLog('> '+c+'\n'+t.trim());return t;}
 function addLog(t){const l=$('log');l.textContent+=t+'\n';l.scrollTop=1e9;}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>cmd('MODE '+b.dataset.m));
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
@@ -87,6 +118,10 @@ $('cut').onclick=cut;
 // No answer = the robot did not get it (WiFi) -- use the robot's power switch.
 let stopAck=0;
 function estop(){const t0=performance.now(),id=++stopAck;let ok=false;addLog('> STOP sent');
+ if(!ON_ROBOT){if(!B.rx){addLog('!! not connected');return;}  // Bluetooth: a plain STOP line, three times; its answer is the ack
+  B.onLine=l=>{if(!ok&&id===stopAck&&/^OK stopped/.test(l)){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms (Bluetooth)');}};
+  [0,150,400].forEach(d=>setTimeout(()=>{if(!ok)bleWrite('STOP');},d));
+  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s over Bluetooth: use the robot\'s power switch.');},2000);return;}
  [0,150,400,900].forEach(d=>setTimeout(()=>{if(ok)return;fetch('http://'+location.hostname+':81/stop',{cache:'no-store'})
   .then(r=>r.text()).then(()=>{if(!ok&&id===stopAck){ok=true;addLog('STOP acknowledged by the robot in '+Math.round(performance.now()-t0)+' ms');}}).catch(()=>{});},d));
  setTimeout(()=>{if(!ok&&id===stopAck)addLog('!! NO STOP ACK after 2 s: the robot did not answer on port 81 (WiFi?). Old firmware or old page? Reload (Ctrl+F5).');},2000);
@@ -101,14 +136,14 @@ $('lclear').onclick=()=>{if(confirm('Erase the sensor log in flash?'))cmd('LOG C
 $('defaults').onclick=async()=>{if(confirm('Restore all compiled-in defaults and erase saved values?')){await cmd('DEFAULTS');loadParams();}};
 ['ml','mr'].forEach(id=>$(id).oninput=()=>$(id+'v').textContent=$(id).value);
 $('mzero').onclick=()=>{$('ml').value=0;$('mr').value=0;$('mlv').textContent=0;$('mrv').textContent=0;};
-setInterval(()=>{if(mode==='MANUAL'&&run)fetch('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
-async function loadParams(){const ps=await (await fetch('/params')).json();const g={};ps.forEach(p=>(g[p.g]=g[p.g]||[]).push(p));
+setInterval(()=>{if(mode==='MANUAL'&&run)api('/cmd?c='+encodeURIComponent('M '+$('ml').value+' '+$('mr').value));},200);
+async function loadParams(){const ps=await (await api('/params')).json();const g={};ps.forEach(p=>(g[p.g]=g[p.g]||[]).push(p));
  let h='';for(const k in g){h+=`<h2>${k}</h2><table>`;for(const p of g[k])h+=`<tr><td>${p.n}</td><td><input data-n="${p.n}" value="${p.v}"></td><td class="mut">default ${p.d} · ${p.h}</td></tr>`;h+='</table>';}
  $('params').innerHTML=h;$('params').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')cmd('SET '+i.dataset.n+' '+i.value);});}
 $('reload').onclick=loadParams;
 $('nnup').onclick=async()=>{let t=$('nnw').value;const f=$('nnf').files[0];if(f)t=await f.text();
- const r=await fetch('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
-async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode;run=j.run;runid=j.runid;
+ const r=await api('/nnw',{method:'POST',body:t});addLog('> NN upload\n'+(await r.text()).trim());};
+async function poll(){try{const j=await (await api('/tel')).json();mode=j.mode;run=j.run;runid=j.runid;
  $('pfinal').classList.toggle('on',j.profile==='FINAL');$('psens').classList.toggle('on',j.profile==='SENSORS');
  $('hdr').textContent=`${j.profile==='SENSORS'?'SENSORS (motors off, log '+j.slog+') · ':''}${j.mode} ${j.run?'RUNNING':'stopped'} · ${j.bat} V · loop ${(j.period_us/1000).toFixed(1)} ms · overruns ${j.overruns} · fw ${j.fw||'OLD (no port-81 STOP)'} · up ${j.up_s??'?'} s, started by: ${j.rst??'?'}`;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===j.mode));
@@ -122,7 +157,7 @@ async function poll(){try{const j=await (await fetch('/tel')).json();mode=j.mode
   T.forEach((n,i)=>L+=`<span>${n}</span><span>${f(g('c'+i),4)}</span>`);
   L+=`<span>left tgt / meas</span><span>${bar(+g('cmd_l'),+g('vel_l'))}</span><span>right tgt / meas</span><span>${bar(+g('cmd_r'),+g('vel_r'))}</span>`;
   L+=`<span>ToF L F R mm</span><span>${g('filt_l_mm')} ${g('filt_f_mm')} ${g('filt_r_mm')}</span>`;$('live').innerHTML=L;}
- if(j.logseq!==logseq){const L=await (await fetch('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
+ if(j.logseq!==logseq){const L=await (await api('/log?since='+logseq)).json();L.lines.forEach(addLog);logseq=L.seq;}
 }catch(e){$('hdr').textContent='link lost';}setTimeout(poll,250);}
 // ---- live map (/map): pose + ToF ranges per control tick -> world points
 const MC=['#ff9f1c','#e64980','#4dabf7'];const MSHOW=[true,true,true];  // sensor 0 right, 1 front, 2 left (firmware order)
@@ -140,7 +175,7 @@ function mAdd(t){  // t = [seq,run,ok,x,y,th,rR,rF,rL]
   const sx=x+c*px-s*py,sy=y+s*px+c*py;M.pts.push([sx+r*Math.cos(a),sy+r*Math.sin(a),k]);}
  if(M.pts.length>MAXPTS)M.pts.splice(0,M.pts.length-MAXPTS);
 }
-async function mpoll(){if(!$('mon').checked){setTimeout(mpoll,500);return;}try{const j=await (await fetch('/map?since='+M.next,{cache:'no-store'})).json();
+async function mpoll(){if(!$('mon').checked){setTimeout(mpoll,500);return;}try{const j=await (await api('/map?since='+M.next,{cache:'no-store'})).json();
  if(j.next<M.next){M.run=-1;mClear();}  // robot rebooted
  M.geo=j.geo;M.max=j.max;j.t.forEach(mAdd);M.next=j.next;M.dirty=M.dirty||j.t.length>0;
  const L=M.last;$('minfo').textContent=L?`run ${L[1]} · x ${L[3].toFixed(2)} y ${L[4].toFixed(2)} m · heading ${(L[5]*180/Math.PI).toFixed(0)}° · ${M.pts.length} points`:'no ticks yet';
@@ -188,5 +223,5 @@ $('mzo').onclick=()=>{M.zoom=Math.max(M.zoom/1.4,20);$('mfol').checked=true;M.di
 document.querySelectorAll('.msens').forEach(c=>c.onchange=()=>{MSHOW[+c.dataset.k]=c.checked;M.dirty=true;});
 window.addEventListener('resize',()=>M.dirty=true);
 mpoll();requestAnimationFrame(mDraw);
-loadParams();poll();
+if(ON_ROBOT)loadParams();poll();
 </script></body></html>)WEBPAGE";

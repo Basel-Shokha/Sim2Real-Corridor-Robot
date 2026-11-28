@@ -169,6 +169,11 @@ struct TcpOut : public Print {
     size_t write(const uint8_t* b, size_t n) override { tcpQueue((const char*)b, n, false); return n; }
 };
 static TcpOut g_tcpOut;
+#include <esp_heap_caps.h>
+#include "ble_link.h"   // Bluetooth Low Energy link (Nordic UART Service, Robot Tuner's UUIDs); USE_BLE 0 = without
+#if USE_BLE
+static bool g_ble_on = true;  // NVS "ble_on" (default ON): BLE OFF / BLE ON + REBOOT
+#endif
 
 
 // ---- Shared run state (written by commands in loop(), read by the tasks) ----
@@ -181,7 +186,7 @@ static volatile bool g_start_req = false;     // controlTask resets the logic be
 static volatile uint32_t g_last_link_ms = 0;  // last command/heartbeat (MANUAL watchdog)
 static volatile float g_manual_l = 0, g_manual_r = 0;
 static volatile float g_battery = 0;
-static volatile bool g_tel_serial = false, g_tel_tcp = false;
+static volatile bool g_tel_serial = false, g_tel_tcp = false, g_tel_ble = false;
 
 // ---- Wheel task interface (indices: 0 = left, 1 = right) ----
 struct WheelShared {
@@ -1048,6 +1053,7 @@ static const char* HELP_TEXT =
     "TEL ON|OFF (this link) | TELHDR\n"
     "CAL DIR | CAL TICKS | CAL END | CAL DRIVE <m> | CAL DIST <m> [rot_deg] | CAL SPIN <turns> | CAL TURNS <real>\n"
     "CAL MAXSPEED | CAL FF | CAL STEP [m/s] | CAL AUTOTUNE [m/s] | CAL TOF [n] [true_mm] | CAL APPLY | CAL STOP\n"
+    "PING (-> PONG usb|wifi|bluetooth) | BLE ON|OFF (+ REBOOT) | BLE STATUS\n"
     "WIFI ON (default) | WIFI OFF (+ REBOOT) | WIFI AP | WIFI STA <ssid> <password> | WIFI ALT <ssid> <password> (2nd network) | WIFI ALT OFF | WIFI STATUS | WIFI SCAN | REBOOT\n"
     "LOAD FINAL | LOAD SENSORS (sensor/timing test, motors off) | PROFILE | LOG STATUS|SUMMARY|GET|CLEAR [RUN|SENS]\n"
     "REACT [v_mps] [thr_mm] (reaction-time test: robot ~0.5 m from a wall at 10-30 deg, MODE NN|PID|LF)\n"
@@ -1117,6 +1123,14 @@ static void printStatus(Print& out) {
                (unsigned long)g_slog.count());
     out.printf("tcp: %s, tx buffered %u B, dropped %lu, send errors %lu (last errno %d)\n", (tcpClient && tcpClient.connected()) ? "connected" : "none",
                (unsigned)g_tx_len, (unsigned long)g_tx_dropped, (unsigned long)g_tx_errors, g_tx_last_errno);
+#if USE_BLE
+    if (g_ble_on) out.printf("ble %s: %s, mtu %u, tx %lu B in %lu notifications, dropped %lu, rx %lu B, connects %lu\n", g_ble.name,
+                             g_ble.connected() ? "connected" : "advertising", (unsigned)g_ble.mtu, (unsigned long)g_ble.tx_bytes,
+                             (unsigned long)g_ble.tx_notes, (unsigned long)g_ble.tx_dropped, (unsigned long)g_ble.rx_bytes, (unsigned long)g_ble.connects);
+    else out.println("ble: OFF (BLE ON + REBOOT)");
+#endif
+    out.printf("heap free %u B (lowest since boot %u B, largest block %u B)\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+               (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     out.printf("control loop (ToF data-ready): period %lu us (max %lu), compute %lu us, overruns %lu, ticks %lu, telemetry dropped %lu\n",
                (unsigned long)g_ctrl_period_us, (unsigned long)g_ctrl_period_max_us, (unsigned long)g_ctrl_compute_us,
                (unsigned long)g_ctrl_overruns, (unsigned long)g_ctrl_ticks, (unsigned long)g_tel_dropped);
@@ -1264,6 +1278,23 @@ static void handleCommand(String line, Print& out, bool* tel_flag) {
 
     if (C0 == "HELP" || C0 == "?") { out.println(HELP_TEXT); return; }
     if (C0 == "HB") return;  // heartbeat: silent (robot_link sends one every second)
+    if (C0 == "PING") {  // = Robot Tuner: which link is this?
+        const char* via = &out == (Print*)&g_tcpOut ? "wifi" : &out == (Print*)&Serial ? "usb" : "web";
+#if USE_BLE
+        if (&out == (Print*)&g_bleOut) via = "bluetooth";
+#endif
+        out.printf("PONG %s\n", via); return;
+    }
+#if USE_BLE
+    if (C0 == "BLE") {
+        char* a = arg(); String s2 = a ? String(a) : String("STATUS"); s2.toUpperCase();
+        if (s2 == "ON" || s2 == "OFF") {
+            prefs.begin("robot", false); prefs.putUInt("ble_on", s2 == "ON" ? 1 : 0); prefs.end();
+            out.printf("OK Bluetooth %s after REBOOT\n", s2 == "ON" ? "ON" : "OFF"); return;
+        }
+        out.printf("ble %s, %s\n", g_ble_on ? g_ble.name : "OFF", g_ble.connected() ? "connected" : "not connected"); return;
+    }
+#endif
     if (C0 == "STOP" || C0 == "S") {
         stopAll("STOP command");
         if (C.type != Cal::NONE) { while (g_cal_req) delay(1); g_cal_req_state = CalState(); g_cal_req = true; }
@@ -1550,6 +1581,68 @@ static String jsonEscape(const String& in) {
     for (size_t i = 0; i < in.length(); ++i) { char c = in[i]; if (c == '"' || c == '\\') o += '\\'; if (c == '\n') { o += "\\n"; continue; } if ((uint8_t)c >= 32) o += c; }
     return o;
 }
+// JSON of /tel and /log (HTTP) and of the same requests over Bluetooth (bleWeb).
+static String telJson() {
+    return "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
+                   "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
+                   "\",\"slog\":" + String((unsigned long)g_slog.count()) +
+                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rst\":\"" + String(g_reset_why) + "\",\"up_s\":" + String((unsigned long)(millis() / 1000)) + ",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
+                   ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
+}
+static String logJson(uint32_t since) {
+    String j = "{\"seq\":" + String(g_log_seq) + ",\"lines\":[";
+    uint32_t first = g_log_seq > LOGN ? g_log_seq - LOGN : 0;
+    bool comma = false;
+    for (uint32_t s = (since > first ? since : first); s < g_log_seq; ++s) {
+        j += (comma ? ",\"" : "\"") + jsonEscape(g_log[s % LOGN]) + "\""; comma = true;
+    }
+    return j + "]}";
+}
+// Map ticks newer than since, at most max_ticks of them (Bluetooth: small answers; HTTP /map streams them all).
+static String mapJson(uint32_t since, uint32_t max_ticks) {
+    uint32_t seq;
+    portENTER_CRITICAL(&mux); seq = g_map_seq; portEXIT_CRITICAL(&mux);
+    if (since > seq) since = 0;
+    if (seq - since > (uint32_t)MAPN - 8) since = seq - (MAPN - 8);
+    if (seq - since > max_ticks) since = seq - max_ticks;  // fell behind: the newest ones (the page just continues)
+    char g[200];
+    snprintf(g, sizeof g, "[[%.5f,%.5f,%.2f],[%.5f,%.5f,%.2f],[%.5f,%.5f,%.2f],%.4f,%.4f,%.4f]",
+             TOF_POSE_RIGHT, TOF_POSE_FRONT, TOF_POSE_LEFT, BODY_FRONT_M, BODY_REAR_M, BODY_WIDTH_M);
+    String j = String("{\"next\":") + String((unsigned long)seq) + ",\"max\":" + String(P.tof_max, 3) + ",\"geo\":" + g + ",\"t\":[";
+    char b[112]; bool first = true;
+    for (uint32_t i = since; i < seq && g_map_buf; ++i) {
+        MapTick t;
+        portENTER_CRITICAL(&mux); t = g_map_buf[i % MAPN]; portEXIT_CRITICAL(&mux);
+        if (t.seq != i) continue;
+        snprintf(b, sizeof b, "%s[%lu,%u,%u,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f]", first ? "" : ",", (unsigned long)t.seq,
+                 (unsigned)t.run, (unsigned)t.ok, t.x, t.y, t.th, t.mm[0] / 1000.0f, t.mm[1] / 1000.0f, t.mm[2] / 1000.0f);
+        j += b; first = false;
+    }
+    return j + "]}";
+}
+#if USE_BLE
+// The tuning page over Bluetooth (webpage.h, opened from a secure page: see firmware/newest_firmware/README.md).
+// Request: WEB <id> TEL | PARAMS | LOG <since> | MAP <since> | CMD <command line> | NNW <model text on one line>
+// Answer:  "@<id>{" line, the body (the same text / JSON as the HTTP endpoint), "@<id>}" line.
+static void bleWeb(const String& line) {
+    char what[12] = {0}; unsigned id = 0; int off = 0;
+    if (sscanf(line.c_str(), "WEB %u %11s %n", &id, what, &off) < 2) { g_bleOut.println("ERR WEB <id> TEL|PARAMS|LOG|MAP|CMD|NNW ..."); return; }
+    const char* rest = off > 0 ? line.c_str() + off : "";
+    StrPrint sp;
+    String w = String(what); w.toUpperCase();
+    if (w == "TEL") sp.s = telJson();
+    else if (w == "PARAMS") handleCommand("PARAMS", sp, nullptr);
+    else if (w == "LOG") sp.s = logJson((uint32_t)strtoul(rest, nullptr, 10));
+    else if (w == "MAP") sp.s = mapJson((uint32_t)strtoul(rest, nullptr, 10), 40);
+    else if (w == "CMD") handleCommand(String(rest), sp, nullptr);
+    else if (w == "NNW") parseNnWeights(rest, sp);
+    else sp.s = "ERR unknown WEB request";
+    g_bleOut.printf("@%u{\n", id);
+    g_bleOut.print(sp.s);
+    if (sp.s.length() && sp.s[sp.s.length() - 1] != '\n') g_bleOut.print("\n");
+    g_bleOut.printf("@%u}\n", id);
+}
+#endif
 static void setupWeb() {
     web.on("/", HTTP_GET, []() { web.send(200, "text/html", WEB_PAGE); });
     web.on("/cmd", HTTP_ANY, []() {
@@ -1558,14 +1651,8 @@ static void setupWeb() {
         web.send(200, "text/plain", sp.s);
     });
     web.on("/params", HTTP_GET, []() { StrPrint sp; handleCommand("PARAMS", sp, nullptr); web.send(200, "application/json", sp.s); });
-    web.on("/tel", HTTP_GET, []() {
-        String j = "{\"tel\":\"" + jsonEscape(g_last_tel) + "\",\"hdr\":\"" + String(TEL_HEADER) + "\",\"mode\":\"" + modeName(g_mode) +
-                   "\",\"profile\":\"" + String(g_profile == Profile::SENSORS ? "SENSORS" : "FINAL") +
-                   "\",\"slog\":" + String((unsigned long)g_slog.count()) +
-                   ",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rst\":\"" + String(g_reset_why) + "\",\"up_s\":" + String((unsigned long)(millis() / 1000)) + ",\"runid\":" + String((unsigned)g_run_id) + ",\"run\":" + String((int)g_run) + ",\"bat\":" + String((float)g_battery, 2) + ",\"logseq\":" + String(g_log_seq) +
-                   ",\"period_us\":" + String((unsigned long)g_ctrl_period_us) + ",\"overruns\":" + String((unsigned long)g_ctrl_overruns) + "}";
-        web.send(200, "application/json", j);
-    });
+    web.on("/tel", HTTP_GET, []() { web.send(200, "application/json", telJson()); });
+    web.on("/log", HTTP_GET, []() { web.send(200, "application/json", logJson(web.hasArg("since") ? web.arg("since").toInt() : 0)); });
     // Live map: ticks newer than ?since=<seq>, as [seq,run,ok,x,y,th,rR,rF,rL] (m, rad). "next" = the since for the next
     // poll; if the page fell more than MAPN ticks behind, the oldest ones are gone (it just continues).
     web.on("/map", HTTP_GET, []() {
@@ -1593,16 +1680,6 @@ static void setupWeb() {
         }
         chunk += "]}";
         web.sendContent(chunk);
-    });
-    web.on("/log", HTTP_GET, []() {
-        uint32_t since = web.hasArg("since") ? web.arg("since").toInt() : 0;
-        String j = "{\"seq\":" + String(g_log_seq) + ",\"lines\":[";
-        uint32_t first = g_log_seq > LOGN ? g_log_seq - LOGN : 0;
-        bool comma = false;
-        for (uint32_t s = (since > first ? since : first); s < g_log_seq; ++s) {
-            j += (comma ? ",\"" : "\"") + jsonEscape(g_log[s % LOGN]) + "\""; comma = true;
-        }
-        web.send(200, "application/json", j + "]}");
     });
     // The FINAL run log as CSV. /runlog.csv = everything in flash; /runlog.csv?run=N = only run (log segment) N, with
     // readable controller columns added; ?run=last = the newest segment that has records. Download file name:
@@ -1747,6 +1824,10 @@ void setup() {
 
     prefs.begin("robot", true); g_wifi_on = prefs.getUInt("wifi_on", 1) == 1; prefs.end();
     if (g_wifi_on) { setupWifi(); setupWeb(); }
+#if USE_BLE
+    prefs.begin("robot", true); g_ble_on = prefs.getUInt("ble_on", 1) == 1; prefs.end();
+    if (g_ble_on) { g_ble.begin(); Serial.printf("Bluetooth LE: %s (Nordic UART Service)\n", g_ble.name); }
+#endif
     else {  // default: no radio at all. Everything goes over the USB cable (get_log.bat, robot_link.py, Serial Monitor).
         WiFi.mode(WIFI_OFF); g_ip = "WiFi off";
         Serial.println("WiFi OFF (USB serial only). WIFI ON + REBOOT turns it on.");
@@ -1765,6 +1846,9 @@ static void logLine(const char* s) {
     g_log[g_log_seq % LOGN] = s; g_log_seq++;
     Serial.println(s);
     tcpQueueLine(s, false);
+#if USE_BLE
+    if (g_ble_on) g_ble.queueLine(s, false);
+#endif
 }
 
 static void serviceStopPort() {
@@ -1820,6 +1904,27 @@ void loop() {
         g_tel_tcp = false;
         if (g_run && g_mode == Mode::MANUAL) stopAll("TCP link closed");
     }
+#if USE_BLE
+    // Commands: Bluetooth (same protocol; "WEB <id> ..." = a request of the tuning page, see bleWeb)
+    if (g_ble_on) {
+        static String bleLine; static bool was = false;
+        bool now = g_ble.connected();
+        if (now != was) {
+            was = now; bleLine = "";
+            logLine(now ? "LINK bluetooth connected" : "LINK bluetooth disconnected");
+            if (!now) { g_tel_ble = false; if (g_run && g_mode == Mode::MANUAL) stopAll("Bluetooth link closed"); }
+        }
+        for (int c; (c = g_ble.read()) >= 0;) {
+            if (c == '\n' || c == '\r') {
+                if (bleLine.length()) {
+                    if (bleLine.startsWith("WEB ")) bleWeb(bleLine);
+                    else { bool f = g_tel_ble; handleCommand(bleLine, g_bleOut, &f); g_tel_ble = f; }
+                }
+                bleLine = "";
+            } else if (bleLine.length() < 1500) bleLine += (char)c;
+        }
+    }
+#endif
     if (g_wifi_on) web.handleClient();
 
     // Messages and telemetry from the tasks
@@ -1830,6 +1935,9 @@ void loop() {
         // 50 lines/s do not fit through 115200 baud: drop a line rather than block (use TCP for full logs).
         if (g_tel_serial) { if (Serial.availableForWrite() > (int)strlen(l.s) + 2) Serial.println(l.s); else g_tel_dropped++; }
         if (g_tel_tcp) tcpQueueLine(l.s, true);
+#if USE_BLE
+        if (g_tel_ble) g_ble.queueLine(l.s, true);
+#endif
     }
     serviceSensorRecords();
     serviceRunRecords();
