@@ -1,0 +1,10 @@
+{
+ "selection_crash_1x": {
+  "old": 24.166666666666668,
+  "dagger": 24.166666666666668,
+  "es": 24.166666666666668
+ },
+ "chosen": "old",
+ "improved": false,
+ "t_ref": "0.11"
+}

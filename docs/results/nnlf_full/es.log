@@ -1,0 +1,375 @@
+NN-map: 482 weights, 72 tracks, 4 threads, control period 36 ms
+resumed from start.txt
+[ES start] crash 80/288, finished 201
+[ES gen 5 | 19s] mean reward 6719, crashed 470/1152 perturbed episodes
+[ES gen 10 | 36s] mean reward 7664, crashed 426/1152 perturbed episodes | eval crash 88/288, finished 193, mean finish 16.94 s
+[ES gen 15 | 56s] mean reward 9746, crashed 281/1152 perturbed episodes
+[ES gen 20 | 70s] mean reward 8959, crashed 389/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.97 s  -> saved
+[ES gen 25 | 92s] mean reward 6654, crashed 498/1152 perturbed episodes
+[ES gen 30 | 114s] mean reward 9151, crashed 334/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.95 s
+[ES gen 35 | 139s] mean reward 10237, crashed 290/1152 perturbed episodes
+[ES gen 40 | 156s] mean reward 7942, crashed 418/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.88 s
+[ES gen 45 | 177s] mean reward 8112, crashed 363/1152 perturbed episodes
+[ES gen 50 | 197s] mean reward 7065, crashed 501/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.80 s
+[ES gen 55 | 214s] mean reward 6997, crashed 463/1152 perturbed episodes
+[ES gen 60 | 236s] mean reward 9783, crashed 260/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.82 s  -> saved
+[ES gen 65 | 255s] mean reward 8474, crashed 381/1152 perturbed episodes
+[ES gen 70 | 278s] mean reward 7326, crashed 432/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.85 s
+[ES gen 75 | 304s] mean reward 5833, crashed 538/1152 perturbed episodes
+[ES gen 80 | 320s] mean reward 9888, crashed 279/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.80 s
+[ES gen 85 | 345s] mean reward 8063, crashed 404/1152 perturbed episodes
+[ES gen 90 | 360s] mean reward 7483, crashed 439/1152 perturbed episodes | eval crash 88/288, finished 193, mean finish 16.79 s
+[ES gen 95 | 381s] mean reward 8824, crashed 400/1152 perturbed episodes
+[ES gen 100 | 403s] mean reward 9398, crashed 312/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.76 s  -> saved
+[ES gen 105 | 424s] mean reward 6761, crashed 487/1152 perturbed episodes
+[ES gen 110 | 440s] mean reward 8924, crashed 315/1152 perturbed episodes | eval crash 89/288, finished 192, mean finish 16.80 s
+[ES gen 115 | 458s] mean reward 8123, crashed 363/1152 perturbed episodes
+[ES gen 120 | 479s] mean reward 8117, crashed 388/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.87 s
+[ES gen 125 | 499s] mean reward 10806, crashed 287/1152 perturbed episodes
+[ES gen 130 | 516s] mean reward 9034, crashed 364/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.88 s
+[ES gen 135 | 533s] mean reward 9317, crashed 353/1152 perturbed episodes
+[ES gen 140 | 549s] mean reward 7430, crashed 471/1152 perturbed episodes | eval crash 87/288, finished 194, mean finish 16.83 s
+[ES gen 145 | 569s] mean reward 6490, crashed 534/1152 perturbed episodes
+[ES gen 150 | 589s] mean reward 5602, crashed 551/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.81 s
+[ES gen 155 | 611s] mean reward 8988, crashed 348/1152 perturbed episodes
+[ES gen 160 | 626s] mean reward 5019, crashed 615/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.82 s
+[ES gen 165 | 648s] mean reward 7311, crashed 458/1152 perturbed episodes
+[ES gen 170 | 668s] mean reward 10581, crashed 274/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.88 s
+[ES gen 175 | 684s] mean reward 8415, crashed 353/1152 perturbed episodes
+[ES gen 180 | 698s] mean reward 9784, crashed 282/1152 perturbed episodes | eval crash 73/288, finished 208, mean finish 16.83 s  -> saved
+[ES gen 185 | 713s] mean reward 9619, crashed 311/1152 perturbed episodes
+[ES gen 190 | 731s] mean reward 9785, crashed 293/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.83 s
+[ES gen 195 | 754s] mean reward 9641, crashed 330/1152 perturbed episodes
+[ES gen 200 | 775s] mean reward 6795, crashed 496/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.78 s
+[ES gen 205 | 793s] mean reward 8283, crashed 410/1152 perturbed episodes
+[ES gen 210 | 810s] mean reward 7406, crashed 482/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.75 s
+[ES gen 215 | 837s] mean reward 10146, crashed 293/1152 perturbed episodes
+[ES gen 220 | 855s] mean reward 8399, crashed 397/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.79 s
+[ES gen 225 | 880s] mean reward 8475, crashed 397/1152 perturbed episodes
+[ES gen 230 | 901s] mean reward 10145, crashed 323/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 16.74 s
+[ES gen 235 | 916s] mean reward 5510, crashed 541/1152 perturbed episodes
+[ES gen 240 | 931s] mean reward 8385, crashed 420/1152 perturbed episodes | eval crash 77/288, finished 204, mean finish 16.81 s
+[ES gen 245 | 950s] mean reward 10589, crashed 290/1152 perturbed episodes
+[ES gen 250 | 972s] mean reward 9476, crashed 330/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.78 s
+[ES gen 255 | 992s] mean reward 10310, crashed 297/1152 perturbed episodes
+[ES gen 260 | 1012s] mean reward 11025, crashed 206/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.78 s
+[ES gen 265 | 1033s] mean reward 11071, crashed 247/1152 perturbed episodes
+[ES gen 270 | 1050s] mean reward 7996, crashed 388/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.70 s
+[ES gen 275 | 1067s] mean reward 8310, crashed 453/1152 perturbed episodes
+[ES gen 280 | 1088s] mean reward 8099, crashed 395/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.74 s
+[ES gen 285 | 1107s] mean reward 9106, crashed 335/1152 perturbed episodes
+[ES gen 290 | 1127s] mean reward 10033, crashed 324/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.73 s
+[ES gen 295 | 1144s] mean reward 6864, crashed 454/1152 perturbed episodes
+[ES gen 300 | 1157s] mean reward 8536, crashed 422/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.76 s
+[ES gen 305 | 1182s] mean reward 10074, crashed 306/1152 perturbed episodes
+[ES gen 310 | 1199s] mean reward 6303, crashed 516/1152 perturbed episodes | eval crash 78/288, finished 204, mean finish 16.83 s
+[ES gen 315 | 1217s] mean reward 6965, crashed 540/1152 perturbed episodes
+[ES gen 320 | 1235s] mean reward 9859, crashed 306/1152 perturbed episodes | eval crash 91/288, finished 190, mean finish 16.92 s
+[ES gen 325 | 1260s] mean reward 7902, crashed 381/1152 perturbed episodes
+[ES gen 330 | 1279s] mean reward 6545, crashed 547/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.83 s
+[ES gen 335 | 1302s] mean reward 10968, crashed 260/1152 perturbed episodes
+[ES gen 340 | 1322s] mean reward 10370, crashed 230/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 16.85 s
+[ES gen 345 | 1343s] mean reward 8198, crashed 410/1152 perturbed episodes
+[ES gen 350 | 1363s] mean reward 10251, crashed 277/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.80 s
+[ES gen 355 | 1385s] mean reward 10144, crashed 300/1152 perturbed episodes
+[ES gen 360 | 1405s] mean reward 8816, crashed 358/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.75 s
+[ES gen 365 | 1421s] mean reward 8278, crashed 401/1152 perturbed episodes
+[ES gen 370 | 1441s] mean reward 7903, crashed 390/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.75 s
+[ES gen 375 | 1458s] mean reward 10259, crashed 309/1152 perturbed episodes
+[ES gen 380 | 1475s] mean reward 8282, crashed 404/1152 perturbed episodes | eval crash 82/288, finished 199, mean finish 16.79 s
+[ES gen 385 | 1490s] mean reward 7958, crashed 455/1152 perturbed episodes
+[ES gen 390 | 1510s] mean reward 7474, crashed 416/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.83 s
+[ES gen 395 | 1530s] mean reward 9931, crashed 283/1152 perturbed episodes
+[ES gen 400 | 1548s] mean reward 10012, crashed 292/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.78 s
+[ES gen 405 | 1566s] mean reward 11220, crashed 202/1152 perturbed episodes
+[ES gen 410 | 1587s] mean reward 10259, crashed 258/1152 perturbed episodes | eval crash 82/288, finished 199, mean finish 16.82 s
+[ES gen 415 | 1606s] mean reward 8979, crashed 400/1152 perturbed episodes
+[ES gen 420 | 1628s] mean reward 9741, crashed 303/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.82 s
+[ES gen 425 | 1651s] mean reward 6485, crashed 529/1152 perturbed episodes
+[ES gen 430 | 1672s] mean reward 8971, crashed 348/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.91 s
+[ES gen 435 | 1691s] mean reward 8648, crashed 381/1152 perturbed episodes
+[ES gen 440 | 1713s] mean reward 10642, crashed 278/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.91 s
+[ES gen 445 | 1735s] mean reward 8916, crashed 354/1152 perturbed episodes
+[ES gen 450 | 1757s] mean reward 6822, crashed 496/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 17.09 s
+[ES gen 455 | 1775s] mean reward 7893, crashed 414/1152 perturbed episodes
+[ES gen 460 | 1796s] mean reward 7898, crashed 394/1152 perturbed episodes | eval crash 77/288, finished 204, mean finish 16.88 s
+[ES gen 465 | 1814s] mean reward 10861, crashed 263/1152 perturbed episodes
+[ES gen 470 | 1831s] mean reward 8142, crashed 365/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 17.00 s
+[ES gen 475 | 1853s] mean reward 10754, crashed 257/1152 perturbed episodes
+[ES gen 480 | 1872s] mean reward 6024, crashed 539/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.86 s
+[ES gen 485 | 1894s] mean reward 8515, crashed 409/1152 perturbed episodes
+[ES gen 490 | 1912s] mean reward 6431, crashed 555/1152 perturbed episodes | eval crash 73/288, finished 208, mean finish 16.84 s
+[ES gen 495 | 1933s] mean reward 8328, crashed 367/1152 perturbed episodes
+[ES gen 500 | 1950s] mean reward 8217, crashed 412/1152 perturbed episodes | eval crash 74/288, finished 207, mean finish 16.89 s
+[ES gen 505 | 1972s] mean reward 9437, crashed 326/1152 perturbed episodes
+[ES gen 510 | 1992s] mean reward 7521, crashed 479/1152 perturbed episodes | eval crash 82/288, finished 199, mean finish 16.88 s
+[ES gen 515 | 2015s] mean reward 8944, crashed 338/1152 perturbed episodes
+[ES gen 520 | 2032s] mean reward 6047, crashed 482/1152 perturbed episodes | eval crash 79/288, finished 203, mean finish 16.92 s
+[ES gen 525 | 2049s] mean reward 9346, crashed 335/1152 perturbed episodes
+[ES gen 530 | 2067s] mean reward 10243, crashed 308/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.86 s
+[ES gen 535 | 2092s] mean reward 6694, crashed 421/1152 perturbed episodes
+[ES gen 540 | 2111s] mean reward 7844, crashed 432/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.84 s
+[ES gen 545 | 2135s] mean reward 10734, crashed 257/1152 perturbed episodes
+[ES gen 550 | 2151s] mean reward 7074, crashed 496/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.90 s
+[ES gen 555 | 2174s] mean reward 10199, crashed 300/1152 perturbed episodes
+[ES gen 560 | 2193s] mean reward 8124, crashed 434/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.80 s
+[ES gen 565 | 2214s] mean reward 5234, crashed 603/1152 perturbed episodes
+[ES gen 570 | 2235s] mean reward 9497, crashed 342/1152 perturbed episodes | eval crash 74/288, finished 207, mean finish 16.88 s
+[ES gen 575 | 2254s] mean reward 8799, crashed 292/1152 perturbed episodes
+[ES gen 580 | 2274s] mean reward 7639, crashed 430/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.81 s
+[ES gen 585 | 2295s] mean reward 7656, crashed 428/1152 perturbed episodes
+[ES gen 590 | 2313s] mean reward 8319, crashed 404/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.74 s
+[ES gen 595 | 2338s] mean reward 8024, crashed 400/1152 perturbed episodes
+[ES gen 600 | 2351s] mean reward 8174, crashed 370/1152 perturbed episodes | eval crash 89/288, finished 192, mean finish 16.94 s
+[ES gen 605 | 2373s] mean reward 8818, crashed 379/1152 perturbed episodes
+[ES gen 610 | 2391s] mean reward 7392, crashed 402/1152 perturbed episodes | eval crash 88/288, finished 194, mean finish 16.91 s
+[ES gen 615 | 2418s] mean reward 8338, crashed 393/1152 perturbed episodes
+[ES gen 620 | 2434s] mean reward 9630, crashed 340/1152 perturbed episodes | eval crash 92/288, finished 189, mean finish 16.87 s
+[ES gen 625 | 2450s] mean reward 10421, crashed 227/1152 perturbed episodes
+[ES gen 630 | 2472s] mean reward 10928, crashed 275/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.83 s
+[ES gen 635 | 2494s] mean reward 8943, crashed 331/1152 perturbed episodes
+[ES gen 640 | 2512s] mean reward 6680, crashed 511/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.88 s
+[ES gen 645 | 2534s] mean reward 9688, crashed 295/1152 perturbed episodes
+[ES gen 650 | 2553s] mean reward 10828, crashed 150/1152 perturbed episodes | eval crash 73/288, finished 208, mean finish 16.84 s
+[ES gen 655 | 2575s] mean reward 8639, crashed 410/1152 perturbed episodes
+[ES gen 660 | 2591s] mean reward 11482, crashed 241/1152 perturbed episodes | eval crash 92/288, finished 189, mean finish 16.81 s
+[ES gen 665 | 2608s] mean reward 9316, crashed 319/1152 perturbed episodes
+[ES gen 670 | 2631s] mean reward 11136, crashed 222/1152 perturbed episodes | eval crash 70/288, finished 211, mean finish 16.76 s  -> saved
+[ES gen 675 | 2651s] mean reward 10792, crashed 215/1152 perturbed episodes
+[ES gen 680 | 2669s] mean reward 8458, crashed 372/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.74 s
+[ES gen 685 | 2691s] mean reward 8189, crashed 351/1152 perturbed episodes
+[ES gen 690 | 2710s] mean reward 7907, crashed 456/1152 perturbed episodes | eval crash 75/288, finished 207, mean finish 16.67 s
+[ES gen 695 | 2728s] mean reward 9437, crashed 290/1152 perturbed episodes
+[ES gen 700 | 2748s] mean reward 8280, crashed 369/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.67 s
+[ES gen 705 | 2773s] mean reward 8072, crashed 449/1152 perturbed episodes
+[ES gen 710 | 2792s] mean reward 9489, crashed 317/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.70 s
+[ES gen 715 | 2812s] mean reward 10417, crashed 268/1152 perturbed episodes
+[ES gen 720 | 2829s] mean reward 8432, crashed 375/1152 perturbed episodes | eval crash 88/288, finished 193, mean finish 16.74 s
+[ES gen 725 | 2848s] mean reward 7375, crashed 443/1152 perturbed episodes
+[ES gen 730 | 2866s] mean reward 7540, crashed 469/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.72 s
+[ES gen 735 | 2886s] mean reward 11807, crashed 226/1152 perturbed episodes
+[ES gen 740 | 2909s] mean reward 9354, crashed 368/1152 perturbed episodes | eval crash 89/288, finished 192, mean finish 16.71 s
+[ES gen 745 | 2928s] mean reward 10006, crashed 300/1152 perturbed episodes
+[ES gen 750 | 2949s] mean reward 10689, crashed 279/1152 perturbed episodes | eval crash 69/288, finished 212, mean finish 16.75 s  -> saved
+[ES gen 755 | 2968s] mean reward 7977, crashed 453/1152 perturbed episodes
+[ES gen 760 | 2993s] mean reward 8569, crashed 348/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.74 s
+[ES gen 765 | 3009s] mean reward 7768, crashed 489/1152 perturbed episodes
+[ES gen 770 | 3024s] mean reward 8824, crashed 351/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.78 s
+[ES gen 775 | 3043s] mean reward 7954, crashed 435/1152 perturbed episodes
+[ES gen 780 | 3063s] mean reward 9273, crashed 317/1152 perturbed episodes | eval crash 82/288, finished 200, mean finish 16.83 s
+[ES gen 785 | 3082s] mean reward 7649, crashed 470/1152 perturbed episodes
+[ES gen 790 | 3098s] mean reward 8979, crashed 328/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.82 s
+[ES gen 795 | 3116s] mean reward 9169, crashed 340/1152 perturbed episodes
+[ES gen 800 | 3134s] mean reward 8079, crashed 420/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 16.80 s
+[ES gen 805 | 3152s] mean reward 7450, crashed 435/1152 perturbed episodes
+[ES gen 810 | 3177s] mean reward 12330, crashed 202/1152 perturbed episodes | eval crash 87/288, finished 194, mean finish 16.80 s
+[ES gen 815 | 3196s] mean reward 9873, crashed 336/1152 perturbed episodes
+[ES gen 820 | 3213s] mean reward 9780, crashed 352/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.86 s
+[ES gen 825 | 3226s] mean reward 8413, crashed 396/1152 perturbed episodes
+[ES gen 830 | 3246s] mean reward 6534, crashed 499/1152 perturbed episodes | eval crash 77/288, finished 204, mean finish 16.78 s
+[ES gen 835 | 3263s] mean reward 9509, crashed 357/1152 perturbed episodes
+[ES gen 840 | 3287s] mean reward 10800, crashed 282/1152 perturbed episodes | eval crash 87/288, finished 194, mean finish 16.78 s
+[ES gen 845 | 3309s] mean reward 9659, crashed 344/1152 perturbed episodes
+[ES gen 850 | 3326s] mean reward 8305, crashed 380/1152 perturbed episodes | eval crash 88/288, finished 193, mean finish 16.76 s
+[ES gen 855 | 3345s] mean reward 8073, crashed 386/1152 perturbed episodes
+[ES gen 860 | 3361s] mean reward 6626, crashed 446/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.77 s
+[ES gen 865 | 3380s] mean reward 10301, crashed 259/1152 perturbed episodes
+[ES gen 870 | 3400s] mean reward 8847, crashed 413/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.77 s
+[ES gen 875 | 3421s] mean reward 9848, crashed 272/1152 perturbed episodes
+[ES gen 880 | 3438s] mean reward 9717, crashed 312/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.78 s
+[ES gen 885 | 3456s] mean reward 9247, crashed 334/1152 perturbed episodes
+[ES gen 890 | 3472s] mean reward 8402, crashed 404/1152 perturbed episodes | eval crash 74/288, finished 207, mean finish 16.72 s
+[ES gen 895 | 3492s] mean reward 7950, crashed 383/1152 perturbed episodes
+[ES gen 900 | 3507s] mean reward 9046, crashed 357/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.84 s
+[ES gen 905 | 3531s] mean reward 10826, crashed 295/1152 perturbed episodes
+[ES gen 910 | 3554s] mean reward 8627, crashed 367/1152 perturbed episodes | eval crash 77/288, finished 204, mean finish 16.85 s
+[ES gen 915 | 3574s] mean reward 7708, crashed 408/1152 perturbed episodes
+[ES gen 920 | 3595s] mean reward 8410, crashed 441/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.74 s
+[ES gen 925 | 3618s] mean reward 9818, crashed 283/1152 perturbed episodes
+[ES gen 930 | 3637s] mean reward 9189, crashed 334/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.79 s
+[ES gen 935 | 3654s] mean reward 7876, crashed 437/1152 perturbed episodes
+[ES gen 940 | 3673s] mean reward 9219, crashed 339/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.82 s
+[ES gen 945 | 3697s] mean reward 9392, crashed 330/1152 perturbed episodes
+[ES gen 950 | 3719s] mean reward 10332, crashed 292/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.79 s
+[ES gen 955 | 3743s] mean reward 7905, crashed 418/1152 perturbed episodes
+[ES gen 960 | 3763s] mean reward 7192, crashed 427/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.80 s
+[ES gen 965 | 3788s] mean reward 8790, crashed 379/1152 perturbed episodes
+[ES gen 970 | 3806s] mean reward 8820, crashed 401/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.78 s
+[ES gen 975 | 3828s] mean reward 6538, crashed 518/1152 perturbed episodes
+[ES gen 980 | 3851s] mean reward 10911, crashed 259/1152 perturbed episodes | eval crash 88/288, finished 193, mean finish 16.85 s
+[ES gen 985 | 3869s] mean reward 9081, crashed 346/1152 perturbed episodes
+[ES gen 990 | 3890s] mean reward 4919, crashed 597/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.77 s
+[ES gen 995 | 3911s] mean reward 9403, crashed 306/1152 perturbed episodes
+[ES gen 1000 | 3927s] mean reward 11233, crashed 234/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 16.83 s
+[ES gen 1005 | 3948s] mean reward 9334, crashed 383/1152 perturbed episodes
+[ES gen 1010 | 3969s] mean reward 7109, crashed 487/1152 perturbed episodes | eval crash 80/288, finished 201, mean finish 16.73 s
+[ES gen 1015 | 3985s] mean reward 7523, crashed 461/1152 perturbed episodes
+[ES gen 1020 | 4003s] mean reward 6668, crashed 463/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.68 s
+[ES gen 1025 | 4023s] mean reward 8286, crashed 420/1152 perturbed episodes
+[ES gen 1030 | 4044s] mean reward 9736, crashed 355/1152 perturbed episodes | eval crash 79/288, finished 202, mean finish 16.72 s
+[ES gen 1035 | 4060s] mean reward 11668, crashed 198/1152 perturbed episodes
+[ES gen 1040 | 4082s] mean reward 9848, crashed 277/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.70 s
+[ES gen 1045 | 4103s] mean reward 9844, crashed 350/1152 perturbed episodes
+[ES gen 1050 | 4120s] mean reward 8856, crashed 377/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.76 s
+[ES gen 1055 | 4141s] mean reward 9611, crashed 349/1152 perturbed episodes
+[ES gen 1060 | 4156s] mean reward 8555, crashed 412/1152 perturbed episodes | eval crash 78/288, finished 203, mean finish 16.69 s
+[ES gen 1065 | 4174s] mean reward 7995, crashed 446/1152 perturbed episodes
+[ES gen 1070 | 4196s] mean reward 10303, crashed 295/1152 perturbed episodes | eval crash 89/288, finished 192, mean finish 16.71 s
+[ES gen 1075 | 4215s] mean reward 6605, crashed 534/1152 perturbed episodes
+[ES gen 1080 | 4228s] mean reward 8202, crashed 392/1152 perturbed episodes | eval crash 81/288, finished 200, mean finish 16.69 s
+[ES gen 1085 | 4250s] mean reward 8544, crashed 404/1152 perturbed episodes
+[ES gen 1090 | 4270s] mean reward 8952, crashed 364/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.75 s
+[ES gen 1095 | 4286s] mean reward 7302, crashed 448/1152 perturbed episodes
+[ES gen 1100 | 4307s] mean reward 8933, crashed 388/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.80 s
+[ES gen 1105 | 4325s] mean reward 7841, crashed 415/1152 perturbed episodes
+[ES gen 1110 | 4342s] mean reward 9046, crashed 348/1152 perturbed episodes | eval crash 87/288, finished 194, mean finish 16.67 s
+[ES gen 1115 | 4362s] mean reward 7930, crashed 391/1152 perturbed episodes
+[ES gen 1120 | 4385s] mean reward 8768, crashed 362/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.73 s
+[ES gen 1125 | 4405s] mean reward 9974, crashed 330/1152 perturbed episodes
+[ES gen 1130 | 4428s] mean reward 9482, crashed 308/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.74 s
+[ES gen 1135 | 4448s] mean reward 8143, crashed 420/1152 perturbed episodes
+[ES gen 1140 | 4469s] mean reward 7534, crashed 439/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.65 s
+[ES gen 1145 | 4490s] mean reward 9934, crashed 268/1152 perturbed episodes
+[ES gen 1150 | 4512s] mean reward 6782, crashed 506/1152 perturbed episodes | eval crash 92/288, finished 189, mean finish 16.79 s
+[ES gen 1155 | 4533s] mean reward 11605, crashed 243/1152 perturbed episodes
+[ES gen 1160 | 4548s] mean reward 9766, crashed 322/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.75 s
+[ES gen 1165 | 4567s] mean reward 8312, crashed 332/1152 perturbed episodes
+[ES gen 1170 | 4587s] mean reward 8580, crashed 401/1152 perturbed episodes | eval crash 82/288, finished 199, mean finish 16.82 s
+[ES gen 1175 | 4608s] mean reward 6937, crashed 521/1152 perturbed episodes
+[ES gen 1180 | 4630s] mean reward 7837, crashed 380/1152 perturbed episodes | eval crash 90/288, finished 192, mean finish 16.68 s
+[ES gen 1185 | 4654s] mean reward 5547, crashed 602/1152 perturbed episodes
+[ES gen 1190 | 4677s] mean reward 11328, crashed 210/1152 perturbed episodes | eval crash 95/288, finished 186, mean finish 16.77 s
+[ES gen 1195 | 4695s] mean reward 3935, crashed 649/1152 perturbed episodes
+[ES gen 1200 | 4710s] mean reward 7754, crashed 414/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.79 s
+[ES gen 1205 | 4731s] mean reward 9444, crashed 313/1152 perturbed episodes
+[ES gen 1210 | 4749s] mean reward 8860, crashed 347/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.70 s
+[ES gen 1215 | 4769s] mean reward 9000, crashed 358/1152 perturbed episodes
+[ES gen 1220 | 4794s] mean reward 9649, crashed 273/1152 perturbed episodes | eval crash 78/288, finished 204, mean finish 16.71 s
+[ES gen 1225 | 4813s] mean reward 9556, crashed 334/1152 perturbed episodes
+[ES gen 1230 | 4836s] mean reward 8298, crashed 429/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.73 s
+[ES gen 1235 | 4858s] mean reward 5754, crashed 541/1152 perturbed episodes
+[ES gen 1240 | 4871s] mean reward 5384, crashed 581/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.74 s
+[ES gen 1245 | 4891s] mean reward 7359, crashed 447/1152 perturbed episodes
+[ES gen 1250 | 4910s] mean reward 8472, crashed 317/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.78 s
+[ES gen 1255 | 4930s] mean reward 9206, crashed 352/1152 perturbed episodes
+[ES gen 1260 | 4948s] mean reward 6213, crashed 558/1152 perturbed episodes | eval crash 91/288, finished 191, mean finish 16.83 s
+[ES gen 1265 | 4970s] mean reward 8938, crashed 371/1152 perturbed episodes
+[ES gen 1270 | 4992s] mean reward 9079, crashed 373/1152 perturbed episodes | eval crash 87/288, finished 195, mean finish 16.72 s
+[ES gen 1275 | 5009s] mean reward 8101, crashed 433/1152 perturbed episodes
+[ES gen 1280 | 5035s] mean reward 8457, crashed 399/1152 perturbed episodes | eval crash 77/288, finished 205, mean finish 16.80 s
+[ES gen 1285 | 5049s] mean reward 7654, crashed 488/1152 perturbed episodes
+[ES gen 1290 | 5066s] mean reward 8888, crashed 414/1152 perturbed episodes | eval crash 75/288, finished 207, mean finish 16.81 s
+[ES gen 1295 | 5084s] mean reward 8459, crashed 437/1152 perturbed episodes
+[ES gen 1300 | 5100s] mean reward 9801, crashed 282/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.68 s
+[ES gen 1305 | 5122s] mean reward 8261, crashed 397/1152 perturbed episodes
+[ES gen 1310 | 5138s] mean reward 9653, crashed 304/1152 perturbed episodes | eval crash 82/288, finished 200, mean finish 16.73 s
+[ES gen 1315 | 5159s] mean reward 8611, crashed 356/1152 perturbed episodes
+[ES gen 1320 | 5182s] mean reward 7883, crashed 413/1152 perturbed episodes | eval crash 82/288, finished 200, mean finish 16.70 s
+[ES gen 1325 | 5202s] mean reward 10254, crashed 260/1152 perturbed episodes
+[ES gen 1330 | 5223s] mean reward 9332, crashed 322/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.65 s
+[ES gen 1335 | 5245s] mean reward 8766, crashed 366/1152 perturbed episodes
+[ES gen 1340 | 5266s] mean reward 7894, crashed 407/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.66 s
+[ES gen 1345 | 5288s] mean reward 7893, crashed 453/1152 perturbed episodes
+[ES gen 1350 | 5305s] mean reward 9895, crashed 306/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.80 s
+[ES gen 1355 | 5325s] mean reward 7486, crashed 451/1152 perturbed episodes
+[ES gen 1360 | 5345s] mean reward 10240, crashed 253/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.76 s
+[ES gen 1365 | 5360s] mean reward 5653, crashed 571/1152 perturbed episodes
+[ES gen 1370 | 5380s] mean reward 7246, crashed 451/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.79 s
+[ES gen 1375 | 5394s] mean reward 8988, crashed 390/1152 perturbed episodes
+[ES gen 1380 | 5411s] mean reward 9258, crashed 345/1152 perturbed episodes | eval crash 79/288, finished 203, mean finish 16.81 s
+[ES gen 1385 | 5434s] mean reward 9568, crashed 266/1152 perturbed episodes
+[ES gen 1390 | 5456s] mean reward 9004, crashed 420/1152 perturbed episodes | eval crash 85/288, finished 197, mean finish 16.79 s
+[ES gen 1395 | 5478s] mean reward 6480, crashed 488/1152 perturbed episodes
+[ES gen 1400 | 5498s] mean reward 10362, crashed 327/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.82 s
+[ES gen 1405 | 5512s] mean reward 7507, crashed 456/1152 perturbed episodes
+[ES gen 1410 | 5527s] mean reward 9960, crashed 294/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.79 s
+[ES gen 1415 | 5548s] mean reward 7685, crashed 430/1152 perturbed episodes
+[ES gen 1420 | 5567s] mean reward 7250, crashed 408/1152 perturbed episodes | eval crash 88/288, finished 194, mean finish 16.93 s
+[ES gen 1425 | 5585s] mean reward 10185, crashed 277/1152 perturbed episodes
+[ES gen 1430 | 5600s] mean reward 10630, crashed 204/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.84 s
+[ES gen 1435 | 5620s] mean reward 9043, crashed 305/1152 perturbed episodes
+[ES gen 1440 | 5637s] mean reward 8527, crashed 382/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.82 s
+[ES gen 1445 | 5655s] mean reward 8838, crashed 352/1152 perturbed episodes
+[ES gen 1450 | 5671s] mean reward 9039, crashed 344/1152 perturbed episodes | eval crash 94/288, finished 188, mean finish 16.78 s
+[ES gen 1455 | 5692s] mean reward 7763, crashed 426/1152 perturbed episodes
+[ES gen 1460 | 5711s] mean reward 9399, crashed 350/1152 perturbed episodes | eval crash 87/288, finished 195, mean finish 16.82 s
+[ES gen 1465 | 5730s] mean reward 10255, crashed 308/1152 perturbed episodes
+[ES gen 1470 | 5750s] mean reward 11051, crashed 224/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.79 s
+[ES gen 1475 | 5765s] mean reward 10908, crashed 274/1152 perturbed episodes
+[ES gen 1480 | 5782s] mean reward 9204, crashed 331/1152 perturbed episodes | eval crash 86/288, finished 196, mean finish 16.85 s
+[ES gen 1485 | 5801s] mean reward 7900, crashed 432/1152 perturbed episodes
+[ES gen 1490 | 5818s] mean reward 8204, crashed 432/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.87 s
+[ES gen 1495 | 5837s] mean reward 10682, crashed 281/1152 perturbed episodes
+[ES gen 1500 | 5857s] mean reward 9139, crashed 390/1152 perturbed episodes | eval crash 82/288, finished 200, mean finish 16.82 s
+[ES gen 1505 | 5874s] mean reward 9610, crashed 316/1152 perturbed episodes
+[ES gen 1510 | 5900s] mean reward 7800, crashed 446/1152 perturbed episodes | eval crash 87/288, finished 195, mean finish 16.90 s
+[ES gen 1515 | 5916s] mean reward 9490, crashed 335/1152 perturbed episodes
+[ES gen 1520 | 5935s] mean reward 7667, crashed 455/1152 perturbed episodes | eval crash 86/288, finished 196, mean finish 16.90 s
+[ES gen 1525 | 5955s] mean reward 8537, crashed 363/1152 perturbed episodes
+[ES gen 1530 | 5971s] mean reward 7778, crashed 418/1152 perturbed episodes | eval crash 86/288, finished 196, mean finish 16.85 s
+[ES gen 1535 | 5986s] mean reward 8496, crashed 413/1152 perturbed episodes
+[ES gen 1540 | 6008s] mean reward 8262, crashed 410/1152 perturbed episodes | eval crash 91/288, finished 191, mean finish 16.82 s
+[ES gen 1545 | 6030s] mean reward 6802, crashed 540/1152 perturbed episodes
+[ES gen 1550 | 6047s] mean reward 6881, crashed 493/1152 perturbed episodes | eval crash 81/288, finished 201, mean finish 16.75 s
+[ES gen 1555 | 6068s] mean reward 9636, crashed 338/1152 perturbed episodes
+[ES gen 1560 | 6084s] mean reward 9752, crashed 308/1152 perturbed episodes | eval crash 77/288, finished 205, mean finish 16.67 s
+[ES gen 1565 | 6099s] mean reward 7426, crashed 425/1152 perturbed episodes
+[ES gen 1570 | 6119s] mean reward 9712, crashed 304/1152 perturbed episodes | eval crash 78/288, finished 204, mean finish 16.68 s
+[ES gen 1575 | 6136s] mean reward 9258, crashed 346/1152 perturbed episodes
+[ES gen 1580 | 6156s] mean reward 10031, crashed 282/1152 perturbed episodes | eval crash 84/288, finished 198, mean finish 16.75 s
+[ES gen 1585 | 6179s] mean reward 8042, crashed 409/1152 perturbed episodes
+[ES gen 1590 | 6199s] mean reward 9474, crashed 371/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.70 s
+[ES gen 1595 | 6219s] mean reward 11741, crashed 201/1152 perturbed episodes
+[ES gen 1600 | 6239s] mean reward 7004, crashed 457/1152 perturbed episodes | eval crash 76/288, finished 206, mean finish 16.68 s
+[ES gen 1605 | 6257s] mean reward 7237, crashed 479/1152 perturbed episodes
+[ES gen 1610 | 6276s] mean reward 7257, crashed 431/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.65 s
+[ES gen 1615 | 6295s] mean reward 9559, crashed 286/1152 perturbed episodes
+[ES gen 1620 | 6315s] mean reward 9989, crashed 286/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.70 s
+[ES gen 1625 | 6332s] mean reward 9844, crashed 295/1152 perturbed episodes
+[ES gen 1630 | 6352s] mean reward 9499, crashed 323/1152 perturbed episodes | eval crash 86/288, finished 196, mean finish 16.71 s
+[ES gen 1635 | 6375s] mean reward 9036, crashed 350/1152 perturbed episodes
+[ES gen 1640 | 6395s] mean reward 9835, crashed 299/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.73 s
+[ES gen 1645 | 6408s] mean reward 6512, crashed 537/1152 perturbed episodes
+[ES gen 1650 | 6431s] mean reward 8226, crashed 435/1152 perturbed episodes | eval crash 83/288, finished 198, mean finish 16.83 s
+[ES gen 1655 | 6449s] mean reward 7131, crashed 487/1152 perturbed episodes
+[ES gen 1660 | 6465s] mean reward 5400, crashed 548/1152 perturbed episodes | eval crash 82/288, finished 199, mean finish 16.77 s
+[ES gen 1665 | 6487s] mean reward 8642, crashed 386/1152 perturbed episodes
+[ES gen 1670 | 6505s] mean reward 11723, crashed 192/1152 perturbed episodes | eval crash 77/288, finished 205, mean finish 16.72 s
+[ES gen 1675 | 6525s] mean reward 6999, crashed 477/1152 perturbed episodes
+[ES gen 1680 | 6546s] mean reward 10619, crashed 260/1152 perturbed episodes | eval crash 75/288, finished 207, mean finish 16.75 s
+[ES gen 1685 | 6566s] mean reward 10353, crashed 197/1152 perturbed episodes
+[ES gen 1690 | 6588s] mean reward 10552, crashed 230/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.74 s
+[ES gen 1695 | 6607s] mean reward 8690, crashed 374/1152 perturbed episodes
+[ES gen 1700 | 6626s] mean reward 8990, crashed 344/1152 perturbed episodes | eval crash 79/288, finished 203, mean finish 16.71 s
+[ES gen 1705 | 6650s] mean reward 9545, crashed 335/1152 perturbed episodes
+[ES gen 1710 | 6668s] mean reward 10378, crashed 304/1152 perturbed episodes | eval crash 77/288, finished 205, mean finish 16.72 s
+[ES gen 1715 | 6688s] mean reward 7862, crashed 422/1152 perturbed episodes
+[ES gen 1720 | 6706s] mean reward 11548, crashed 216/1152 perturbed episodes | eval crash 83/288, finished 199, mean finish 16.74 s
+[ES gen 1725 | 6724s] mean reward 10011, crashed 348/1152 perturbed episodes
+[ES gen 1730 | 6742s] mean reward 9345, crashed 334/1152 perturbed episodes | eval crash 75/288, finished 207, mean finish 16.78 s
+[ES gen 1735 | 6764s] mean reward 9341, crashed 345/1152 perturbed episodes
+[ES gen 1740 | 6778s] mean reward 9131, crashed 304/1152 perturbed episodes | eval crash 80/288, finished 202, mean finish 16.78 s
+[ES gen 1745 | 6799s] mean reward 9461, crashed 332/1152 perturbed episodes
+[ES gen 1750 | 6818s] mean reward 8429, crashed 388/1152 perturbed episodes | eval crash 77/288, finished 205, mean finish 16.83 s
+[ES gen 1755 | 6841s] mean reward 11096, crashed 224/1152 perturbed episodes
+[ES gen 1760 | 6858s] mean reward 11181, crashed 253/1152 perturbed episodes | eval crash 85/288, finished 196, mean finish 16.80 s
+[ES gen 1765 | 6878s] mean reward 7677, crashed 449/1152 perturbed episodes
+[ES gen 1770 | 6895s] mean reward 9146, crashed 346/1152 perturbed episodes | eval crash 75/288, finished 206, mean finish 16.84 s
+[ES gen 1775 | 6913s] mean reward 7224, crashed 459/1152 perturbed episodes
+[ES gen 1780 | 6931s] mean reward 9833, crashed 345/1152 perturbed episodes | eval crash 70/288, finished 211, mean finish 16.82 s
+[ES gen 1785 | 6954s] mean reward 9891, crashed 311/1152 perturbed episodes
+[ES gen 1790 | 6974s] mean reward 9741, crashed 314/1152 perturbed episodes | eval crash 70/288, finished 211, mean finish 16.80 s
+[ES gen 1795 | 6992s] mean reward 8740, crashed 414/1152 perturbed episodes
+[ES gen 1800 | 7007s] mean reward 7322, crashed 450/1152 perturbed episodes | eval crash 86/288, finished 195, mean finish 16.85 s
+[ES gen 1805 | 7028s] mean reward 9460, crashed 339/1152 perturbed episodes
+[ES gen 1810 | 7045s] mean reward 9534, crashed 382/1152 perturbed episodes | eval crash 68/288, finished 213, mean finish 16.77 s  -> saved
+[ES gen 1815 | 7070s] mean reward 10085, crashed 275/1152 perturbed episodes
+[ES gen 1820 | 7086s] mean reward 6671, crashed 503/1152 perturbed episodes | eval crash 84/288, finished 197, mean finish 16.76 s
+[ES gen 1825 | 7112s] mean reward 8208, crashed 418/1152 perturbed episodes
+[ES gen 1830 | 7133s] mean reward 5748, crashed 565/1152 perturbed episodes | eval crash 76/288, finished 205, mean finish 16.77 s
+[ES gen 1835 | 7147s] mean reward 9242, crashed 345/1152 perturbed episodes
+[ES gen 1840 | 7163s] mean reward 11266, crashed 240/1152 perturbed episodes | eval crash 74/288, finished 207, mean finish 16.70 s
+[ES gen 1845 | 7183s] mean reward 9749, crashed 333/1152 perturbed episodes
+[ES done] best: crash 68/288, mean finish 16.77 s -> out.txt
+
+# wall time 7200 s
