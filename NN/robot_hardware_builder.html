@@ -99,7 +99,7 @@ body_front_mm           140   # MEASURED  180 long, axle 40 mm from the rear edg
 body_rear_mm             40   # MEASURED
 body_width_mm           140   # MEASURED  = 120 + 20, wheels sit inside at the outer edges
 caster_x_mm             105   # MEASURED  35 mm behind the front edge, centred
-track_w_effective_mm  124.9   # MEASURED  Nov 14: CAL SPIN 10 -> 9.667 real turns with wscale 0.972 -> 124.9 mm. Before, Nov 4 evening: CAL SPIN 10/20/50 turns after the spin fix (asymmetry 0.0 %,
+track_w_effective_mm  118.0   # MEASURED  2026-11-28: CAL SPIN 20 turns, counted 20 = encoders 20.001, wheels pushed fully in. Was 124.9: MEASURED  Nov 14: CAL SPIN 10 -> 9.667 real turns with wscale 0.972 -> 124.9 mm. Before, Nov 4 evening: CAL SPIN 10/20/50 turns after the spin fix (asymmetry 0.0 %,
                               #           never at the PWM clamp); repeated runs 123.8-124.5 mm, mean ~124.2
 caster_diameter_mm       15   # MEASURED  passive metal ball
 
@@ -124,9 +124,9 @@ tof_left_backshift_mm     3   # MEASURED
 # ======================================================================================
 # Drive train
 # ======================================================================================
-enc_ticks_per_rev    8291.5   # MEASURED  CAL TICKS 2026-11-04: left 8290, right 8293 (0.04 %)
-wheel_scale_left      0.972   # MEASURED  Nov 14: CAL DRIVE 1.8 m twice -> 1.75 m real, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0037 m vs real 1.00 m -> 0.9963 would fit; kept 1.0 (0.4 %)
-wheel_scale_right     0.972   # MEASURED  Nov 14: same runs, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0009 m -> 0.9991 would fit; kept 1.0
+enc_ticks_per_rev    8340.4   # MEASURED  2026-11-28: CAL TICKS 20 turns per wheel (10 turns: 8340.6). Was 8291.5: MEASURED  CAL TICKS 2026-11-04: left 8290, right 8293 (0.04 %)
+wheel_scale_left      0.979   # MEASURED  2026-11-28: CAL DRIVE 3 m. Was 0.972: MEASURED  Nov 14: CAL DRIVE 1.8 m twice -> 1.75 m real, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0037 m vs real 1.00 m -> 0.9963 would fit; kept 1.0 (0.4 %)
+wheel_scale_right     0.9742   # MEASURED  2026-11-28: CAL DRIVE 3 m. Was 0.972: MEASURED  Nov 14: same runs, 0.9720 / 0.9721. Before, Nov 4: CAL DRIVE 1 m: encoders 1.0009 m -> 0.9991 would fit; kept 1.0
 max_speed_mps         0.156   # MEASURED  CAL MAXSPEED PWM 255, wheels up: 0.156 / 0.157 m/s (heavy gearbox)
 pwm_limit               255   # MEASURED  raised on the robot: 120 capped it at ~0.07 m/s
 wheel_pid_period_ms      10   # ASSUMED   firmware wheel task period; the *_50ms gains below are converted to it
@@ -136,8 +136,8 @@ wheel_pid_period_ms      10   # ASSUMED   firmware wheel task period; the *_50ms
 wheel_kp_50ms              0.4   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.4
 wheel_ki_50ms            0.001   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.001
 wheel_kd_50ms              0.2   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 0.2
-wheel_ff_gain_50ms    0.557   # MEASURED  CAL FF 2026-11-04 (sweeps: 0.546 / 0.549 / 0.557), PWM per tick/50ms
-wheel_ff_static              4   # TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 4
+wheel_ff_gain_50ms    0.54   # MEASURED  2026-11-28: CAL FF 5 sweeps 0.535-0.543. Was 0.557: MEASURED  CAL FF 2026-11-04 (sweeps: 0.546 / 0.549 / 0.557), PWM per tick/50ms
+wheel_ff_static              15   # MEASURED  2026-11-28: CAL FF 5 sweeps 10-20. Was 4: TUNED  tools/train.py wheel (crash/centre/smooth score of NN+PID+LineFit); was: 4
 
 # --- DC motor model, per wheel (simulator wheel_model pid; fitted by tools/fit_motor.py) ------------
 # Steady wheel surface speed = k * (|pwm| - static_pwm) * (V_battery / motor_nominal_v), signed like pwm,
