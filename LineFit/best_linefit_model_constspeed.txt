@@ -1,6 +1,11 @@
 controller linefit
-k_heading 0.32
-k_center 3.5
-window_m 0.3
-track_width 0.1242
+k_heading 0.480089
+k_center 3.22283
+window_m 0.356036
 const_speed 1
+blind_start 1
+bs_width_m 0.2
+bs_margin_m 0.1
+bs_speed_frac 0.25
+min_fit_spread_m 0.12
+track_width 0.118

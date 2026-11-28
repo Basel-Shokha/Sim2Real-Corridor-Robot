@@ -163,8 +163,11 @@ int main(int argc, char** argv) {
 #ifdef FW_CONSTSPEED
         lf.const_speed = lf.fb_pid.const_speed = b.const_speed; lf.speed_frac = lf.fb_pid.speed_frac = b.cs_frac;
         lf.v_min = lf.fb_pid.v_min = b.cs_vmin; lf.cone_from_start = b.cone_from_start;
-#ifdef FW_HAS_NNLF
+#if defined(FW_HAS_NNLF) && !defined(LF_HOUGH)
         lf.fit_method = b.fit_method; lf.ransac_thr_m = b.ransac_thr_m; lf.ransac_lines = b.ransac_lines;  // LF-RANSAC
+#endif
+#ifdef LF_HOUGH  // LineFitHough folder: the firmware's MODE LFH wall finder
+        lf.use_hough = true; lf.hough_band_m = b.hough_band_m; lf.hough_search_deg = b.hough_search_deg;
 #endif
 #ifdef FW_HAS_BLIND_START  // start rule (model blind_start) in the fallback PID
         lf.fb_pid.gap.on = b.bs.on; lf.fb_pid.gap.width_m = b.bs.width_m; lf.fb_pid.gap.margin_m = b.bs.margin_m;
