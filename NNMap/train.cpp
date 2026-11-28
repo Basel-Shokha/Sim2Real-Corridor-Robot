@@ -332,7 +332,11 @@ static void Collect(const MapBrain& brain, const std::vector<LoadedTrack>& track
             }
             e.bot.Step(e.walls, cfg, e.rng, f);
             if (!e.bot.alive) { cr++; break; }
+#ifdef NNLF_FB
+            if (s % a.rec_every == 0 && e.bot.brain.lf.axis_known) {  // the network never drives before the axis
+#else
             if (s % a.rec_every == 0) {
+#endif
                 maptrain::Sample smp;
                 e.bot.brain.BuildInputs(smp.in);
                 smp.tv = std::clamp((v - brain.P.v_min) / (brain.P.top_speed - brain.P.v_min), 0.0f, 1.0f);

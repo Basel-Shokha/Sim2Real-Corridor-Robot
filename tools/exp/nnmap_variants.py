@@ -47,6 +47,7 @@ V = {
     "pp3x24":   ({"NNMAP_H1": 24, "NNMAP_H2": 24, "NNMAP_H3": 24}, None),    # per-point 24-24-24 (3 layers), head as today
     "wide_k25": ({"NNMAP_H1": 32, "NNMAP_H2": 32, "NNMAP_K": 25}, None),    # JOB 9: best capacity + best history (JOB 7)
     "nnlf":     ({"NNLF": 1}, None),                                         # JOB 6: NN-LineFit (NNMap/LfNet.hpp)
+    "nnlf_fb":  ({"NNLF": 1, "NNLF_FB": 1}, None),                           # NN-LineFit + LineFit's start-up PID fallback
     # NN-slot (NNMap/SlotNet.hpp): every point slot its own layer of U nodes (connected to that point only), no pooling,
     # then a fully connected head (60U + 2) -> 24 -> 16 -> 2. docs/results/nnslot
     "slot1":    ({"NNSLOT": 1}, None),                                       # A: 1 node per point

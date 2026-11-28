@@ -6,6 +6,7 @@
 //   inputs (NI = 10): axis known (0/1), heading error to LineFit's axis / 0.5 rad, centre error / 5 cm, left and
 //   right wall distance (sideways, from the current readings along the axis) / 20 cm, front reading / 1 m,
 //   fit quality (0..1), walls seen / 2, left and right wheel speed (encoders) / top speed
+//   -DNNLF_FB: LineFit's fallback PID drives until LineFit has an axis (start-up), the network after that.
 //   network 10 -> 16 -> 16 -> 2 (tanh, tanh, linear): 482 weights, ~450 multiply-adds per tick + LineFit itself.
 #include "Types.hpp"
 #include "SimConfig.hpp"
@@ -102,6 +103,12 @@ struct MapBrain {
         for (int i = 0; i < nnlf::NI; ++i) in.x[i] = x[i];
     }
     void Control(float& v_l, float& v_r) {
+#ifdef NNLF_FB
+        // Start-up fallback (as LineFit itself, LineFitBrain::Control): while LineFit has no axis yet, every
+        // LineFit input is blank, so drive with LineFit's fallback PID law on the side readings; the network
+        // takes over once the axis is known. Compile-time only: the model file format is unchanged.
+        if (!lf.axis_known) { lf.FallbackPid(last_d, lf.dt_, v_l, v_r); sat = lf.sat; return; }
+#endif
         nnlf::Inputs in;
         BuildInputs(in);
         nnlf::Forward(W, in, last_out);

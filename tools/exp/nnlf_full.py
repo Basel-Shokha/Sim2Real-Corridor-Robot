@@ -8,6 +8,7 @@
     python tools/exp/nnlf_full.py hidden   [LABEL...]   # held-out hr_* tracks (30 x 3 seeds)
     python tools/exp/nnlf_full.py straight [LABEL...]   # straight corridors, mode B (tools/straight/straight_cs.py)
     python tools/exp/nnlf_full.py fa       [LABEL...]   # failure analysis, 59 section tracks
+    NLF_VARIANT=nnlf_fb python tools/exp/nnlf_full.py ...  # variant: LineFit's PID drives until LineFit has an axis
 
 Recipe = tools/exp/nnmap_36ms.py (the 36 ms NN-map retrain of this round): planning teacher (t-ref from
 docs/results/nnmap_36ms/teacher.json, t-look 0.04, t-plan 1, t-centre 3), DAgger 6 x 8, cap 700000, rec-every 1,
@@ -30,7 +31,10 @@ import tune  # noqa: E402
 import nnmap_variants as N  # noqa: E402
 from nnmap_36ms import T36, TEACH, merge, slug  # noqa: E402
 
-OUT = os.path.join(C.RESULTS, "nnlf_full")
+# NLF_VARIANT=nnlf_fb: the same with LineFit's start-up PID fallback (-DNNLF_FB, NNMap/LfNet.hpp) -> docs/results/nnlf_fb/
+VAR = os.environ.get("NLF_VARIANT", "nnlf")
+OUT = os.path.join(C.RESULTS, "nnlf_full" if VAR == "nnlf" else VAR)
+DEFS = N.V[VAR][0]
 OLD = os.path.join(C.RESULTS, "nnmap_models", "nnlf.txt")
 NEW = os.path.join(OUT, "model.txt")
 # label -> (model file, config overrides). "@25ms" = the report's setup (each folder's sim_config.txt).
@@ -47,12 +51,12 @@ def t_ref():
 
 
 def train_dir(name):
-    return tune.workdir("NNMap", name, merge(T36, {"sim_config.txt": {"train_tracks": ", ".join(C.RW)}}))
+    return tune.workdir("NNMap", name + ("" if VAR == "nnlf" else "_" + VAR), merge(T36, {"sim_config.txt": {"train_tracks": ", ".join(C.RW)}}))
 
 
 def run(args, d, logname):
     t0 = time.time()
-    p = subprocess.run([N._exe("train", "nnlf")] + args, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    p = subprocess.run([N._exe("train", VAR)] + args, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                        env=dict(os.environ, OMP_NUM_THREADS=tune.THREADS))
     open(os.path.join(OUT, logname), "a").write(p.stdout + f"\n# wall time {time.time() - t0:.0f} s\n")
     print(p.stdout[-1500:], flush=True)
@@ -81,7 +85,7 @@ def cmd_es():
 
 def evaluate(label, text, ov, **kw):
     real = tune.build
-    tune.build = lambda folder: N._exe("evalrun", "nnlf")  # common.run_raw builds through tune.build
+    tune.build = lambda folder: N._exe("evalrun", VAR)  # common.run_raw builds through tune.build
     try:
         return C.evaluate("NNMap", label, text, ov, **kw)
     finally:
@@ -94,7 +98,7 @@ def cmd_select():
     sel = {}
     for c, f in (("old", OLD), ("dagger", os.path.join(OUT, "dagger.txt")), ("es", os.path.join(OUT, "es.txt"))):
         if os.path.exists(f):
-            r = evaluate(f"nlf_sel_{c}", open(f).read(), T36, trials=5, mults=(1.0,), seeds=(7,), tracks=C.RW)
+            r = evaluate(f"{VAR}_sel_{c}", open(f).read(), T36, trials=5, mults=(1.0,), seeds=(7,), tracks=C.RW)
             sel[c] = r[1.0]["crash"]
             print(c, "selection crash 1x", sel[c], flush=True)
     best = min(sel, key=sel.get)
@@ -110,7 +114,7 @@ def cmd_main(labels):
         if os.path.exists(f):
             continue
         model, ov = MODELS[lab]
-        r = evaluate("nlf_main_" + slug(lab), open(model).read(), ov)
+        r = evaluate(VAR + "_main_" + slug(lab), open(model).read(), ov)
         json.dump({str(m): dict(r[m]) for m in C.MULTS}, open(f, "w"), indent=1, default=str)
         print(C.summary_line(lab, r) + f" | speed 1x {r[1.0]['speed']:.3f} m/s", flush=True)
 
@@ -122,7 +126,7 @@ def cmd_hidden(labels):
         if os.path.exists(f):
             continue
         model, ov = MODELS[lab]
-        r = evaluate("nlf_hid_" + slug(lab), open(model).read(), ov, trials=30, tracks=N.HELD)
+        r = evaluate(VAR + "_hid_" + slug(lab), open(model).read(), ov, trials=30, tracks=N.HELD)
         json.dump({str(m): dict(r[m]) for m in C.MULTS}, open(f, "w"), indent=1, default=str)
         print(C.summary_line(f"{lab} hr", r), flush=True)
 
@@ -141,7 +145,7 @@ def cmd_straight(labels):
             continue
         rows = []
         model, ov = MODELS[lab]
-        B.METHODS = {lab: ("NNMap", ["-DCTRL_NNMAP", "-DNNLF=1"], model)}
+        B.METHODS = {lab: ("NNMap", ["-DCTRL_NNMAP"] + N.defs(VAR), model)}
         tune.workdir = lambda folder, name, o, text=None, _ov=ov: real_wd(folder, name + "_" + slug(lab), merge(o, _ov), text)
         try:
             for s in B.SEEDS:
@@ -165,7 +169,7 @@ def cmd_fa(labels):
         if os.path.exists(os.path.join(FA.OUT, "per_track.csv")):
             continue
         os.makedirs(FA.OUT, exist_ok=True)
-        FA.CTRL = {lab: ("NNMap", MODELS[lab][0], {"NNLF": 1})}
+        FA.CTRL = {lab: ("NNMap", MODELS[lab][0], dict(DEFS))}
         FA.OVR = {lab: MODELS[lab][1]}
         FA.cmd_eval()
 
