@@ -27,6 +27,7 @@ struct Params {
     float lf_parallel, lf_rms, lf_brake, lf_brake_m, lf_window_m, lf_cone_deg, lf_front_m, lf_fstop_m;
     float lfh_kh, lfh_kc, lfh_win_m, lfh_band_m, lfh_search;
     float lfr_kh, lfr_kc, lfr_win_m, lfr_thr_m;
+    float pid_gap, bs_width, bs_margin, bs_frac, lf_bs, lfh_bs, lfr_bs, lfh_spread, lfr_spread;
     float lf_fallback, lf_fb_qlo, lf_fb_qhi, lf_fb_kp, lf_fb_ki, lf_fb_kd, lf_fb_base;
     // --- calibration
     float cal_speed, cal_turn, cal_step;
@@ -85,6 +86,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(pid_kd,      CS_DEF_PID_KD, 0, 50, "pid", "Kd"),
     PD(pid_base,    DEF_PID_BASE_SPEED_FRAC, 0, 1, "pid", "cruise speed fraction of model_vmax"),
     PD(pid_clip,    CS_DEF_PID_ERROR_CLIP_M, 0, 4, "pid", "error clip m"),
+    PD(pid_gap,     CS_DEF_PID_GAP, 0, 1, "pid", "1 = gap-aware error: a side reading >= bs_width + bs_margin is a gap -> follow the other wall at bs_width/2; both far -> straight"),
     PD(pid_ilim,    DEF_PID_INTEGRAL_LIMIT, 0, 10, "pid", "integral limit m*s"),
     PD(pid_dalpha,  DEF_PID_D_FILTER_ALPHA, 0, 1, "pid", "D low-pass alpha"),
     PD(pid_slow,    DEF_PID_SLOWDOWN_FRAC, 0, 1, "pid", "slowdown when turning"),
@@ -97,7 +99,16 @@ static const ParamDef PARAM_DEFS[] = {
     PD(lf_base,     DEF_LF_BASE_SPEED_FRAC, 0, 1, "linefit", "cruise speed fraction"),
     PD(lf_maxrange, DEF_LF_MAX_POINT_RANGE_M, 0.1, 4, "linefit", "max point range m"),
     PD(lf_aim_deg,  DEF_LF_MAX_AIM_OFFSET_DEG, 0, 90, "linefit", "max aim offset deg"),
-    PD(lf_spread,   DEF_LF_MIN_FIT_SPREAD_M, 0, 2, "linefit", "min fit spread m"),
+    PD(lf_spread,   CS_DEF_LF_SPREAD_M, 0, 2, "linefit", "min fit spread m (LineFit; LFH / LF-RANSAC have their own)"),
+    // Start rule (BlindStart, Nov 28 2026): until the first fit, gap-aware PID at speed fraction bs_frac.
+    PD(lf_bs,       CS_DEF_LF_BS, 0, 1, "linefit", "1 = LineFit start rule (gap-aware PID + slow start until the first fit)"),
+    PD(lfh_bs,      CS_DEF_LFH_BS, 0, 1, "linefit", "1 = LF-Hough start rule"),
+    PD(lfr_bs,      CS_DEF_LFR_BS, 0, 1, "linefit", "1 = LF-RANSAC start rule"),
+    PD(lfh_spread,  CS_DEF_LFH_SPREAD_M, 0, 2, "linefit", "LF-Hough min fit spread m"),
+    PD(lfr_spread,  CS_DEF_LFR_SPREAD_M, 0, 2, "linefit", "LF-RANSAC min fit spread m"),
+    PD(bs_width,    CS_DEF_BS_WIDTH_M, 0.05, 1, "linefit", "start rule / pid_gap: expected corridor width m"),
+    PD(bs_margin,   CS_DEF_BS_MARGIN_M, 0, 1, "linefit", "start rule / pid_gap: a side reading >= width + this = far (gap) m"),
+    PD(bs_frac,     CS_DEF_BS_SPEED_FRAC, 0, 1, "linefit", "start rule: speed fraction of v_min..model_vmax until the first fit"),
     PD(lf_outlier,  DEF_LF_OUTLIER_M, 0, 1, "linefit", "outlier distance m"),
     PD(lf_acq_turn, DEF_LF_ACQUIRE_TURN_SPEED, 0, 1, "linefit", "acquire turn speed m/s"),
     PD(lf_parallel, DEF_LF_MAX_PARALLEL_DEG, 0, 90, "linefit", "max parallel deg"),

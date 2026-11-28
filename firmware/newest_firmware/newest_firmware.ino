@@ -302,7 +302,9 @@ static void applyParams() {  // controlTask only
     g_nn.max_speed = P.model_vmax; g_nn.input_range = P.nn_in_range;
     g_pid.max_speed = P.model_vmax; g_pid.kp = P.pid_kp; g_pid.ki = P.pid_ki; g_pid.kd = P.pid_kd;
     g_pid.base_speed_frac = P.pid_base; g_pid.error_clip_m = P.pid_clip; g_pid.integral_limit = P.pid_ilim;
-    g_pid.d_filter_alpha = P.pid_dalpha; g_pid.slowdown_frac = P.pid_slow; g_pid.SetMounts(m);
+    g_pid.d_filter_alpha = P.pid_dalpha; g_pid.slowdown_frac = P.pid_slow;
+    g_pid.gap.on = P.pid_gap > 0.5f; g_pid.gap.width_m = P.bs_width; g_pid.gap.margin_m = P.bs_margin; g_pid.gap.speed_frac = P.bs_frac;
+    g_pid.gap_slow = false; g_pid.SetMounts(m);  // SetMounts also sets the gap targets
     g_pid.const_speed = P.speed_mode > 0.5f; g_pid.speed_frac = P.speed_frac; g_pid.v_min = P.v_min;  // also copied into g_lf.fb_pid
     g_lf.SetMounts(m);
     g_lf.k_heading = P.lf_kh; g_lf.k_center = P.lf_kc; g_lf.window_s = P.lf_window_s;
@@ -324,6 +326,12 @@ static void applyParams() {  // controlTask only
     g_lf.fallback_enabled = P.lf_fallback > 0.5f; g_lf.fb_q_low = P.lf_fb_qlo; g_lf.fb_q_high = P.lf_fb_qhi;
     g_lf.fb_pid = g_pid;  // same shaping as the PID controller (clip, integral limit, D filter, slowdown, mounts)
     g_lf.fb_pid.kp = P.lf_fb_kp; g_lf.fb_pid.ki = P.lf_fb_ki; g_lf.fb_pid.kd = P.lf_fb_kd; g_lf.fb_pid.base_speed_frac = P.lf_fb_base;
+    // Start rule + min spread per mode (each model chose its own; = BlindStart.hpp / model keys blind_start, min_fit_spread_m)
+    bool bs_on = P.lf_bs > 0.5f; g_lf.min_fit_spread_m = P.lf_spread;
+    if (g_lf.use_hough) { bs_on = P.lfh_bs > 0.5f; g_lf.min_fit_spread_m = P.lfh_spread; }
+    if (g_lf_ransac) { bs_on = P.lfr_bs > 0.5f; g_lf.min_fit_spread_m = P.lfr_spread; }
+    if (g_mode == Mode::NNLINEFIT) { bs_on = NNLF_BLIND_START != 0; g_lf.min_fit_spread_m = NNLF_MIN_FIT_SPREAD_M; }
+    g_lf.fb_pid.gap.on = bs_on; g_lf.fb_pid.gap_slow = true;
     // NN-map: same values as NNMap/MapBrain.hpp takes from sim_config.txt
     g_map.P.top_speed = P.model_vmax; g_map.P.track_w = P.track_w; g_map.P.omega_max = 2.0f * P.model_vmax / P.track_w;
     for (int i = 0; i < 3; ++i) { g_map.P.sx[i] = m[i].x_m; g_map.P.sy[i] = m[i].y_m; g_map.P.sa[i] = m[i].angle_deg * fw::PI_F / 180.0f; }

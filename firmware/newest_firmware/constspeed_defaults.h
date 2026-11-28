@@ -7,20 +7,31 @@
 #define CS_DEF_PID_KI                0.000166577f
 #define CS_DEF_PID_KD                0.255282f
 #define CS_DEF_PID_ERROR_CLIP_M      0.08f
+#define CS_DEF_PID_GAP               0.0f
 // LineFit/best_linefit_model_constspeed.txt
 #define CS_DEF_LF_K_HEADING          0.32f
 #define CS_DEF_LF_K_CENTER           3.5f
 #define CS_DEF_LF_WINDOW_M           0.3f
+#define CS_DEF_LF_BS                 0.0f
+#define CS_DEF_LF_SPREAD_M           0.12f
 // LineFitHough/best_linefit_model_constspeed.txt
 #define CS_DEF_LFH_K_HEADING         0.32f
 #define CS_DEF_LFH_K_CENTER          3.5f
 #define CS_DEF_LFH_WINDOW_M          0.3f
 #define CS_DEF_LFH_BAND_M            0.012f
 #define CS_DEF_LFH_SEARCH_DEG        45.0f
+#define CS_DEF_LFH_BS                0.0f
+#define CS_DEF_LFH_SPREAD_M          0.12f
 // LineFit/best_linefit_model_ransac_constspeed.txt (MODE LF-RANSAC, retrained at the 36 ms tick)
 #define CS_DEF_LFR_K_HEADING         0.12565f
 #define CS_DEF_LFR_K_CENTER          3.53007f
 #define CS_DEF_LFR_WINDOW_M          0.160291f
 #define CS_DEF_LFR_THR_M             0.0104238f
+#define CS_DEF_LFR_BS                0.0f
+#define CS_DEF_LFR_SPREAD_M          0.12f
+// start rule (BlindStart.hpp; model keys bs_*, the same in every model; defaults 0.20 / 0.10 / 0.25)
+#define CS_DEF_BS_WIDTH_M            0.2f
+#define CS_DEF_BS_MARGIN_M           0.1f
+#define CS_DEF_BS_SPEED_FRAC         0.25f
 // constant cruise: slowest reliable wheel speed (SimConfig.hpp cs_v_min_mps, CAL FF 2026-11-04)
 #define CS_DEF_V_MIN_MPS             0.0115f  // CAL VMIN 2026-11-28 (was 0.013)

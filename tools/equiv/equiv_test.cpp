@@ -105,6 +105,10 @@ int main(int argc, char** argv) {
 #ifdef FW_CONSTSPEED  // firmware/newest_firmware (run_equiv_run25_constspeed.sh)
         pid.const_speed = b.const_speed; pid.speed_frac = b.cs_frac; pid.v_min = b.cs_vmin;
 #endif
+#ifdef FW_HAS_BLIND_START  // gap-aware option (model gap_aware)
+        pid.gap.on = b.gap.on; pid.gap.width_m = b.gap.width_m; pid.gap.margin_m = b.gap.margin_m; pid.gap_slow = false;
+        pid.SetMounts(m);
+#endif
     }
 #elif defined(CTRL_NNLF)
     {
@@ -117,6 +121,13 @@ int main(int argc, char** argv) {
         lf.min_fit_spread_m = L.min_fit_spread_m; lf.outlier_m = L.outlier_m; lf.max_parallel_deg = L.max_parallel_deg;
         lf.max_fit_rms_m = L.max_fit_rms_m; lf.cone_half_rad = L.cone_half_rad; lf.cone_from_start = L.cone_from_start;
         lf.window_s = L.window_s; lf.window_m = L.window_m; lf.fit_method = L.fit_method; lf.use_hough = false;
+#ifdef FW_HAS_BLIND_START  // start rule: LineFit's fallback PID (gains lf_fb_*, as applyParams g_lf.fb_pid)
+        lf.fb_pid.max_speed = L.hw.max_linear_speed; lf.fb_pid.kp = L.fb_kp; lf.fb_pid.ki = L.fb_ki; lf.fb_pid.kd = L.fb_kd;
+        lf.fb_pid.base_speed_frac = L.fb_base; lf.fb_pid.error_clip_m = L.fb_clip; lf.fb_pid.integral_limit = L.fb_ilim;
+        lf.fb_pid.d_filter_alpha = L.fb_alpha; lf.fb_pid.slowdown_frac = L.fb_slow; lf.fb_pid.v_min = L.cs_vmin;
+        lf.fb_pid.gap.on = L.bs.on; lf.fb_pid.gap.width_m = L.bs.width_m; lf.fb_pid.gap.margin_m = L.bs.margin_m;
+        lf.fb_pid.gap.speed_frac = L.bs.speed_frac; lf.fb_pid.gap_slow = true; lf.fb_pid.SetMounts(m);
+#endif
         nnlf.lf = &lf;
         nnlf.P.top_speed = cfg.max_linear_speed_mps; nnlf.P.track_w = cfg.track_width_m;
         nnlf.P.omega_max = 2.0f * cfg.max_linear_speed_mps / cfg.track_width_m;
@@ -154,6 +165,10 @@ int main(int argc, char** argv) {
         lf.v_min = lf.fb_pid.v_min = b.cs_vmin; lf.cone_from_start = b.cone_from_start;
 #ifdef FW_HAS_NNLF
         lf.fit_method = b.fit_method; lf.ransac_thr_m = b.ransac_thr_m; lf.ransac_lines = b.ransac_lines;  // LF-RANSAC
+#endif
+#ifdef FW_HAS_BLIND_START  // start rule (model blind_start) in the fallback PID
+        lf.fb_pid.gap.on = b.bs.on; lf.fb_pid.gap.width_m = b.bs.width_m; lf.fb_pid.gap.margin_m = b.bs.margin_m;
+        lf.fb_pid.gap.speed_frac = b.bs.speed_frac; lf.fb_pid.gap_slow = true; lf.fb_pid.SetMounts(m);
 #endif
 #endif
     }

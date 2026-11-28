@@ -2,6 +2,8 @@
 #pragma once
 #define NNLF_TRAINED 1
 static const float NNLF_WINDOW_M = 0.346473992f;  // LineFit's window for NN-LineFit (model linefit_window_m)
+#define NNLF_BLIND_START 0  // start rule (model blind_start; bs_width/margin/frac: the shared live params)
+static const float NNLF_MIN_FIT_SPREAD_M = 0.12f;  // model min_fit_spread_m (else 0.12)
 static const float NNLF_WEIGHTS[482] = {
     0.0789615512f, 0.128892094f, -0.147037238f, -0.182361022f, -1.10540545f, 0.189223409f, 0.553192198f, 0.44849211f,
     -0.519345522f, -0.442412347f, -0.487584651f, 0.689779162f, -0.0993362814f, 0.442677081f, -0.520935953f, 0.414356142f,

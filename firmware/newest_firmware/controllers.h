@@ -78,6 +78,36 @@ struct NnCtrl {
 };
 
 // ===================================================================================== PID
+// = LineFit/BlindStart.hpp (the start rule, Nov 28 2026): gap-aware PID error; slow start until LineFit's first fit.
+struct BlindStart {
+    bool on = false;
+    float width_m = 0.20f;     // expected corridor width (training tracks: 18-20 cm)
+    float margin_m = 0.10f;    // a side reading >= width_m + margin_m is "far" (a gap or no wall)
+    float speed_frac = 0.25f;  // slow start
+    // Reading each side sensor gives with the robot parallel to a wall at width_m / 2 from the axle midline.
+    float target_l = 0.13f, target_r = 0.13f;
+
+    // ml, mr: (y_m, angle_deg) of the left (+angle) and right (-angle) side sensors.
+    void SetTargets(float yl, float al_deg, float yr, float ar_deg) {
+        const float d2r = 3.14159265f / 180.0f;
+        float h = 0.5f * width_m;
+        float sl = fabsf(sinf(al_deg * d2r)), sr = fabsf(sinf(ar_deg * d2r));
+        target_l = sl > 0.1f ? (h - yl) / sl : h;
+        target_r = sr > 0.1f ? (h + yr) / sr : h;
+    }
+    // Returns 0 both seen, 1 only left seen, 2 only right seen, 3 both far. err = the PID error to use (modes 0-2).
+    int Error(float dl, float dr, float& err) const {
+        const float far = width_m + margin_m;
+        const bool l = dl < far, r = dr < far;
+        if (l && r) { err = dl - dr; return 0; }
+        if (l) { err = dl - (target_r + (target_l - dl)); return 1; }
+        if (r) { err = (target_l + (target_r - dr)) - dr; return 2; }
+        err = 0.0f;
+        return 3;
+    }
+};
+
+#define FW_HAS_BLIND_START 1
 struct PidCtrl {
     float max_speed = 0.45f;
     float kp = 1.0f, ki = 0.0f, kd = 0.1f, base_speed_frac = 0.65f;
@@ -90,6 +120,11 @@ struct PidCtrl {
     float integral = 0.0f, prev_err = 0.0f, d_filtered = 0.0f;
     bool has_prev = false;
     float last_err = 0.0f, last_turn = 0.0f;  // telemetry only
+    // Gap-aware error (BlindStart): MODE PID option pid_gap (= PidController.hpp gap_aware). In LineFit's fb_pid it is
+    // the start rule (= LineFitController.hpp FallbackPid blind): used only while blind, at the slow start speed (gap_slow).
+    BlindStart gap;
+    bool gap_slow = false;
+    float g_yl = 0.0f, g_al = 45.0f, g_yr = 0.0f, g_ar = -45.0f;
 
     void SetMounts(const Mount m[3]) {
         left_idx = 0; right_idx = 0;
@@ -97,12 +132,26 @@ struct PidCtrl {
             if (m[i].angle_deg > m[left_idx].angle_deg) left_idx = i;
             if (m[i].angle_deg < m[right_idx].angle_deg) right_idx = i;
         }
+        g_yl = m[left_idx].y_m; g_al = m[left_idx].angle_deg; g_yr = m[right_idx].y_m; g_ar = m[right_idx].angle_deg;
+        GapTargets();
     }
+    void GapTargets() { gap.SetTargets(g_yl, g_al, g_yr, g_ar); }  // after changing gap.width_m
     void ResetState() { integral = 0.0f; prev_err = 0.0f; d_filtered = 0.0f; has_prev = false; }
 
-    void Control(const float d[3], float dt, float& v_l, float& v_r) {
+    // blind = no corridor axis (always for MODE PID); the gap rule applies only when gap.on and blind.
+    void Control(const float d[3], float dt, float& v_l, float& v_r, bool blind = true) {
         const float max_v = max_speed;
-        float err = clampv(d[left_idx] - d[right_idx], -error_clip_m, error_clip_m);
+        float e_raw = d[left_idx] - d[right_idx];
+        const bool use_gap = gap.on && blind;
+        if (use_gap && gap.Error(d[left_idx], d[right_idx], e_raw) == 3) {  // no wall either side: straight on, state frozen
+            float b = base_speed_frac * max_v;
+            if (const_speed) b = v_min + speed_frac * (max_v - v_min);
+            if (gap_slow) b = v_min + gap.speed_frac * (max_v - v_min);
+            v_l = v_r = clampv(b, -max_v, max_v);
+            last_err = 0.0f; last_turn = 0.0f;
+            return;
+        }
+        float err = clampv(e_raw, -error_clip_m, error_clip_m);
         integral = clampv(integral + err * dt, -integral_limit, integral_limit);
         float raw_d = has_prev ? (err - prev_err) / dt : 0.0f;
         // alpha is defined per 50 ms; same filter time constant at any dt (PidController.hpp).
@@ -115,6 +164,7 @@ struct PidCtrl {
         float sf = clampv(slowdown_frac, 0.0f, 1.0f);
         float base = base_speed_frac * max_v * (1.0f - sf * fabsf(turn) / max_v);
         if (const_speed) base = v_min + speed_frac * (max_v - v_min);
+        if (use_gap && gap_slow) base = v_min + gap.speed_frac * (max_v - v_min);  // LineFit slow start
         v_l = clampv(base - turn, -max_v, max_v);
         v_r = clampv(base + turn, -max_v, max_v);
         last_err = err; last_turn = turn;
@@ -467,10 +517,10 @@ struct LineFitCtrl {
             bool want = !axis_known || (in_fallback ? quality < fb_q_high : quality < fb_q_low);
             if (want && !in_fallback) fb_pid.ResetState();
             in_fallback = want;
-            if (in_fallback) { fb_pid.Control(d, dt_, v_l, v_r); return; }
+            if (in_fallback) { fb_pid.Control(d, dt_, v_l, v_r, !axis_known); return; }
         }
         if (!axis_known) {  // no lines yet: the PID law (no turn-in-place search; = LineFitController.hpp)
-            fb_pid.Control(d, dt_, v_l, v_r);
+            fb_pid.Control(d, dt_, v_l, v_r, true);  // start rule when fb_pid.gap.on
             return;
         }
         float centre_err = 0.0f;
@@ -573,6 +623,8 @@ struct NnLfCtrl {
         for (int i = 0; i < 3; ++i) last_d[i] = d[i];
     }
     void Control(float& v_l, float& v_r) {
+        // Start rule (= LfNet.hpp blind_start): LineFit's gap-aware PID at the slow start speed until the axis exists.
+        if (lf->fb_pid.gap.on && !lf->axis_known) { lf->fb_pid.Control(last_d, lf->dt_, v_l, v_r, true); return; }
         lfnet::BuildInputs(*lf, last_d, last_enc_l, last_enc_r, P.top_speed, in);
         lfnet::Forward(W, in, out);
         nnmap::Wheels(P, out, v_l, v_r);
