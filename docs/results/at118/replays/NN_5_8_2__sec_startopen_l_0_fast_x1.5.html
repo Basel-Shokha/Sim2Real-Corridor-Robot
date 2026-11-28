@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>failure/sec_startopen_l_0 - NN - CRASHED</title>
+<style>
+  :root { --bg:#0f1115; --panel:rgba(22,25,32,.92); --line:#2b303b; --text:#e6e8ee; --muted:#8b93a7; --accent:#7dd3fc;
+          --s0:#4cc9f0; --s1:#ffd166; --s2:#f72585; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; cursor:grab; }
+  canvas.drag { cursor:grabbing; }
+  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; backdrop-filter:blur(4px); }
+  #info { top:12px; left:12px; min-width:250px; }
+  #info h1 { font-size:14px; margin:0 0 2px; }
+  #info .sub { color:var(--muted); margin-bottom:8px; }
+  .row { display:flex; justify-content:space-between; gap:12px; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  #layers { left:12px; width:250px; }
+  #graphs { top:12px; right:12px; bottom:64px; width:392px; overflow-y:auto; padding:8px 10px; }
+  #graphs.off { display:none; }
+  .g { margin-bottom:8px; }
+  .g .hd { display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:2px; }
+  .g .hd b { font-weight:600; }
+  .g .hd span { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .g canvas { position:static; display:block; width:100%; height:84px; cursor:crosshair; border-radius:6px; background:#0b0d11; }
+  .g .lg { font-size:11px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
+  .g .lg i { display:inline-block; width:14px; height:0; border-top:2px solid; vertical-align:middle; margin-right:4px; }
+  .g .lg i.d { border-top-style:dashed; }
+  #layers h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:8px 0 4px; }
+  #layers h2:first-child { margin-top:0; }
+  label { display:flex; align-items:center; gap:7px; padding:2px 0; cursor:pointer; user-select:none; }
+  label kbd { margin-left:auto; }
+  kbd { font:11px ui-monospace,monospace; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+  #bar { left:12px; right:12px; bottom:12px; display:flex; align-items:center; gap:10px; }
+  #bar input[type=range] { flex:1; accent-color:var(--accent); }
+  button,select { background:#1c2029; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 10px; font:inherit; cursor:pointer; }
+  button:hover,select:hover { border-color:var(--accent); }
+  #time { font-variant-numeric:tabular-nums; min-width:110px; text-align:right; }
+  .outcome-FINISHED { color:#4ade80; } .outcome-CRASHED { color:#f87171; } .outcome-TIMED { color:#fbbf24; }
+  #tip { position:fixed; pointer-events:none; display:none; padding:4px 8px; font-size:12px; }
+  @media (max-width:900px) { #graphs { width:auto; left:12px; top:auto; height:45%; } }
+  @media (max-width:700px) { #layers { display:none; } #info { min-width:0; right:12px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info" class="panel">
+  <h1 id="title"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="row"><span>Time</span><span id="t">0.00 s</span></div>
+  <div class="row"><span>State</span><span id="state"></span></div>
+  <div class="row"><span>Wheels (m/s)</span><span id="wheels"></span></div>
+  <div class="row" id="fitrms_row"><span>Fit rms L / R</span><span id="fitrms"></span></div>
+  <div class="row" id="tilt_row" title="fitted line angle minus the angle of the real wall piece under its points"><span>Line tilt L / R</span><span id="tilt"></span></div>
+  <div id="readings"></div>
+</div>
+<div id="layers" class="panel">
+  <h2>Show</h2>
+  <label><input type="checkbox" id="L_walls" checked> Walls <kbd>W</kbd></label>
+  <label><input type="checkbox" id="L_dots" checked> Sensor dots (map) <kbd>D</kbd></label>
+  <label><input type="checkbox" id="L_recent"> Only last 3 s of dots <kbd>3</kbd></label>
+  <label><input type="checkbox" id="L_labels" checked> Distance labels <kbd>L</kbd></label>
+  <label><input type="checkbox" id="L_rays" checked> Sensor rays <kbd>R</kbd></label>
+  <label><input type="checkbox" id="L_trail" checked> Trail <kbd>T</kbd></label>
+  <label><input type="checkbox" id="L_robot" checked> Robot</label>
+  <label id="lines_row"><input type="checkbox" id="L_lines" checked> LineFit's wall lines</label>
+  <label id="fitpts_row"><input type="checkbox" id="L_fitpts" checked> LineFit's fit points <kbd>P</kbd></label>
+  <label id="fitonly_row"><input type="checkbox" id="L_fitonly"> Fit window only <kbd>O</kbd></label>
+  <div id="rs_box" style="display:none">
+    <h2>What if faster? (experimental)</h2>
+    <select id="rs_sel" style="width:100%"></select>
+    <label><input type="radio" name="rs_sync" id="rs_time" checked> sync by time</label>
+    <label><input type="radio" name="rs_sync" id="rs_dist"> sync by distance along the track</label>
+    <div id="rs_info" style="color:var(--muted);font-size:12px"></div>
+  </div>
+  <h2>Camera</h2>
+  <label><input type="checkbox" id="L_follow"> Follow robot <kbd>F</kbd></label>
+  <div style="color:var(--muted);margin-top:6px">Wheel: zoom &middot; drag: pan &middot; double-click: fit</div>
+</div>
+<div id="graphs" class="panel"></div>
+<div id="bar" class="panel">
+  <button id="play" title="Space">Play</button>
+  <button id="back" title="Left arrow">&#9664;</button>
+  <button id="fwd" title="Right arrow">&#9654;</button>
+  <input type="range" id="seek" min="0" value="0" step="1">
+  <span id="time"></span>
+  <select id="speed" title="Playback speed">
+    <option value="0.25">0.25&times;</option><option value="0.5">0.5&times;</option>
+    <option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option>
+  </select>
+  <button id="gbtn" title="G">Graphs</button>
+</div>
+<div id="tip" class="panel"></div>
+<div id="rs_banner" class="panel" style="display:none;top:12px;left:50%;transform:translateX(-50%);max-width:46%;border-color:#fb923c;color:#fdba74;font-weight:600;text-align:center"></div>
+<script>
+const R = {"meta":{"track":"failure/sec_startopen_l_0","model":"best_robot_model.txt","controller":"NN","seed":202025,"outcome":"CRASHED","steps":59,"dt":0.036,"recorded":"2026-11-28_20-08-28","has_lines":false},"robot":{"chassis_length":0.18,"chassis_width":0.14,"track_width":0.118,"wheel_length":0.045,"wheel_width":0.02,"wheel_offset":0,"chassis_front":0.14,"chassis_rear":0.04,"caster_x":0.105,"caster_d":0.015,"sensor_pos":[[0.10076,-0.01024],[0.105,0],[0.09864,0.00812]],"max_range":1.3,"max_speed":0.156,"sensor_angles":[-45,0,45]},"walls":[[-0.020513,0.39792,0.75179,0.40523],[0.75179,0.40523,0.74588,0.10796],[0.74588,0.10796,1.7999,0.10413],[-7.7347e-05,-0.097413,1.8034,-0.09865],[-7.7347e-05,-0.097413,-0.020513,0.39792],[1.8034,-0.09865,1.7999,0.10413]],"finish":[1.65,-0.1,1.65,0.1],"ticks":[[0,0.35,0,0,-0.0159,0.0159,0,0.10095,0.59731,0.36706,0.51878,-0.084834,1.0523,0.0069326,0.70738,0.26847,0,0,-0.01727,0.016554,0.039313,0.15189,0.027625],[0.036,0.34999,-3.722e-08,0.010319,-0.017051,0.0318,0,0.10815,0.59565,0.36829,0.52454,-0.088357,1.0505,0.014142,0.70544,0.27303,-0.017892,0.01695,-0.023419,0.031353,0.63055,0.15189,0.027217],[0.072,0.35013,2.7331e-06,0.027029,-0.0071602,0.0477,0,0.10902,0.54633,0.3746,0.52674,-0.086055,1.001,0.023943,0.70529,0.28353,-0.023542,0.032959,-0.016526,0.054706,1.588,0.15189,0.026574],[0.108,0.35082,2.8172e-05,0.048761,0.0081426,0.0636,0,0.11246,0.51093,0.38364,0.53169,-0.084594,0.96569,0.035971,0.70579,0.29792,-0.016479,0.058855,0.0035768,0.067137,2.8331,0.15186,0.02579],[0.144,0.35209,0.00010206,0.068152,0.021802,0.0795,0,0.10925,0.4401,0.3847,0.53225,-0.078781,0.89554,0.042317,0.70191,0.30562,0.0037667,0.071568,0.021219,0.086486,3.9441,0.1518,0.025171],[0.18,0.35402,0.00025224,0.088064,0.0372,0.0954,0,0.1178,0.41083,0.39114,0.54201,-0.080816,0.8674,0.050367,0.70181,0.31763,0.021188,0.092285,0.04162,0.099454,5.085,0.15165,0.024638],[0.216,0.35655,0.00049562,0.10571,0.05308,0.1113,0,0.13054,0.36355,0.39308,0.55546,-0.085694,0.82201,0.054126,0.6999,0.32547,0.043317,0.10829,0.05859,0.1168,6.096,0.15142,0.024301],[0.252,0.35968,0.0008551,0.12347,0.06898,0.1272,0,0.13111,0.33016,0.39279,0.56054,-0.082163,0.79104,0.058247,0.69703,0.33164,0.060267,0.12666,0.081985,0.13007,7.1134,0.15108,0.0241],[0.288,0.36347,0.0013507,0.13814,0.074205,0.1431,0,0.12771,0.30816,0.39672,0.5629,-0.076537,0.77218,0.061782,0.69829,0.3402,0.085693,0.14125,0.085748,0.13876,7.954,0.1506,0.024151],[0.324,0.36747,0.0019353,0.15431,0.079729,0.15205,0,0.13498,0.29687,0.40375,0.5738,-0.077271,0.76401,0.067104,0.70089,0.35184,0.088518,0.14831,0.094835,0.151,8.8806,0.15003,0.024264],[0.36,0.37183,0.002648,0.17145,0.082848,0.15555,0,0.14449,0.29687,0.39727,0.587,-0.078843,0.76721,0.074602,0.6955,0.35291,0.099818,0.16197,0.0999,0.1529,9.8624,0.14934,0.024499],[0.396,0.37631,0.0034563,0.18761,0.083504,0.15611,0,0.1501,0.29575,0.40442,0.59726,-0.077914,0.76937,0.081572,0.69828,0.36482,0.10547,0.16526,0.10258,0.16236,10.789,0.14855,0.024877],[0.432,0.38099,0.0043844,0.20585,0.092002,0.16061,0,0.15731,0.28549,0.40369,0.60923,-0.077168,0.76254,0.087441,0.69592,0.37095,0.10782,0.17421,0.11163,0.16076,11.834,0.14764,0.025343],[0.468,0.38578,0.0054203,0.22084,0.085977,0.15524,0,0.16198,0.28004,0.40633,0.61905,-0.075378,0.76074,0.092932,0.69658,0.3789,0.11818,0.1728,0.1032,0.15951,12.693,0.14663,0.026019],[0.504,0.39039,0.0064912,0.23802,0.093792,0.15978,0,0.16147,0.28432,0.39227,0.62458,-0.07,0.76794,0.10149,0.68745,0.37323,0.10594,0.1695,0.10926,0.15909,13.677,0.14558,0.026699],[0.54,0.39507,0.0076621,0.25322,0.09584,0.15912,0,0.17741,0.28234,0.39781,0.64376,-0.073978,0.76922,0.10787,0.68932,0.38366,0.11488,0.17139,0.11202,0.15824,14.548,0.14442,0.027543],[0.576,0.39978,0.0089108,0.26732,0.095937,0.15772,0,0.18018,0.27915,0.38815,0.65192,-0.070692,0.76941,0.1135,0.68394,0.38061,0.11865,0.17139,0.11438,0.16551,15.356,0.1432,0.028504],[0.612,0.40463,0.010275,0.28292,0.10622,0.16243,0,0.19305,0.25559,0.38815,0.66896,-0.072094,0.75004,0.11378,0.68295,0.38636,0.11959,0.17704,0.12047,0.16223,16.25,0.14185,0.029569],[0.648,0.4095,0.011725,0.29566,0.10174,0.15705,0,0.19094,0.24615,0.37914,0.67305,-0.066195,0.74457,0.11677,0.6788,0.38336,0.12713,0.17468,0.11694,0.16089,16.979,0.14042,0.030789],[0.684,0.41428,0.013211,0.30907,0.11186,0.16198,0,0.20423,0.23631,0.37318,0.69037,-0.067802,0.73857,0.11964,0.67585,0.38312,0.12006,0.17091,0.12412,0.1606,17.748,0.13896,0.032046],[0.72,0.41915,0.014795,0.3202,0.11015,0.15829,0,0.212,0.2407,0.37514,0.7029,-0.066939,0.74639,0.12625,0.67747,0.38935,0.12995,0.1728,0.12559,0.15836,18.385,0.1374,0.033452],[0.756,0.424,0.016426,0.3302,0.11204,0.15824,0,0.22082,0.23484,0.3724,0.71628,-0.066705,0.74458,0.12918,0.67736,0.39108,0.13278,0.17139,0.12881,0.16555,18.958,0.13579,0.034932],[0.792,0.429,0.018169,0.34141,0.12045,0.1617,0,0.22443,0.23569,0.36517,0.72538,-0.063379,0.7491,0.13481,0.67506,0.38909,0.13419,0.17704,0.13205,0.16215,19.601,0.13407,0.036514],[0.828,0.43398,0.019963,0.35059,0.12571,0.16187,0,0.2361,0.22887,0.35751,0.74145,-0.064259,0.74662,0.13712,0.67342,0.38618,0.13843,0.17468,0.13374,0.1618,20.127,0.13229,0.038185],[0.864,0.43897,0.02181,0.35915,0.12669,0.15967,0,0.23328,0.23604,0.3531,0.74464,-0.058494,0.75728,0.14424,0.67346,0.38604,0.13796,0.17186,0.13517,0.1577,20.617,0.13047,0.039922],[0.9,0.4439,0.023679,0.36602,0.12783,0.15858,0,0.24353,0.22487,0.35618,0.75927,-0.059122,0.75097,0.14417,0.67712,0.39233,0.14172,0.17091,0.13575,0.15722,21.011,0.12862,0.041709],[0.936,0.44882,0.025581,0.37257,0.13304,0.16017,0,0.24562,0.21121,0.34483,0.7666,-0.056079,0.74243,0.14296,0.6751,0.38534,0.14361,0.16997,0.144,0.16541,21.386,0.12674,0.043536],[0.972,0.454,0.027623,0.3791,0.13847,0.16115,0,0.25496,0.19197,0.34485,0.78071,-0.056042,0.72905,0.13959,0.67793,0.38887,0.14926,0.17704,0.14572,0.16196,21.76,0.12472,0.045507],[1.008,0.45914,0.029685,0.38406,0.14155,0.16041,0,0.2662,0.19522,0.34357,0.79639,-0.057225,0.73662,0.14427,0.68079,0.39086,0.15255,0.17421,0.14653,0.16164,22.044,0.12268,0.047518],[1.044,0.46428,0.031775,0.38867,0.14568,0.16057,0,0.27382,0.19294,0.33714,0.80881,-0.056844,0.73914,0.14675,0.68179,0.38803,0.15114,0.17233,0.14943,0.15875,22.308,0.12062,0.049562],[1.08,0.46941,0.033885,0.39151,0.14701,0.15916,0,0.27328,0.18854,0.33348,0.81371,-0.053525,0.73989,0.14791,0.68451,0.38737,0.15585,0.17139,0.14993,0.15703,22.471,0.11853,0.051646],[1.116,0.47451,0.035998,0.39368,0.14995,0.15927,0,0.28481,0.18166,0.32787,0.82944,-0.055551,0.73843,0.1479,0.68673,0.38476,0.15773,0.16997,0.16035,0.16452,22.595,0.11644,0.053741],[1.152,0.47991,0.038244,0.39495,0.1517,0.15869,0,0.29118,0.17195,0.32667,0.84073,-0.055548,0.73477,0.14664,0.69123,0.38616,0.16574,0.17656,0.15842,0.16071,22.668,0.11422,0.055978],[1.188,0.48521,0.040457,0.39565,0.15223,0.15773,0,0.29339,0.17504,0.32927,0.8481,-0.054016,0.74283,0.15026,0.69727,0.39093,0.16526,0.1728,0.15597,0.15838,22.708,0.11203,0.058187],[1.224,0.49044,0.04264,0.39638,0.15322,0.15745,0,0.2949,0.1716,0.32291,0.85476,-0.052204,0.74481,0.15126,0.69983,0.38737,0.16056,0.16903,0.15483,0.15583,22.75,0.10987,0.060366],[1.26,0.49559,0.044799,0.39669,0.15385,0.15711,0,0.30137,0.1716,0.32382,0.86581,-0.052657,0.74993,0.1535,0.70523,0.39044,0.16197,0.16856,0.155,0.15589,22.768,0.10773,0.062527],[1.296,0.50075,0.046962,0.39696,0.15397,0.15666,0,0.29591,0.15108,0.32243,0.86605,-0.048095,0.73624,0.14758,0.70977,0.39137,0.16244,0.16856,0.16347,0.16301,22.784,0.10559,0.06469],[1.332,0.50617,0.049234,0.39682,0.15482,0.1568,0,0.30265,0.14739,0.31282,0.87757,-0.048716,0.73829,0.14836,0.71163,0.38471,0.16903,0.17468,0.16028,0.15906,22.776,0.10334,0.066967],[1.368,0.51148,0.051455,0.39645,0.15522,0.15662,0,0.30284,0.14901,0.29715,0.88301,-0.046713,0.74511,0.15113,0.71116,0.37234,0.16715,0.17139,0.15914,0.15707,22.754,0.10114,0.069195],[1.404,0.51673,0.053651,0.39582,0.1554,0.15631,0,0.31565,0.14725,0.2847,0.89981,-0.050154,0.7488,0.15248,0.71192,0.36287,0.16385,0.16715,0.15661,0.15564,22.718,0.09897,0.071401],[1.44,0.52191,0.055817,0.39552,0.1553,0.1556,0,0.3247,0.13172,0.26949,0.91317,-0.051925,0.73976,0.14843,0.71146,0.3509,0.16385,0.16856,0.15682,0.15617,22.701,0.096827,0.073574],[1.476,0.52711,0.057987,0.39532,0.15533,0.15506,0,0.32197,0.12443,0.26012,0.91587,-0.048678,0.73828,0.14767,0.71318,0.34435,0.16432,0.16903,0.16452,0.1625,22.69,0.09468,0.07575],[1.512,0.53255,0.060252,0.39471,0.15493,0.15374,0,0.32522,0.12081,0.24412,0.92419,-0.04803,0.74044,0.14837,0.71274,0.33169,0.17091,0.17421,0.16113,0.15838,22.654,0.092439,0.075282],[1.548,0.53785,0.062462,0.39387,0.15345,0.15005,0,0.33807,0.11882,0.23603,0.94104,-0.051592,0.744,0.14963,0.71522,0.32626,0.16809,0.17044,0.15725,0.15464,22.606,0.090252,0.069563],[1.584,0.54304,0.064615,0.39307,0.15414,0.14912,0,0.33566,0.11658,0.23805,0.94395,-0.048737,0.7472,0.15073,0.72138,0.33015,0.16197,0.16432,0.15454,0.15029,22.561,0.088122,0.063979],[1.62,0.54811,0.066714,0.39177,0.15194,0.1434,0,0.33566,0.10737,0.22116,0.94887,-0.047158,0.7439,0.14895,0.72036,0.31639,0.1615,0.16291,0.15349,0.14817,22.486,0.086045,0.05854],[1.656,0.55313,0.068784,0.39015,0.15011,0.13646,0,0.34195,0.10386,0.21182,0.9594,-0.048425,0.74583,0.14933,0.72222,0.30955,0.16103,0.16056,0.15995,0.14834,22.393,0.083998,0.053171],[1.692,0.55826,0.070886,0.38661,0.1494,0.13004,0,0.33989,0.098356,0.19545,0.96225,-0.046874,0.74617,0.14862,0.7219,0.29594,0.16621,0.16009,0.15731,0.14323,22.19,0.081917,0.047752],[1.728,0.56328,0.072917,0.38231,0.14748,0.12073,0,0.33732,0.089291,0.18065,0.96445,-0.045462,0.74315,0.14636,0.72211,0.28364,0.16385,0.15444,0.15533,0.13416,21.944,0.079908,0.042497],[1.764,0.56812,0.074849,0.37585,0.15049,0.11896,0,0.3444,0.085001,0.1826,0.97487,-0.049237,0.74449,0.14551,0.72908,0.28633,0.16009,0.14266,0.15347,0.12946,21.574,0.077999,0.037512],[1.8,0.57286,0.076702,0.36853,0.14478,0.10353,0,0.34645,0.082623,0.15617,0.98053,-0.051275,0.74754,0.14518,0.72474,0.2628,0.16009,0.14078,0.14975,0.12374,21.154,0.076166,0.032667],[1.836,0.57746,0.07846,0.36059,0.15015,0.10382,0,0.34501,0.079259,0.16082,0.98281,-0.052093,0.74954,0.14433,0.73272,0.26759,0.15773,0.1356,0.15929,0.12129,-68.2,-0.31909,0.028002],[1.872,0.58219,0.080217,0.349,0.15198,0.10218,0,0.33992,0.062721,0.14451,0.9815,-0.052664,0.73955,0.13825,0.73279,0.25274,0.16526,0.13089,0.15775,0.11967,-68.865,-0.3143,0.023309],[1.908,0.5869,0.0819,0.33738,0.15163,0.098039,0,0.33358,0.067413,0.13667,0.97905,-0.052604,0.74933,0.13971,0.73611,0.24558,0.16432,0.12995,0.15671,0.11202,-69.53,-0.30955,0.018652],[1.944,0.59147,0.083475,0.32375,0.14857,0.088546,0,0.32467,0.05487,0.10863,0.97397,-0.052034,0.74283,0.13494,0.73049,0.21996,0.1615,0.11865,0.15195,0.10432,-70.312,-0.30493,0.014182],[1.98,0.59585,0.084915,0.30922,0.15286,0.090104,0,0.32829,0.054708,0.11677,0.97947,-0.057941,0.74779,0.13412,0.74055,0.22661,0.15914,0.11488,0.15307,0.10611,-71.144,-0.3005,0.0099301],[2.016,0.60031,0.086306,0.29489,0.14924,0.080628,0,0.31982,0.058174,0.095888,0.97457,-0.057704,0.75624,0.13438,0.73723,0.20747,0.16056,0.11583,0.15954,0.10215,-71.965,-0.296,0.0055892],[2.052,0.60482,0.08764,0.27738,0.15301,0.081801,0,0.31519,0.046585,0.089498,0.97257,-0.060464,0.75046,0.12967,0.74076,0.20079,0.16574,0.11112,0.15846,0.10123,-72.968,-0.29144,0.0012347],[2.088,0.60933,0.088884,0.25992,0.15301,0.081801,0,0.30799,0.04,0.080922,0.96837,-0.06172,0.74934,0.1266,0.74294,0.19221,0.16574,0.11112,0.15846,0.10123,-73.969,-0.2869,0]]};
+const T = R.ticks, N = T.length, M = R.meta, RB = R.robot;
+const COL = ['--s0','--s1','--s2'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const STATES = ['Navigating','Emergency: stop','Emergency: reverse'];
+// The view is drawn y-UP (math frame: +y is the robot's left, angles counter-clockwise), so it is not
+// mirrored: a positive mount angle looks left, exactly like on the real robot.
+const NAMES = RB.sensor_angles.map(a => Math.abs(a) < 1 ? 'Front' : (a > 0 ? 'Left' : 'Right'));
+const FRONT = RB.chassis_front !== undefined ? RB.chassis_front : 0.6 * RB.chassis_length;
+const REAR = RB.chassis_rear !== undefined ? RB.chassis_rear : 0.4 * RB.chassis_length;
+const SPOS = RB.sensor_pos || [[0,0],[0,0],[0,0]];
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+
+$('title').textContent = `${M.track} · ${M.controller}`;
+$('sub').innerHTML = `<span class="outcome-${M.outcome.split(' ')[0]}">${M.outcome}</span> after ${(N*M.dt).toFixed(1)} s · model ${M.model || 'none'} · seed ${M.seed}`;
+if (!M.has_lines) $('lines_row').style.display = 'none';
+const HAS_PTS = M.has_lines && T.length && T[0].length > 31;  // recordings made before fit points existed lack them
+if (!HAS_PTS) { for (const id of ['fitpts_row', 'fitrms_row', 'fitonly_row', 'tilt_row']) $(id).style.display = 'none'; }
+$('readings').innerHTML = [0,1,2].map(i => `<div class="row"><span><span class="sw" style="background:${COL[i]}"></span>${NAMES[i]} ToF</span><span id="r${i}"></span></div>`).join('');
+$('seek').max = N - 1;
+
+let k = 0, playing = false, speed = 1, acc = 0;
+const cam = { x:0, y:0, z:100 };
+const on = id => $(id).checked;
+
+// Tick columns: 0 t, 1-3 pose, 4-5 wheel commands, 6 state, 7-9 readings, 10-15 hit points,
+// 16-17 encoder speeds, 18-19 ground speeds, 20 heading error (deg), 21 off-centre (m), 22 clearance (m),
+// 23-30 LineFit's two wall lines (optional), 31/32 LineFit's own fit points left / right (flat x,y lists, mapped
+// onto the true pose like the lines), 33/34 each line's rms to its own points (m), 35/36 window points the outlier
+// step dropped (left / right). "Fit window only" (O) hides the sensor map and shows just these, per wall.
+const pose = r => [r[1], r[2], r[3]];
+const hit = (r, i) => { const b = 10 + 2*i; return r[b] === null ? null : [r[b], r[b+1]]; };
+
+function fit() {
+  let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9;
+  const add = (x,y) => { x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
+  for (const w of R.walls) { add(w[0],w[1]); add(w[2],w[3]); }
+  for (const r of T) add(r[1], r[2]);
+  const W = viewW(), H = innerHeight;
+  cam.x = (x0+x1)/2; cam.y = (y0+y1)/2;
+  cam.z = Math.min(W/(x1-x0+0.4), H/(y1-y0+0.4)) * 0.85;
+}
+// The map is centred in the free space between the left panels and the graphs panel.
+const viewL = () => innerWidth > 1100 ? 274 : 0;
+const viewR = () => innerWidth - (innerWidth > 900 && !$('graphs').classList.contains('off') ? 416 : 0);
+const viewW = () => viewR() - viewL();
+const viewC = () => (viewL() + viewR()) / 2;
+const sx = x => (x - cam.x) * cam.z + viewC();
+const sy = y => innerHeight/2 - (y - cam.y) * cam.z;
+const wx = px => (px - viewC()) / cam.z + cam.x;
+const wy = py => cam.y - (py - innerHeight/2) / cam.z;
+
+function resize() {
+  $('layers').style.top = ($('info').getBoundingClientRect().bottom + 10) + 'px';
+  if (typeof gEls !== 'undefined') gEls.forEach(G => G.base = null);
+  const d = devicePixelRatio || 1;
+  cv.width = innerWidth * d; cv.height = innerHeight * d;
+  ctx.setTransform(d,0,0,d,0,0);
+  draw();
+}
+
+function line(a,b,c,d,col,w) { ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(sx(a),sy(b)); ctx.lineTo(sx(c),sy(d)); ctx.stroke(); }
+
+function drawGrid() {
+  const step = cam.z > 300 ? 0.1 : cam.z > 60 ? 0.5 : 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = Math.floor(wx(0)/step)*step; x < wx(innerWidth); x += step) { ctx.moveTo(sx(x),0); ctx.lineTo(sx(x),innerHeight); }
+  for (let y = Math.floor(wy(innerHeight)/step)*step; y < wy(0); y += step) { ctx.moveTo(0,sy(y)); ctx.lineTo(innerWidth,sy(y)); }
+  ctx.stroke();
+}
+
+function drawRobot(x, y, th, alpha, body) {
+  ctx.save();
+  // y-up: rotate by -theta, then flip y (a math-frame robot drawn on a y-down canvas).
+  ctx.translate(sx(x), sy(y)); ctx.rotate(-th); ctx.scale(cam.z, -cam.z); ctx.globalAlpha = alpha;
+  const L = FRONT + REAR, Wd = RB.chassis_width;
+  ctx.fillStyle = body || '#2563eb'; ctx.fillRect(-REAR, -Wd/2, L, Wd);
+  ctx.fillStyle = '#9ca3af';
+  for (const s of [-1, 1]) ctx.fillRect(-RB.wheel_offset - RB.wheel_length/2, s*RB.track_width/2 - RB.wheel_width/2, RB.wheel_length, RB.wheel_width);
+  if (RB.caster_d) { ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(RB.caster_x, 0, RB.caster_d/2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, Wd*0.05, 0, 7); ctx.fill();  // axle midpoint = pose
+  ctx.fillStyle = '#facc15';
+  for (let s = 0; s < 3; s++) { ctx.beginPath(); ctx.arc(SPOS[s][0], SPOS[s][1], 0.005, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+// Fitted line angle minus the angle of the real wall pieces under its points (nearest wall of each point, axial mean).
+function lineTilt(r, b, P) {
+  if (r[b] === null || r[b] === undefined || !P || P.length < 2) return '-';
+  const segd = (x, y, w) => { const vx = w[2]-w[0], vy = w[3]-w[1], L2 = vx*vx+vy*vy;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((x-w[0])*vx + (y-w[1])*vy) / L2)) : 0;
+    return Math.hypot(w[0]+t*vx-x, w[1]+t*vy-y); };
+  let c = 0, s = 0;
+  for (let i = 0; i + 1 < P.length; i += 2) {
+    let best = null, bd = 1e9;
+    for (const w of R.walls) { const d = segd(P[i], P[i+1], w); if (d < bd) { bd = d; best = w; } }
+    if (best) { const a = Math.atan2(best[3]-best[1], best[2]-best[0]); c += Math.cos(2*a); s += Math.sin(2*a); }
+  }
+  let d = Math.atan2(r[b+3]-r[b+1], r[b+2]-r[b]) - 0.5 * Math.atan2(s, c);
+  while (d > Math.PI/2) d -= Math.PI; while (d < -Math.PI/2) d += Math.PI;
+  return (d * 180 / Math.PI).toFixed(2) + '\u00b0';
+}
+
+function draw() {
+  const r = T[k];
+  const [px, py, pth] = pose(r);
+  if (on('L_follow')) { cam.x = px; cam.y = py; }
+  ctx.fillStyle = getComputedStyle(document.body).backgroundColor; ctx.fillRect(0,0,innerWidth,innerHeight);
+  drawGrid();
+  const lw = Math.max(1.5, cam.z * 0.006);
+
+  if (on('L_walls')) {
+    for (const w of R.walls) line(w[0],w[1],w[2],w[3],'#cfd5e3',lw);
+    if (R.finish) { const f = R.finish; line(f[0],f[1],f[2],f[3],'#22c55e',lw*1.6); }
+  }
+  if (on('L_trail') && !(HAS_PTS && on('L_fitonly'))) {
+    ctx.strokeStyle = 'rgba(74,222,128,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i <= k; i++) { const p = pose(T[i]); i ? ctx.lineTo(sx(p[0]),sy(p[1])) : ctx.moveTo(sx(p[0]),sy(p[1])); }
+    ctx.stroke();
+  }
+  if (on('L_dots') && !(HAS_PTS && on('L_fitonly'))) {
+    const from = on('L_recent') ? Math.max(0, k - Math.round(3 / M.dt)) : 0;
+    const rad = Math.max(1.6, Math.min(4, cam.z * 0.008));
+    for (let s = 0; s < 3; s++) {
+      ctx.fillStyle = COL[s]; ctx.globalAlpha = 0.75;
+      for (let i = from; i <= k; i++) { const h = hit(T[i], s); if (h) { ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), rad, 0, 7); ctx.fill(); } }
+    }
+    ctx.globalAlpha = 1;
+  }
+  const FONLY = HAS_PTS && on('L_fitonly');
+  if (M.has_lines && (on('L_lines') || FONLY)) {
+    // Fit-window mode: each wall's line in the colour of its own points (left yellow, right magenta).
+    [[23, '#facc15'], [27, '#e879f9']].forEach(([b, c]) => {
+      if (r[b] !== null && r[b] !== undefined) line(r[b], r[b+1], r[b+2], r[b+3], FONLY ? c : '#38bdf8', lw*1.3);
+    });
+  }
+  if (FONLY) {  // dropped window points: grey crosses
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+    for (const b of [35, 36]) { const P = r[b] || [];
+      for (let i = 0; i + 1 < P.length; i += 2) { const X = sx(P[i]), Y = sy(P[i+1]);
+        ctx.beginPath(); ctx.moveTo(X-3,Y-3); ctx.lineTo(X+3,Y+3); ctx.moveTo(X-3,Y+3); ctx.lineTo(X+3,Y-3); ctx.stroke(); } }
+  }
+  // LineFit's own window points: hollow squares (left yellow, right magenta), unlike the filled sensor dots.
+  if (HAS_PTS && (on('L_fitpts') || on('L_fitonly'))) {
+    [[31, '#facc15'], [32, '#e879f9']].forEach(([b, c]) => {
+      const P = r[b] || [];
+      ctx.strokeStyle = c; ctx.lineWidth = 1.5;
+      for (let i = 0; i + 1 < P.length; i += 2) ctx.strokeRect(sx(P[i]) - 3, sy(P[i+1]) - 3, 6, 6);
+    });
+  }
+  for (let s = 0; s < 3; s++) {
+    const h = hit(r, s);
+    const a = pth + RB.sensor_angles[s] * Math.PI / 180;
+    // Each ray starts at its own sensor, not at the robot origin.
+    const ox = px + Math.cos(pth) * SPOS[s][0] - Math.sin(pth) * SPOS[s][1];
+    const oy = py + Math.sin(pth) * SPOS[s][0] + Math.cos(pth) * SPOS[s][1];
+    const end = h || [ox + Math.cos(a) * 0.5, oy + Math.sin(a) * 0.5];
+    if (on('L_rays')) {
+      ctx.setLineDash(h ? [] : [4,4]);
+      line(ox, oy, end[0], end[1], COL[s] + (h ? 'cc' : '55'), 1.5);
+      ctx.setLineDash([]);
+    }
+    if (h) {
+      ctx.fillStyle = COL[s]; ctx.beginPath(); ctx.arc(sx(h[0]), sy(h[1]), 5, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+      if (on('L_labels') && !(HAS_PTS && on('L_fitonly'))) {
+        const txt = `${(r[7+s]*100).toFixed(1)} cm`;
+        ctx.font = '600 12px system-ui,sans-serif';
+        const tw = ctx.measureText(txt).width, X = sx(h[0]) + 8, Y = sy(h[1]) - 8;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(X-3, Y-12, tw+6, 16);
+        ctx.fillStyle = COL[s]; ctx.fillText(txt, X, Y);
+      }
+    }
+  }
+  if (RSEL >= 0) drawResim(k);
+  if (on('L_robot')) {
+    drawRobot(px, py, pth, 1);
+  }
+
+  rsBanner();
+  $('t').textContent = `${r[0].toFixed(2)} s`;
+  $('time').textContent = `${r[0].toFixed(2)} / ${T[N-1][0].toFixed(2)} s`;
+  $('state').textContent = STATES[r[6]] || r[6];
+  if (HAS_PTS) $('tilt').textContent = [[23, 31], [27, 32]].map(([b, pb]) => lineTilt(r, b, r[pb])).join(' / ');
+  if (HAS_PTS) $('fitrms').textContent = [33, 34].map(b => r[b] === null ? '-' : (r[b]*1000).toFixed(1) + ' mm').join(' / ');
+  $('wheels').textContent = `L ${r[4].toFixed(2)}  R ${r[5].toFixed(2)}`;
+  for (let s = 0; s < 3; s++) $('r'+s).textContent = r[7+s] >= RB.max_range - 0.01 ? 'no return' : `${(r[7+s]*100).toFixed(1)} cm`;
+  $('seek').value = k;
+  drawGraphs();
+  $('play').textContent = playing ? 'Pause' : (k >= N-1 ? 'Replay' : 'Play');
+}
+
+// ---------------------------------------------------------------- "what if faster" re-simulation (experimental)
+// record --resim / --ramp re-ran this episode (same track, start pose, noise seed) in the SIMULATOR at another top
+// speed. Shown as an orange ghost robot + path, synced to the recording by time or by distance along the track.
+const RS = R.resims || [];
+let RSEL = -1;
+const RS_SMAX = RS.map(S => { let m = -1e9; return S.ticks.map(q => (m = Math.max(m, q[4]))); });
+if (RS.length) {
+  $('rs_box').style.display = '';
+  $('rs_sel').innerHTML = '<option value="-1">off</option>' + RS.map((S, i) => `<option value="${i}">${S.label} - ${S.outcome}</option>`).join('');
+  $('rs_sel').addEventListener('change', e => { RSEL = +e.target.value; draw(); });
+  for (const id of ['rs_time', 'rs_dist']) $(id).addEventListener('change', draw);
+}
+function rsIndex(k) {
+  const S = RS[RSEL], n = S.ticks.length;
+  if (!$('rs_dist').checked || !R.orig_s) return Math.min(n - 1, Math.max(0, Math.round(T[k][0] / M.dt)));
+  const s = R.orig_s[Math.min(k, R.orig_s.length - 1)], A = RS_SMAX[RSEL];
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (A[m] >= s) hi = m; else lo = m + 1; }
+  return lo;
+}
+function drawResim(k) {
+  const S = RS[RSEL], TT = S.ticks, j = rsIndex(k), q = TT[j];
+  const path = (a, b, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    for (let i = a; i <= b; i++) i === a ? ctx.moveTo(sx(TT[i][1]), sy(TT[i][2])) : ctx.lineTo(sx(TT[i][1]), sy(TT[i][2])); ctx.stroke(); };
+  path(0, TT.length - 1, 'rgba(251,146,60,0.30)', 1.5);
+  path(0, j, 'rgba(251,146,60,0.95)', 2);
+  ctx.font = '600 12px system-ui,sans-serif';
+  if (S.split) {
+    const X = sx(S.split.x), Y = sy(S.split.y);
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.fillText(`paths split > 2 cm (re-sim ${S.split.t.toFixed(1)} s)`, X + 11, Y - 10);
+  }
+  if (S.outcome === 'CRASHED') {
+    const e = TT[TT.length - 1], X = sx(e[1]), Y = sy(e[2]);
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X-8,Y-8); ctx.lineTo(X+8,Y+8); ctx.moveTo(X-8,Y+8); ctx.lineTo(X+8,Y-8); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.fillText(`re-sim crash at ${e[0].toFixed(1)} s`, X + 11, Y + 16);
+  }
+  drawRobot(q[1], q[2], q[3], 0.55, '#f97316');
+  const r = T[k], gap = Math.hypot(q[1] - r[1], q[2] - r[2]);
+  const ended = (j === TT.length - 1 && (T[k][0] > q[0] + 1e-6 || (R.orig_s && $('rs_dist').checked))) ? ` (re-sim ${S.outcome.toLowerCase()} at ${q[0].toFixed(1)} s)` : '';
+  $('rs_info').textContent = `re-sim t ${q[0].toFixed(2)} s · ${q[5].toFixed(3)} m/s · ${(gap * 100).toFixed(1)} cm from the recording${ended}`;
+}
+function rsBanner() {
+  const b = $('rs_banner');
+  if (RSEL < 0) { b.style.display = 'none'; return; }
+  b.style.display = '';
+  b.textContent = `RE-SIMULATION, not a recording: ${RS[RSEL].label} (orange). ` + (R.resim_note || 'Same track, start pose and noise seed, simulator.');
+}
+
+let last = null;
+function loop(ts) {
+  if (playing) {
+    if (last !== null) acc += (ts - last) / 1000 * speed;
+    while (acc >= M.dt && k < N-1) { k++; acc -= M.dt; }
+    if (k >= N-1) playing = false;
+    draw();
+  }
+  last = ts;
+  requestAnimationFrame(loop);
+}
+
+function setK(v) { k = Math.max(0, Math.min(N-1, v)); acc = 0; draw(); }
+$('play').onclick = () => { if (k >= N-1) k = 0; playing = !playing; acc = 0; draw(); };
+$('back').onclick = () => { playing = false; setK(k-1); };
+$('fwd').onclick = () => { playing = false; setK(k+1); };
+$('seek').oninput = e => setK(+e.target.value);
+$('speed').onchange = e => { speed = +e.target.value; };
+document.querySelectorAll('#layers input').forEach(el => el.addEventListener('change', draw));
+const toggle = id => { $(id).checked = !$(id).checked; draw(); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase();
+  if (key === ' ') { e.preventDefault(); $('play').click(); }
+  else if (e.key === 'ArrowLeft') { playing = false; setK(k - (e.shiftKey ? 20 : 1)); }
+  else if (e.key === 'ArrowRight') { playing = false; setK(k + (e.shiftKey ? 20 : 1)); }
+  else if (key === 'w') toggle('L_walls');
+  else if (key === 'p' && HAS_PTS) toggle('L_fitpts');
+  else if (key === 'o' && HAS_PTS) toggle('L_fitonly');
+  else if (key === 'd') toggle('L_dots');
+  else if (key === '3') toggle('L_recent');
+  else if (key === 'l') toggle('L_labels');
+  else if (key === 'r') toggle('L_rays');
+  else if (key === 't') toggle('L_trail');
+  else if (key === 'f') toggle('L_follow');
+  else if (key === 'g') toggleGraphs();
+  else if (key === 'x' && RS.length) { const o = $('rs_sel'); o.selectedIndex = (o.selectedIndex + 1) % o.options.length; o.dispatchEvent(new Event('change')); }
+});
+
+// Zoom around the cursor, drag to pan, double-click to fit.
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const x = wx(e.clientX), y = wy(e.clientY);
+  cam.z = Math.max(5, Math.min(5000, cam.z * Math.pow(1.0015, -e.deltaY)));
+  if (!on('L_follow')) { cam.x = x - (e.clientX - viewC()) / cam.z; cam.y = y + (e.clientY - innerHeight/2) / cam.z; }
+  draw();
+}, { passive:false });
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY, cx:cam.x, cy:cam.y }; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (drag) {
+    $('L_follow').checked = false;
+    cam.x = drag.cx - (e.clientX - drag.x) / cam.z; cam.y = drag.cy + (e.clientY - drag.y) / cam.z; draw();
+    return;
+  }
+  // Hover: the nearest sensor dot shows when and what it read.
+  if (!on('L_dots')) { $('tip').style.display = 'none'; return; }
+  let best = null, bd = 64;
+  const from = on('L_recent') ? Math.max(0, k - Math.round(3 / M.dt)) : 0;
+  for (let i = from; i <= k; i++) for (let s = 0; s < 3; s++) {
+    const h = hit(T[i], s); if (!h) continue;
+    const d = (sx(h[0]) - e.clientX) ** 2 + (sy(h[1]) - e.clientY) ** 2;
+    if (d < bd) { bd = d; best = [i, s]; }
+  }
+  const tip = $('tip');
+  if (best) {
+    const [i, s] = best;
+    tip.innerHTML = `<span class="sw" style="background:${COL[s]}"></span>${NAMES[s]}: ${(T[i][7+s]*100).toFixed(1)} cm at ${T[i][0].toFixed(2)} s`;
+    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; tip.style.display = 'block';
+  } else tip.style.display = 'none';
+});
+cv.addEventListener('pointerup', () => { drag = null; cv.classList.remove('drag'); });
+cv.addEventListener('dblclick', () => { $('L_follow').checked = false; fit(); draw(); });
+addEventListener('resize', resize);
+
+
+// ------------------------------------------------------------------------------------------- graphs
+// Each graph shows the whole run; the white line is "now". Click or drag on a graph to jump there.
+const CL = '#4cc9f0', CR = '#f72585';
+const pct = v => v / RB.max_speed * 100, cm = v => v * 100;
+const GRAPHS = [
+  { title:'Motor command (PWM, % of max speed)', unit:'%', zero:true, fmt:v => v.toFixed(0) + '%',
+    series:[{ c:4, f:pct, col:CL, name:'Left' }, { c:5, f:pct, col:CR, name:'Right' }] },
+  { title:'Wheel speed (m/s): encoders vs ground', zero:true, fmt:v => v.toFixed(2),
+    series:[{ c:16, col:CL, name:'Left encoder' }, { c:17, col:CR, name:'Right encoder' },
+            { c:18, col:CL, name:'Left ground', dash:true }, { c:19, col:CR, name:'Right ground', dash:true }] },
+  { title:'ToF readings (cm)', fmt:v => v >= RB.max_range*100 - 1 ? 'none' : v.toFixed(1), cap:true,
+    series:[0,1,2].map(i => ({ c:7+i, f:cm, col:COL[i], name:NAMES[i] })) },
+  { title:'Heading error vs walls (°)', zero:true, fmt:v => v.toFixed(1) + '°',
+    series:[{ c:20, col:'#a3e635', name:'+ = turned right' }] },
+  { title:'Off-centre (cm)', zero:true, fmt:v => v.toFixed(1),
+    series:[{ c:21, f:cm, col:'#fbbf24', name:'+ = closer to the left wall' }] },
+  { title:'Clearance: footprint to nearest wall (cm)', zero:true, fmt:v => v.toFixed(1),
+    series:[{ c:22, f:cm, col:'#f87171', name:'0 = touching' }] },
+];
+// A real-robot replay (tools/log_to_replay.py) has no ground truth: hide those series/graphs.
+if (M.real) {
+  for (const g of GRAPHS) g.series = g.series.filter(s => s.c < 18 || s.c > 22);
+  for (let i = GRAPHS.length - 1; i >= 0; i--) if (!GRAPHS[i].series.length) GRAPHS.splice(i, 1);
+}
+const gEls = [];
+function buildGraphs() {
+  const host = $('graphs');
+  host.innerHTML = '';
+  GRAPHS.forEach((g, gi) => {
+    const vals = g.series.map(sr => T.map(r => r[sr.c] === null || r[sr.c] === undefined ? NaN : (sr.f ? sr.f(r[sr.c]) : r[sr.c])));
+    let lo = Infinity, hi = -Infinity;
+    const all = vals.flat().filter(Number.isFinite).sort((a, b) => a - b);
+    if (all.length) { lo = all[0]; hi = all[all.length - 1]; }
+    if (g.cap && all.length) hi = Math.max(30, all[Math.floor(all.length * 0.95)] * 1.15);  // 4 m "no return" would flatten the rest
+    if (g.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.08; lo -= g.cap ? 0 : pad; hi += pad;
+    const d = document.createElement('div'); d.className = 'g';
+    d.innerHTML = `<div class="hd"><b>${g.title}</b></div><canvas></canvas><div class="lg">${g.series.map(sr =>
+      `<span><i class="${sr.dash ? 'd' : ''}" style="border-color:${sr.col}"></i>${sr.name} <b data-v></b></span>`).join('')}</div>`;
+    host.appendChild(d);
+    const c = d.querySelector('canvas');
+    const seekTo = e => { const b = c.getBoundingClientRect(); playing = false; setK(Math.round((e.clientX - b.left) / b.width * (N - 1))); };
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); seekTo(e); c.onpointermove = seekTo; });
+    c.addEventListener('pointerup', () => { c.onpointermove = null; });
+    gEls.push({ g, c, vals, lo, hi, base:null, vEls:[...d.querySelectorAll('[data-v]')] });
+  });
+}
+function renderGraphBase(G) {
+  const d = devicePixelRatio || 1, w = G.c.clientWidth, h = G.c.clientHeight;
+  if (!w) return;
+  G.c.width = w * d; G.c.height = h * d;
+  const off = document.createElement('canvas'); off.width = w * d; off.height = h * d;
+  const x = off.getContext('2d'); x.scale(d, d);
+  const X = i => i / Math.max(1, N - 1) * w, Y = v => h - 4 - (Math.min(v, G.hi) - G.lo) / (G.hi - G.lo) * (h - 8);
+  x.fillStyle = 'rgba(255,255,255,0.35)'; x.font = '10px system-ui,sans-serif';
+  x.fillText(G.hi.toFixed(G.hi - G.lo < 5 ? 2 : 0), 3, 11); x.fillText(G.lo.toFixed(G.hi - G.lo < 5 ? 2 : 0), 3, h - 3);
+  if (G.lo < 0 && G.hi > 0) { x.strokeStyle = 'rgba(255,255,255,0.18)'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(w, Y(0)); x.stroke(); x.setLineDash([]); }
+  G.vals.forEach((v, si) => {
+    const sr = G.g.series[si];
+    x.strokeStyle = sr.col; x.lineWidth = 1.3; x.setLineDash(sr.dash ? [4,3] : []); x.globalAlpha = sr.dash ? 0.75 : 0.95;
+    x.beginPath(); let pen = false;
+    for (let i = 0; i < N; i++) { if (!Number.isFinite(v[i])) { pen = false; continue; } pen ? x.lineTo(X(i), Y(v[i])) : x.moveTo(X(i), Y(v[i])); pen = true; }
+    x.stroke();
+  });
+  x.globalAlpha = 1; x.setLineDash([]);
+  if (M.outcome === 'CRASHED') { x.fillStyle = 'rgba(248,113,113,0.8)'; x.fillRect(w - 2, 0, 2, h); }
+  G.base = off;
+}
+function drawGraphs() {
+  if ($('graphs').classList.contains('off')) return;
+  for (const G of gEls) {
+    if (!G.base) renderGraphBase(G);
+    if (!G.base) continue;
+    const ctx2 = G.c.getContext('2d'), d = devicePixelRatio || 1, w = G.c.width / d, h = G.c.height / d;
+    ctx2.setTransform(1,0,0,1,0,0); ctx2.clearRect(0, 0, G.c.width, G.c.height); ctx2.drawImage(G.base, 0, 0);
+    ctx2.setTransform(d,0,0,d,0,0);
+    const cx = k / Math.max(1, N - 1) * w;
+    ctx2.strokeStyle = '#fff'; ctx2.lineWidth = 1; ctx2.beginPath(); ctx2.moveTo(cx, 0); ctx2.lineTo(cx, h); ctx2.stroke();
+    G.vals.forEach((v, si) => { G.vEls[si].textContent = Number.isFinite(v[k]) ? G.g.fmt(v[k]) : '–'; });
+  }
+}
+function toggleGraphs() {
+  $('graphs').classList.toggle('off');
+  gEls.forEach(G => G.base = null);
+  draw();
+}
+$('gbtn').onclick = toggleGraphs;
+
+if (innerWidth < 700) $('graphs').classList.add('off');
+buildGraphs(); fit(); resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

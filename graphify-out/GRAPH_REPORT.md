@@ -1,17 +1,18 @@
 # Graph Report - Simulation-To-Real-Life  (2026-11-28)
 
 ## Corpus Check
-- 1480 files · ~6,579,335 words
+- 1552 files · ~6,659,753 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 408 file(s) not represented in the graph (top: .track 187, .csv 168, .log 36)
+- Unclassified: 488 file(s) not represented in the graph (top: .csv 246, .track 187, .log 38)
+- WARNING: 488 of 2327 files seen (21%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 11070 nodes · 17006 edges · 1372 communities (341 shown, 1031 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 714 edges (avg confidence: 0.85)
+- 11213 nodes · 17227 edges · 1395 communities (362 shown, 1033 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 738 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `89b0bbed`
+- Built from commit: `13a09671`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,7 +23,7 @@
 - live-browser.js
 - SimConfig
 - SimConfig
-- sys
+- time
 - LineFitBrain
 - LineFitBrain
 - connectSSE
@@ -31,7 +32,7 @@
 - Params
 - Params
 - LineFitCtrl
-- tune.py
+- os
 - Robot
 - cstdio
 - Robot
@@ -42,7 +43,7 @@
 - Robot
 - validate_data.py
 - setLiveState
-- main
+- LineFit/record.cpp
 - main
 - DesignSystemGenerator
 - el
@@ -55,7 +56,7 @@
 - worksheet_insert_chart
 - initGlobalBar
 - Weights
-- gen_narrow_tracks.py
+- gen_failure_tracks.py
 - NeuralBrain
 - inputs
 - search
@@ -65,7 +66,7 @@
 - showToast
 - LineFitBrain
 - CalState
-- link_bench.py
+- BM25
 - gen_tight_tracks.py
 - PidBrain
 - Arduino.h
@@ -90,7 +91,7 @@
 - pso.hpp
 - Logic
 - Robot
-- PID/record.cpp
+- read_rows
 - RobotLogic
 - mountSvelteComponentVariant
 - RunRec
@@ -103,7 +104,7 @@
 - Mode
 - SensLog
 - steps
-- NN/tools/track_lib.py
+- PID/tools/track_lib.py
 - RobotLogic
 - Logic
 - Curriculum
@@ -158,20 +159,21 @@
 - wheelsim.cpp
 - PidCtrl
 - doctor.md
+- main
 - Args
 - UI/UX Pro Max - Design Intelligence
 - Design: "NN-map" controller - a network that sees the track drawn by its own sensors
 - NN/CLAUDE.md
 - Line2
 - The design experiments again at the robot's real timing (36 ms tick)
-- gen_hardware.py
+- NNMap/record.cpp
 - BenchmarkRow
 - String
 - Straight corridors: full tables, 25 ms control tick
 - BenchmarkRow
 - animate.md
 - Handle `generate`
-- NnCtrl
+- .Step
 - RunFiles
 - steps
 - math
@@ -184,7 +186,7 @@
 - LoadedTrack
 - Journal 5-6 Nov 2026: real-robot debugging, logging, no reversing, new tracks
 - Cal
-- MapCtrl
+- LogicParams
 - RandomSpawn
 - TrackResult
 - NnLfCtrl
@@ -206,7 +208,7 @@
 - LineFit/tools/track_lib.py
 - PID/tools/gen_tracks.py
 - EvaluateRobot
-- robot_fw/wheel_pid.h
+- robot_fw/controllers.h
 - TrainArgs
 - TrainArgs
 - RingLog
@@ -218,7 +220,7 @@
 - NnCtrl
 - gen_gap_tracks.py
 - ExportRunMotorVelocity
-- Dagger
+- .handle
 - job1_linefit.py
 - MapBrain
 - Preferences.h
@@ -234,7 +236,7 @@
 - MapBrain
 - TrainArgs
 - common.py
-- TrainArgs
+- SimRun
 - Generate Combined Critique Report
 - Init flow
 - Params
@@ -245,20 +247,20 @@
 - Shape
 - Ponytail Help
 - add_centerline.py
-- Pt
+- gen_narrow_tracks.py
 - Memory
-- Pt
+- WiFiClient
 - Adam
 - Params
 - RandomSpawn
-- core.py
+- re
 - HardwareParams
 - NN/tools/gen_grand_tour.py
 - LineFit/tools/gen_grand_tour.py
 - Android platform
 - Persona-Based Design Testing
 - SampleToFSensorAtMount
-- PID/CLAUDE.md
+- Weights
 - Mode
 - Extract Flow
 - RunFiles
@@ -272,14 +274,14 @@
 - LineFit/tools/gen_tracks.py
 - Path
 - LfHardwareParams
-- LineFitHough/train.cpp
-- RandomSpawn
+- Vec2
+- _palette_is_dark
 - Path
 - HardwareParams
 - TickRec
 - RtlCliTest
 - TeacherParams
-- robot_fw/emergency.h
+- CatalogRefreshTest
 - Weights
 - Frontend Design
 - Generate Report
@@ -288,6 +290,7 @@
 - Impeccable Manual Edit Applier
 - live-browser-ignores.js
 - Vec2
+- main
 - Weights
 - HardwareConfig
 - WriteTrainingXlsx
@@ -302,45 +305,46 @@
 - Benchmark: all controllers on the current tracks (9 Nov 2026)
 - JOB 10: steering output + controller-chosen speed (software only, simulator)
 - LittleFS.h
-- gen_fw_models.py
+- constspeed_bench.py
 - Region map
 - References: robots like ours (two wheels with encoders, three distance sensors; PID, NN, LineFit)
 - .Act
-- true_type
+- Path
 - NN-slot: one own small layer per reading, no pooling
 - ponytail-audit/SKILL.md
 - Ponytail Gain
 - ponytail-review/SKILL.md
 - Ponytail
 - SampleToFSensorAtMount
-- .Reset
+- Args
 - LineFit tilt: root cause and fix (JOB 1, tasks A4)
 - Speed sweep (JOB 3): crash %, wobble and steering saturation vs top speed
 - random
 - GenMetric
 - HardwareConfig
 - Adam
-- Vec2
-- HardwareConfig
+- PID/train.cpp
+- NN/tools/track_lib.py
 - main
-- RayHit
+- BlindStart
 - RandomSpawn
 - Iter
 - classic_36ms/README.md
 - LfHardwareParams
-- RayHit
+- Curriculum
 - Heuristics Scoring Guide
 - gen_reversed_tracks.py
 - ponytail-debt/SKILL.md
 - Where each network design comes from (references)
-- build
+- HardwareConfig
+- RobotState
+- SensorMount
+- BlindStart
 - RobotState
 - SensorMount
 - RobotState
 - SensorMount
-- RobotState
-- SensorMount
-- .InitRandom
+- BlindStart
 - RobotState
 - SensorMount
 - RobotState
@@ -357,9 +361,12 @@
 - JOB 7: NN-map history length
 - JOB 5: PSO vs our GA (same budget)
 - "What if faster?" - re-simulation in the replay (JOB 8, experimental)
+- BlindStart
 - Straight_Wall_Project
+- straight_cs.py
 - analyze.sh
 - run_training.sh
+- Clear
 - CLAUDE.md
 - .claude/CLAUDE.md
 - bench_LineFit.md
@@ -1246,9 +1253,9 @@
 - wide_error_1_c0b31b5d.md
 - Straight_Wall_Project
 - Vec2
-- build
+- _select_palette_for_mode
 - run_equiv.sh
-- GetNextRunIndex
+- Design experiments at the current robot values (track 118 mm, 36 ms) — Nov 28 2026
 - import_kaggle.sh
 - fwcheck/run.sh
 - fwreplay/run.sh
@@ -1256,17 +1263,21 @@
 - wheelsim/run.sh
 - Vec2
 - Sample
+- startrule/tables.md
 - SimRun
 - Sample
-- PoseRef
+- RandomSpawn
+- gen_big_tracks.py
 - Worst-case track set (for the real floor)
 - LoadConfig
+- _filter_anti_patterns_for_mode
 - SampleToFSensorAtMount
 - SampleToFSensorAtMount
 - RobotState
 - SensorMount
 - .Act
 - SampleToFSensorAtMount
+- TestThresholdGate
 - .InitRandom
 - BONUS/README.md
 - LineFit_after.md
@@ -1289,20 +1300,40 @@
 - plan_hold2.0_full.md
 - plan_scratch_hold2.0_full.md
 - Operate mode depth (and Read notes)
+- main
+- Path
+- CatalogSummaryLineEndingsTest
 - Query
 - PID/tools/gen_grand_tour.py
+- split_values
+- Start rule for the LineFit family (+ PID gap rule) — Nov 28 2026
+- build_track
 - .RobustFit
+- TestMetricMath
+- Mount
 - modern-screenshot.umd.js
+- GenMetric
+- HardwareConfig
 - Worst-case section tracks: build sheet
+- GenMetric
+- GenMetric
 - benchmark.md
 - fair_3.md
 - fair_5.md
 - es_c24s.md
 - es_c48s.md
 - teacher_safe.md
-- argparse
+- sim.py
 - Args
+- gen_nnmap_header.py
 - Crash %, 1x noise, walls with errors (mean ± std over 3 seeds; 60 runs per cell)
+- TestFixtureValidation
+- GetNextRunIndex
+- gen_nnlf_header.py
+- Candidate
+- run_equiv_startrule.sh
+- nnmap_full0x/README.md
+- at118/typical_crashes.md
 - Straight corridors, mode A, everyone at 0.10 m/s: full tables (25 ms control tick)
 - Straight corridors, mode A, everyone at 0.14 m/s: full tables (25 ms control tick)
 - Straight corridors, mode B, as designed (constant-speed models 0.120 m/s, NNs learned speed): full tables (25 ms control tick)
@@ -1322,10 +1353,10 @@
 4. `SimConfig` - 158 edges
 5. `SimConfig` - 147 edges
 6. `SimConfig` - 141 edges
-7. `LineFitBrain` - 126 edges
-8. `LineFitBrain` - 122 edges
-9. `LineFitBrain` - 119 edges
-10. `LineFitBrain` - 115 edges
+7. `LineFitBrain` - 130 edges
+8. `LineFitBrain` - 130 edges
+9. `LineFitBrain` - 122 edges
+10. `LineFitBrain` - 119 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `6. Two control loops (wheel_model pid)` --references--> `k()`  [INFERRED]
@@ -1334,15 +1365,15 @@
   .claude/skills/impeccable/reference/polish.md → tools/gen_narrow_tracks.py
 - `Slow down near a side wall (6 Nov, evening): does not help either (except slightly for PID / LineFit at 68 ms)` --references--> `Slow`  [INFERRED]
   docs/journal_2026-11-05.md → firmware/robot_fw/reflex.h
-- `Setup` --references--> `reverse()`  [INFERRED]
-  docs/results/straight/README.md → tools/gen_reversed_tracks.py
 - `Region map` --references--> `grid()`  [INFERRED]
   .claude/skills/impeccable/reference/region-map.md → tools/exp/job245_train.py
+- `Setup` --references--> `reverse()`  [INFERRED]
+  docs/results/straight/README.md → tools/gen_reversed_tracks.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (1372 total, 1031 thin omitted)
+## Communities (1395 total, 1033 thin omitted)
 
 ### Community 0 - "SimConfig"
 Cohesion: 0.01
@@ -1368,17 +1399,17 @@ Nodes (141): SimConfig, approach_deadband_mps, battery_v, caster_diameter_m, cas
 Cohesion: 0.01
 Nodes (135): SimConfig, approach_deadband_mps, battery_v, caster_diameter_m, caster_x_m, center_sigma_frac, center_weight, centering_deadband_hi (+127 more)
 
-### Community 6 - "sys"
-Cohesion: 0.06
-Nodes (48): build5(), evaluate(), fair(), main(), run(), workdir(), sh(), sh() (+40 more)
+### Community 6 - "time"
+Cohesion: 0.11
+Nodes (27): install(), model_maker(), points(), summary(), train(), download(), find_robot(), is_robot() (+19 more)
 
 ### Community 7 - "LineFitBrain"
 Cohesion: 0.02
-Nodes (91): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+83 more)
+Nodes (99): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+91 more)
 
 ### Community 8 - "LineFitBrain"
 Cohesion: 0.02
-Nodes (97): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+89 more)
+Nodes (99): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+91 more)
 
 ### Community 9 - "connectSSE"
 Cohesion: 0.05
@@ -1390,7 +1421,7 @@ Nodes (18): BleLink, conn, connects, mtu, mux_, name, rb_, rh_ (+10 more)
 
 ### Community 11 - "LineFitBrain"
 Cohesion: 0.02
-Nodes (84): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+76 more)
+Nodes (86): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_iters, axis_known, base_speed_frac (+78 more)
 
 ### Community 12 - "Params"
 Cohesion: 0.03
@@ -1398,15 +1429,15 @@ Nodes (78): Params, cal_speed, cal_step, cal_turn, ctrl_skip, emerg_back_m, emer
 
 ### Community 13 - "Params"
 Cohesion: 0.02
-Nodes (93): Params, cal_speed, cal_step, cal_turn, ctrl_min_ms, emerg_back_m, emerg_back_v, emerg_m (+85 more)
+Nodes (102): Params, bs_frac, bs_margin, bs_width, cal_speed, cal_step, cal_turn, ctrl_min_ms (+94 more)
 
 ### Community 14 - "LineFitCtrl"
 Cohesion: 0.03
 Nodes (69): LineFitCtrl, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_known, base_speed_frac, brake_frac (+61 more)
 
-### Community 15 - "tune.py"
-Cohesion: 0.09
-Nodes (35): build(), cfg(), evaluate(), main(), sh(), widen(), build(), _build_if_changed() (+27 more)
+### Community 15 - "os"
+Cohesion: 0.05
+Nodes (61): build5(), evaluate(), fair(), main(), run(), workdir(), sh(), sh() (+53 more)
 
 ### Community 16 - "Robot"
 Cohesion: 0.03
@@ -1414,7 +1445,7 @@ Nodes (64): Robot, alive, brain, ctrl_sat, dists, drive, emergency, emergency_st
 
 ### Community 17 - "cstdio"
 Cohesion: 0.05
-Nodes (24): main(), Scaled(), Hits(), main(), In, d, el, er (+16 more)
+Nodes (23): main(), Scaled(), Hits(), main(), In, d, el, er (+15 more)
 
 ### Community 18 - "Robot"
 Cohesion: 0.03
@@ -1433,32 +1464,28 @@ Cohesion: 0.05
 Nodes (51): Args, model, open, out, perturb, ramp, resim, resim_json (+43 more)
 
 ### Community 22 - "PID/record.cpp"
-Cohesion: 0.06
-Nodes (39): Args, model, open, out, perturb, ramp, resim, resim_json (+31 more)
+Cohesion: 0.05
+Nodes (51): Args, model, open, out, perturb, ramp, resim, resim_json (+43 more)
 
 ### Community 23 - "Robot"
 Cohesion: 0.03
 Nodes (61): Robot, alive, brain, ctrl_sat, dists, drive, emergency, emergency_stop_threshold (+53 more)
 
 ### Community 24 - "validate_data.py"
-Cohesion: 0.07
-Nodes (46): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _catalog_date(), _check_app_interface_contract(), _check_catalog_contract() (+38 more)
+Cohesion: 0.06
+Nodes (47): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action(), read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance (+39 more)
 
 ### Community 25 - "setLiveState"
 Cohesion: 0.09
 Nodes (62): abortSvelteComponentInjection(), beginNewLiveConfiguration(), buildPickedAnchorSnapshot(), cancelEditing(), cancelEditingToPicking(), cancelInsertConfigure(), cleanup(), cleanupAcceptedSession() (+54 more)
 
-### Community 26 - "main"
-Cohesion: 0.05
-Nodes (51): Args, model, open, out, perturb, ramp, resim, resim_json (+43 more)
+### Community 26 - "LineFit/record.cpp"
+Cohesion: 0.15
+Nodes (12): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+4 more)
 
 ### Community 27 - "main"
 Cohesion: 0.16
 Nodes (12): Brain, Clearance(), CorridorErrors(), main(), Num(), PointSegDist(), SegDist(), SetTopOf() (+4 more)
-
-### Community 28 - "DesignSystemGenerator"
-Cohesion: 0.04
-Nodes (21): Act on the receipt, Assemble and review, Plan and asset review, Plan, capture, serve, DesignSystemGenerator, generate_design_system(), apply_decision_rules(), _object_without_duplicates() (+13 more)
 
 ### Community 29 - "el"
 Cohesion: 0.07
@@ -1469,28 +1496,28 @@ Cohesion: 0.07
 Nodes (56): agentHasWorkInFlight(), armPageChatForTyping(), attachSteerFocusDebug(), attachSteerFocusGuard(), buildSteerProcessingDots(), buildSteerQueueHint(), clearSteerAwaitTimer(), clearSteerFocusRecoverTimer() (+48 more)
 
 ### Community 31 - "csv"
-Cohesion: 0.07
-Nodes (36): read_rows(), analyse(), build(), f(), kv(), load(), main(), plot() (+28 more)
+Cohesion: 0.12
+Nodes (22): analyse(), build(), f(), kv(), load(), main(), plot(), start_pose() (+14 more)
 
 ### Community 32 - "CalState"
 Cohesion: 0.05
 Nodes (39): CalState, arg, arg2, at_best, at_best_cost, at_cand, at_done, at_iter (+31 more)
 
 ### Community 33 - "FastWeb"
-Cohesion: 0.05
-Nodes (21): 8. Real-robot calibration (2026-11-04) and what it changed, Bugs found on the robot, FastWeb, args_, chunked_, cur_, extra_, N (+13 more)
+Cohesion: 0.06
+Nodes (18): FastWeb, args_, chunked_, cur_, extra_, N, routes_, s_ (+10 more)
 
 ### Community 34 - "run_link"
-Cohesion: 0.06
-Nodes (10): CatalogRefreshTest, TestImeGuidance, Console, Link, Logger, main(), reader(), run_link() (+2 more)
+Cohesion: 0.07
+Nodes (16): bench_ble(), main(), bench_tcp(), bench_usb(), rd(), Lines, run_bench(), cmd_collect() (+8 more)
 
 ### Community 35 - "LineFitCtrl"
 Cohesion: 0.04
 Nodes (54): LineFitCtrl, acquire_dir, acquire_dir_set, acquire_turn_speed, axis, axis_known, base_speed_frac, brake_frac (+46 more)
 
 ### Community 36 - "worksheet_insert_chart"
-Cohesion: 0.13
-Nodes (42): ExportBenchmarkXlsx(), GenMetric, avg_fitness, best_fitness, elapsed_s, gen, WriteTrainingXlsx(), ExportRunMotorVelocity() (+34 more)
+Cohesion: 0.22
+Nodes (30): ExportBenchmarkXlsx(), WriteTrainingXlsx(), ExportRunMotorVelocity(), ExportRunSensorReadings(), ExportBenchmarkXlsx(), WriteTrainingXlsx(), ExportRunMotorVelocity(), ExportRunSensorReadings() (+22 more)
 
 ### Community 37 - "initGlobalBar"
 Cohesion: 0.07
@@ -1500,21 +1527,21 @@ Nodes (47): agentStatusText(), barPaletteForTheme(), brandMarkSvg(), buildDesign
 Cohesion: 0.12
 Nodes (17): Forward(), Inputs, extra, n, p, wheels, Weights, a1 (+9 more)
 
-### Community 39 - "gen_narrow_tracks.py"
-Cohesion: 0.08
-Nodes (29): Setup, make_tracks(), curve_track(), jitter_track(), main(), save(), side(), start_poses() (+21 more)
+### Community 39 - "gen_failure_tracks.py"
+Cohesion: 0.18
+Nodes (11): curve_track(), jitter_track(), main(), save(), side(), start_poses(), straight_track(), body() (+3 more)
 
 ### Community 40 - "NeuralBrain"
-Cohesion: 0.08
-Nodes (21): NeuralBrain, b1, b2, hw, in_mode, n_in, NI_MAX, out_mode (+13 more)
+Cohesion: 0.05
+Nodes (33): NeuralBrain, b1, b2, hw, in_mode, n_in, NI_MAX, out_mode (+25 more)
 
 ### Community 41 - "inputs"
 Cohesion: 0.04
 Nodes (46): default, description, default, description, concurrency, cancel-in-progress, group, EXP_CMD (+38 more)
 
 ### Community 42 - "search"
-Cohesion: 0.02
-Nodes (46): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+38 more)
+Cohesion: 0.03
+Nodes (27): _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _legacy_successor_guidance(), _normalize(), _normalize_rtl_level(), _project_row(), _row_identities() (+19 more)
 
 ### Community 43 - "SimConfig"
 Cohesion: 0.01
@@ -1540,9 +1567,9 @@ Nodes (91): LineFitBrain, acquire_dir, acquire_dir_set, acquire_turn_speed, axis
 Cohesion: 0.05
 Nodes (39): CalState, arg, arg2, at_best, at_best_cost, at_cand, at_done, at_iter (+31 more)
 
-### Community 49 - "link_bench.py"
-Cohesion: 0.16
-Nodes (9): bench_ble(), main(), bench_tcp(), bench_usb(), rd(), Lines, run_bench(), cmd_collect() (+1 more)
+### Community 49 - "BM25"
+Cohesion: 0.06
+Nodes (17): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _file_signature(), _get_bm25(), _load_csv(), _load_csv_snapshot() (+9 more)
 
 ### Community 50 - "gen_tight_tracks.py"
 Cohesion: 0.20
@@ -1550,14 +1577,14 @@ Nodes (10): add_to_lists(), centred(), free_width(), main(), max_heading(), tile
 
 ### Community 51 - "PidBrain"
 Cohesion: 0.05
-Nodes (34): PidBrain, base_speed_frac, const_speed, cs_base, cs_frac, cs_vmin, d_filter_alpha, d_filtered (+26 more)
+Nodes (36): PidBrain, base_speed_frac, const_speed, cs_base, cs_frac, cs_vmin, d_filter_alpha, d_filtered (+28 more)
 
 ### Community 52 - "Arduino.h"
-Cohesion: 0.06
-Nodes (8): byte, EspClass, HardwareSerial, operator+(), Stream, WiFiEvent_t, WiFiEventInfo_t, wifi_sta_disconnected
+Cohesion: 0.08
+Nodes (6): byte, EspClass, operator+(), WiFiEvent_t, WiFiEventInfo_t, wifi_sta_disconnected
 
 ### Community 53 - "Params"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (32): Forward(), Inputs, extra, n, p, wheels, Params, map_range_m (+24 more)
 
 ### Community 54 - "FastWeb"
@@ -1577,16 +1604,16 @@ Cohesion: 0.07
 Nodes (23): Forward(), HardwareParams, max_linear_speed, track_width, LossGrad(), MapBrain, hw, last_enc_l (+15 more)
 
 ### Community 58 - "MapBrain"
-Cohesion: 0.07
-Nodes (23): Forward(), HardwareParams, max_linear_speed, track_width, Inputs, x, MapBrain, hw (+15 more)
+Cohesion: 0.10
+Nodes (13): HardwareParams, max_linear_speed, track_width, MapBrain, hw, last_d, last_enc_l, last_enc_r (+5 more)
 
 ### Community 59 - "Memory"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (15): Memory, cvalid, cx, cy, head, oth, ox, oy (+7 more)
 
 ### Community 60 - "Line2"
-Cohesion: 0.10
-Nodes (17): clampv(), Line2, cx, cy, dx, dy, n, ok (+9 more)
+Cohesion: 0.11
+Nodes (16): Line2, cx, cy, dx, dy, n, ok, rms (+8 more)
 
 ### Community 61 - "StraightGuide"
 Cohesion: 0.09
@@ -1597,12 +1624,12 @@ Cohesion: 0.04
 Nodes (46): Args, cap, crash_extra, dagger_lr, dart, episodes, epochs, eval_every (+38 more)
 
 ### Community 63 - "sys"
-Cohesion: 0.04
-Nodes (32): ansi_ljust(), _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), _filter_anti_patterns_for_mode(), format_ascii_box(), add_wrapped() (+24 more)
+Cohesion: 0.03
+Nodes (34): _passes_threshold(), _query_coverage(), _suggest_terms(), ansi_ljust(), _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type() (+26 more)
 
 ### Community 64 - "PidCtrl"
-Cohesion: 0.07
-Nodes (25): Mount, angle_deg, x_m, y_m, PidCtrl, base_speed_frac, const_speed, d_filter_alpha (+17 more)
+Cohesion: 0.06
+Nodes (34): BlindStart, margin_m, on, speed_frac, target_l, target_r, width_m, PidCtrl (+26 more)
 
 ### Community 65 - "SensLog"
 Cohesion: 0.10
@@ -1622,7 +1649,7 @@ Nodes (23): Query, center_err, half_width, heading_err, lateral, ok, s, tangent 
 
 ### Community 69 - "StraightGuide"
 Cohesion: 0.09
-Nodes (22): Query, center_err, half_width, heading_err, lateral, ok, s, tangent (+14 more)
+Nodes (23): Query, center_err, half_width, heading_err, lateral, ok, s, tangent (+15 more)
 
 ### Community 70 - "StraightGuide"
 Cohesion: 0.09
@@ -1640,9 +1667,9 @@ Nodes (27): Logic, count, dist, motion, p, prev_l, prev_r, room (+19 more)
 Cohesion: 0.03
 Nodes (64): Robot, alive, brain, ctrl_sat, dists, drive, emergency, emergency_stop_threshold (+56 more)
 
-### Community 74 - "PID/record.cpp"
-Cohesion: 0.16
-Nodes (12): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+4 more)
+### Community 74 - "read_rows"
+Cohesion: 0.14
+Nodes (4): _resolve_dial(), read_rows(), TestGeneratedCatalogContract, TestReasoningContract
 
 ### Community 75 - "RobotLogic"
 Cohesion: 0.07
@@ -1673,8 +1700,8 @@ Cohesion: 0.12
 Nodes (15): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+7 more)
 
 ### Community 82 - "LoadedTrack"
-Cohesion: 0.17
-Nodes (18): FinishLine, has_finish, segment, GenerateBenchmarkTrack(), GenerateTrack(), LoadCenterline(), LoadedTrack, finish (+10 more)
+Cohesion: 0.19
+Nodes (17): FinishLine, has_finish, segment, GenerateBenchmarkTrack(), GenerateTrack(), LoadCenterline(), LoadedTrack, finish (+9 more)
 
 ### Community 83 - "nnlf.h"
 Cohesion: 0.19
@@ -1692,9 +1719,9 @@ Nodes (18): SensLog, CAPACITY, HDR, head_, MAGIC, PATH, SensRec, age_10us (+10 m
 Cohesion: 0.08
 Nodes (25): default, description, KAGGLE_USERNAME, TOKEN, runs-on, steps, account, notebook (+17 more)
 
-### Community 87 - "NN/tools/track_lib.py"
-Cohesion: 0.09
-Nodes (22): bottleneck(), build_track(), distance_field(), offset_walls(), point_seg_dist(), polyline_walls(), ray(), reachable() (+14 more)
+### Community 87 - "PID/tools/track_lib.py"
+Cohesion: 0.18
+Nodes (11): bottleneck(), build_track(), distance_field(), offset_walls(), point_seg_dist(), polyline_walls(), ray(), reachable() (+3 more)
 
 ### Community 88 - "RobotLogic"
 Cohesion: 0.07
@@ -1741,8 +1768,8 @@ Cohesion: 0.14
 Nodes (15): ControllerName(), ResimJson(), SimRun, kind, label, outcome, ticks, top (+7 more)
 
 ### Community 99 - "BenchmarkRow"
-Cohesion: 0.11
-Nodes (20): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+12 more)
+Cohesion: 0.12
+Nodes (15): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+7 more)
 
 ### Community 100 - "LoadedTrack"
 Cohesion: 0.17
@@ -1761,8 +1788,8 @@ Cohesion: 0.16
 Nodes (7): BLECharacteristic, PROPERTY_NOTIFY, PROPERTY_READ, PROPERTY_WRITE, PROPERTY_WRITE_NR, BLECharacteristicCallbacks, vTaskDelay()
 
 ### Community 104 - "NN/record.cpp"
-Cohesion: 0.08
-Nodes (24): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+16 more)
+Cohesion: 0.15
+Nodes (12): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+4 more)
 
 ### Community 105 - "LoadedTrack"
 Cohesion: 0.17
@@ -1781,8 +1808,8 @@ Cohesion: 0.09
 Nodes (21): RunLog, RunNamedRow(), RunRec, age_10us, c, cmd, dt, enc (+13 more)
 
 ### Community 109 - "Args"
-Cohesion: 0.14
-Nodes (17): Args, cmd, model, rays, seed, signal_model, trials, CmdConservatism() (+9 more)
+Cohesion: 0.13
+Nodes (18): Args, cmd, model, rays, seed, signal_model, trials, CmdConservatism() (+10 more)
 
 ### Community 110 - "Evaluate"
 Cohesion: 0.10
@@ -1801,8 +1828,8 @@ Cohesion: 0.11
 Nodes (15): Line2, cx, cy, dx, dy, n, ok, rms (+7 more)
 
 ### Community 115 - "Curriculum"
-Cohesion: 0.10
-Nodes (18): Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights, EpisodeOutcome, Crashed, Finished (+10 more)
+Cohesion: 0.15
+Nodes (13): EpisodeOutcome, Crashed, Finished, OutOfSteps, EpisodeResult, outcome, steps_used, TrackResult (+5 more)
 
 ### Community 116 - "Curriculum"
 Cohesion: 0.10
@@ -1817,8 +1844,8 @@ Cohesion: 0.21
 Nodes (14): Collect(), Es(), EsPerturb(), Evaluate(), Fit(), GradCheck(), main(), PrintEval() (+6 more)
 
 ### Community 122 - "Curriculum"
-Cohesion: 0.15
-Nodes (13): EpisodeOutcome, Crashed, Finished, OutOfSteps, EpisodeResult, outcome, steps_used, TrackResult (+5 more)
+Cohesion: 0.10
+Nodes (18): Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights, EpisodeOutcome, Crashed, Finished (+10 more)
 
 ### Community 123 - "The Toolkit"
 Cohesion: 0.10
@@ -1862,7 +1889,7 @@ Nodes (38): Args, cap, crash_extra, dagger_lr, dart, episodes, epochs, eval_ever
 
 ### Community 134 - "os"
 Cohesion: 0.04
-Nodes (68): workdir(), dump(), evaluate(), run(), straight(), straight_cells(), table(), train() (+60 more)
+Nodes (60): workdir(), workdir(), dump(), evaluate(), run(), straight(), straight_cells(), table() (+52 more)
 
 ### Community 137 - "NNMap/Raycast.hpp"
 Cohesion: 0.27
@@ -1873,8 +1900,8 @@ Cohesion: 0.13
 Nodes (14): StraightGuide, axis_angle, BIN_M, center_lat, chw, cpts, cs, half_width (+6 more)
 
 ### Community 139 - "wheelsim.cpp"
-Cohesion: 0.11
-Nodes (13): main(), split(), main(), NoPose, Report(), RunStep(), StepResult, cost (+5 more)
+Cohesion: 0.19
+Nodes (11): main(), NoPose, Report(), RunStep(), StepResult, cost, m, tgt (+3 more)
 
 ### Community 140 - "PidCtrl"
 Cohesion: 0.08
@@ -1883,6 +1910,10 @@ Nodes (22): Mount, angle_deg, x_m, y_m, PidCtrl, base_speed_frac, d_filter_alpha
 ### Community 141 - "doctor.md"
 Cohesion: 0.25
 Nodes (7): Monorepo notes, Opting out of the boot check, Step 1: Run the pass, Step 2: Act by severity, Step 3: Deprecated fields are binding, Step 4: Do not overclaim on truth drift, What this owns, and what it does not
+
+### Community 142 - "main"
+Cohesion: 0.19
+Nodes (12): Brain, Clearance(), CorridorErrors(), main(), Num(), PointSegDist(), SegDist(), SetTopOf() (+4 more)
 
 ### Community 143 - "Args"
 Cohesion: 0.17
@@ -1897,8 +1928,8 @@ Cohesion: 0.12
 Nodes (14): Architecture: PointNet-style, not plain fully connected, As built: what differs from the plan below, Design: "NN-map" controller - a network that sees the track drawn by its own sensors, Input: a robot-centric point map, Output: speed + turn rate, not raw wheels, References, Today's network (for comparison), Training (+6 more)
 
 ### Community 146 - "NN/CLAUDE.md"
-Cohesion: 0.11
-Nodes (12): Architecture, Build, CLAUDE.md (LineFit variant), LineFit differences from NN, Project overview, Real robot hardware (Nov 2026), Straight_Wall_Project differences, Architecture (+4 more)
+Cohesion: 0.07
+Nodes (19): Architecture, Build, CLAUDE.md (LineFit variant), LineFit differences from NN, Project overview, Real robot hardware (Nov 2026), Straight_Wall_Project differences, Architecture (+11 more)
 
 ### Community 147 - "Line2"
 Cohesion: 0.16
@@ -1908,25 +1939,25 @@ Nodes (14): Line2, cx, cy, dx, dy, n, ok, rms (+6 more)
 Cohesion: 0.20
 Nodes (9): 1. NN-map, straight corridors, mode B (crash %, 25 ms old model → 36 ms new main model), 2. LineFit window length (1x crash %), 3. NN 5-8-2 versions (1x crash %, training tracks; imitation of the PID + 3 DAgger rounds + GA 15 generations), 4. NN-LineFit vs NN-map, same short budget, 5. NN-map history length (hidden-track crash %, 1x), 6. The planning teacher alone at NN-map's crash spot on `w20_s`, 7. LineFit-RANSAC, Files (+1 more)
 
-### Community 150 - "gen_hardware.py"
-Cohesion: 0.23
-Nodes (10): config_h(), derive_tof_poses(), load_hw(), main(), num(), sim_block(), turn_radius_mm(), wheel_gains() (+2 more)
+### Community 150 - "NNMap/record.cpp"
+Cohesion: 0.16
+Nodes (12): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+4 more)
 
 ### Community 151 - "BenchmarkRow"
 Cohesion: 0.11
 Nodes (20): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+12 more)
 
 ### Community 152 - "String"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (6): String, BrainT, Cause(), HitWall(), main(), Scaled()
 
 ### Community 153 - "Straight corridors: full tables, 25 ms control tick"
 Cohesion: 0.08
-Nodes (21): Centring, heading wobble, speed, settle: 1x noise, 25 ms (non-crashed runs), Main table: crash %, walls with errors, 1x noise, 25 ms tick, Plots, Straight corridors only: all methods compared (Nov 2026), What we see (25 ms unless stated), 1. Crash % (± std between the 3 seeds), 2a. Centring: mean |distance from the centre line|, mm (non-crashed runs), 2b. Centring: RMS distance from the centre line, mm (non-crashed runs) (+13 more)
+Nodes (22): Centring, heading wobble, speed, settle: 1x noise, 25 ms (non-crashed runs), Main table: crash %, walls with errors, 1x noise, 25 ms tick, Plots, Setup, Straight corridors only: all methods compared (Nov 2026), What we see (25 ms unless stated), 1. Crash % (± std between the 3 seeds), 2a. Centring: mean |distance from the centre line|, mm (non-crashed runs) (+14 more)
 
 ### Community 154 - "BenchmarkRow"
-Cohesion: 0.10
-Nodes (21): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+13 more)
+Cohesion: 0.12
+Nodes (15): BenchmarkRow, avg_completion_time_s, completion_rate_pct, crash_rate_pct, crashes, finishes, has_finisher, multiplier (+7 more)
 
 ### Community 155 - "animate.md"
 Cohesion: 0.12
@@ -1936,21 +1967,21 @@ Nodes (14): Accessibility and control, Choose material by meaning, Find the job,
 Cohesion: 0.12
 Nodes (16): 1. Read the screenshot (if present), 2. Wrap the element, 3. Load the action's reference, 4. Plan three variants: identity first, then mode, then axes, 5. Apply the freeform prompt (if present), 6. Deliver variants, 7. Parameters (composition-sized, 0-4 per variant), 8. Signal done (+8 more)
 
-### Community 157 - "NnCtrl"
-Cohesion: 0.15
-Nodes (7): NnCtrl, b1, b2, input_range, max_speed, w1, w2
+### Community 157 - ".Step"
+Cohesion: 0.11
+Nodes (8): clampv(), NnCtrl, b1, b2, input_range, max_speed, w1, w2
 
 ### Community 158 - "RunFiles"
-Cohesion: 0.10
-Nodes (16): Iter, f, idx, only, RunFiles, bytes_, CAPACITY, cur_ (+8 more)
+Cohesion: 0.13
+Nodes (12): RunFiles, bytes_, CAPACITY, cur_, cur_run_, ids_, last_sync_, LIMIT_BYTES (+4 more)
 
 ### Community 159 - "steps"
 Cohesion: 0.06
 Nodes (30): description, required, CMD, NAME, RES, cmd, name, results (+22 more)
 
 ### Community 160 - "math"
-Cohesion: 0.11
-Nodes (21): centerline(), main(), min_turn_radius(), offset(), perimeter(), read_sim_config(), resample(), centerline() (+13 more)
+Cohesion: 0.04
+Nodes (47): centerline(), main(), min_turn_radius(), offset(), perimeter(), read_sim_config(), resample(), centerline() (+39 more)
 
 ### Community 161 - "TeacherParams"
 Cohesion: 0.08
@@ -1984,9 +2015,9 @@ Nodes (15): Bugs found and fixed, GPU simulator (6 Nov): written, correct, but n
 Cohesion: 0.14
 Nodes (11): Cal, AUTOTUNE, DIR, DRIVE, FF, MAXSPEED, NONE, SPIN (+3 more)
 
-### Community 170 - "MapCtrl"
-Cohesion: 0.11
-Nodes (14): LogicParams, dt, emerg, glitch_max_hold_s, glitch_threshold_m, steer, tof_max_range, tof_min_range (+6 more)
+### Community 170 - "LogicParams"
+Cohesion: 0.22
+Nodes (8): LogicParams, dt, emerg, glitch_max_hold_s, glitch_threshold_m, steer, tof_max_range, tof_min_range
 
 ### Community 172 - "TrackResult"
 Cohesion: 0.15
@@ -2002,15 +2033,15 @@ Nodes (14): ConvertGains(), WheelPid, integ, prev_e, WheelPidGains, ff_gain, ff_
 
 ### Community 175 - "Line2"
 Cohesion: 0.15
-Nodes (9): Line2, cx, cy, dx, dy, n, ok, rms (+1 more)
+Nodes (14): Line2, cx, cy, dx, dy, n, ok, rms (+6 more)
 
 ### Community 176 - ".begin"
 Cohesion: 0.23
 Nodes (3): BLEAdvertising, BLEDevice, BLEService
 
 ### Community 177 - "Line2"
-Cohesion: 0.14
-Nodes (9): Line2, cx, cy, dx, dy, n, ok, rms (+1 more)
+Cohesion: 0.16
+Nodes (14): Line2, cx, cy, dx, dy, n, ok, rms (+6 more)
 
 ### Community 178 - "MapBrain"
 Cohesion: 0.09
@@ -2049,7 +2080,7 @@ Cohesion: 0.15
 Nodes (12): 10. Charts & Data (LOW), 1. Accessibility (CRITICAL), 2. Touch & Interaction (CRITICAL), 3. Performance (HIGH), 4. Style Selection (HIGH), 5. Layout & Responsive (HIGH), 6. Typography & Color (MEDIUM), 7. Animation (MEDIUM) (+4 more)
 
 ### Community 188 - "Slow"
-Cohesion: 0.25
+Cohesion: 0.18
 Nodes (7): Slow down near a side wall (6 Nov, evening): does not help either (except slightly for PID / LineFit at 68 ms), Slow, enabled, keep_turn, slow_frac, slow_m, slowed_ticks
 
 ### Community 189 - "ParamDef"
@@ -2057,16 +2088,16 @@ Cohesion: 0.15
 Nodes (9): ParamDef, def, group, help, hi, lo, name, Params (+1 more)
 
 ### Community 190 - "LineFit/tools/track_lib.py"
-Cohesion: 0.11
-Nodes (12): bottleneck(), build_track(), distance_field(), offset_walls(), Path, point_seg_dist(), polyline_walls(), ray() (+4 more)
+Cohesion: 0.18
+Nodes (11): bottleneck(), build_track(), distance_field(), offset_walls(), point_seg_dist(), polyline_walls(), ray(), reachable() (+3 more)
 
 ### Community 192 - "EvaluateRobot"
-Cohesion: 0.13
-Nodes (10): Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights, EvaluateOnTracks(), EvaluateRobot(), main() (+2 more)
+Cohesion: 0.08
+Nodes (19): Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights, EvaluateOnTracks(), EvaluateRobot(), main() (+11 more)
 
-### Community 193 - "robot_fw/wheel_pid.h"
-Cohesion: 0.20
-Nodes (7): ComputeStepMetrics(), StepCost(), StepMetrics, over, rise, ss, tau
+### Community 193 - "robot_fw/controllers.h"
+Cohesion: 0.07
+Nodes (15): State, NAV, REVERSE, STOP, ComputeStepMetrics(), StepCost(), StepMetrics, over (+7 more)
 
 ### Community 194 - "TrainArgs"
 Cohesion: 0.15
@@ -2074,11 +2105,11 @@ Nodes (12): TrainArgs, curve, gens, out, patience, pso, quiet, rays (+4 more)
 
 ### Community 195 - "TrainArgs"
 Cohesion: 0.15
-Nodes (13): ParseArgs(), TrainArgs, curve, gens, out, patience, pso, quiet (+5 more)
+Nodes (12): TrainArgs, curve, gens, out, patience, pso, quiet, rays (+4 more)
 
 ### Community 196 - "RingLog"
-Cohesion: 0.21
-Nodes (5): RingLog, CAPACITY, HDR, head_, path_
+Cohesion: 0.13
+Nodes (9): Iter, f, idx, only, RingLog, CAPACITY, HDR, head_ (+1 more)
 
 ### Community 198 - "critique.md"
 Cohesion: 0.17
@@ -2097,7 +2128,7 @@ Cohesion: 0.08
 Nodes (28): Replaying a run yourself (36 ms setup), Typical crash on each controller's worst section type, 1x, 36 ms tick, New model: tracks with crashes, and where, NN-map: all 82 tracks with no noise (0x), 3 seeds × 20 runs = 4 920 runs, Runs for the figures and recordings (replayable with the new model), arcs_for(), cmd_decomp(), cmd_eval() (+20 more)
 
 ### Community 202 - "NnCtrl"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (7): NnCtrl, b1, b2, input_range, max_speed, w1, w2
 
 ### Community 203 - "gen_gap_tracks.py"
@@ -2105,12 +2136,12 @@ Cohesion: 0.24
 Nodes (6): corner_radius(), main(), purge_old(), side_walls(), tryw(), write()
 
 ### Community 204 - "ExportRunMotorVelocity"
-Cohesion: 0.20
-Nodes (10): ExportRunMotorVelocity(), ExportRunSensorReadings(), TelemetryRecord, dists, eff_v_l, eff_v_r, raw_center_dist, time (+2 more)
+Cohesion: 0.25
+Nodes (8): TelemetryRecord, dists, eff_v_l, eff_v_r, raw_center_dist, time, v_l, v_r
 
-### Community 205 - "Dagger"
-Cohesion: 0.14
-Nodes (12): Dagger(), Fit(), main(), Sample, d, el, er, pd (+4 more)
+### Community 205 - ".handle"
+Cohesion: 0.12
+Nodes (3): TestLandingAndStackContract, TestImeGuidance, SensorStream
 
 ### Community 206 - "job1_linefit.py"
 Cohesion: 0.32
@@ -2141,8 +2172,8 @@ Cohesion: 0.18
 Nodes (10): Assess Current State, Color Refinement, Composition Refinement, Motion Reduction, Plan Refinement, Refine the Design, Simplification, Verify Quality (+2 more)
 
 ### Community 215 - "report.py"
-Cohesion: 0.10
-Nodes (17): NN-map at the measured ToF timing: 68 ms vs 36 ms vs 10 ms tick (comparison only), Numbers (crash %), What it shows, Best variant per controller (same evaluation; trained in this batch unless noted), Constant cruise speed (2026-11-26), Controllers as committed (+ the LineFit tilt fix), Results per job, Summary, Nov 2026 experiment batch (+9 more)
+Cohesion: 0.16
+Nodes (12): NN-map at the measured ToF timing: 68 ms vs 36 ms vs 10 ms tick (comparison only), Numbers (crash %), What it shows, Best variant per controller (same evaluation; trained in this batch unless noted), Constant cruise speed (2026-11-26), Controllers as committed (+ the LineFit tilt fix), Results per job, Summary, Nov 2026 experiment batch (+4 more)
 
 ### Community 216 - "Cal"
 Cohesion: 0.18
@@ -2165,12 +2196,12 @@ Cohesion: 0.18
 Nodes (10): TrainArgs, gens, out, patience, quiet, rays, resume, seconds (+2 more)
 
 ### Community 222 - "common.py"
-Cohesion: 0.10
-Nodes (22): evaluate(), fmt(), real_width_tracks(), run_raw(), summary_line(), _width(), wilson(), write_csv() (+14 more)
+Cohesion: 0.15
+Nodes (19): cmd_nn(), cmd_speed(), _imit_exe(), save(), main(), merge(), timing_ov(), train() (+11 more)
 
-### Community 224 - "TrainArgs"
-Cohesion: 0.20
-Nodes (9): TrainArgs, gens, out, patience, quiet, rays, resume, seed (+1 more)
+### Community 224 - "SimRun"
+Cohesion: 0.14
+Nodes (15): ControllerName(), ResimJson(), SimRun, kind, label, outcome, ticks, top (+7 more)
 
 ### Community 225 - "Generate Combined Critique Report"
 Cohesion: 0.20
@@ -2185,8 +2216,8 @@ Cohesion: 0.11
 Nodes (15): Params, map_range_m, norm_m, omega_max, sa, step_m, step_rad, sx (+7 more)
 
 ### Community 228 - "Impeccable Asset Producer"
-Cohesion: 0.22
-Nodes (7): Core Rule, Decision Comps, Impeccable Asset Producer, Input Contract, Output Contract, Review handoff, The job
+Cohesion: 0.12
+Nodes (12): Act on the receipt, Assemble and review, Plan and asset review, Plan, capture, serve, Core Rule, Decision Comps, Impeccable Asset Producer, Input Contract (+4 more)
 
 ### Community 229 - "Common Cognitive Load Violations"
 Cohesion: 0.22
@@ -2209,36 +2240,36 @@ Cohesion: 0.22
 Nodes (8): Band (Claude Code), Configure Default Mode, Deactivate, Levels, More, Ponytail Help, Skills, Update
 
 ### Community 234 - "add_centerline.py"
-Cohesion: 0.33
-Nodes (7): centreline(), crosses(), load(), main(), process(), ray(), seg_dir()
+Cohesion: 0.19
+Nodes (9): centreline(), crosses(), load(), main(), process(), ray(), seg_dir(), main() (+1 more)
 
-### Community 235 - "Pt"
-Cohesion: 0.33
-Nodes (5): Pt, s, seq, x, y
+### Community 235 - "gen_narrow_tracks.py"
+Cohesion: 0.21
+Nodes (10): make_tracks(), build(), design_radius(), main(), make_spawn(), max_spawn_heading(), merge_collinear(), rc_min() (+2 more)
 
 ### Community 237 - "Memory"
-Cohesion: 0.12
-Nodes (15): Memory, cvalid, cx, cy, head, oth, ox, oy (+7 more)
+Cohesion: 0.07
+Nodes (21): MapCtrl, in, mem, out, P, W, Memory, cvalid (+13 more)
 
-### Community 238 - "Pt"
-Cohesion: 0.36
-Nodes (5): Pt, s, seq, x, y
+### Community 238 - "WiFiClient"
+Cohesion: 0.13
+Nodes (5): 8. Real-robot calibration (2026-11-04) and what it changed, Bugs found on the robot, HardwareSerial, Stream, WiFiClient
 
 ### Community 239 - "Adam"
 Cohesion: 0.20
 Nodes (7): Adam, b1, b2, eps, m, t, v
 
 ### Community 240 - "Params"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (15): Params, map_range_m, norm_m, omega_max, sa, step_m, step_rad, sx (+7 more)
 
 ### Community 241 - "RandomSpawn"
-Cohesion: 0.13
-Nodes (10): MaxSpawnHeading(), RandomSpawn(), Candidate, brain, fitness, EvaluateOnTracks(), EvaluateRobot(), main() (+2 more)
+Cohesion: 0.25
+Nodes (8): Candidate, brain, fitness, EvaluateOnTracks(), EvaluateRobot(), main(), ParseArgs(), SeedMix()
 
-### Community 242 - "core.py"
-Cohesion: 0.05
-Nodes (11): CatalogSummaryLineEndingsTest, _load_generator(), TestFixtureValidation, TestMetricMath, TestThresholdGate, resolve(), shipped_invocations(), SkillScriptPathsTest (+3 more)
+### Community 242 - "re"
+Cohesion: 0.08
+Nodes (24): resolve(), shipped_invocations(), SkillScriptPathsTest, classify(), cmd_eval(), cmd_report(), cmd_teacher(), cmd_train() (+16 more)
 
 ### Community 243 - "HardwareParams"
 Cohesion: 0.22
@@ -2264,9 +2295,9 @@ Nodes (8): 1. Impatient Power User: "Alex", 2. Confused First-Timer: "Jordan", 3
 Cohesion: 0.27
 Nodes (10): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), RayHit, cos_incidence, dist, hit, SampleToFMinOverCone() (+2 more)
 
-### Community 249 - "PID/CLAUDE.md"
-Cohesion: 0.22
-Nodes (7): Architecture, Build, CLAUDE.md (PID variant), PID differences from NN, Project overview, Real robot hardware (Nov 2026), Straight_Wall_Project differences
+### Community 249 - "Weights"
+Cohesion: 0.15
+Nodes (10): Forward(), Inputs, x, Weights, a1, a2, a3, c1 (+2 more)
 
 ### Community 250 - "Mode"
 Cohesion: 0.25
@@ -2312,9 +2343,13 @@ Nodes (8): TelemetryRecord, dists, eff_v_l, eff_v_r, raw_center_dist, time, v_l,
 Cohesion: 0.25
 Nodes (8): LfHardwareParams, center_angle_deg, collision_radius, left_angle_deg, max_linear_speed, right_angle_deg, track_width, wheel_radius
 
-### Community 263 - "LineFitHough/train.cpp"
-Cohesion: 0.11
-Nodes (13): HasFcNew, HasFcNew<B, std::void_t<decltype(std::declval<B>().fc_new_ptr)>>, HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius, Vec2 (+5 more)
+### Community 263 - "Vec2"
+Cohesion: 0.29
+Nodes (6): Vec2, x, y, Wall, p1, p2
+
+### Community 264 - "_palette_is_dark"
+Cohesion: 0.18
+Nodes (4): _palette_is_dark(), _relative_luminance(), TestEndToEndCoherence, TestLuminance
 
 ### Community 266 - "HardwareParams"
 Cohesion: 0.25
@@ -2327,10 +2362,6 @@ Nodes (7): TickRec, enc_l, enc_r, raw, state, v_l, v_r
 ### Community 269 - "TeacherParams"
 Cohesion: 0.09
 Nodes (22): TeacherParams, bend_window_m, centre_worth, clear_cap, clear_need, clear_worth, dt, front (+14 more)
-
-### Community 270 - "robot_fw/emergency.h"
-Cohesion: 0.50
-Nodes (4): State, NAV, REVERSE, STOP
 
 ### Community 271 - "Weights"
 Cohesion: 0.18
@@ -2364,6 +2395,10 @@ Nodes (6): globToRegex(), matchesScope(), normalizeIgnoreRule(), normalizeIgnore
 Cohesion: 0.29
 Nodes (6): Vec2, x, y, Wall, p1, p2
 
+### Community 279 - "main"
+Cohesion: 0.24
+Nodes (10): main(), LoadConfig(), SplitTrackList(), TrackSetLabel(), EvaluateOnTracks(), EvaluateRobot(), main(), ParseArgs() (+2 more)
+
 ### Community 280 - "Weights"
 Cohesion: 0.18
 Nodes (10): Forward(), Inputs, x, Weights, a1, a2, a3, c1 (+2 more)
@@ -2373,8 +2408,8 @@ Cohesion: 0.40
 Nodes (5): HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius
 
 ### Community 283 - "WriteTrainingXlsx"
-Cohesion: 0.33
-Nodes (6): GenMetric, avg_fitness, best_fitness, elapsed_s, gen, WriteTrainingXlsx()
+Cohesion: 0.40
+Nodes (5): GenMetric, avg_fitness, best_fitness, elapsed_s, gen
 
 ### Community 284 - "Diagnostic Scan"
 Cohesion: 0.33
@@ -2394,7 +2429,7 @@ Nodes (5): HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_
 
 ### Community 289 - "algorithm"
 Cohesion: 0.09
-Nodes (18): EnsureDirectoryExists(), FormTrackXlsxPath(), GetNextRunIndex(), HasFcNew, HasFcNew<B, std::void_t<decltype(std::declval<B>().fc_new_ptr)>>, EnsureDirectoryExists(), FormTrackXlsxPath(), GetNextRunIndex() (+10 more)
+Nodes (13): EnsureDirectoryExists(), FormTrackXlsxPath(), GetNextRunIndex(), HasFcNew, HasFcNew<B, std::void_t<decltype(std::declval<B>().fc_new_ptr)>>, HasFcNew, HasFcNew<B, std::void_t<decltype(std::declval<B>().fc_new_ptr)>>, EnsureDirectoryExists() (+5 more)
 
 ### Community 290 - "classic_36ms/tables.md"
 Cohesion: 0.33
@@ -2412,9 +2447,9 @@ Nodes (5): 25 ms control tick (`firmware/robot_fw` timing), 68 ms control tick (
 Cohesion: 0.33
 Nodes (5): Conclusion, JOB 10: steering output + controller-chosen speed (software only, simulator), NN-map: speed range [v_min, top] instead of [0, top], Old NN (B1, B2), PID and LineFit: speed chosen by the controller
 
-### Community 296 - "gen_fw_models.py"
-Cohesion: 0.53
-Nodes (4): f(), kv(), main(), read_nn()
+### Community 296 - "constspeed_bench.py"
+Cohesion: 0.21
+Nodes (7): cmd_fa(), cmd_main(), cmd_report(), ld(), exe(), plot_main(), slug()
 
 ### Community 297 - "Region map"
 Cohesion: 0.40
@@ -2428,9 +2463,9 @@ Nodes (5): Line fitting to the walls (our LineFit), Neural network evolved with 
 Cohesion: 0.35
 Nodes (4): Teacher, ban, choice, tp
 
-### Community 300 - "true_type"
-Cohesion: 0.43
-Nodes (6): HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>>, HasTop<B, std::void_t<decltype(std::declval<B>().top_speed)>>, HasWeights<B, std::void_t<decltype(std::declval<B>().w1)>>
+### Community 300 - "Path"
+Cohesion: 0.21
+Nodes (7): Path, track_defs(), ring(), scurve(), stadium(), straight(), b()
 
 ### Community 301 - "NN-slot: one own small layer per reading, no pooling"
 Cohesion: 0.20
@@ -2456,6 +2491,10 @@ Nodes (4): Before you write, Levels, Ponytail, The smallest complete change
 Cohesion: 0.27
 Nodes (10): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), RayHit, cos_incidence, dist, hit, SampleToFMinOverCone() (+2 more)
 
+### Community 308 - "Args"
+Cohesion: 0.17
+Nodes (12): Args, model, open, out, perturb, ramp, resim, resim_json (+4 more)
+
 ### Community 309 - "LineFit tilt: root cause and fix (JOB 1, tasks A4)"
 Cohesion: 0.40
 Nodes (4): Cause, Effect on crashes (current model, 72 real-width tracks, 3 seeds x 10 runs per track; `crash_before_after.csv`), LineFit tilt: root cause and fix (JOB 1, tasks A4), Numbers (rms tilt vs the track axis, degrees; `tilt_variants.csv`)
@@ -2465,8 +2504,8 @@ Cohesion: 0.40
 Nodes (4): Above the real maximum (virtual motors), crash % at 1x, Crash % at 1x (real motors), Speed sweep (JOB 3): crash %, wobble and steering saturation vs top speed, Where each controller can no longer correct, and why
 
 ### Community 312 - "random"
-Cohesion: 0.10
-Nodes (10): HasGains, HasLines, HasMapMem, HasMapP, HasTop, HasWeights, HasFcNew, HasFcNew<B, std::void_t<decltype(std::declval<B>().fc_new_ptr)>> (+2 more)
+Cohesion: 0.11
+Nodes (14): HasGains, HasGains<B, std::void_t<decltype(std::declval<B>().kp)>>, HasLines, HasLines<B, std::void_t<decltype(std::declval<B>().left_line.ok)>>, HasMapMem, HasMapMem<B, std::void_t<decltype(std::declval<B>().mem)>>, HasMapP, HasMapP<B, std::void_t<decltype(std::declval<B>().P.v_top)>> (+6 more)
 
 ### Community 313 - "GenMetric"
 Cohesion: 0.40
@@ -2480,25 +2519,21 @@ Nodes (5): HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_
 Cohesion: 0.22
 Nodes (7): Adam, b1, b2, eps, m, t, v
 
-### Community 317 - "Vec2"
-Cohesion: 0.29
-Nodes (6): Vec2, x, y, Wall, p1, p2
+### Community 317 - "PID/train.cpp"
+Cohesion: 0.12
+Nodes (13): F(), main(), HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius, Vec2 (+5 more)
 
-### Community 318 - "HardwareConfig"
-Cohesion: 0.40
-Nodes (5): HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius
+### Community 318 - "NN/tools/track_lib.py"
+Cohesion: 0.29
+Nodes (8): bottleneck(), distance_field(), point_seg_dist(), ray(), reachable(), seg_intersect(), verify(), wall_crossings()
 
 ### Community 319 - "main"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (12): Brain, Clearance(), CorridorErrors(), main(), Num(), PointSegDist(), SegDist(), SetTopOf() (+4 more)
 
-### Community 320 - "RayHit"
-Cohesion: 0.50
-Nodes (4): RayHit, cos_incidence, dist, hit
-
-### Community 321 - "RandomSpawn"
-Cohesion: 0.11
-Nodes (10): MaxSpawnHeading(), RandomSpawn(), Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights, EvaluateOnTracks() (+2 more)
+### Community 320 - "BlindStart"
+Cohesion: 0.20
+Nodes (7): BlindStart, margin_m, on, speed_frac, target_l, target_r, width_m
 
 ### Community 322 - "Iter"
 Cohesion: 0.40
@@ -2508,17 +2543,17 @@ Nodes (4): Iter, f, idx, only
 Cohesion: 0.25
 Nodes (8): LfHardwareParams, center_angle_deg, collision_radius, left_angle_deg, max_linear_speed, right_angle_deg, track_width, wheel_radius
 
-### Community 325 - "RayHit"
-Cohesion: 0.50
-Nodes (4): RayHit, cos_incidence, dist, hit
+### Community 325 - "Curriculum"
+Cohesion: 0.25
+Nodes (5): Curriculum, CRASH_GROWTH, FINISH_DECAY, MAX_WEIGHT, weights
 
 ### Community 326 - "Heuristics Scoring Guide"
 Cohesion: 0.50
 Nodes (4): Heuristics Scoring Guide, Issue Severity (P0–P3), Reference Material, Score Summary
 
 ### Community 327 - "gen_reversed_tracks.py"
-Cohesion: 0.12
-Nodes (15): build(), main(), segs_cross(), self_crossing(), main(), tracks(), arclen(), at() (+7 more)
+Cohesion: 0.16
+Nodes (11): main(), tracks(), arclen(), at(), load(), main(), P, resample() (+3 more)
 
 ### Community 328 - "ponytail-debt/SKILL.md"
 Cohesion: 0.50
@@ -2528,6 +2563,10 @@ Nodes (3): Boundaries, Output, Scan
 Cohesion: 0.25
 Nodes (7): NN-LineFit (LineFit's outputs -> 10 -> 16 -> 16 -> 2), NN-map (committed; wide, deep, 24-24-24, 25 readings), NN-slot A / B (own node(s) per point, no pooling; `../nnslot`), Old NN (3 ToF + 2 encoders -> 8 -> 2 wheels, trained by a GA), Old NN variants (JOB 10), Optimisers compared in JOB 5, Where each network design comes from (references)
 
+### Community 330 - "HardwareConfig"
+Cohesion: 0.15
+Nodes (7): build(), HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius, build()
+
 ### Community 331 - "RobotState"
 Cohesion: 0.50
 Nodes (4): RobotState, EMERG_REVERSE, EMERG_STOP, NAVIGATING
@@ -2535,6 +2574,10 @@ Nodes (4): RobotState, EMERG_REVERSE, EMERG_STOP, NAVIGATING
 ### Community 332 - "SensorMount"
 Cohesion: 0.50
 Nodes (4): SensorMount, angle_deg, x_m, y_m
+
+### Community 333 - "BlindStart"
+Cohesion: 0.12
+Nodes (7): BlindStart, margin_m, on, speed_frac, target_l, target_r, width_m
 
 ### Community 334 - "RobotState"
 Cohesion: 0.50
@@ -2551,6 +2594,10 @@ Nodes (4): RobotState, EMERG_REVERSE, EMERG_STOP, NAVIGATING
 ### Community 337 - "SensorMount"
 Cohesion: 0.50
 Nodes (4): SensorMount, angle_deg, x_m, y_m
+
+### Community 338 - "BlindStart"
+Cohesion: 0.12
+Nodes (7): BlindStart, margin_m, on, speed_frac, target_l, target_r, width_m
 
 ### Community 339 - "RobotState"
 Cohesion: 0.50
@@ -2576,9 +2623,21 @@ Nodes (4): BleOut, BLE2902, BLEDescriptor, esp_read_mac()
 Cohesion: 0.14
 Nodes (11): NN-LineFit with LineFit's start-up fallback (`-DNNLF_FB`), Benchmarks (crash %, ± = spread over the 3 seeds), Files, NN-LineFit trained with the full budget (the final NN-map recipe), Result: no improvement, the model stays as it was, Second run: LineFit's start-up fallback (`docs/results/nnlf_fb`, `NLF_VARIANT=nnlf_fb`), Section tracks (59 tracks, failure analysis): crash % at 0x / 1x / 2x, Straight corridors, mode B (`tools/straight/straight_cs.py`): wall errors, 1x (+3 more)
 
+### Community 355 - "BlindStart"
+Cohesion: 0.12
+Nodes (7): BlindStart, margin_m, on, speed_frac, target_l, target_r, width_m
+
 ### Community 356 - "Straight_Wall_Project"
 Cohesion: 0.25
 Nodes (8): Collision includes the wheels, Current results: the real robot in simulation (Nov 2026), How LineFit works, Interactive replays (`viz rep`), Real robot (Nov 2026), Results (simulation, wheels included), Smooth loop, Straight_Wall_Project
+
+### Community 357 - "straight_cs.py"
+Cohesion: 0.33
+Nodes (6): load(), plots(), report(), run(), setup(), traj()
+
+### Community 360 - "Clear"
+Cohesion: 0.31
+Nodes (3): Clear(), main(), SegSeg()
 
 ### Community 1249 - "Straight_Wall_Project"
 Cohesion: 0.14
@@ -2588,9 +2647,9 @@ Nodes (10): 1. Geometry: the robot is bigger, and turns about its rear axle, 2. 
 Cohesion: 0.29
 Nodes (6): Vec2, x, y, Wall, p1, p2
 
-### Community 1255 - "GetNextRunIndex"
-Cohesion: 0.83
-Nodes (3): EnsureDirectoryExists(), FormTrackXlsxPath(), GetNextRunIndex()
+### Community 1255 - "Design experiments at the current robot values (track 118 mm, 36 ms) — Nov 28 2026"
+Cohesion: 0.25
+Nodes (7): Design experiments at the current robot values (track 118 mm, 36 ms) — Nov 28 2026, LineFit window (`linefit_window/window_sweep.csv`), NN 5-8-2 versions (`steer_speed/`), NN-map, all 82 tracks, no noise (`nnmap_full0x/README.md`), NN-map history / NN-LineFit vs NN-map, same budget (`nnmap_models/`), Teacher on w20_s (`teacher_w20s/teacher.json`), Typical crash per controller, final models (`typical_crashes.md`, `replays/`)
 
 ### Community 1263 - "Vec2"
 Cohesion: 0.29
@@ -2600,6 +2659,10 @@ Nodes (6): Vec2, x, y, Wall, p1, p2
 Cohesion: 0.29
 Nodes (5): LossGrad(), Sample, in, tv, tw
 
+### Community 1265 - "startrule/tables.md"
+Cohesion: 0.25
+Nodes (7): LineFit, LineFit-Hough, LineFit-RANSAC, NN 5-8-2, NN-LineFit, NN-map, PID
+
 ### Community 1268 - "SimRun"
 Cohesion: 0.14
 Nodes (15): ControllerName(), ResimJson(), SimRun, kind, label, outcome, ticks, top (+7 more)
@@ -2607,6 +2670,10 @@ Nodes (15): ControllerName(), ResimJson(), SimRun, kind, label, outcome, ticks, 
 ### Community 1269 - "Sample"
 Cohesion: 0.29
 Nodes (5): LossGrad(), Sample, in, tv, tw
+
+### Community 1272 - "gen_big_tracks.py"
+Cohesion: 0.43
+Nodes (4): build(), main(), segs_cross(), self_crossing()
 
 ### Community 1273 - "Worst-case track set (for the real floor)"
 Cohesion: 0.12
@@ -2617,12 +2684,12 @@ Cohesion: 0.52
 Nodes (3): LoadConfig(), SplitTrackList(), TrackSetLabel()
 
 ### Community 1276 - "SampleToFSensorAtMount"
-Cohesion: 0.42
-Nodes (6): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), SampleToFMinOverCone(), SampleToFSensorAtMount(), SampleToFSignalModel()
+Cohesion: 0.27
+Nodes (10): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), RayHit, cos_incidence, dist, hit, SampleToFMinOverCone() (+2 more)
 
 ### Community 1277 - "SampleToFSensorAtMount"
-Cohesion: 0.42
-Nodes (6): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), SampleToFMinOverCone(), SampleToFSensorAtMount(), SampleToFSignalModel()
+Cohesion: 0.27
+Nodes (10): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), RayHit, cos_incidence, dist, hit, SampleToFMinOverCone() (+2 more)
 
 ### Community 1278 - "RobotState"
 Cohesion: 0.50
@@ -2640,6 +2707,10 @@ Nodes (10): BuildConeOffsets(), CastSingleRay(), CastSingleRayHit(), RayHit, cos
 Cohesion: 0.22
 Nodes (9): Color, Components, Layout, Motion, Operate mode depth (and Read notes), Product constraints, Product permissions, The product slop test (+1 more)
 
+### Community 1310 - "main"
+Cohesion: 0.52
+Nodes (5): main(), LoadConfig(), SplitTrackList(), TrackSetLabel(), main()
+
 ### Community 1314 - "Query"
 Cohesion: 0.25
 Nodes (8): Query, center_err, half_width, heading_err, lateral, ok, s, tangent
@@ -2648,29 +2719,73 @@ Nodes (8): Query, center_err, half_width, heading_err, lateral, ok, s, tangent
 Cohesion: 0.29
 Nodes (3): close_the_loop(), _s(), section()
 
+### Community 1316 - "split_values"
+Cohesion: 0.47
+Nodes (3): split_values(), style_identities(), TestStyleIdentityContract
+
+### Community 1317 - "Start rule for the LineFit family (+ PID gap rule) — Nov 28 2026"
+Cohesion: 0.33
+Nodes (5): Decisions (keep only if better at main 1x), Firmware (newest_firmware), PID with and without the gap rule, Start rule for the LineFit family (+ PID gap rule) — Nov 28 2026, Track 124.9 → 118 mm, models not retrained (main 1x / hidden 1x)
+
+### Community 1318 - "build_track"
+Cohesion: 0.33
+Nodes (3): build_track(), offset_walls(), polyline_walls()
+
 ### Community 1319 - ".RobustFit"
 Cohesion: 0.22
 Nodes (10): Pt, s, seq, x, y, Pt, s, seq (+2 more)
+
+### Community 1321 - "Mount"
+Cohesion: 0.40
+Nodes (4): Mount, angle_deg, x_m, y_m
 
 ### Community 1322 - "modern-screenshot.umd.js"
 Cohesion: 0.16
 Nodes (29): ae(), be(), bt(), de(), dt(), _e(), er(), fe() (+21 more)
 
+### Community 1323 - "GenMetric"
+Cohesion: 0.40
+Nodes (5): GenMetric, avg_fitness, best_fitness, elapsed_s, gen
+
+### Community 1324 - "HardwareConfig"
+Cohesion: 0.40
+Nodes (5): HardwareConfig, max_linear_speed, side_angle_deg, track_width, wheel_radius
+
 ### Community 1325 - "Worst-case section tracks: build sheet"
 Cohesion: 0.14
 Nodes (13): sec_bump_l, sec_c90_r, sec_sbend_l, sec_sbend_r, sec_startopen_l_0, sec_startopen_l_1, sec_startopen_l_2, sec_t105_l (+5 more)
 
-### Community 1334 - "argparse"
-Cohesion: 0.07
-Nodes (22): main(), Batch, load_model(), main(), run(), seg_cross(), load_csv(), main() (+14 more)
+### Community 1326 - "GenMetric"
+Cohesion: 0.40
+Nodes (5): GenMetric, avg_fitness, best_fitness, elapsed_s, gen
+
+### Community 1327 - "GenMetric"
+Cohesion: 0.40
+Nodes (5): GenMetric, avg_fitness, best_fitness, elapsed_s, gen
+
+### Community 1334 - "sim.py"
+Cohesion: 0.18
+Nodes (6): main(), Batch, load_model(), main(), run(), seg_cross()
 
 ### Community 1335 - "Args"
 Cohesion: 0.17
 Nodes (12): Args, model, open, out, perturb, ramp, resim, resim_json (+4 more)
 
+### Community 1340 - "gen_nnmap_header.py"
+Cohesion: 0.60
+Nodes (3): lit(), main(), n_weights()
+
 ### Community 1341 - "Crash %, 1x noise, walls with errors (mean ± std over 3 seeds; 60 runs per cell)"
 Cohesion: 0.18
 Nodes (10): Crash %, 1x noise, walls with errors (mean ± std over 3 seeds; 60 runs per cell), Full tables and plots, Mode A, everyone at 0.10 m/s, Mode A, everyone at 0.14 m/s, Mode B: constant-speed models at 0.120 m/s, NNs as designed, Modes, Old: everyone as designed (`docs/results/straight/runs_25ms.csv`), Perfect walls, 1x (+2 more)
+
+### Community 1343 - "GetNextRunIndex"
+Cohesion: 0.83
+Nodes (3): EnsureDirectoryExists(), FormTrackXlsxPath(), GetNextRunIndex()
+
+### Community 1345 - "Candidate"
+Cohesion: 0.67
+Nodes (3): Candidate, brain, fitness
 
 ### Community 1349 - "Straight corridors, mode A, everyone at 0.10 m/s: full tables (25 ms control tick)"
 Cohesion: 0.22
@@ -2709,24 +2824,24 @@ Cohesion: 0.29
 Nodes (6): Benchmarks (crash %, ± = spread over the 3 seeds), Crash replays, Files, Firmware, NN-map retrained at the 36 ms control tick, Section tracks (failure analysis, 59 tracks, `failure_analysis.py eval`)
 
 ## Knowledge Gaps
-- **3748 isolated node(s):** `conn`, `mtu`, `tx_bytes`, `tx_notes`, `tx_dropped` (+3743 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7269 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **1031 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3811 isolated node(s):** `on`, `width_m`, `margin_m`, `speed_frac`, `target_l` (+3806 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7365 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **1033 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `body()` connect `gen_narrow_tracks.py` to `math`, `gen_reversed_tracks.py`, `gen_gap_tracks.py`, `Scan mode (approach C: auto-extract, then confirm descriptive language)`, `gen_tight_tracks.py`, `polish.md`?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
-- **What connects `conn`, `mtu`, `tx_bytes` to the rest of the system?**
-  _3748 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `body()` connect `gen_failure_tracks.py` to `math`, `gen_reversed_tracks.py`, `gen_gap_tracks.py`, `gen_narrow_tracks.py`, `Scan mode (approach C: auto-extract, then confirm descriptive language)`, `gen_tight_tracks.py`, `polish.md`?**
+  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **What connects `on`, `width_m`, `margin_m` to the rest of the system?**
+  _3811 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SimConfig` be split into smaller, more focused modules?**
   _Cohesion score 0.012578616352201259 - nodes in this community are weakly interconnected._
-- **Why does `2. Gather the evidence` connect `polish.md` to `gen_narrow_tracks.py`?**
-  _High betweenness centrality (0.142) - this node is a cross-community bridge._
+- **Why does `2. Gather the evidence` connect `polish.md` to `gen_failure_tracks.py`?**
+  _High betweenness centrality (0.118) - this node is a cross-community bridge._
 - **Should `SimConfig` be split into smaller, more focused modules?**
   _Cohesion score 0.012987012987012988 - nodes in this community are weakly interconnected._
-- **Why does `String` connect `String` to `FastWeb`, `algorithm`, `WiFiClass`, `WebServer`, `LineFitHough/train.cpp`, `NN/record.cpp`, `BLECharacteristic`, `PID/record.cpp`, `.begin`, `Preferences.h`, `.path`, `Arduino.h`, `Params`, `FastWeb`, `LineFitHough/record.cpp`, `random`, `main`, `RunFiles`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Why does `init()` connect `initGlobalBar` to `Init flow`, `live-browser.js`, `connectSSE`, `doctor.md`, `showToast`, `impeccable/SKILL.md`, `live.md`, `setLiveState`, `onAnnotDown`, `syncPageChatFocus`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Should `SimConfig` be split into smaller, more focused modules?**
   _Cohesion score 0.013071895424836602 - nodes in this community are weakly interconnected._
