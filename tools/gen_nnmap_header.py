@@ -4,6 +4,7 @@
 The firmware's MODE MAP refuses to start while NNMAP_TRAINED is 0 (no model file yet).
 Run: python tools/gen_nnmap_header.py            (25 ms model -> firmware/robot_fw)
      python tools/gen_nnmap_header.py --run25    (68 ms model NNMap/best_nnmap_model_run25.txt -> firmware/robot_fw_run25_nnmap)
+     python tools/gen_nnmap_header.py --constspeed (main model, 36 ms tick, NNMap/best_nnmap_model.txt -> firmware/robot_fw_run25_constspeed)
 """
 import os
 import sys
@@ -32,6 +33,8 @@ def main():
     if "--run25" in sys.argv:
         SRC = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
         OUT = os.path.join(ROOT, "firmware", "robot_fw_run25_nnmap", "nnmap_model.h")
+    if "--constspeed" in sys.argv:
+        OUT = os.path.join(ROOT, "firmware", "robot_fw_run25_constspeed", "nnmap_model.h")
     nw = n_weights(*SHAPE)
     trained, w, mp = 0, [0.0] * nw, [1.0, 0.5, 0.01, 0.05]
     if os.path.exists(SRC):

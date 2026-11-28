@@ -827,8 +827,8 @@ static void controlTask(void*) {
         uint32_t t_start = (uint32_t)esp_timer_get_time();
         bool complete = ok_mask && (g_tofs.fresh & ok_mask) == ok_mask;
         bool timeout = (t_start - prev_start) > (uint32_t)TOF_PERIOD_MS * 3000u;
-        // Pace the tick to ctrl_min_ms (default 68 ms): run25's ticks were 68 ms (slow flash saves stretched them),
-        // NN-map was trained and PID / LineFit were tuned at that. Since the log fix the ToF alone would give ~36 ms.
+        // Pace the tick to ctrl_min_ms (default 36 ms = one new ToF reading per tick, the tick NN-map was trained at,
+        // docs/results/nnmap_36ms). run25's ticks were 68 ms (slow flash saves stretched them); 68 restores that.
         // While waiting, pollTof() keeps replacing the samples, so the tick uses the newest ones.
         bool early = (t_start - prev_start) < (uint32_t)(P.ctrl_min_ms * 1000.0f);
         if ((!complete || early) && !timeout) { vTaskDelay(1); continue; }

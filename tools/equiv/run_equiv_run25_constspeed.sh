@@ -25,6 +25,16 @@ for pair in PID:CTRL_PID:best_pid_model LineFit:CTRL_LINEFIT:best_linefit_model;
   done
   rm -rf "$W"
 done
+echo "[NNMap, 36 ms tick]"  # MODE MAP with NNMap/best_nnmap_model.txt at its training clocks (tools/exp/nnmap_36ms.py T36)
+for f in nnmap.h; do cmp -s "$ROOT/firmware/robot_fw/$f" "$FW/$f" || { echo "FAIL: $f differs from firmware/robot_fw/$f"; exit 1; }; done
+W=$(mktemp -d)
+mkdir "$W/src" && cp "$ROOT"/NNMap/*.hpp "$W/src/"
+for f in nnmap.h steer_smooth.h emergency.h wheel_pid.h; do sed -i "s|\.\./firmware/robot_fw/$f|$FW/$f|g" "$W"/src/*.hpp; done
+sed -i "s|#include \"\.\./firmware/robot_fw/|#include \"$ROOT/firmware/robot_fw/|g" "$W"/src/*.hpp
+${CXX:-g++} -std=c++17 -O2 -DCTRL_NNMAP -DFW_CONSTSPEED -I"$W/src" -I"$FW" "$ROOT/tools/equiv/equiv_test.cpp" -o "$W/equiv"
+D=$(cd "$ROOT/tools/exp" && python3 -c "import common, tune, nnmap_36ms as M; print(tune.workdir('NNMap', 'cs_equiv_36', M.T36, open('$ROOT/NNMap/best_nnmap_model.txt').read()))" | tail -1)
+(cd "$D" && "$W/equiv" | grep -v "^Warning") || rc=1
+rm -rf "$W"
 echo "[Hough wall finder]"
 ${CXX:-g++} -std=c++17 -O2 -I"$ROOT/LineFitHough" -I"$FW" -I"$ROOT/tools/fwcheck/stubs" "$ROOT/tools/equiv/hough_equiv.cpp" -o /tmp/hough_equiv_cs && /tmp/hough_equiv_cs || rc=1
 exit $rc

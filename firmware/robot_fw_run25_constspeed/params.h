@@ -76,7 +76,7 @@ static const ParamDef PARAM_DEFS[] = {
     PD(tof_bias_l,  DEF_TOF_BIAS_LEFT_M, -0.1, 0.1, "logic", "left ToF bias m, subtracted"),
     PD(link_to_s,   0.5, 0.1, 10, "logic", "MANUAL mode: stop if no command/heartbeat for this long"),
     PD(hand_stop_mm, 40, 0, 200, "logic", "hand stop: all three ToF raw readings below this (mm) for 3 ticks in a row stop the run (cover the sensors); 0 = off"),
-    PD(ctrl_min_ms, 68, 0, 200, "logic", "control tick at least this long (ms): 68 = the timing NN-map was trained and run25 was tuned at; 0 = as fast as the ToF (~36 ms)"),
+    PD(ctrl_min_ms, 36, 0, 200, "logic", "control tick at least this long (ms): 36 = a new ToF reading every tick, the tick NN-map was trained at (docs/results/nnmap_36ms); 68 = run25's old tick; 0 = as fast as the ToF"),
     PD(model_vmax,  DEF_MODEL_VMAX, 0.05, 2, "logic", "max_linear_speed the models were trained with m/s (= sim max_linear_speed_mps)"),
     PD(nn_in_range, DEF_NN_INPUT_RANGE, 0.1, 4, "logic", "NN input normalisation m (from the model file)"),
     PD(pid_kp,      CS_DEF_PID_KP, 0, 50, "pid", "Kp"),

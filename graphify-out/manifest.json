@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "tools/gen_nnmap_header.py": {
-    "mtime": 1795813578.4593306,
-    "seen": 1795831978.9627507,
-    "ast_hash": "f29fe4a5148749e2af406fa013c9209d",
+    "mtime": 1795838527.802003,
+    "seen": 1795838797.589452,
+    "ast_hash": "ad4f5d07fb5ee3bd8aa663c5f00a83d8",
     "semantic_hash": ""
   },
   "tools/gen_reversed_tracks.py": {
@@ -2460,9 +2460,9 @@
     "semantic_hash": ""
   },
   "NNMap/best_nnmap_model.txt": {
-    "mtime": 1795813578.1003842,
-    "seen": 1795831978.9630506,
-    "ast_hash": "2b36fc6ee398c6b7057e3d9430525509",
+    "mtime": 1795838527.787657,
+    "seen": 1795838797.589724,
+    "ast_hash": "2380735378aab0e5f0a94241de63415c",
     "semantic_hash": ""
   },
   "NNMap/best_nnmap_model_run25.txt": {
@@ -9246,9 +9246,9 @@
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/replays.json": {
-    "mtime": 1795813578.115867,
-    "seen": 1795831978.9624388,
-    "ast_hash": "77f9698b5b2e08dd566eda2e1a487113",
+    "mtime": 1795838698.774464,
+    "seen": 1795838797.5891082,
+    "ast_hash": "09e1add646dd969aaddffe285a774d27",
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/tables.json": {
@@ -9306,15 +9306,15 @@
     "semantic_hash": ""
   },
   "firmware/robot_fw_run25_constspeed/nnmap_model.h": {
-    "mtime": 1795813578.2113829,
-    "seen": 1795831978.9626327,
-    "ast_hash": "c0a7825848340c028a533e3ba9c6c0fb",
+    "mtime": 1795838527.8278966,
+    "seen": 1795838797.589323,
+    "ast_hash": "c85680bea28277023bf36f3113025cbb",
     "semantic_hash": ""
   },
   "firmware/robot_fw_run25_constspeed/params.h": {
-    "mtime": 1795813578.2113829,
-    "seen": 1795831978.962634,
-    "ast_hash": "aae3140e80341970633a8d46db6ac27f",
+    "mtime": 1795838527.802604,
+    "seen": 1795838797.5893242,
+    "ast_hash": "2488ec79b8cba92410d3930f05dd2bdc",
     "semantic_hash": ""
   },
   "firmware/robot_fw_run25_constspeed/run_log.h": {
@@ -9348,9 +9348,9 @@
     "semantic_hash": ""
   },
   "tools/equiv/run_equiv_run25_constspeed.sh": {
-    "mtime": 1795813578.4578671,
-    "seen": 1795831978.962677,
-    "ast_hash": "348f824579d47a745d0eb7606b280693",
+    "mtime": 1795838565.2824562,
+    "seen": 1795838797.5893645,
+    "ast_hash": "7f870573620146df2b935e5110c4aa68",
     "semantic_hash": ""
   },
   "tools/exp/constspeed_bench.py": {
@@ -9474,9 +9474,9 @@
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/README.md": {
-    "mtime": 1795813578.115445,
-    "seen": 1795831978.9632237,
-    "ast_hash": "e4ef2a8a8deb42cf3641f016f5285f36",
+    "mtime": 1795838724.9484098,
+    "seen": 1795838797.5898013,
+    "ast_hash": "ead406203995bdaa397dad2e809aea39",
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/replays/LineFit_Hough__sec_c90_r.html": {
@@ -9569,34 +9569,22 @@
     "ast_hash": "80fbb3d8bf4168903355af686fe681a3",
     "semantic_hash": ""
   },
-  "docs/results/failure_analysis/replays/NN_map__sec_sbend_l.html": {
-    "mtime": 1795813578.1358285,
-    "seen": 1795831978.963294,
-    "ast_hash": "ca7498a59dc2e36a513800c47ff2aa04",
-    "semantic_hash": ""
-  },
-  "docs/results/failure_analysis/replays/NN_map__sec_startopen_l_2.html": {
-    "mtime": 1795813578.1358285,
-    "seen": 1795831978.9632955,
-    "ast_hash": "9b373f3bff1ce9ef76559b17557cd9f2",
-    "semantic_hash": ""
-  },
   "docs/results/failure_analysis/replays/NN_map__sec_t105_l.html": {
-    "mtime": 1795813578.1358285,
-    "seen": 1795831978.9632974,
-    "ast_hash": "25f4216607cd3f52ff204c2bb2b9c786",
+    "mtime": 1795838698.7585385,
+    "seen": 1795838797.5898328,
+    "ast_hash": "360eb7e26e339a3b1db43d28584a05d3",
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/replays/NN_map__sec_t135_r.html": {
-    "mtime": 1795813578.1358285,
-    "seen": 1795831978.9632986,
-    "ast_hash": "05860baf9f75c99aa928e0347e064015",
+    "mtime": 1795838698.7584949,
+    "seen": 1795838797.5898345,
+    "ast_hash": "0f400aa0ba30d29d66c18ac3882d0bce",
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/replays/NN_map__sec_t180_r.html": {
-    "mtime": 1795813578.1358285,
-    "seen": 1795831978.9633007,
-    "ast_hash": "18c801c8905af4f97dc801849b0f04bb",
+    "mtime": 1795838698.7583644,
+    "seen": 1795838797.589836,
+    "ast_hash": "420fd136ef698d67e175f9a1c774f9c3",
     "semantic_hash": ""
   },
   "docs/results/failure_analysis/replays/NN_map_wide__sec_bump_l.html": {
@@ -9894,8 +9882,8 @@
     "semantic_hash": ""
   },
   "docs/results/nnmap_36ms/dagger.txt": {
-    "mtime": 1795817725.5392232,
-    "seen": 1795831978.9634035,
+    "mtime": 1795828700.0,
+    "seen": 1795838797.5899553,
     "ast_hash": "64352f96d07f9e45ea986d0db6e416ed",
     "semantic_hash": ""
   },
@@ -9921,6 +9909,66 @@
     "mtime": 1795831963.0,
     "seen": 1795832195.572897,
     "ast_hash": "78b3823eda056f84b3fd9a9670aed9fc",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/hidden/eval_old_36ms.json": {
+    "mtime": 1795832210.0,
+    "seen": 1795838797.5891376,
+    "ast_hash": "40535ddd677140f25f77645e587dbaa8",
+    "semantic_hash": ""
+  },
+  "docs/results/nnlf_fb/main/eval_old_36ms.json": {
+    "mtime": 1795832198.0,
+    "seen": 1795838797.5891392,
+    "ast_hash": "530f612927bd9ddba3d0e801ebbf0f77",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/hidden/eval_new_36ms.json": {
+    "mtime": 1795836201.0,
+    "seen": 1795838797.5891554,
+    "ast_hash": "1d8dd8eff5887e4ca63b88a5724cda08",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/main/eval_new_36ms.json": {
+    "mtime": 1795836062.0,
+    "seen": 1795838797.5891628,
+    "ast_hash": "8e89b57fac98a502e8d4768ba5486806",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/select.json": {
+    "mtime": 1795835961.0,
+    "seen": 1795838797.5891669,
+    "ast_hash": "35d19acbd6019c4206e4fb77c6c434e9",
+    "semantic_hash": ""
+  },
+  "docs/results/failure_analysis/replays/NN_map__sec_sbend_r.html": {
+    "mtime": 1795838698.758447,
+    "seen": 1795838797.5898297,
+    "ast_hash": "c7c3286131cc3a0a3f978935bb5c2d73",
+    "semantic_hash": ""
+  },
+  "docs/results/failure_analysis/replays/NN_map__sec_startopen_r_2.html": {
+    "mtime": 1795838698.7585883,
+    "seen": 1795838797.5898309,
+    "ast_hash": "879a2d5905b5ad1e3e7624679ccbd252",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/README.md": {
+    "mtime": 1795838771.3253002,
+    "seen": 1795838797.589954,
+    "ast_hash": "39b978ee6241fc6988090ba8f9cd90bf",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/es.txt": {
+    "mtime": 1795835922.0,
+    "seen": 1795838797.5899565,
+    "ast_hash": "2380735378aab0e5f0a94241de63415c",
+    "semantic_hash": ""
+  },
+  "docs/results/nnmap_36ms/model.txt": {
+    "mtime": 1795835961.0,
+    "seen": 1795838797.589958,
+    "ast_hash": "2380735378aab0e5f0a94241de63415c",
     "semantic_hash": ""
   }
 }

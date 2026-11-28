@@ -163,15 +163,19 @@ corridor.
 | sec_sbend_l | 82 (100 / 91) | [NN_5_8_2__sec_sbend_l](replays/NN_5_8_2__sec_sbend_l.html) | **Measured:** inner wall of the first arc at heading 53 deg, 24 mm inside, outer wheel at the cap 62 %. **Hypothesis:** the same over-rotation. |
 | sec_t105_l | 75 (35 / 82) | [NN_5_8_2__sec_t105_l](replays/NN_5_8_2__sec_t105_l.html) | **Measured:** heading 44 deg at contact, 27 mm inside, outer wheel at the cap 60 %, inner reading 0.38 m. This is the only curve where 0x is clearly lower (35 %), so noise pushes a marginal turn over. **Hypothesis:** the same over-rotation. |
 
-### NN-map (committed)
+### NN-map (committed: the 36 ms model, docs/results/nnmap_36ms)
+
+The replays are re-recorded with the current main model (`NNMap/best_nnmap_model.txt`, retrained at the 36 ms tick)
+at its own timing (36 ms tick, ToF every tick). The crash % below are that model's section-track numbers
+(`docs/results/nnmap_36ms/failure/per_track.csv`, label `new 36ms`). The rows of the earlier 25 ms model are in git history.
 
 | track | crash % 1x (0x / 2x) | replay | why it crashes |
 |---|---|---|---|
-| sec_t180_r | 57 (0 / 86) | [NN_map__sec_t180_r](replays/NN_map__sec_t180_r.html) | **Measured:** 0 % at 0x and 0 % at 1x without the wall jitter; 48 % with the jitter alone. It fails late, ~77 deg into the turn at 7.9 s, while tracking the curve well (heading error only -5 deg) but 16-17 mm toward the inner wall for the last 0.5 s, slow (0.08 m/s), no saturation. At the contact point the jittered inner wall is *not* closer than nominal (+0.4 mm). **Hypothesis:** the jittered walls bend the curve the map has seen over its 20 cm history, so the net settles on a line a few mm too far inside. With 11 mm of design clearance that is enough. Not a sensing delay: 0x is 0 % with the same timing. |
-| sec_t135_r | 38 (0 / 68) | [NN_map__sec_t135_r](replays/NN_map__sec_t135_r.html) | **Measured:** as t180_r: 70 deg into the turn, -5 deg heading error, 9-10 mm inside 0.5 s before. The jittered inner wall at contact was 7 mm *further away* than nominal. Jitter alone: 30 % on the 135-deg turns. **Hypothesis:** as t180_r, so not a local bulge. |
-| sec_sbend_l | 32 (0 / 63) | [NN_map__sec_sbend_l](replays/NN_map__sec_sbend_l.html) | **Measured:** inner wall of the first arc at heading 44 deg (6.4 s), 18-22 mm inside. Here the jittered inner wall at contact stood 16 mm closer than nominal. **Hypothesis:** a local inward bulge the net does not steer around in time; the inner sensor reads 0.34 m (past the arc), so the bulge is seen only by the front-side rays. |
-| sec_t105_l | 28 (0 / 51) | [NN_map__sec_t105_l](replays/NN_map__sec_t105_l.html) | **Measured:** inner wall at heading 50 deg, 16-18 mm inside; the jittered wall at contact stood 10 mm closer than nominal. **Hypothesis:** as sbend_l. |
-| sec_startopen_l_2 | 5 (0 / 9) | [NN_map__sec_startopen_l_2](replays/NN_map__sec_startopen_l_2.html) | **Measured:** it crashes after 0.65 s and 6.6 cm of driving, still at the start heading (-7.3 deg, aimed at the right wall). The wheel commands differ by only 7 mm/s (0.143 / 0.150), so it hardly turns away. **Hypothesis:** the map history (20 readings, one per cm) is still nearly empty, so the net has too little wall shape to react on. Rare (3/58). |
+| sec_t180_r | 38 (0 / 85) | [NN_map__sec_t180_r](replays/NN_map__sec_t180_r.html) | **Measured:** contact at 7.4 s, 115 deg into the turn, heading error only -4 deg but 19-20 mm toward the inner wall for the last 0.5 s; the outer wheel is at the cap 96 % of the last second (mean 0.106 m/s). **Hypothesis:** as the 25 ms model: on jittered walls it settles on a line a little too far inside; at the slower tick the outer wheel is saturated, so it cannot turn out of that line in time. 0 % at 0x. |
+| sec_sbend_r | 28 (0 / 68) | [NN_map__sec_sbend_r](replays/NN_map__sec_sbend_r.html) | **Measured:** inner wall of the first arc at heading -71 deg (6.9 s), 20 mm inside, heading error -3 to -6 deg, outer wheel at the cap 93 %. **Hypothesis:** the same line too far inside with a saturated outer wheel. |
+| sec_t135_r | 28 (0 / 55) | [NN_map__sec_t135_r](replays/NN_map__sec_t135_r.html) | **Measured:** as t180_r: 97 deg into the turn, -7 deg heading error, 20-22 mm inside, outer wheel at the cap 93 %. **Hypothesis:** as t180_r. |
+| sec_t105_l | 15 (0 / 43) | [NN_map__sec_t105_l](replays/NN_map__sec_t105_l.html) | **Measured:** inner wall at heading 50 deg (5.5 s), 14-16 mm inside, outer wheel at the cap 81 %. **Hypothesis:** as t180_r, mirrored. |
+| sec_startopen_r_2 | 8 (0 / 20) | [NN_map__sec_startopen_r_2](replays/NN_map__sec_startopen_r_2.html) | **Measured:** after 4.1 s, at the open start: heading error -44 deg and 67 mm off the centre 0.5 s before contact, then it meets the right wall at -47 deg. **Hypothesis:** with one wall missing at the start the map shows no corridor on that side, and the net steers into the opening; rare (8 %). |
 
 ### NN-map wide (32-32 per-point net)
 
