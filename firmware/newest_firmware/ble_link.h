@@ -15,7 +15,7 @@
 // LittleFS logs are re-formatted once), or set USE_BLE 0 below to build without Bluetooth.
 #pragma once
 #ifndef USE_BLE
-#define USE_BLE 1
+#define USE_BLE 0  // OFF for now: WiFi + USB only (set 1 for Bluetooth; needs the "No OTA (2MB APP/2MB SPIFFS)" partition scheme)
 #endif
 
 #if USE_BLE
