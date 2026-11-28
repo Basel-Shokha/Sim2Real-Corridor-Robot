@@ -81,8 +81,11 @@ public:
     void summary(Print& out, float budget_ms) {
         if (!ok_ || count_ == 0) { out.println("SENS SUMMARY: log empty (it records while no PC is connected)"); return; }
         // Histograms in 0.1 ms bins: ages up to 100 ms, periods up to 200 ms.
-        static uint16_t age_h[1000], per_h[2000];
-        memset(age_h, 0, sizeof age_h); memset(per_h, 0, sizeof per_h);
+        // heap, allocated on first use (static DRAM is full once BLE is linked in)
+        static uint16_t* age_h = (uint16_t*)malloc(1000 * sizeof(uint16_t));
+        static uint16_t* per_h = (uint16_t*)malloc(2000 * sizeof(uint16_t));
+        if (!age_h || !per_h) { out.println("SENS SUMMARY: out of memory"); return; }
+        memset(age_h, 0, 1000 * sizeof(uint16_t)); memset(per_h, 0, 2000 * sizeof(uint16_t));
         double sum[3] = {0, 0, 0}, sq[3] = {0, 0, 0}, age_sum = 0, per_sum = 0;
         uint32_t n_ok[3] = {0, 0, 0}, n_fresh[3] = {0, 0, 0}, drop[3] = {0, 0, 0}, n_age = 0, n_per = 0;
         uint16_t mn[3] = {65535, 65535, 65535}, mx[3] = {0, 0, 0};

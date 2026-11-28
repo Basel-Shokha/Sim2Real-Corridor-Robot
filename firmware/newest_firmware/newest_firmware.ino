@@ -134,13 +134,14 @@ static const char* wifiReasonText(uint8_t r) {
 // Now: all TCP output goes into one buffer and is sent with send(MSG_DONTWAIT) on the socket, in large
 // chunks, from loop(). A full lwIP buffer just means "try again next loop"; telemetry is dropped first when
 // our own buffer fills (counted in STATUS); the socket is only closed on a real error.
-static char g_tx[8192];
+static const size_t TX_N = 8192;
+static char* g_tx = (char*)malloc(TX_N);  // heap, not static DRAM (static DRAM is full once BLE is linked in)
 static size_t g_tx_len = 0;
 static uint32_t g_tx_dropped = 0, g_tx_errors = 0;
 static int g_tx_last_errno = 0;
 static void tcpQueue(const char* s, size_t n, bool is_telemetry) {
     if (!(tcpClient && tcpClient.connected())) return;
-    size_t room = sizeof g_tx - g_tx_len;
+    size_t room = (g_tx ? TX_N : 0) - g_tx_len;
     size_t reserve = is_telemetry ? 2048 : 0;  // keep room for responses and messages
     if (n + reserve > room) { g_tx_dropped++; return; }
     memcpy(g_tx + g_tx_len, s, n); g_tx_len += n;
@@ -1168,7 +1169,7 @@ static void serviceLogGet() {
     if (!g_get_active) return;
     char b[220];
     for (int k = 0; k < 64 && g_get_i < g_get_n; ++k) {  // a bounded batch per loop()
-        if (g_get_tcp ? (g_tx_len > sizeof g_tx / 2) : (Serial.availableForWrite() < 200)) return;  // wait for room
+        if (g_get_tcp ? (g_tx_len > TX_N / 2) : (Serial.availableForWrite() < 200)) return;  // wait for room
         SensRec r;
         if (!g_slog.read(g_get_file, g_get_i++, r)) break;
         b[0] = 'L'; b[1] = ',';
@@ -1196,7 +1197,7 @@ static void serviceRunGet() {
     if (!g_rget_active) return;
     char b[400];
     for (int k = 0; k < 32 && g_rget_i < g_rget_n; ++k) {
-        if (g_rget_tcp ? (g_tx_len > sizeof g_tx / 2) : (Serial.availableForWrite() < 380)) return;
+        if (g_rget_tcp ? (g_tx_len > TX_N / 2) : (Serial.availableForWrite() < 380)) return;
         RunRec r;
         if (!g_rlog.next(g_rget_it, r)) { g_rget_n = g_rget_i; break; }
         ++g_rget_i;

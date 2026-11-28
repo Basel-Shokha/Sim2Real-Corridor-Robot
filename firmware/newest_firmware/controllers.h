@@ -231,8 +231,9 @@ struct LineFitCtrl {
     float last_centre_err = 0.0f; bool last_brake = false;  // telemetry only
     float dt_ = 0.05f;  // dt of the last Observe()
 
-    // Scratch buffers (static size, no heap).
-    Pt s_pts[CAP], s_lp[CAP], s_rp[CAP], s_all[CAP], s_kept[CAP];
+    // Scratch buffers, on the HEAP (allocated once at boot, never freed): 16 KB that does not fit in the ESP32's
+    // static DRAM once WiFi + BLE are linked in. Same size and use as the old fixed arrays.
+    Pt* s_pts = new Pt[CAP]; Pt* s_lp = new Pt[CAP]; Pt* s_rp = new Pt[CAP]; Pt* s_all = new Pt[CAP]; Pt* s_kept = new Pt[CAP];
 
     void SetMounts(const Mount m[3]) {
         for (int i = 0; i < 3; ++i) mounts[i] = m[i];
