@@ -1,0 +1,164 @@
+{
+ "PID": {
+  "worst_type": "S-bend (90/90)",
+  "type_crash_1x": 100.0,
+  "track": "sec_sbend_l",
+  "track_crash_1x": "60/60",
+  "eval_seed": 2,
+  "trial": 3,
+  "record_seed": 202009,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 4.788,
+  "crash_xy": [
+   0.8437,
+   0.0367
+  ],
+  "cause": "curve",
+  "model": "PID/best_pid_model_constspeed.txt",
+  "folder": "PID",
+  "model_name_in_folder": "best_pid_model.txt",
+  "replay": "docs/results/at36/replays/PID__sec_sbend_l_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 4.788,
+  "reproduced": true
+ },
+ "LineFit": {
+  "worst_type": "105-deg turn",
+  "type_crash_1x": 100.0,
+  "track": "sec_t105_l",
+  "track_crash_1x": "60/60",
+  "eval_seed": 0,
+  "trial": 5,
+  "record_seed": 2005,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 5.616,
+  "crash_xy": [
+   0.9314,
+   0.0862
+  ],
+  "cause": "curve",
+  "model": "LineFit/best_linefit_model_constspeed.txt",
+  "folder": "LineFit",
+  "model_name_in_folder": "best_linefit_model.txt",
+  "replay": "docs/results/at36/replays/LineFit__sec_t105_l_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 5.616,
+  "reproduced": true
+ },
+ "LineFit-Hough": {
+  "worst_type": "90-deg corner R",
+  "type_crash_1x": 100.0,
+  "track": "sec_c90_r",
+  "track_crash_1x": "60/60",
+  "eval_seed": 2,
+  "trial": 5,
+  "record_seed": 202011,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 5.58,
+  "crash_xy": [
+   0.9133,
+   -0.0509
+  ],
+  "cause": "curve",
+  "model": "LineFitHough/best_linefit_model_constspeed.txt",
+  "folder": "LineFitHough",
+  "model_name_in_folder": "best_linefit_model.txt",
+  "replay": "docs/results/at36/replays/LineFit_Hough__sec_c90_r_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 5.58,
+  "reproduced": true
+ },
+ "LineFit-RANSAC": {
+  "worst_type": "S-bend (90/90)",
+  "type_crash_1x": 100.0,
+  "track": "sec_sbend_l",
+  "track_crash_1x": "60/60",
+  "eval_seed": 0,
+  "trial": 19,
+  "record_seed": 2019,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 6.444,
+  "crash_xy": [
+   0.986,
+   0.1396
+  ],
+  "cause": "curve",
+  "model": "LineFit/best_linefit_model_ransac_constspeed.txt",
+  "folder": "LineFit",
+  "model_name_in_folder": "best_linefit_model.txt",
+  "replay": "docs/results/at36/replays/LineFit_RANSAC__sec_sbend_l_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 6.444,
+  "reproduced": true
+ },
+ "NN 5-8-2": {
+  "worst_type": "180-deg turn",
+  "type_crash_1x": 98.3,
+  "track": "sec_t180_l",
+  "track_crash_1x": "59/60",
+  "eval_seed": 2,
+  "trial": 9,
+  "record_seed": 202015,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 5.148,
+  "crash_xy": [
+   0.9409,
+   0.0909
+  ],
+  "cause": "curve",
+  "model": "NN/best_robot_model.txt",
+  "folder": "NN",
+  "model_name_in_folder": "best_robot_model.txt",
+  "replay": "docs/results/at36/replays/NN_5_8_2__sec_t180_l_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 5.148,
+  "reproduced": true
+ },
+ "NN-map": {
+  "worst_type": "180-deg turn",
+  "type_crash_1x": 33.3,
+  "track": "sec_t180_r",
+  "track_crash_1x": "23/60",
+  "eval_seed": 0,
+  "trial": 5,
+  "record_seed": 2005,
+  "start_pose": [
+   0.35,
+   0.0,
+   0.0
+  ],
+  "crash_t": 7.416,
+  "crash_xy": [
+   0.9794,
+   -0.2896
+  ],
+  "cause": "curve",
+  "model": "NNMap/best_nnmap_model.txt",
+  "folder": "NNMap",
+  "model_name_in_folder": "best_nnmap_model.txt",
+  "replay": "docs/results/at36/replays/NN_map__sec_t180_r_36ms.html",
+  "replay_outcome": "CRASHED",
+  "replay_crash_t": 7.416,
+  "reproduced": true
+ }
+}
