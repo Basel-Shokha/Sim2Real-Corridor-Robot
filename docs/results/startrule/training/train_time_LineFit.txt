@@ -1,0 +1,1 @@
+LineFit: training wall time 129.7 min on 4 CPU threads (grid 59.1 min, 864 points; GA 40 generations, 4 checkpoints, stopped by: GA fitness did not improve for 3 chunks); winner: GA checkpoint gen 30: 1x 29.0 % 2x 10.4 % (train 1x 29.7, held-out 1x 0.0), centre 7.2 mm, finish 31.1 s

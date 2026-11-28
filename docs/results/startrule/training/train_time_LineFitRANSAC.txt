@@ -1,0 +1,1 @@
+LineFitRANSAC: training wall time 246.8 min on 4 CPU threads (grid 90.7 min, 864 points; GA 30 generations, 3 checkpoints, stopped by: max 30 generations); winner: grid winner: 1x 32.4 % 2x 11.7 % (train 1x 33.2, held-out 1x 1.7), centre 6.7 mm, finish 31.3 s
