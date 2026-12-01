@@ -1,4 +1,9 @@
-# train_kernel.py - runs ON KAGGLE (a CPU "script" notebook), started by .github/workflows/kaggle-train.yml.
+# train_kernel.py - runs ON KAGGLE (a CPU "script" notebook). v2 copy: started by v2/scripts/kaggle/launch.sh (the same
+# steps as .github/workflows/kaggle-train.yml), always in experiment mode: the code is the v2/ folder only (dataset
+# src-<notebook> = git archive HEAD v2), the command runs from the repository root, and v2/results + v2/models come back
+# in the notebook output (v2/scripts/kaggle/fetch.sh copies the new files into v2/).
+#
+# v1 description:
 #
 # Clones the repository, trains with tools/train.py loop for TRAIN_HOURS hours (each controller resumed from the
 # committed model, a result kept only if its crash rate improved), and pushes every improvement to the branch
@@ -41,7 +46,7 @@ url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"ht
 import glob
 src = glob.glob("/kaggle/input/*/repo.tar.gz") + glob.glob("/kaggle/input/**/repo.tar.gz", recursive=True)
 # Kaggle may also unpack the archive itself: then the code is a folder holding tools/train.py.
-tree = [os.path.dirname(os.path.dirname(t)) for t in glob.glob("/kaggle/input/**/tools/train.py", recursive=True)]
+tree = [os.path.dirname(os.path.dirname(os.path.dirname(t))) for t in glob.glob("/kaggle/input/**/v2/scripts/v2_train.py", recursive=True)]
 sh("find /kaggle/input -maxdepth 3 | head -20", check=False)
 if not src and tree:
     import shutil
@@ -71,7 +76,7 @@ if EXP:
     # workflow commits them to kaggle-results-<notebook>. Nothing is pushed from here.
     sh("pip install --quiet matplotlib numpy", check=False)
     r = sh(["bash", "-c", EXP + " 2>&1 | tee /kaggle/working/exp.log"], check=False)
-    sh("mkdir -p /kaggle/working/results && tar -czf /kaggle/working/results/exp.tar.gz docs/results tracks && "
+    sh("mkdir -p /kaggle/working/results && tar -czf /kaggle/working/results/exp.tar.gz v2/results v2/models && "
        "cp /kaggle/working/exp.log /kaggle/working/results/", check=False)
     sys.exit(0)
 sh("git config user.name 'Kaggle training' && git config user.email 'kaggle-training@users.noreply.github.com'")
