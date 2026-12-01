@@ -32,7 +32,8 @@ def _width(name):
 
 def real_width_tracks(folder="LineFit"):
     train, held = tune.track_sets(folder)
-    return [t for t in train + held if _width(t) <= 0.205]
+    # v2: the snake tracks (gen_snake_tracks.py) are in train_tracks but are not part of the v1 main benchmark set
+    return [t for t in train + held if not t.startswith("snake_") and _width(t) <= 0.205]
 
 
 RW = real_width_tracks()
