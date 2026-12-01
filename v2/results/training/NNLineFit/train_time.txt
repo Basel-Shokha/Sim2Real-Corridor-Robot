@@ -1,0 +1,1 @@
+NNLineFit: wall time 276.0 min on 4 CPU threads (DAgger + ES 4800 s + selection of 6 candidates); chosen: es 0.05 (27.8 % at 1x on the selection run)
