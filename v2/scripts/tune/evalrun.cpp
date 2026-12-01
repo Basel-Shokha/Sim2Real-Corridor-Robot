@@ -11,7 +11,8 @@
 //           [--seed0 S]   evaluation seed: trial k uses rng 2000 + S*100003 + k and spawn 777 + (S*100003 + k)*31 + track
 //                         (S = 0, the default, is the historical set); use S = 0,1,2 for three independent seeds
 //
-// Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>
+// Output (stdout, CSV):  R,<track>,<mult>,<trials>,<crashes>,<finishes>,<mean_finish_s>,<mean |centre err| mm>,<mean |d turn/dt| m/s per s>,
+//                          <mean |heading err| deg>   (v2: heading error against the track's centre line, navigating ticks)
 //                        C,<track>,<mult>,<cause>,<count>            (with --breakdown)
 //                        W,<track>,<mult>,<n>,<sum he>,<sum he^2>,<sum lat>,<sum lat^2>,<sum v>,<nav ticks>,<sat cmd>,<sat pwm>
 //                          wobble / speed sums over navigating ticks after the first 3 s of FINISHED runs (he = heading error
@@ -156,7 +157,7 @@ int main(int argc, char** argv) {
     if (!model.empty() && !brain.Load(model)) { std::fprintf(stderr, "cannot load %s\n", model.c_str()); return 2; }
 
     struct Job { int t, m, trial; };
-    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0;
+    struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; double centre_mm = 0, jerk = 0, head_deg = 0;
                  double w[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; float x = 0, y = 0, th = 0; };
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
@@ -182,7 +183,7 @@ int main(int argc, char** argv) {
         bot.SampleHardwareBias(cfg, rng);
         const Wall* fin = t.finish.has_finish ? &t.finish.segment : nullptr;
         int steps = cfg.MaxSteps(), s = 0;
-        double csum = 0, jsum = 0; int n = 0; float prev_turn = 0;
+        double csum = 0, jsum = 0, hsum = 0; int n = 0; float prev_turn = 0;
         for (; s < steps; ++s) {
             bot.Step(active, cfg, rng, fin);
             if (!bot.alive || bot.finished) break;
@@ -190,7 +191,7 @@ int main(int argc, char** argv) {
             StraightGuide::Query q = t.guide.At(bot.pos, bot.theta);
             float turn = 0.5f * (bot.v_r - bot.v_l);
             if (q.ok && bot.state == RobotState::NAVIGATING) { csum += std::min(std::abs(q.center_err), q.half_width);  // a guide glitch cannot explode it
-                 jsum += std::abs(turn - prev_turn) / SIMULATION_DT; ++n;
+                 jsum += std::abs(turn - prev_turn) / SIMULATION_DT; hsum += std::abs(q.heading_err) * 180.0 / PI_F; ++n;
                  if (s * SIMULATION_DT >= 3.0f) {
                      double he = q.heading_err * 180.0 / PI_F, lat = 1000.0 * std::min(std::abs(q.center_err), q.half_width) * (q.center_err < 0 ? -1 : 1);
                      double* W = res[j].w; W[0] += 1; W[1] += he; W[2] += he * he; W[3] += lat; W[4] += lat * lat;
@@ -200,7 +201,7 @@ int main(int argc, char** argv) {
         }
         Res& r = res[j];
         r.w[6] = bot.n_nav; r.w[7] = bot.n_sat_cmd; r.w[8] = bot.n_sat_pwm;
-        r.centre_mm = n ? 1000.0 * csum / n : 0; r.jerk = n ? jsum / n : 0;
+        r.centre_mm = n ? 1000.0 * csum / n : 0; r.jerk = n ? jsum / n : 0; r.head_deg = n ? hsum / n : 0;
         r.time = (s + 1) * SIMULATION_DT;
         r.x = bot.pos.x; r.y = bot.pos.y; r.th = bot.theta * 180.0f / PI_F;
         if (!bot.alive) { r.crash = true; r.cause = Cause(bot, cfg, t, active, r.time); }
@@ -210,14 +211,14 @@ int main(int argc, char** argv) {
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi) {
             if (!allowed(ti, mi)) continue;
-            int c = 0, f = 0; double tt = 0, cm = 0, jk = 0; std::map<std::string, int> causes;
+            int c = 0, f = 0; double tt = 0, cm = 0, jk = 0, hd = 0; std::map<std::string, int> causes;
             for (size_t j = 0; j < jobs.size(); ++j) {
                 if (jobs[j].t != ti || jobs[j].m != mi) continue;
                 if (res[j].crash) { ++c; causes[res[j].cause]++; }
                 if (res[j].finish) { ++f; tt += res[j].time; }
-                cm += res[j].centre_mm / trials; jk += res[j].jerk / trials;
+                cm += res[j].centre_mm / trials; jk += res[j].jerk / trials; hd += res[j].head_deg / trials;
             }
-            std::printf("R,%s,%g,%d,%d,%d,%.2f,%.2f,%.4f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0, cm, jk);
+            std::printf("R,%s,%g,%d,%d,%d,%.2f,%.2f,%.4f,%.3f\n", tracks[ti].name.c_str(), mults[mi], trials, c, f, f ? tt / f : 0.0, cm, jk, hd);
             double W[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             for (size_t j = 0; j < jobs.size(); ++j)
                 if (jobs[j].t == ti && jobs[j].m == mi)
