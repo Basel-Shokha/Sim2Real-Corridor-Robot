@@ -1,0 +1,1 @@
+NN582: wall time 193.8 min on 4 CPU threads (imitation + 2 GA runs of 60 generations, 94 + 97 min); chosen: GA from v1 model (32.5 % at 1x on the selection run)

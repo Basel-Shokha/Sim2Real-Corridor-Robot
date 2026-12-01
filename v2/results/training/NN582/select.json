@@ -1,0 +1,9 @@
+{
+ "selection_crash_1x": {
+  "imitation": 40.55555555555556,
+  "GA from imitation": 34.166666666666664,
+  "GA from v1 model": 32.5
+ },
+ "chosen": "GA from v1 model",
+ "gens": 60
+}
