@@ -124,7 +124,7 @@ def run(folder, d, tracks="all", trials=20, mults=(1, 2), breakdown=False):
         if t[0] == "R":
             rows[(t[1], float(t[2]))] = (int(t[3]), int(t[4]), int(t[5]), float(t[6]))
             if len(t) >= 9:
-                QUALITY[(d, t[1], float(t[2]))] = (float(t[7]), float(t[8]))
+                QUALITY[(d, t[1], float(t[2]))] = (float(t[7]), float(t[8]), float(t[9]) if len(t) >= 10 else 0.0)
         elif t[0] == "C":
             causes[(t[1], float(t[2]), t[3])] = int(t[4])
     return rows, causes
@@ -138,8 +138,11 @@ def crash_pct(rows, mult, tracks=None):
     return 100.0 * c / n if n else float("nan")
 
 
-QUALITY = {}  # (workdir, track, mult) -> (mean |centre error| mm, mean |d turn/dt| m/s per s), filled by run()
-W_CENTRE = 0.5   # score points per mm of mean distance from the corridor centre (1x noise)
+QUALITY = {}  # (workdir, track, mult) -> (mean |centre error| mm, mean |d turn/dt| m/s per s, mean |heading err| deg)
+# v2 (Dec 2026): centring and being parallel weigh more. W_CENTRE 0.5 -> 1.0 per mm, and the new W_HEADING per degree of
+# mean |heading error| against the track's centre line (v1 had no heading term).
+W_CENTRE = 1.0   # score points per mm of mean distance from the corridor centre (1x noise)
+W_HEADING = 1.0  # score points per degree of mean |heading error| (1x noise)
 W_JERK = 20.0    # score points per m/s per s of mean steering-rate change (1x noise)
 W_TIME = 1.0     # score points per second of mean finish time (1x noise): faster is better, but 1 % more crashes
                  # costs as much as 1 s slower; the controllers may still slow down where they need to
@@ -148,22 +151,22 @@ W_TIME = 1.0     # score points per second of mean finish time (1x noise): faste
 def quality(d, mult=1.0):
     q = [v for (dd, _, m), v in QUALITY.items() if dd == d and m == mult]
     if not q:
-        return 0.0, 0.0
-    return sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q)
+        return 0.0, 0.0, 0.0
+    return sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q), sum(x[2] for x in q) / len(q)
 
 
 def score(rows, d=None):
     """Selection score: crash % at 1x + crash % at 2x (all tracks in rows), plus centring and smoothness at 1x:
-    W_CENTRE x mean |centre error| (mm) + W_JERK x mean |d turn/dt| (m/s per s), plus speed: W_TIME x mean finish
-    time (s, 1x). Lower is better."""
+    W_CENTRE x mean |centre error| (mm) + W_HEADING x mean |heading error| (deg, v2) + W_JERK x mean |d turn/dt|
+    (m/s per s), plus speed: W_TIME x mean finish time (s, 1x). Lower is better."""
     c2 = crash_pct(rows, 2.0)
     s = crash_pct(rows, 1.0) + (0.0 if c2 != c2 else c2)  # nan: no track runs at 2x
     tt = [t for (tr, m), (k, c, f, t) in rows.items() if float(m) == 1.0 and f]
     if tt:
         s += W_TIME * sum(tt) / len(tt)
     if d is not None:
-        cm, jk = quality(d)
-        s += W_CENTRE * cm + W_JERK * jk
+        cm, jk, hd = quality(d)
+        s += W_CENTRE * cm + W_HEADING * hd + W_JERK * jk
     return s
 
 
@@ -223,7 +226,7 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=(1,
     rows, _ = run(folder, d, "all", trials, mults)
     train, held = track_sets(folder)
     res = {"score": score(rows, d)}  # crash 1x (+ 2x where run) + centring + smoothness + finish time
-    res["centre_mm"], res["jerk"] = quality(d)
+    res["centre_mm"], res["jerk"], res["head_deg"] = quality(d)
     for m in mults:
         res[f"all_{m}"] = crash_pct(rows, float(m))
         res[f"train_{m}"] = crash_pct(rows, float(m), train)

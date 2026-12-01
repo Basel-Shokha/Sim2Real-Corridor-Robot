@@ -61,7 +61,8 @@ def run_raw(folder, d, tracks, trials, mults, seed0, extra=()):
         t = ln.split(",")
         if t[0] == "R":
             rows[(t[1], float(t[2]))] = dict(trials=int(t[3]), crashes=int(t[4]), finishes=int(t[5]), finish_s=float(t[6]),
-                                             centre_mm=float(t[7]), jerk=float(t[8]))
+                                             centre_mm=float(t[7]), jerk=float(t[8]),
+                                             head_deg=float(t[9]) if len(t) > 9 else float("nan"))  # v2: mean |heading err|
         elif t[0] == "W":
             k = (t[1], float(t[2]))
             rows.setdefault(k, {})["W"] = [float(x) for x in t[3:12]]
@@ -86,7 +87,7 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=MUL
             res["causes"][k] = res["causes"].get(k, 0) + v
         per_seed[s] = rows
     for m in mults:
-        cs, ns, seed_pct, ft, fn, cm, jk, nq = 0, 0, [], 0.0, 0, 0.0, 0.0, 0
+        cs, ns, seed_pct, ft, fn, cm, jk, nq, hd = 0, 0, [], 0.0, 0, 0.0, 0.0, 0, 0.0
         Wt = [0.0] * 9
         for s in seeds:
             c = sum(r["crashes"] for (tr, mm), r in per_seed[s].items() if mm == m)
@@ -99,10 +100,10 @@ def evaluate(folder, name, model_text=None, overrides=None, trials=10, mults=MUL
                 ft += r["finish_s"] * r["finishes"]; fn += r["finishes"]
                 for q, v in enumerate(r.get("W", [0.0] * 9)):
                     Wt[q] += v
-                cm += r["centre_mm"]; jk += r["jerk"]; nq += 1
+                cm += r["centre_mm"]; jk += r["jerk"]; hd += r.get("head_deg", float("nan")); nq += 1
         res[m] = dict(crash=100.0 * cs / ns if ns else float("nan"), std=statistics.pstdev(seed_pct) if len(seed_pct) > 1 else 0.0,
                       seeds=seed_pct, ci=wilson(cs, ns), n=ns, c=cs, finish_s=ft / fn if fn else float("nan"),
-                      centre_mm=cm / nq if nq else 0.0, jerk=jk / nq if nq else 0.0)
+                      centre_mm=cm / nq if nq else 0.0, jerk=jk / nq if nq else 0.0, head_deg=hd / nq if nq else 0.0)
         n = Wt[0]
         sd = lambda s1, s2: math.sqrt(max(0.0, s2 / n - (s1 / n) ** 2)) if n else float("nan")
         res[m].update(he_std=sd(Wt[1], Wt[2]), lat_std=sd(Wt[3], Wt[4]), speed=Wt[5] / n if n else float("nan"),
