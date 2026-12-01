@@ -1,0 +1,10 @@
+controller linefit
+k_heading 0.548224
+k_center 3.2086
+window_m 0.27809
+track_width 0.1242
+hough_band_m 0.00976994
+hough_search_deg 42.2817
+front_slow_m 0.3
+front_stop_m 0.08
+brake_margin_m 0.08
