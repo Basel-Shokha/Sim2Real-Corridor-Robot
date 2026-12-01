@@ -397,7 +397,7 @@ static TrainArgs ParseArgs(int argc, char** argv) {
     return a;
 }
 
-#include "../tools/exp/pso.hpp"
+#include "../pso.hpp"
 
 int main(int argc, char** argv) {
     std::signal(SIGINT, SignalHandler);
