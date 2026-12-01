@@ -137,6 +137,7 @@ struct PidBrain {
         prev_err = 0.0f;
         d_filtered = 0.0f;
         has_prev = false;
+        gap.ResetJump();  // v2 jump rule state
     }
 
     // One control tick. dists are the filtered ToF readings in metres (same ones the NN sees).
@@ -228,6 +229,7 @@ struct PidBrain {
         if (speed_law) f << "k_slow " << k_slow << "\nk_slow_d " << k_slow_d << "\nv_min " << v_min << "\n";
         if (const_speed) f << "const_speed 1\n";
         if (gap.on) f << "gap_aware 1\nbs_width_m " << gap.width_m << "\nbs_margin_m " << gap.margin_m << "\n";
+        if (gap.jump_m > 0.0f) f << "bs_jump_m " << gap.jump_m << "\nbs_nowall_m " << gap.nowall_m << "\n";  // v2
         f << "track_width " << hw.track_width << "\n";
         return true;
     }
@@ -266,6 +268,8 @@ struct PidBrain {
             else if (key == "gap_aware") gap.on = v != 0.0f;
             else if (key == "bs_width_m") gap.width_m = v;
             else if (key == "bs_margin_m") gap.margin_m = v;
+            else if (key == "bs_jump_m") gap.jump_m = v;      // v2 jump rule
+            else if (key == "bs_nowall_m") gap.nowall_m = v;
         }
         gap.SetTargets(gap_yl, gap_al, gap_yr, gap_ar);
         if (!got_kp || !got_ki || !got_kd) {

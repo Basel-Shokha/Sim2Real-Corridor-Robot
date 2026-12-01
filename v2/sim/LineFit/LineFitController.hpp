@@ -228,6 +228,7 @@ struct LineFitBrain {
     }
 
     void ResetState() {
+        bs.ResetJump();  // v2 jump rule state
         ox = oy = oth = 0.0f;
         last_v_l = last_v_r = 0.0f;
         cloud.clear();
@@ -687,6 +688,7 @@ struct LineFitBrain {
         if (fit_method) f << "fit_method " << fit_method << "\nransac_thr_m " << ransac_thr_m << "\n";
         if (const_speed) f << "const_speed 1\n";
         if (bs.on) f << "blind_start 1\nbs_width_m " << bs.width_m << "\nbs_margin_m " << bs.margin_m << "\nbs_speed_frac " << bs.speed_frac << "\n";
+        if (bs.jump_m > 0.0f) f << "bs_jump_m " << bs.jump_m << "\nbs_nowall_m " << bs.nowall_m << "\n";  // v2
         if (spread_in_model) f << "min_fit_spread_m " << min_fit_spread_m << "\n";
         f << "track_width " << hw.track_width << "\n";
         return true;
@@ -725,6 +727,8 @@ struct LineFitBrain {
             else if (key == "bs_width_m") bs.width_m = v;
             else if (key == "bs_margin_m") bs.margin_m = v;
             else if (key == "bs_speed_frac") bs.speed_frac = v;
+            else if (key == "bs_jump_m") bs.jump_m = v;      // v2 jump rule
+            else if (key == "bs_nowall_m") bs.nowall_m = v;
             else if (key == "min_fit_spread_m") { min_fit_spread_m = v; spread_in_model = true; }
         }
         BsTargets();

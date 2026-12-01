@@ -126,6 +126,7 @@ struct MapBrain {
         for (int i = 0; i < nnlf::NW; ++i) f << w[i] << ((i + 1) % 16 ? " " : "\n");
         f << "\nlinefit_window_m " << lf.window_m << "\n";
         if (lf.bs.on) f << "blind_start 1\nbs_width_m " << lf.bs.width_m << "\nbs_margin_m " << lf.bs.margin_m << "\nbs_speed_frac " << lf.bs.speed_frac << "\n";
+        if (lf.bs.jump_m > 0.0f) f << "bs_jump_m " << lf.bs.jump_m << "\nbs_nowall_m " << lf.bs.nowall_m << "\n";  // v2
         if (lf.spread_in_model) f << "min_fit_spread_m " << lf.min_fit_spread_m << "\n";
         return true;
     }
@@ -145,6 +146,8 @@ struct MapBrain {
             else if (tag == "bs_width_m") lf.bs.width_m = v;
             else if (tag == "bs_margin_m") lf.bs.margin_m = v;
             else if (tag == "bs_speed_frac") lf.bs.speed_frac = v;
+            else if (tag == "bs_jump_m") lf.bs.jump_m = v;      // v2 jump rule
+            else if (tag == "bs_nowall_m") lf.bs.nowall_m = v;
             else if (tag == "min_fit_spread_m") { lf.min_fit_spread_m = v; lf.spread_in_model = true; }
         }
         lf.BsTargets();
