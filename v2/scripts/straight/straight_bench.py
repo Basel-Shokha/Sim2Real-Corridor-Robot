@@ -21,14 +21,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "tools", "tune"))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "tune"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import subprocess  # noqa: E402
 import tune  # noqa: E402
 import nnmap_run25  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "results", "straight")
-NM = os.path.join(ROOT, "docs", "results", "nnmap_models")
+OUT = os.path.join(ROOT, "results", "straight")
+NM = os.path.join(ROOT, "results", "nnmap_models")
 SEEDS, TRIALS, MULTS = (0, 1, 2), 10, (0.0, 1.0, 2.0)
 WIDTHS = (18, 20, 25, 30, 40)
 TRACKS = [f"straight/s{w}_{k}{r}" for w in WIDTHS for k in ("perfect", "err") for r in ("", "_rev")]
@@ -53,7 +53,7 @@ def exe(label):
     os.makedirs(os.path.dirname(e), exist_ok=True)
     src = os.path.join(HERE, "straightrun.cpp")
     return tune._build_if_changed(e, tune._deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp"] + defs + ["-I.", src, "-o", e],
-                                  os.path.join(ROOT, folder))
+                                  os.path.join(ROOT, "sim", folder))
 
 
 # Starts: as far off-centre and as crooked as fits (the user's rule), instead of the main benchmark's 20 mm margin and

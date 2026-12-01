@@ -34,7 +34,7 @@ T36 = {"sim_config.txt": {"tof_period_s": 0.036, "control_period_s": 0.036},
        "error_params.txt": {"tof_latency_s": 0.013, "tof_latency_jitter_s": 0.028, "steer_max_step": 0.0159}}
 T68 = {"sim_config.txt": {"tof_period_s": 0.036, "control_period_s": 0.068},
        "error_params.txt": {"tof_latency_s": 0.013, "tof_latency_jitter_s": 0.028, "steer_max_step": 0.03}}
-P = lambda *a: os.path.join(ROOT, *a)  # noqa: E731
+P = lambda *a: os.path.join(ROOT, "sim", *a)  # noqa: E731
 # label -> (model file, overrides); "sim default" = the main benchmark's config (25 ms, as docs/results/constspeed)
 MODELS = {
     "new 36ms": (os.path.join(OUT, "model.txt"), T36),

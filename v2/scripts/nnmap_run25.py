@@ -21,12 +21,12 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-sys.path.insert(0, os.path.join(ROOT, "tools", "tune"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "tune"))
 import tune  # noqa: E402
 
 OVERRIDES = {"sim_config.txt": {"control_period_s": "0.068"},
              "error_params.txt": {"steer_max_step": "0.03", "tof_latency_jitter_s": "0.044"}}
-OUT = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
+OUT = os.path.join(ROOT, "sim", "NNMap", "best_nnmap_model_run25.txt")
 # Teacher at the 68 ms tick: steer a point 11 cm ahead of the axle (5-8 cm at 25 ms). Grid at run25 timing, 20 runs
 # per track: 0.05 m -> 14.7 %, 0.08 -> ~12 %, 0.11 -> 8.5 %, 0.14 -> 17 %, 0.17+ -> 24 % crashes.
 TEACHER = ["--t-ref", "0.11", "--t-look", "0.04"]

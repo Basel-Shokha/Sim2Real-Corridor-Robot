@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import tune  # noqa: E402
 
-FW = os.path.join(C.ROOT, "firmware", "robot_fw")
+FW = os.path.join(C.ROOT, "sim", "firmware", "robot_fw")
 MODELS = os.path.join(C.RESULTS, "nnmap_models")
 HELD = []
 for t in ("hr_err_D", "hr_err_E", "hr_bend_l2", "hr_s2", "hr_long", "hr_narrow"):
@@ -70,12 +70,12 @@ def _exe(kind, name):
     exe = os.path.join(tune.WORK, "bin", f"{kind}_NNMap_{tag}")
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     if kind == "evalrun":
-        src = os.path.join(C.ROOT, "tools", "tune", "evalrun.cpp")
+        src = os.path.join(C.ROOT, "scripts", "tune", "evalrun.cpp")
         cmd = ["g++", "-std=c++17", "-O3", "-fopenmp", "-DCTRL_NNMAP"] + defs(name) + ["-I.", src, "-o", exe]
     else:
-        src = os.path.join(C.ROOT, "NNMap", "train.cpp")
-        cmd = ["g++", "-std=c++17", "-O3", "-fopenmp"] + defs(name) + ["-I.", "-I" + os.path.join(C.ROOT, "tools", "tune", "xlsx_stub"), src, "-o", exe]
-    return tune._build_if_changed(exe, tune._deps("NNMap", src), cmd, os.path.join(C.ROOT, "NNMap"))
+        src = os.path.join(C.ROOT, "sim", "NNMap", "train.cpp")
+        cmd = ["g++", "-std=c++17", "-O3", "-fopenmp"] + defs(name) + ["-I.", "-I" + os.path.join(C.ROOT, "scripts", "tune", "xlsx_stub"), src, "-o", exe]
+    return tune._build_if_changed(exe, tune._deps("NNMap", src), cmd, os.path.join(C.ROOT, "sim", "NNMap"))
 
 
 def overrides(name):

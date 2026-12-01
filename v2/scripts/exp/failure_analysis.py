@@ -69,10 +69,10 @@ def evalrun_exe(label):
         return tune.build(folder)
     tag = "_".join(f"{k}{v}" for k, v in sorted(defs.items()))
     exe = os.path.join(tune.WORK, "bin", f"evalrun_{folder}_{tag}")
-    src = os.path.join(C.ROOT, "tools", "tune", "evalrun.cpp")
+    src = os.path.join(C.ROOT, "scripts", "tune", "evalrun.cpp")
     cmd = ["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{tune.DEF[folder]}"] + [f"-D{k}={v}" for k, v in sorted(defs.items())] + ["-I.", src, "-o", exe]
     os.makedirs(os.path.dirname(exe), exist_ok=True)
-    return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, folder))
+    return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, "sim", folder))
 
 
 OVR = {}  # label -> config overrides for that controller (e.g. the 36 ms timing, tools/exp/nnmap_36ms.py)
@@ -205,11 +205,11 @@ def record_exe(label):
     folder, _, defs = CTRL[label]
     tag = "_".join(f"{k}{v}" for k, v in sorted(defs.items())) or "default"
     exe = os.path.join(tune.WORK, "bin", f"record_{folder}_{tag}")
-    src = os.path.join(C.ROOT, folder, "record.cpp")
+    src = os.path.join(C.ROOT, "sim", folder, "record.cpp")
     cmd = ["g++", "-std=c++17", "-O2"] + [f"-D{k}={v}" for k, v in sorted(defs.items())] + \
-          ["-I.", "-I" + os.path.join(C.ROOT, "firmware", "robot_fw"), src, "-o", exe]
+          ["-I.", "-I" + os.path.join(C.ROOT, "sim", "firmware", "robot_fw"), src, "-o", exe]
     os.makedirs(os.path.dirname(exe), exist_ok=True)
-    return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, folder))
+    return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, "sim", folder))
 
 
 def replay_data(path):

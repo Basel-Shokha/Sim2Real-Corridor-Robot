@@ -133,7 +133,7 @@ def cmd_hidden(labels):
 
 def cmd_straight(labels):
     """straight_cs.py mode B (20 tracks, 3 seeds x 10, 0x/1x/2x), NN-LineFit only, one CSV per label."""
-    sys.path.insert(0, os.path.join(C.ROOT, "tools", "straight"))
+    sys.path.insert(0, os.path.join(C.ROOT, "scripts", "straight"))
     import straight_bench as B
     import straight_cs as S
     S.setup("B")

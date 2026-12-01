@@ -359,7 +359,7 @@ def write_track(name, path, closed, errors, rng, check_only):
 
 def set_track_lists(train, held):
     for d in FOLDERS:
-        p = os.path.join(ROOT, d, "sim_config.txt")
+        p = os.path.join(ROOT, "sim", d, "sim_config.txt")
         out = []
         for ln in open(p, encoding="utf-8-sig").read().splitlines():
             t = ln.split()

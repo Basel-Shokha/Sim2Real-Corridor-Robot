@@ -44,7 +44,7 @@ OLD = merge(T36, HW124)
 BS = "blind_start 1\nbs_width_m 0.2\nbs_margin_m 0.1\nbs_speed_frac 0.25\n"
 GAP = "gap_aware 1\nbs_width_m 0.2\nbs_margin_m 0.1\n"
 SPREADS = [0.03, 0.05, 0.08, 0.12]
-P = lambda *a: os.path.join(C.ROOT, *a)  # noqa: E731
+P = lambda *a: os.path.join(C.ROOT, "sim", *a)  # noqa: E731
 MD = os.path.join(OUT, "training", "models")
 # name -> (folder, defines, current model, straight_cs METHODS key)
 CUR = {
@@ -117,7 +117,7 @@ def run(labels):
     rule_only_models()
     install_into_classic()
     import failure_analysis as FA
-    sys.path.insert(0, os.path.join(C.ROOT, "tools", "straight"))
+    sys.path.insert(0, os.path.join(C.ROOT, "scripts", "straight"))
     import straight_cs as S
     for lab in labels:
         folder, defs, model, ov, cs = MODELS[lab]

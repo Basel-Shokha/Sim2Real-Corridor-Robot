@@ -22,7 +22,7 @@ import tune  # noqa: E402
 ROOT = C.ROOT
 OUT = os.path.join(C.RESULTS, "constspeed")
 NM = os.path.join(C.RESULTS, "nnmap_models")
-P = lambda *a: os.path.join(ROOT, *a)  # noqa: E731
+P = lambda *a: os.path.join(ROOT, "sim", *a)  # noqa: E731
 # label -> (folder, extra compile defines, model file)
 OLD = {
     "PID (as designed)": ("PID", [], P("PID", "best_pid_model.txt")),
@@ -56,10 +56,10 @@ def exe(label):
         return BUILD(folder)
     e = os.path.join(tune.WORK, "bin", "evalrun_" + folder + "_" + "_".join(d.lstrip("-D").replace("=", "") for d in defs))
     os.makedirs(os.path.dirname(e), exist_ok=True)
-    src = os.path.join(ROOT, "tools", "tune", "evalrun.cpp")
+    src = os.path.join(ROOT, "scripts", "tune", "evalrun.cpp")
     return tune._build_if_changed(e, tune._deps(folder, src),
                                   ["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{tune.DEF[folder]}"] + defs + ["-I.", src, "-o", e],
-                                  os.path.join(ROOT, folder))
+                                  os.path.join(ROOT, "sim", folder))
 
 
 def cmd_main(labels):

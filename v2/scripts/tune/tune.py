@@ -26,8 +26,8 @@ import sys
 import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-OUT = os.path.join(ROOT, "docs", "results")
-WORK = os.environ.get("TUNE_WORK") or os.path.join(tempfile.gettempdir(), "tune_work")
+OUT = os.path.join(ROOT, "results")
+WORK = os.environ.get("TUNE_WORK") or os.path.join(tempfile.gettempdir(), "v2_tune_work")  # v2: its own builds and work folders
 DEF = {"NN": "CTRL_NN", "PID": "CTRL_PID", "LineFit": "CTRL_LINEFIT", "NNMap": "CTRL_NNMAP", "LineFitHough": "CTRL_LINEFIT"}
 MODEL = {"NN": "best_robot_model.txt", "PID": "best_pid_model.txt", "LineFit": "best_linefit_model.txt",
          "NNMap": "best_nnmap_model.txt", "LineFitHough": "best_linefit_model.txt"}
@@ -55,8 +55,8 @@ def _build_if_changed(exe, srcs, cmd, cwd):
 
 
 def _deps(folder, main_src):
-    fw = os.path.join(ROOT, "firmware", "robot_fw")
-    return [main_src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")] \
+    fw = os.path.join(ROOT, "sim", "firmware", "robot_fw")
+    return [main_src] + [os.path.join(ROOT, "sim", folder, f) for f in os.listdir(os.path.join(ROOT, "sim", folder)) if f.endswith(".hpp")] \
         + [os.path.join(fw, f) for f in os.listdir(fw) if f.endswith(".h")]
 
 
@@ -64,9 +64,9 @@ def build(folder):
     """evalrun for this controller folder, rebuilt whenever any source CONTENT changed (built once per run otherwise)."""
     exe = os.path.join(WORK, "bin", f"evalrun_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
-    src = os.path.join(ROOT, "tools", "tune", "evalrun.cpp")
+    src = os.path.join(ROOT, "scripts", "tune", "evalrun.cpp")
     return _build_if_changed(exe, _deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp", f"-D{DEF[folder]}", "-I.", src, "-o", exe],
-                             os.path.join(ROOT, folder))
+                             os.path.join(ROOT, "sim", folder))
 
 
 def set_key(path, key, value):
@@ -95,7 +95,7 @@ def workdir(folder, name, overrides=None, model_text=None):
         d = os.path.join(WORK, folder, f"{name}_{k}")
         k += 1
     os.makedirs(d)
-    src = os.path.join(ROOT, folder)
+    src = os.path.join(ROOT, "sim", folder)
     for f in os.listdir(src):
         if f.endswith(".txt"):
             shutil.copy(os.path.join(src, f), d)
@@ -169,7 +169,7 @@ def score(rows, d=None):
 
 def track_sets(folder):
     cfg = {}
-    for ln in open(os.path.join(ROOT, folder, "sim_config.txt")):
+    for ln in open(os.path.join(ROOT, "sim", folder, "sim_config.txt")):
         t = ln.split(None, 1)
         if len(t) == 2:
             cfg[t[0]] = [x.strip() for x in t[1].split("#")[0].split(",") if x.strip()]
@@ -290,9 +290,9 @@ def plot_heat(name, out, X, Y, xl, yl, title, xi=0, yi=1):
 def build_train(folder):
     exe = os.path.join(WORK, "bin", f"train_{folder}" + EXE)
     os.makedirs(os.path.dirname(exe), exist_ok=True)
-    src = os.path.join(ROOT, folder, "train.cpp")
-    return _build_if_changed(exe, _deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "tools", "tune", "xlsx_stub"),
-                             "train.cpp", "-o", exe], os.path.join(ROOT, folder))
+    src = os.path.join(ROOT, "sim", folder, "train.cpp")
+    return _build_if_changed(exe, _deps(folder, src), ["g++", "-std=c++17", "-O3", "-fopenmp", "-I.", "-I" + os.path.join(ROOT, "scripts", "tune", "xlsx_stub"),
+                             "train.cpp", "-o", exe], os.path.join(ROOT, "sim", folder))
 
 
 def ga(folder, label, start_model, chunk=20, max_gens=200, patience=3, trials=50, overrides=None, score_patience=None, prior=None):

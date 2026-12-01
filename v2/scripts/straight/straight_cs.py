@@ -28,13 +28,13 @@ import straight_bench as B  # noqa: E402
 import straight_report as R  # noqa: E402
 
 ROOT = B.ROOT
-OUT = os.path.join(ROOT, "docs", "results", "straight_constspeed")
+OUT = os.path.join(ROOT, "results", "straight_constspeed")
 NM = B.NM
 METHODS = {
-    "PID": ("PID", ["-DCTRL_PID"], os.path.join(ROOT, "PID", "best_pid_model_constspeed.txt")),
-    "LineFit": ("LineFit", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "LineFit", "best_linefit_model_constspeed.txt")),
-    "LineFit-Hough": ("LineFitHough", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "LineFitHough", "best_linefit_model_constspeed.txt")),
-    "LineFit-RANSAC": ("LineFit", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "LineFit", "best_linefit_model_ransac_constspeed.txt")),
+    "PID": ("PID", ["-DCTRL_PID"], os.path.join(ROOT, "sim", "PID", "best_pid_model_constspeed.txt")),
+    "LineFit": ("LineFit", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "sim", "LineFit", "best_linefit_model_constspeed.txt")),
+    "LineFit-Hough": ("LineFitHough", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "sim", "LineFitHough", "best_linefit_model_constspeed.txt")),
+    "LineFit-RANSAC": ("LineFit", ["-DCTRL_LINEFIT"], os.path.join(ROOT, "sim", "LineFit", "best_linefit_model_ransac_constspeed.txt")),
     "NN 5-8-2": B.METHODS["NN 5-8-2"],
     "NN-LineFit": B.METHODS["NN-LineFit"],
     "NN-map": B.METHODS["NN-map"],

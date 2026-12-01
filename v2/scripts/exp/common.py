@@ -17,10 +17,10 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "tools", "tune"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "tune"))
 import tune  # noqa: E402
 
-RESULTS = os.path.join(ROOT, "docs", "results")
+RESULTS = os.path.join(ROOT, "results")
 SEEDS = (0, 1, 2)
 MULTS = (0.0, 1.0, 2.0)
 

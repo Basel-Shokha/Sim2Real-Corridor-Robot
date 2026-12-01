@@ -28,13 +28,13 @@ import sys
 import time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "tune"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "tune"))
 import gen_narrow_tracks as g  # noqa: E402
 import tune  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "results", "nnmap_sharp")
-BASE = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
+OUT = os.path.join(ROOT, "results", "nnmap_sharp")
+BASE = os.path.join(ROOT, "sim", "NNMap", "best_nnmap_model_run25.txt")
 TEACHER = ["--t-ref", "0.11", "--t-look", "0.04"]
 # PLAN=1 (env): the planning teacher (NNMap/Teacher.hpp, 15 Nov) with centring 3: in sim at 68 ms it crashes 1.2 %
 # on the sharp + horseshoe tracks (old teacher 10 %) and 5.5 % on the usual ones (9.1 %), centre 4.5-6 mm.

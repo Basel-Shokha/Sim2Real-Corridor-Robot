@@ -82,7 +82,7 @@ def run(lab):
 
 
 def straight(lab, path):
-    sys.path.insert(0, os.path.join(C.ROOT, "tools", "straight"))
+    sys.path.insert(0, os.path.join(C.ROOT, "scripts", "straight"))
     import straight_bench as B
     import straight_cs as S
     S.setup("B")

@@ -113,7 +113,7 @@ def reverse(name):
 
 
 def main():
-    cfg = os.path.join(ROOT, "PID", "sim_config.txt")
+    cfg = os.path.join(ROOT, "sim", "PID", "sim_config.txt")
     lists, caps = {}, {}
     for ln in open(cfg, encoding="utf-8-sig"):
         t = ln.split(None, 1)
@@ -135,7 +135,7 @@ def main():
                 if name in caps:
                     caps[rn] = caps[name]
     for d in g.FOLDERS:
-        p = os.path.join(ROOT, d, "sim_config.txt")
+        p = os.path.join(ROOT, "sim", d, "sim_config.txt")
         out = []
         for ln in open(p, encoding="utf-8-sig").read().splitlines():
             t = ln.split(None, 1)

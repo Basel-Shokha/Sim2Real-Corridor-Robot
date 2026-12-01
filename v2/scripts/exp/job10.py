@@ -30,16 +30,16 @@ import job245_train as J  # noqa: E402
 
 OUT = os.path.join(C.RESULTS, "steer_speed")
 NNV = {"base": (0, 0), "b1": (0, 1), "tof": (1, 0), "prevtof": (2, 0), "prevcmd": (3, 0)}
-FW = os.path.join(C.ROOT, "firmware", "robot_fw")
+FW = os.path.join(C.ROOT, "sim", "firmware", "robot_fw")
 
 
 def _imit_exe(kind, folder):
-    src = os.path.join(C.ROOT, "tools", "imitate", "imitate.cpp")
+    src = os.path.join(C.ROOT, "scripts", "imitate", "imitate.cpp")
     exe = os.path.join(tune.WORK, "bin", f"imitate_{kind}")
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     flag = "-DIMITATE_COLLECT" if kind == "collect" else "-DIMITATE_FIT"
     return tune._build_if_changed(exe, tune._deps(folder, src), ["g++", "-O2", "-std=c++17", "-fopenmp", flag, "-I.", "-I" + FW, src, "-o", exe],
-                                  os.path.join(C.ROOT, folder))
+                                  os.path.join(C.ROOT, "sim", folder))
 
 
 def save(name, res, model, info):
@@ -63,7 +63,7 @@ def cmd_nn(names, a):
         d = tune.workdir("NN", f"j10_{n}", J.OV)
         out = os.path.join(d, "imit.txt")
         subprocess.run([_imit_exe("fit", "NN"), data, out, "3", str(im), str(om)], cwd=d, check=True,
-                       env=dict(env, IMITATE_PID_DIR=os.path.join(C.ROOT, "PID")))
+                       env=dict(env, IMITATE_PID_DIR=os.path.join(C.ROOT, "sim", "PID")))
         imit = open(out).read()
         c0 = J.score_sel("NN", f"j10sel_{n}_im", imit)
         ga_text, curve, _ = J.ga("NN", f"j10_{n}", imit, a.gens)
@@ -76,7 +76,7 @@ def cmd_nn(names, a):
 
 def cmd_speed(names, a):
     for folder in names:
-        cur = open(os.path.join(C.ROOT, folder, tune.MODEL[folder])).read()
+        cur = open(os.path.join(C.ROOT, "sim", folder, tune.MODEL[folder])).read()
         law = "k_slow 0.5\nk_slow_d 0.05\nv_min 0.06\n" if folder == "PID" else "k_slow 0.15\nk_slow_d 0.02\nv_min 0.06\n"
         for tag, start in (("fixed", cur), ("law", cur.replace("track_width", law + "track_width"))):
             t0 = time.time()
