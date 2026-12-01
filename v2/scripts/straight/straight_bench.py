@@ -43,7 +43,7 @@ METHODS = {
     "NN-map wide": ("NNMap", ["-DCTRL_NNMAP", "-DNNMAP_H1=32", "-DNNMAP_H2=32"], os.path.join(NM, "wide.txt")),
 }
 COLS = ["method", "tick_ms", "seed", "track", "width_cm", "walls", "mult", "trial", "crash", "finish", "cause", "time_s",
-        "nav_ticks", "sum_abs_lat_mm", "sum_lat2", "sum_he2", "progress_m", "settle_s"]
+        "nav_ticks", "sum_abs_lat_mm", "sum_lat2", "sum_he2", "progress_m", "settle_s", "sum_abs_he_deg"]  # v2: + sum |heading err|
 
 
 def exe(label):

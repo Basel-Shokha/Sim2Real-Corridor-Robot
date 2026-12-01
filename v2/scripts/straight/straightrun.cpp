@@ -6,7 +6,7 @@
 //   straightrun --tracks a,b,c --trials N --mults 0,1,2 --model FILE --seed0 S [--dump TRACK,MULT,TRIAL]
 //
 // Output:  P,<track>,<mult>,<trial>,<crash 0/1>,<finish 0/1>,<cause>,<time s>,<nav ticks>,<sum |lat| mm>,<sum lat^2>,
-//            <sum he^2 (deg^2)>,<progress m>,<settle s or -1>
+//            <sum he^2 (deg^2)>,<progress m>,<settle s or -1>,<sum |he| (deg)>   (v2: last column, mean |heading error|)
 //   lat = signed distance of the axle from the nominal centre line (track 'center' lines), he = heading minus the
 //   corridor direction; both over every NAVIGATING tick of the run (start transient included).
 //   progress = distance along the centre line from the start pose to the last pose.
@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
 
     struct Job { int t, m, trial; };
     struct Res { bool crash = false, finish = false; float time = 0; const char* cause = ""; long n = 0;
-                 double sabs = 0, s2 = 0, h2 = 0, prog = 0, settle = -1; std::string traj; };
+                 double sabs = 0, s2 = 0, h2 = 0, prog = 0, settle = -1, habs = 0; std::string traj; };
     std::vector<Job> jobs;
     for (int ti = 0; ti < (int)tracks.size(); ++ti)
         for (int mi = 0; mi < (int)mults.size(); ++mi)
@@ -174,7 +174,7 @@ int main(int argc, char** argv) {
             if (q.ok) s_last = q.s;
             if (q.ok && bot.state == RobotState::NAVIGATING) {
                 double lat = 1000.0 * std::min(std::abs(q.center_err), q.half_width), he = q.heading_err * 180.0 / PI_F;
-                r.n++; r.sabs += lat; r.s2 += lat * lat; r.h2 += he * he;
+                r.n++; r.sabs += lat; r.s2 += lat * lat; r.h2 += he * he; r.habs += std::abs(he);
                 if (lat <= 10.0) { if (in_since < 0) in_since = tnow; if (r.settle < 0 && tnow - in_since >= 1.0 - 1e-6) r.settle = in_since; }
                 else in_since = -1;
             } else in_since = -1;
@@ -188,8 +188,8 @@ int main(int argc, char** argv) {
     }
     for (size_t j = 0; j < jobs.size(); ++j) {
         const Res& r = res[j];
-        std::printf("P,%s,%g,%d,%d,%d,%s,%.3f,%ld,%.6g,%.6g,%.6g,%.4f,%.3f\n", tracks[jobs[j].t].name.c_str(), mults[jobs[j].m],
-                    jobs[j].trial, (int)r.crash, (int)r.finish, r.crash ? r.cause : "-", r.time, r.n, r.sabs, r.s2, r.h2, r.prog, r.settle);
+        std::printf("P,%s,%g,%d,%d,%d,%s,%.3f,%ld,%.6g,%.6g,%.6g,%.4f,%.3f,%.6g\n", tracks[jobs[j].t].name.c_str(), mults[jobs[j].m],
+                    jobs[j].trial, (int)r.crash, (int)r.finish, r.crash ? r.cause : "-", r.time, r.n, r.sabs, r.s2, r.h2, r.prog, r.settle, r.habs);
         if (!r.traj.empty()) std::fputs(r.traj.c_str(), stdout);
     }
     return 0;
