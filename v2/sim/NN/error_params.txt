@@ -48,11 +48,14 @@ tof_weak_signal_sigma_cap 4.0       # ASSUMED   cap on 1/sqrt(signal) noise grow
 # Each metre along the track axis is worth 100 * (1 + parallel_weight*p + center_weight*c),
 # p = exp(-(heading_err/heading_sigma_deg)^2), c = exp(-(centre_err/(center_sigma_frac*free_half_width))^2).
 # Axis and centre come from the ground-truth StraightGuide, which ignores wall errors.
-parallel_weight 4.0
-center_weight 10.0   # reward for being centred between the walls (was 6)
+# v2 (Dec 2026): centring and being parallel to the walls weigh more. parallel 4 -> 10, centre 10 -> 20, so a metre
+# driven centred and parallel is worth 1 + 10 + 20 = 31 instead of 15 (x 2.07); the crash penalty is scaled by the same
+# 2.07 (200 -> 413) so crashing does not become cheaper relative to the rest. The finish bonus (500) is unchanged.
+parallel_weight 10.0
+center_weight 20.0   # reward for being centred between the walls (v1: 10, before that 6)
 heading_sigma_deg 12.0
 center_sigma_frac 0.30
-crash_penalty 200.0
+crash_penalty 413.0
 
 # Wobble penalty: each reversal of turn direction (both turns faster than the deadband,
 # rad/s) costs wobble_weight * min(|turn rate|, 3). Small steady corrections are free.
