@@ -1,0 +1,46 @@
+LineFit (constant speed) grid: 648 points x 4 trials
+  cs_linefit_grid grid 1/648: (0.18, 2.0, 0.1, 0.05) -> 1x 78.9 % 2x 80.9 %
+  cs_linefit_grid grid 21/648: (0.18, 3.5, 0.1, 0.12) -> 1x 76.4 % 2x 77.9 %
+  cs_linefit_grid grid 41/648: (0.18, 6.0, 0.15, 0.08) -> 1x 60.1 % 2x 80.9 %
+  cs_linefit_grid grid 61/648: (0.18, 10.0, 0.2, 0.05) -> 1x 53.1 % 2x 69.1 %
+  cs_linefit_grid grid 81/648: (0.18, 18.0, 0.2, 0.12) -> 1x 52.5 % 2x 60.3 %
+  cs_linefit_grid grid 101/648: (0.18, 30.0, 0.3, 0.08) -> 1x 63.5 % 2x 73.5 %
+  cs_linefit_grid grid 121/648: (0.32, 2.0, 0.45, 0.05) -> 1x 58.7 % 2x 86.8 %
+  cs_linefit_grid grid 141/648: (0.32, 3.5, 0.45, 0.12) -> 1x 48.0 % 2x 79.4 %
+  cs_linefit_grid grid 161/648: (0.32, 6.0, 0.6, 0.08) -> 1x 50.6 % 2x 86.8 %
+  cs_linefit_grid grid 181/648: (0.32, 18.0, 0.1, 0.05) -> 1x 66.0 % 2x 72.1 %
+  cs_linefit_grid grid 201/648: (0.32, 30.0, 0.1, 0.12) -> 1x 67.7 % 2x 79.4 %
+  cs_linefit_grid grid 221/648: (0.56, 2.0, 0.15, 0.08) -> 1x 69.4 % 2x 85.3 %
+  cs_linefit_grid grid 241/648: (0.56, 3.5, 0.2, 0.05) -> 1x 53.1 % 2x 75.0 %
+  cs_linefit_grid grid 261/648: (0.56, 6.0, 0.2, 0.12) -> 1x 50.8 % 2x 73.5 %
+  cs_linefit_grid grid 281/648: (0.56, 10.0, 0.3, 0.08) -> 1x 47.8 % 2x 73.5 %
+  cs_linefit_grid grid 301/648: (0.56, 18.0, 0.45, 0.05) -> 1x 66.6 % 2x 73.5 %
+  cs_linefit_grid grid 321/648: (0.56, 30.0, 0.45, 0.12) -> 1x 84.6 % 2x 85.3 %
+  cs_linefit_grid grid 341/648: (1.0, 2.0, 0.6, 0.08) -> 1x 62.1 % 2x 89.7 %
+  cs_linefit_grid grid 361/648: (1.0, 6.0, 0.1, 0.05) -> 1x 81.2 % 2x 82.4 %
+  cs_linefit_grid grid 381/648: (1.0, 10.0, 0.1, 0.12) -> 1x 74.4 % 2x 82.4 %
+  cs_linefit_grid grid 401/648: (1.0, 18.0, 0.15, 0.08) -> 1x 81.2 % 2x 57.4 %
+  cs_linefit_grid grid 421/648: (1.0, 30.0, 0.2, 0.05) -> 1x 92.1 % 2x 69.1 %
+  cs_linefit_grid grid 441/648: (1.8, 2.0, 0.2, 0.12) -> 1x 62.4 % 2x 85.3 %
+  cs_linefit_grid grid 461/648: (1.8, 3.5, 0.3, 0.08) -> 1x 47.5 % 2x 80.9 %
+  cs_linefit_grid grid 481/648: (1.8, 6.0, 0.45, 0.05) -> 1x 52.0 % 2x 83.8 %
+  cs_linefit_grid grid 501/648: (1.8, 10.0, 0.45, 0.12) -> 1x 84.6 % 2x 85.3 %
+  cs_linefit_grid grid 521/648: (1.8, 18.0, 0.6, 0.08) -> 1x 96.9 % 2x 86.8 %
+  cs_linefit_grid grid 541/648: (3.2, 2.0, 0.1, 0.05) -> 1x 85.1 % 2x 88.2 %
+  cs_linefit_grid grid 561/648: (3.2, 3.5, 0.1, 0.12) -> 1x 84.8 % 2x 86.8 %
+  cs_linefit_grid grid 581/648: (3.2, 6.0, 0.15, 0.08) -> 1x 94.4 % 2x 76.5 %
+  cs_linefit_grid grid 601/648: (3.2, 10.0, 0.2, 0.05) -> 1x 93.3 % 2x 73.5 %
+  cs_linefit_grid grid 621/648: (3.2, 18.0, 0.2, 0.12) -> 1x 93.3 % 2x 72.1 %
+  cs_linefit_grid grid 641/648: (3.2, 30.0, 0.3, 0.08) -> 1x 94.1 % 2x 77.9 %
+wrote results/training/LineFit/linefit_grid.csv
+wrote results/training/LineFit/linefit_grid_top.csv
+LineFit grid best {'k_heading': 0.56, 'k_center': 3.5, 'window_m': 0.3, 'bs_jump_m': 0.08}: 1x 43.4 % 2x 70.8 % (train 1x 44.4, held-out 1x 1.7), centre 12.6 mm, finish 33.7 s
+  cs_linefit_ga gen 0: 1x 43.45 % 2x 70.78 %
+  cs_linefit_ga gen 10: fitness 38383.4, 1x 39.06 % 2x 72.55 %
+  cs_linefit_ga gen 20: fitness 37739.0, 1x 42.85 % 2x 72.55 %
+  cs_linefit_ga gen 30: fitness 38704.7, 1x 38.54 % 2x 71.18 %
+  cs_linefit_ga gen 40: fitness 38337.0, 1x 39.33 % 2x 72.16 %
+  cs_linefit_ga gen 50: fitness 34536.8, 1x 42.36 % 2x 70.59 %
+  cs_linefit_ga gen 60: fitness 38560.3, 1x 40.79 % 2x 70.59 %
+wrote results/training/LineFit/linefit_ga.csv
+LineFit: training wall time 198.6 min on 4 CPU threads (grid 46.0 min, 648 points; GA 60 generations, 6 checkpoints, stopped by: GA fitness did not improve for 3 chunks); winner: GA checkpoint gen 30: 1x 38.5 % 2x 71.2 % (train 1x 39.4, held-out 1x 0.0), centre 12.5 mm, finish 35.1 s
