@@ -1,0 +1,1 @@
+PID: training wall time 171.8 min on 4 CPU threads (grid 65.8 min, 1152 points; GA 60 generations, 3 checkpoints, stopped by: max 60 generations); winner: grid winner: 1x 32.7 % 2x 38.4 % (train 1x 33.4, held-out 1x 0.0), centre 9.3 mm, finish 33.9 s
