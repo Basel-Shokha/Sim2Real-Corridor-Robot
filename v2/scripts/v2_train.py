@@ -210,7 +210,9 @@ def train_nnmap(a):
     if not os.path.exists(os.path.join(out, "dagger.txt")):
         d = tune.workdir("NNMap", "v2_nnmap_dagger", ov)
         shutil.copy(OLD_MODEL["NNMap"], os.path.join(d, "start.txt"))
-        M.run(exe, d, ["--phase", "dagger", "--resume", "start.txt", "--iters", "6", "--episodes", "8", "--rec-every", "1",
+        # NNMAP_DAGGER_ITERS (default 6 = v1): one round on the 167 v2 + sharp tracks takes ~88 min on Kaggle, so 6 rounds
+        # + 2 h ES exceed the 12 h session; the v2 run used 3 (round 3 was the best of the 5 that finished in the first try).
+        M.run(exe, d, ["--phase", "dagger", "--resume", "start.txt", "--iters", os.environ.get("NNMAP_DAGGER_ITERS", "6"), "--episodes", "8", "--rec-every", "1",
                        "--cap", "700000", "--seed", "21", "--out", "out.txt", "--t-ref", tref] + TEACH, "dagger.log")
         shutil.copy(os.path.join(d, "out.txt"), os.path.join(out, "dagger.txt"))
     if not os.path.exists(os.path.join(out, "es.txt")):
