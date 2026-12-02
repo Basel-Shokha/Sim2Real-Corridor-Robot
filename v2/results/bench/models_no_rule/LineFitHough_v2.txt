@@ -1,0 +1,9 @@
+controller linefit
+k_heading 0.143668
+k_center 3.63184
+window_m 0.222902
+const_speed 1
+min_fit_spread_m 0.05
+track_width 0.118
+hough_band_m 0.0134615
+hough_search_deg 11.2756
