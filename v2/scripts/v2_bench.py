@@ -46,12 +46,33 @@ CTRL = {
     "NN-map": ("NNMap", "NNMap", []),
 }
 WIDTHS = (20, 25, 30, 35, 40)
+RULED = ("PID", "LineFit", "LineFit-Hough", "LineFit-RANSAC", "NN-LineFit")  # controllers that have the opening / start rule
+NORULE = os.path.join(OUT, "models_no_rule")  # the same models with the rule lines removed (made by no_rule_models())
+VERS = ("v1", "v1 no rule", "v2", "v2 no rule")
 MODELS = {}
 for name, (key, folder, defs) in CTRL.items():
-    for ver, path in (("v1", os.path.join(V2, "models", "old", key + ".txt")), ("v2", os.path.join(V2, "models", key + ".txt"))):
+    for ver in VERS:
+        if "no rule" in ver and name not in RULED:
+            continue
+        path = {"v1": os.path.join(V2, "models", "old", key + ".txt"), "v2": os.path.join(V2, "models", key + ".txt")}.get(
+            ver, os.path.join(NORULE, f"{key}_{ver[:2]}.txt"))
         lab = f"{name} @{ver}"
         MODELS[lab] = (folder, defs, path, SR.SETUP, "v2b " + lab)
         CS.ALL["v2b " + lab] = (folder, defs, path)
+
+
+def no_rule_models():
+    """Ablation: each model WITHOUT the mechanism that ignores a side reading (PID gap rule, LineFit-family / NN-LineFit
+    start rule, v1 far-reading or v2 jump version): the gap_aware / blind_start / bs_* lines are dropped, nothing else."""
+    os.makedirs(NORULE, exist_ok=True)
+    for name in RULED:
+        key = CTRL[name][0]
+        for ver in ("v1", "v2"):
+            src = MODELS[f"{name} @{ver}"][2]
+            if os.path.exists(src):
+                keep = [ln for ln in open(src).read().splitlines() if not ln.split() or ln.split()[0] not in ("gap_aware", "blind_start")
+                        and not ln.split()[0].startswith("bs_")]
+                open(os.path.join(NORULE, f"{key}_{ver}.txt"), "w").write("\n".join(keep) + "\n")
 
 
 def snake_sets():
@@ -66,6 +87,7 @@ def width_of(track):
 
 
 def setup():
+    no_rule_models()
     SR.install_into_classic()  # model track_width = 0.118 in every work folder (as v1)
     K.OUT = OUT
     K.MODELS = MODELS
@@ -107,18 +129,20 @@ def straight_quality(path):
     """Per width: crash % (1x, errors walls, mean of seeds), and over 1x runs of both wall kinds: mean |off-centre| mm,
     mean |heading error| deg (navigating ticks)."""
     crash = collections.defaultdict(lambda: collections.defaultdict(list))
+    allc = collections.defaultdict(list)
     q = collections.defaultdict(lambda: [0.0, 0.0, 0])
     for x in csv.DictReader(open(path)):
         if x["mult"] not in ("1", "1.0"):
             continue
         w = int(x["width_cm"])
+        allc[w].append(int(x["crash"]))
         if x["walls"] == "errors":
             crash[w][x["seed"]].append(int(x["crash"]))
         q[w][0] += float(x["sum_abs_lat_mm"]); q[w][1] += float(x["sum_abs_he_deg"]); q[w][2] += int(x["nav_ticks"])
     out = {}
     for w in sorted(q):
         v = [100 * sum(a) / len(a) for a in crash[w].values()]
-        out[w] = dict(crash=sum(v) / len(v) if v else float("nan"), centre_mm=q[w][0] / max(1, q[w][2]), head_deg=q[w][1] / max(1, q[w][2]))
+        out[w] = dict(crash_all=100 * sum(allc[w]) / len(allc[w]), crash=sum(v) / len(v) if v else float("nan"), centre_mm=q[w][0] / max(1, q[w][2]), head_deg=q[w][1] / max(1, q[w][2]))
     return out
 
 
@@ -155,7 +179,7 @@ def table():
            "| controller | model | main 0x | main 1x | main 2x | hidden hr_* 1x | straight 20 / 25 / 30 / 40 cm (1x, errors) | "
            "59 section tracks 0x / 1x / 2x | snake train 1x | snake held-out 1x |", "|---|---|---|---|---|---|---|---|---|---|"]
     for name in CTRL:
-        for ver in ("v1", "v2"):
+        for ver in VERS:
             lab = f"{name} @{ver}"
             if lab not in data:
                 continue
@@ -169,7 +193,7 @@ def table():
     out += ["", "## Snake tracks per width, crash % at 1x (training / held-out)", "",
             "| controller | model | " + " | ".join(f"{w} cm" for w in WIDTHS) + " |", "|---|---|" + "---|" * len(WIDTHS)]
     for name in CTRL:
-        for ver in ("v1", "v2"):
+        for ver in VERS:
             lab = f"{name} @{ver}"
             if lab in data:
                 sn = data[lab]["snake"]
@@ -179,11 +203,28 @@ def table():
     out += ["", "## Straight corridors: mean off-centre (mm) / mean heading error (deg), 1x noise, per width", "",
             "| controller | model | " + " | ".join(f"{w} cm" for w in widths) + " |", "|---|---|" + "---|" * len(widths)]
     for name in CTRL:
-        for ver in ("v1", "v2"):
+        for ver in VERS:
             lab = f"{name} @{ver}"
             if lab in data:
                 q = data[lab]["straight"]
                 out.append(f"| {name} | {ver} | " + " | ".join(f"{q[w]['centre_mm']:.1f} / {q[w]['head_deg']:.2f}" for w in widths) + " |")
+    out += ["", "## Wide corridors only (25-40 cm): crash % at 1x / mean off-centre mm / mean heading error deg",
+            "Straight = the straight corridors (both wall kinds); snake = snake training + held-out tracks of that width.", "",
+            "| controller | model | straight 25 | straight 30 | straight 40 | snake 25 | snake 30 | snake 35 | snake 40 |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for name in CTRL:
+        for ver in VERS:
+            lab = f"{name} @{ver}"
+            if lab not in data:
+                continue
+            q, sn = data[lab]["straight"], data[lab]["snake"]
+            cells = [f"{q[w]['crash_all']:.0f} / {q[w]['centre_mm']:.0f} / {q[w]['head_deg']:.1f}" for w in (25, 30, 40)]
+            for w in (25, 30, 35, 40):
+                a, b = sn["train"][str(w)]["1.0"], sn["held-out"][str(w)]["1.0"]
+                n = a["n"] + b["n"]
+                cells.append(f"{100 * (a['c'] + b['c']) / n:.0f} / {(a['centre_mm'] * a['n'] + b['centre_mm'] * b['n']) / n:.0f} / "
+                             f"{(a['head_deg'] * a['n'] + b['head_deg'] * b['n']) / n:.1f}")
+            out.append(f"| {name} | {ver} | " + " | ".join(cells) + " |")
     open(os.path.join(V2, "results", "tables.md"), "w").write("\n".join(out) + "\n")
     print("\n".join(out))
 
