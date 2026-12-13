@@ -89,7 +89,7 @@ spawn_at_body_center 0
 
 # --- Inner loop: wheel PID + DC motor (MotorModel.hpp, docs/hardware_audit.md "Two control loops") --------
 # wheel_model simple = the wheel follows the command with motor_tau_s (legacy, what the models were trained with)
-#             pid    = the firmware's wheel PID (firmware/robot_fw/wheel_pid.h) drives the DC-motor model from
+#             pid    = the firmware's wheel PID (firmware/shared_with_simulator/wheel_pid.h) drives the DC-motor model from
 #                      robot_hardware.txt in sim_substeps sub-steps; encoders quantised to enc_ticks_per_rev,
 #                      encoder_noise_* is not added (quantisation is the encoder's error). Motor values are
 #                      MEASURED (tools/fit_motor.py, calibration 2026-11-04), so 'pid' is the default now.
@@ -100,7 +100,7 @@ battery_v 8.05
 # Per-run, per-wheel motor gain error (pid only; the wheel PID corrects it unless the PWM is clamped).
 # Wheels up the two motors matched within 1 % (CAL FF); 2 % per run (ASSUMED) allows for load.
 motor_mismatch_std 0.02
-# Narrow corridors (Nov 2026): random start pose (Spawn.hpp) and emergency manoeuvre (firmware/robot_fw/emergency.h)
+# Narrow corridors (Nov 2026): random start pose (Spawn.hpp) and emergency manoeuvre (firmware/shared_with_simulator/emergency.h)
 spawn_margin_m 0.020          # wall clearance kept at the start pose
 spawn_heading_min_frac 0.33   # ASSUMED |heading offset| >= this x the largest feasible one (never parallel)
 emerg_on 0                    # OFF (Nov 2026): the manoeuvre reverses; the robot must never drive backwards
@@ -112,7 +112,7 @@ emerg_turn_frac 0.6
 emerg_back_m 0.06
 emerg_turn_max_rad 0.35
 emerg_max_s 1.5
-# Output smoothing of every controller (firmware/robot_fw/steer_smooth.h; the robot steered in violent jumps)
+# Output smoothing of every controller (firmware/shared_with_simulator/steer_smooth.h; the robot steered in violent jumps)
 steer_smooth 1
 steer_tau_s 0.10          # the setting of the real runs 25/28/29 (all three drove the track perfectly)
 steer_turn_accel 1.5      # runs 25/28/29 (0.6 before run 22 was too slow); max change of (v_r - v_l)/2, m/s per s
