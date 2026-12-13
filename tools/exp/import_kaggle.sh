@@ -9,8 +9,5 @@ base=$(git rev-parse FETCH_HEAD~1)
 files=$(git diff --name-only --diff-filter=A "$base" FETCH_HEAD -- docs/results tracks)
 [ -n "$files" ] || { echo "$nb: nothing new"; exit 0; }
 for f in $files; do mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; git add "$f"; done
-git commit -q -m "$label: results of Kaggle $(git log -1 --format=%s FETCH_HEAD | sed 's/^Kaggle experiment //')
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01GWDvjyEeUW69SU6gAHLWwQ"
+git commit -q -m "$label: results of Kaggle $(git log -1 --format=%s FETCH_HEAD | sed 's/^Kaggle experiment //')"
 echo "$nb: imported $(echo "$files" | wc -l) files"
