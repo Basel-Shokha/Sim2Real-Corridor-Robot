@@ -1,7 +1,6 @@
 # Network diagrams (all neural networks trained in this project)
 
 `nn_atlas.html` - open in a browser (no server needed; fonts load from Google Fonts, falls back to system fonts offline).
-Also published at https://claude.ai/artifact/LYh6y2zqCUeE4KrzLbEKRb (private to the owner until shared).
 
 * Node-by-node diagram of every network: the old NN (5-8-2) and its JOB 10 variants (B1, B2), NN-map (committed, wide,
   deep head, wide + deep, per-point 24-24-24, 25 readings, wide + 25) and NN-LineFit (10-16-16-2). Inputs, hidden layers,
