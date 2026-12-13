@@ -2,7 +2,7 @@
 #
 # Everything that describes the real machine lives here. Nothing else is edited by hand:
 #   python tools/gen_hardware.py
-# rewrites the hardware block of NN/, PID/, LineFit/ sim_config.txt and firmware/robot_fw/config.h.
+# rewrites the hardware block of NN/, PID/, LineFit/ sim_config.txt and firmware/shared_with_simulator/config.h.
 #
 # Format: one "key value [value ...]" per line, then "# TAG  comment".
 #   TAG = MEASURED    measured on the real robot (ruler, live test, disassembly of Tom's firmware)

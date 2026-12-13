@@ -26,7 +26,7 @@ h3{margin:14px 0 6px;font-size:12px;color:var(--acc);text-transform:uppercase;le
   <label class="btn">Load robot_hardware.txt<input type="file" id="file" accept=".txt" hidden></label>
   <button class="primary" id="save">Save robot_hardware.txt</button>
   <button id="simblock">Export sim_config hardware block</button>
-  <span class="legend">then run <code>python tools/gen_hardware.py</code> to update the sim folders and firmware/robot_fw/config.h</span>
+  <span class="legend">then run <code>python tools/gen_hardware.py</code> to update the sim folders and firmware/shared_with_simulator/config.h</span>
  </div>
  <svg id="svg" viewBox="-130 -140 340 280"></svg>
  <div id="hud"></div>
@@ -41,7 +41,7 @@ const EMBEDDED = `/*__HW_BEGIN__*/
 #
 # Everything that describes the real machine lives here. Nothing else is edited by hand:
 #   python tools/gen_hardware.py
-# rewrites the hardware block of NN/, PID/, LineFit/ sim_config.txt and firmware/robot_fw/config.h.
+# rewrites the hardware block of NN/, PID/, LineFit/ sim_config.txt and firmware/shared_with_simulator/config.h.
 #
 # Format: one "key value [value ...]" per line, then "# TAG  comment".
 #   TAG = MEASURED    measured on the real robot (ruler, live test, disassembly of Tom's firmware)
