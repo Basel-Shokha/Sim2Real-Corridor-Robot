@@ -27,7 +27,7 @@ differences are listed first.
 
 ---
 
-# CLAUDE.md
+# Shared simulator notes
 
 
 ## Project overview
