@@ -2,13 +2,13 @@
 
 | Folder | What |
 |---|---|
-| `newest_firmware/` | **the one to flash on the robot**: constant-speed PID / LineFit / LineFit-Hough, NN 5-8-2, NN-map |
-| `robot_fw/` | the original firmware; the simulator also compiles its shared files (wheel PID, controllers, equivalence test) |
+| `loaded_on_robot/` | **the one to flash on the robot**: constant-speed PID / LineFit / LineFit-Hough, NN 5-8-2, NN-map |
+| `shared_with_simulator/` | the original firmware; the simulator also compiles its shared files (wheel PID, controllers, equivalence test) |
 | `tom_reference/` | Tom's original sketch, for reference |
 
 Older versions (`robot_fw_run25`, `robot_fw_run25_nnmap`) were removed; they are in git history.
 
-## robot_fw: on-board firmware
+## shared_with_simulator: on-board firmware
 
 Everything runs on the ESP32: ToF sensing, the outer controller (**NN**, **PID**, **LineFit** or **MANUAL**),
 the simulator's emergency scan, and a speed PID per wheel. Tuning works over WiFi (web page or TCP) or USB serial,
@@ -17,15 +17,15 @@ based on.
 
 | File | What |
 |---|---|
-| `robot_fw/robot_fw.ino` | tasks, hardware access, commands, WiFi/web/TCP, calibration, OLED, telemetry |
-| `robot_fw/controllers.h` | NN / PID / LineFit / scan logic, a 1:1 port of the sim (also compiled into the equivalence test) |
-| `robot_fw/params.h` | every tunable value: name, default, range, help |
-| `robot_fw/config.h` | **generated** from `robot_hardware.txt` by `tools/gen_hardware.py` |
-| `robot_fw/model_defaults.h` | **generated** from the trained model files by `tools/gen_fw_models.py` |
-| `robot_fw/webpage.h` | the tuning page |
-| `robot_fw/calib_types.h` | calibration state |
-| `robot_fw/sensor_log.h` | SENSORS profile: record format, flash ring buffer, summary |
-| `robot_fw/wheel_pid.h` | wheel PID + step objective, shared with the simulator |
+| `shared_with_simulator/robot_fw.ino` | tasks, hardware access, commands, WiFi/web/TCP, calibration, OLED, telemetry |
+| `shared_with_simulator/controllers.h` | NN / PID / LineFit / scan logic, a 1:1 port of the sim (also compiled into the equivalence test) |
+| `shared_with_simulator/params.h` | every tunable value: name, default, range, help |
+| `shared_with_simulator/config.h` | **generated** from `robot_hardware.txt` by `tools/gen_hardware.py` |
+| `shared_with_simulator/model_defaults.h` | **generated** from the trained model files by `tools/gen_fw_models.py` |
+| `shared_with_simulator/webpage.h` | the tuning page |
+| `shared_with_simulator/calib_types.h` | calibration state |
+| `shared_with_simulator/sensor_log.h` | SENSORS profile: record format, flash ring buffer, summary |
+| `shared_with_simulator/wheel_pid.h` | wheel PID + step objective, shared with the simulator |
 
 ## 1. Build and upload (Arduino IDE 2.x)
 
@@ -37,7 +37,7 @@ based on.
 
    `ArduPID` is **not** needed any more: the wheel PID is now ~20 lines in `wheelTask`, because a feedforward
    term replaces Tom's PWM deadband (see below). WiFi, WebServer and Preferences come with the ESP32 core.
-3. Open `firmware/robot_fw/robot_fw.ino`. Board **ESP32 Dev Module**, port **COM3**, defaults for everything
+3. Open `firmware/shared_with_simulator/robot_fw.ino`. Board **ESP32 Dev Module**, port **COM3**, defaults for everything
    else (partition scheme "Default 4MB with spiffs" is fine).
 4. Upload. Open the Serial Monitor at **115200** baud, line ending **Newline**. You should see the ToF sensors
    come up at 0x30/0x31/0x32, the WiFi access point name, then `Ready. Motors STOPPED.`

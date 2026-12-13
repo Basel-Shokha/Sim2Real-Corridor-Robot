@@ -24,7 +24,7 @@ Each folder is self-contained: build and run it from inside that folder.
 - **Tracks**: all `.track` files and the track builder (`tracks/track_builder.html`) live in ONE shared folder, `tracks/` at the repository root; NN/, PID/ and LineFit/ read `../tracks/`. New narrow tracks: `python tools/gen_narrow_tracks.py`.
 - **[`robot_hardware.txt`](robot_hardware.txt)** is the single source of truth for pins, geometry, sensor poses,
   drive train and ToF settings (each value tagged MEASURED / DATASHEET / DERIVED / PLACEHOLDER / ASSUMED).
-  `python tools/gen_hardware.py` writes every folder's `sim_config.txt` hardware block, `firmware/robot_fw/config.h`
+  `python tools/gen_hardware.py` writes every folder's `sim_config.txt` hardware block, `firmware/shared_with_simulator/config.h`
   and the embedded copy in `robot_hardware_builder.html` (which loads and saves that file).
 - The sim now uses the real outline (180 x 140 mm, rotating about an axle 40 mm from the rear), sensor rays
   starting at each sensor, a 4 cm ToF minimum range, real-encoder / motor-lag / ToF-latency models.

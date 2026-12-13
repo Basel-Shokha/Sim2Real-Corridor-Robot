@@ -12,7 +12,7 @@ the track.
   of wall at any speed. Age = position in the memory (0 = this tick, 1 = oldest).
 * **"No wall" points** are readings of 1 m or more (`map_range_m`), placed at 1 m and flagged; coordinates are
   divided by 0.5 m.
-* **One file for sim and robot:** `firmware/robot_fw/nnmap.h` holds odometry, memory, network and output mapping; the
+* **One file for sim and robot:** `firmware/shared_with_simulator/nnmap.h` holds odometry, memory, network and output mapping; the
   simulator includes it, so there is nothing to port. `tools/equiv` checks sim = firmware tick by tick anyway.
 * **Teacher** (`NNMap/Teacher.hpp`): plain pure pursuit of the axle crashed in 90-degree corners while exactly on the
   centreline (the nose sticks out 14 cm and swings into the outer wall), and on the 19 cm tracks (the jittered walls
@@ -25,7 +25,7 @@ the track.
 
 ## Today's network (for comparison)
 
-`NN/Brain.hpp`, `firmware/robot_fw/controllers.h` `NeuralNet`: **5 -> 8 -> 2**, one hidden layer, tanh, 66 weights.
+`NN/Brain.hpp`, `firmware/shared_with_simulator/controllers.h` `NeuralNet`: **5 -> 8 -> 2**, one hidden layer, tanh, 66 weights.
 
 | Layer | Size | Content |
 |---|---|---|

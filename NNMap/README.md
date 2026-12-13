@@ -8,7 +8,7 @@ it is entering, which way the corridor bends. Design and references: [`docs/desi
 
 | File | What |
 |---|---|
-| `../firmware/robot_fw/nnmap.h` | **the controller itself**: odometry, point memory, PointNet network, output mapping. Plain C++, included by BOTH the simulator and the firmware (nothing is ported by hand). |
+| `../firmware/shared_with_simulator/nnmap.h` | **the controller itself**: odometry, point memory, PointNet network, output mapping. Plain C++, included by BOTH the simulator and the firmware (nothing is ported by hand). |
 | `MapBrain.hpp` | the simulator's wrapper (model file load / save, weight init) |
 | `Robot.hpp` | copy of `NN/Robot.hpp`; the only differences: `MapBrain`, `Observe` every tick, and a teacher override used in training |
 | `Teacher.hpp` | the imitation teacher: sees the TRUE pose and track (never the robot), steers a point 5 cm ahead of the axle onto the middle between the actual walls, slows for bends |
@@ -51,6 +51,6 @@ From the repo root: `python tools/train.py NNMap [--minutes 40] [--scratch]` (ke
 
 ## On the robot
 
-`firmware/robot_fw` (not `robot_fw_run25`): web page button **NN-map**, or `MODE MAP`. The weights are compiled in
-from `firmware/robot_fw/nnmap_model.h`; the top speed is `model_vmax`, as for the NN. Log channels c0..c3: speed
+`firmware/shared_with_simulator` (not `robot_fw_run25`): web page button **NN-map**, or `MODE MAP`. The weights are compiled in
+from `firmware/shared_with_simulator/nnmap_model.h`; the top speed is `model_vmax`, as for the NN. Log channels c0..c3: speed
 fraction, turn fraction, number of map points, odometry heading.

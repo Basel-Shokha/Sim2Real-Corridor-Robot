@@ -151,7 +151,7 @@ The motor then turns the wheel, and the encoders report what actually happened. 
 sim replaces the whole inner loop by a first-order lag (`motor_tau_s`). With `wheel_model pid`
 (`NN|PID|LineFit/MotorModel.hpp`, identical in the three folders) it runs:
 
-- **The firmware's own wheel PID**: `firmware/robot_fw/wheel_pid.h` is included by the sim, the firmware, the
+- **The firmware's own wheel PID**: `firmware/shared_with_simulator/wheel_pid.h` is included by the sim, the firmware, the
   equivalence test and the tuner, so the code is the same file, not a copy. It runs every
   `wheel_pid_period_ms` inside `sim_substeps` (10) physics sub-steps per 50 ms tick.
 - **A DC-motor model per wheel**: steady speed `k*(|pwm| - static)*V/V_nominal` (0 below `static`: stiction),
