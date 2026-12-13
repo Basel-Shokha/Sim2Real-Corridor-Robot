@@ -1,6 +1,34 @@
+# LineFit simulator
+
+This folder is the LineFit copy of `../NN`. Everything below the line describes the shared simulator; the
+differences are listed first.
+
+## LineFit differences from NN
+
+- `LineFitController.hpp` (`LineFitBrain`) replaces `Brain.hpp` with the same interface (`hw`, `Mutate`,
+  `Save`, `Load`, constructor from `SimConfig`) plus `Observe()`, `Control()`, `ResetState()`.
+- `Observe(dists, enc_l, enc_r, dt)` runs every tick in every robot state: dead-reckoning odometry from the
+  noisy encoder readings (last tick's command + encoder noise, the same signal the NN gets), then each side
+  ToF reading (<= `lf_max_point_range_m`) becomes a point in the odometry frame. The centre sensor is not
+  used for points (it stays the emergency-stop sensor). The last `window` points are kept.
+- `UpdateLines()`: split points by side of the estimated axis (initially the robot heading), total-least-
+  squares fit per side with one outlier-rejection refit; a line needs >= 6 points, spread >=
+  `lf_min_fit_spread_m`, rms <= `lf_max_fit_rms_m`. Both sides collinear -> one wall. Two lines more than
+  `lf_max_parallel_deg` apart -> keep the longer. Forward direction = the one closer to the previous axis
+  (initially the robot heading; spawns are within +-80 deg so this is always right). Two iterations per tick.
+- `Observe()` places each side point along the direction its NEAREST return came from inside the ToF cone (`lf_cone_correct`, `PointDirection`), not along the sensor axis: the axis placement tilted the lines with the heading.
+- `Control()`: before any line, the PID fallback law (no turn in place). Then aim = axis +
+  clamp(k_center * centre_err, +-lf_max_aim_offset_deg), turn = k_heading * (aim - heading), forward speed
+  scaled by cos^2(heading - axis). One wall: hold the last two-wall half width from it.
+- Trained: `k_heading`, `k_center`, `window` (model `best_linefit_model.txt`, `controller linefit`).
+  Shaping knobs: `linefit_params.txt`. No firmware export yet.
+- `Robot.hpp` calls `Observe` before the state switch and `Control` in NAVIGATING; `Reset` records the
+  spawn pose so the visualizer can draw the robot's believed walls (orange points, blue lines).
+
+---
+
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project overview
 

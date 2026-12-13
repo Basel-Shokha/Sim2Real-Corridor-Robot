@@ -1,31 +1,5 @@
-# CLAUDE.md (PID variant)
+# Simulator notes
 
-This folder is the PID copy of `../NN`. Everything below the line describes the shared simulator; the
-differences are listed first.
-
-## PID differences from NN
-
-- `PidController.hpp` (`PidBrain`) replaces `Brain.hpp` (`NeuralBrain`) with the same interface
-  (`hw`, `Mutate`, `Save`, `Load`, constructor from `SimConfig`), plus `Control()` and `ResetState()`.
-  `err = d[left] - d[right]` from the two side ToF sensors (left = largest mount angle), clipped to
-  `pid_error_clip_m`; turn = Kp*err + Ki*integral + Kd*filtered derivative; `v_r = base + turn`,
-  `v_l = base - turn`, base slowed by `pid_slowdown_frac` in hard turns. Encoders are not inputs.
-- Trained parameters: `kp`, `ki`, `kd` (and `base_speed_frac` when `pid_train_base_speed 1`).
-  `Mutate()` scales each gain by `exp(N(0, 0.25))`, at least one per call. Model file:
-  `best_pid_model.txt` (key/value text, starts with `controller pid`; NN files are rejected).
-- `pid_params.txt` holds the untrained shaping knobs, parsed by `LoadConfig` after `error_params.txt`.
-- `Robot.hpp`: NAVIGATING calls `brain.Control(dists, SIMULATION_DT, v_l, v_r)`; PID state is reset in
-  `Robot::Reset` and when a scan hands control back.
-- `export_gains.cpp` replaces `export_weights.cpp`: writes `pid_gains.h` (C99 gains + `pid_control()`
-  with the simulator's exact arithmetic). `tof_experiment.cpp` and NN model files are not copied.
-- `train.cpp`, `benchmark.cpp`, `visualizer.cpp`: the reward and benchmark logic are unchanged
-  (so PID and NN are compared on equal terms); only the brain type, model file name and printed gains differ.
-
----
-
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project overview
 
