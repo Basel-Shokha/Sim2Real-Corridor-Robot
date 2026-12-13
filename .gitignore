@@ -1,7 +1,5 @@
 __pycache__/
-graphify-out/cache/hook_sessions/
-graphify-out/cache/last_query_stamp
-.claude/skills/graphify/*.bak
-.claude/settings.json.graphify-bak
 logs/
 *_view.html
+
+*.log
