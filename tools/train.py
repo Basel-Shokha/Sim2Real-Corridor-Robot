@@ -6,7 +6,7 @@
     python tools/train.py NN [--minutes 40]  # imitation warm start (copies the PID), then GA; select by crash rate
     python tools/train.py NNMap [--minutes 40] [--scratch]  # NN-map: imitation (DAgger) if no model, then evolution strategies
     python tools/train.py bench PID|LineFit|NN|NNMap|all [--trials 50]   # crash % per track type, 0x/0.5x/1x/2x noise
-    python tools/train.py export             # trained models -> firmware defaults (firmware/robot_fw/model_defaults.h)
+    python tools/train.py export             # trained models -> firmware defaults (firmware/shared_with_simulator/model_defaults.h)
     python tools/train.py PID --resume       # CONTINUE from the committed model (also LineFit / NN); kept only if better
     python tools/train.py wheel              # tune the WHEEL speed PID by the controllers' crash/centring/smoothness score
     python tools/train.py loop [--git]       # PID, LineFit, NN in turn, resumed, forever (Ctrl+C to stop)
@@ -19,7 +19,7 @@ although no controller is ever trained on them). Ties: crash % at 1x. Fitness is
 Training and evaluation use the real robot model from robot_hardware.txt / error_params.txt: 0.156 m/s, fitted DC
 motors + the firmware's 10 ms wheel PID (wheel_model pid), ToF short mode at ~26 Hz (control 38 ms), reading
 delay 13.2 ms + 0-24.6 ms jitter, ToF noise 2 mm, per-run wall jitter, random start pose (Spawn.hpp) and the new
-emergency manoeuvre (firmware/robot_fw/emergency.h). Evaluation trial 0 uses the track file's spawn, trials 1..N
+emergency manoeuvre (firmware/shared_with_simulator/emergency.h). Evaluation trial 0 uses the track file's spawn, trials 1..N
 a random feasible pose (the same poses for every model).
 
 Writes: <folder>/<model file> (the winner), docs/results/narrow/<ctrl>_*.csv, train_time_<ctrl>.txt, bench_<ctrl>.md.
@@ -181,7 +181,7 @@ def imitation_start(d, a):
     commands, then DAgger rounds (the network drives, the PID labels). Writes the model into work dir d and returns
     its crash score. A random network almost never drives in a 20-30 cm corridor, so the GA had nothing to climb."""
     src = os.path.join(ROOT, "tools", "imitate", "imitate.cpp")
-    fw = os.path.join(ROOT, "firmware", "robot_fw")
+    fw = os.path.join(ROOT, "firmware", "shared_with_simulator")
     col = tune._build_if_changed(os.path.join(tune.WORK, "bin", "imitate_collect" + tune.EXE), tune._deps("PID", src),
                                  ["g++", "-O2", "-std=c++17", "-fopenmp", "-DIMITATE_COLLECT", "-I.", "-I" + fw, src, "-o",
                                   os.path.join(tune.WORK, "bin", "imitate_collect" + tune.EXE)], os.path.join(ROOT, "PID"))
@@ -297,7 +297,7 @@ def train_nnmap(a):
 def train_wheel(a):
     """Tunes the per-wheel speed PID (firmware wheel_pid.h, simulated with the fitted motor model) by what matters:
     the crash / centring / smoothness score of the three trained controllers driving with it. Writes the winner to
-    robot_hardware.txt (*_50ms values, tagged TUNED) and regenerates sim_config.txt + firmware/robot_fw/config.h, so
+    robot_hardware.txt (*_50ms values, tagged TUNED) and regenerates sim_config.txt + firmware/shared_with_simulator/config.h, so
     sim and robot use the same gains. Check it on the robot with CAL STEP before trusting it."""
     t0 = time.time()
     KP = [1.0, 2.0, 4.0, 7.0, 10.0]          # per 10 ms PID period (Tom's 0.4 per 50 ms = 2.0)
@@ -412,7 +412,7 @@ def main():
                     resume_ga(c, a, 20 if c == "PID" else 10)
                 if a.git:
                     subprocess.run(["git", "add", os.path.join(ROOT, c), os.path.join(ROOT, "docs", "results", "narrow"),
-                                    os.path.join(ROOT, "firmware", "robot_fw", "nnmap_model.h")], cwd=ROOT)
+                                    os.path.join(ROOT, "firmware", "shared_with_simulator", "nnmap_model.h")], cwd=ROOT)
                     subprocess.run(["git", "commit", "-qm", f"train loop: {c} checkpoint (kept only if the crash rate improved)"], cwd=ROOT)
                     subprocess.run(["git", "push", "-q"], cwd=ROOT)
             if a.stop_below > 0:  # good enough? (re-measured on the saved models, the numbers used everywhere else)
@@ -433,7 +433,7 @@ def main():
             bench(c, a.trials)
     elif w == "export":
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_fw_models.py")], check=True)
-        print("Now re-upload firmware/robot_fw; on the robot send DEFAULTS once (NVS overrides compiled defaults).")
+        print("Now re-upload firmware/shared_with_simulator; on the robot send DEFAULTS once (NVS overrides compiled defaults).")
     else:
         sys.exit(__doc__)
 

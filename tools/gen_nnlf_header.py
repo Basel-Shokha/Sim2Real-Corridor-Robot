@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate firmware/newest_firmware/nnlf_model.h from docs/results/nnmap_models/nnlf.txt (NN-LineFit, NNMap/LfNet.hpp).
+"""Generate firmware/loaded_on_robot/nnlf_model.h from docs/results/nnmap_models/nnlf.txt (NN-LineFit, NNMap/LfNet.hpp).
 Never copy numbers by hand. The firmware's MODE NN-LineFit refuses to start while NNLF_TRAINED is 0.
 Run: python tools/gen_nnlf_header.py [MODEL.txt]
 """
@@ -8,8 +8,8 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SRC = os.path.join(ROOT, "docs", "results", "nnmap_models", "nnlf.txt")
-OUT = os.path.join(ROOT, "firmware", "newest_firmware", "nnlf_model.h")
-SHAPE = (10, 16, 16, 2)  # must match firmware/newest_firmware/nnlf.h NI H1 H2 NO
+OUT = os.path.join(ROOT, "firmware", "loaded_on_robot", "nnlf_model.h")
+SHAPE = (10, 16, 16, 2)  # must match firmware/loaded_on_robot/nnlf.h NI H1 H2 NO
 
 
 def lit(x):

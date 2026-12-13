@@ -3,11 +3,11 @@
 // Runs simulator episodes (noise on, encoder_model 1, so the logic sees realistic inputs), records every
 // tick's inputs as the robot would have them (raw ToF readings after the sensor model, encoder speeds) and
 // the simulator's wheel commands, then feeds the SAME inputs to the firmware's fw::RobotLogic
-// (firmware/robot_fw/controllers.h) and compares the outputs tick by tick.
+// (firmware/shared_with_simulator/controllers.h) and compares the outputs tick by tick.
 //
 // Built once per controller folder (see run_equiv.sh); run from inside that folder so it loads that
 // folder's config and trained model:
-//   cd NN      && g++ -std=c++17 -O2 -DCTRL_NN      -I. -I../firmware/robot_fw ../tools/equiv/equiv_test.cpp -o equiv && ./equiv
+//   cd NN      && g++ -std=c++17 -O2 -DCTRL_NN      -I. -I../firmware/shared_with_simulator ../tools/equiv/equiv_test.cpp -o equiv && ./equiv
 //   cd PID     && g++ -std=c++17 -O2 -DCTRL_PID     ...
 //   cd LineFit && g++ -std=c++17 -O2 -DCTRL_LINEFIT ...
 // Optional: --dump FILE writes the recorded inputs/outputs as CSV (the "recorded inputs" for replaying
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
         pid.base_speed_frac = b.base_speed_frac; pid.error_clip_m = b.error_clip_m;
         pid.integral_limit = b.integral_limit; pid.d_filter_alpha = b.d_filter_alpha;
         pid.slowdown_frac = b.slowdown_frac; pid.SetMounts(m);
-#ifdef FW_CONSTSPEED  // firmware/newest_firmware (run_equiv_run25_constspeed.sh)
+#ifdef FW_CONSTSPEED  // firmware/loaded_on_robot (run_equiv_run25_constspeed.sh)
         pid.const_speed = b.const_speed; pid.speed_frac = b.cs_frac; pid.v_min = b.cs_vmin;
 #endif
 #ifdef FW_HAS_BLIND_START  // gap-aware option (model gap_aware)
@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
     }
 #elif defined(CTRL_NNLF)
     {
-        // Firmware values exactly as newest_firmware.ino applyParams() sets them for MODE NN-LineFit: the LineFit
+        // Firmware values exactly as loaded_on_robot.ino applyParams() sets them for MODE NN-LineFit: the LineFit
         // shaping (lf_*), the model's window, TLS fits, no Hough; the NN-map output mapping.
         const auto& b = proto.brain;
         const auto& L = b.lf;

@@ -72,7 +72,7 @@ def find_robot(port_arg):
     if busy:
         sys.exit(f"{', '.join(busy)} is in use by another program (Arduino IDE / Serial Monitor?). Close it and try again.")
     sys.exit("The robot did not answer on any port: " + ", ".join(p.device for p in ports)
-             + ". Is it powered and running robot_fw?")
+             + ". Is it powered and running shared_with_simulator?")
 
 
 def download(s):

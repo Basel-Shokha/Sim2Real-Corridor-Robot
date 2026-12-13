@@ -7,7 +7,7 @@ rc=0
 for pair in NN:CTRL_NN PID:CTRL_PID LineFit:CTRL_LINEFIT NNMap:CTRL_NNMAP; do
   d=${pair%%:*}; def=${pair##*:}
   cd "$ROOT/$d"
-  ${CXX:-g++} -std=c++17 -O2 -Wall -D$def -I. -I"$ROOT/firmware/robot_fw" "$ROOT/tools/equiv/equiv_test.cpp" -o equiv_test.out
+  ${CXX:-g++} -std=c++17 -O2 -Wall -D$def -I. -I"$ROOT/firmware/shared_with_simulator" "$ROOT/tools/equiv/equiv_test.cpp" -o equiv_test.out
   ./equiv_test.out | grep -v "^Warning" || rc=1
   if [ "$d" = LineFit ]; then  # also the window in metres and the PID fallback
     echo "[LineFit with --lf-window-m 0.45 --lf-fallback]"

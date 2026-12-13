@@ -10,7 +10,7 @@ Budget = the main benchmark (tools/exp/common.py): 3 evaluation seeds (--seed0 0
 / 2x on every track; trial 0 of seed 0 uses the track file's start, all other runs a random crooked start (Spawn.hpp,
 the same draw for every controller). Raw per-run results: docs/results/straight/runs_<tick>ms.csv.
 
-Ticks: 25 ms = each folder's sim_config.txt (control_period_s 0.025, firmware/robot_fw). 68 ms = the clocks of
+Ticks: 25 ms = each folder's sim_config.txt (control_period_s 0.025, firmware/shared_with_simulator). 68 ms = the clocks of
 firmware/robot_fw_run25_nnmap (tools/nnmap_run25.py OVERRIDES); there NN-map uses its 68 ms model
 (NNMap/best_nnmap_model_run25.txt), every other controller its normal model (no 68 ms model exists for them).
 """

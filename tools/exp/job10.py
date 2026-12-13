@@ -30,7 +30,7 @@ import job245_train as J  # noqa: E402
 
 OUT = os.path.join(C.RESULTS, "steer_speed")
 NNV = {"base": (0, 0), "b1": (0, 1), "tof": (1, 0), "prevtof": (2, 0), "prevcmd": (3, 0)}
-FW = os.path.join(C.ROOT, "firmware", "robot_fw")
+FW = os.path.join(C.ROOT, "firmware", "shared_with_simulator")
 
 
 def _imit_exe(kind, folder):

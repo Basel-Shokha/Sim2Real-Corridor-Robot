@@ -4,7 +4,7 @@
 # Usage (repo root): sh tools/oracle/run.sh [speed_mps] [noise_mult]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-W=$(mktemp -d); mkdir -p "$W/o" "$W/firmware"; cp "$ROOT"/PID/*.hpp "$W/o/"; cp -r "$ROOT/firmware/robot_fw" "$W/firmware/"
+W=$(mktemp -d); mkdir -p "$W/o" "$W/firmware"; cp "$ROOT"/PID/*.hpp "$W/o/"; cp -r "$ROOT/firmware/shared_with_simulator" "$W/firmware/"
 # The oracle drives through PidBrain::Control: add a pass-through hook to the scratch copy only.
 python3 - "$W/o/PidController.hpp" <<'P'
 import sys; p = sys.argv[1]; s = open(p).read()

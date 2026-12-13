@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Generate firmware/robot_fw/nnmap_model.h from NNMap/best_nnmap_model.txt (never copy numbers by hand).
+"""Generate firmware/shared_with_simulator/nnmap_model.h from NNMap/best_nnmap_model.txt (never copy numbers by hand).
 
 The firmware's MODE MAP refuses to start while NNMAP_TRAINED is 0 (no model file yet).
-Run: python tools/gen_nnmap_header.py            (25 ms model -> firmware/robot_fw)
-     python tools/gen_nnmap_header.py --run25    (68 ms model NNMap/best_nnmap_model_run25.txt -> firmware/newest_firmware)
-     python tools/gen_nnmap_header.py --newest   (main model, 36 ms tick, NNMap/best_nnmap_model.txt -> firmware/newest_firmware;
-                                                  what newest_firmware runs since docs/results/nnmap_36ms)
+Run: python tools/gen_nnmap_header.py            (25 ms model -> firmware/shared_with_simulator)
+     python tools/gen_nnmap_header.py --run25    (68 ms model NNMap/best_nnmap_model_run25.txt -> firmware/loaded_on_robot)
+     python tools/gen_nnmap_header.py --newest   (main model, 36 ms tick, NNMap/best_nnmap_model.txt -> firmware/loaded_on_robot;
+                                                  what loaded_on_robot runs since docs/results/nnmap_36ms)
 """
 import os
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SRC = os.path.join(ROOT, "NNMap", "best_nnmap_model.txt")
-OUT = os.path.join(ROOT, "firmware", "robot_fw", "nnmap_model.h")
-# Must match firmware/robot_fw/nnmap.h: K FI H1 H2 G1 G2 NO
+OUT = os.path.join(ROOT, "firmware", "shared_with_simulator", "nnmap_model.h")
+# Must match firmware/shared_with_simulator/nnmap.h: K FI H1 H2 G1 G2 NO
 SHAPE = (20, 4, 16, 16, 24, 16, 2)
 
 
@@ -33,9 +33,9 @@ def main():
     global SRC, OUT
     if "--run25" in sys.argv:
         SRC = os.path.join(ROOT, "NNMap", "best_nnmap_model_run25.txt")
-        OUT = os.path.join(ROOT, "firmware", "newest_firmware", "nnmap_model.h")
+        OUT = os.path.join(ROOT, "firmware", "loaded_on_robot", "nnmap_model.h")
     if "--newest" in sys.argv:
-        OUT = os.path.join(ROOT, "firmware", "newest_firmware", "nnmap_model.h")
+        OUT = os.path.join(ROOT, "firmware", "loaded_on_robot", "nnmap_model.h")
     nw = n_weights(*SHAPE)
     trained, w, mp = 0, [0.0] * nw, [1.0, 0.5, 0.01, 0.05]
     if os.path.exists(SRC):

@@ -207,7 +207,7 @@ def record_exe(label):
     exe = os.path.join(tune.WORK, "bin", f"record_{folder}_{tag}")
     src = os.path.join(C.ROOT, folder, "record.cpp")
     cmd = ["g++", "-std=c++17", "-O2"] + [f"-D{k}={v}" for k, v in sorted(defs.items())] + \
-          ["-I.", "-I" + os.path.join(C.ROOT, "firmware", "robot_fw"), src, "-o", exe]
+          ["-I.", "-I" + os.path.join(C.ROOT, "firmware", "shared_with_simulator"), src, "-o", exe]
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     return tune._build_if_changed(exe, tune._deps(folder, src), cmd, os.path.join(C.ROOT, folder))
 

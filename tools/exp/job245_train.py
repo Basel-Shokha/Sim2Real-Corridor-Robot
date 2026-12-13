@@ -83,7 +83,7 @@ def train_method(folder, tag, extra, gens):
 def bench_us(folder, model_text):
     exe = os.path.join(tune.WORK, "bin", f"fit_bench_{folder}")
     src = os.path.join(C.ROOT, "tools", "exp", "fit_bench.cpp")
-    tune._build_if_changed(exe, tune._deps(folder, src), ["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(C.ROOT, "firmware", "robot_fw"), src, "-o", exe],
+    tune._build_if_changed(exe, tune._deps(folder, src), ["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(C.ROOT, "firmware", "shared_with_simulator"), src, "-o", exe],
                            os.path.join(C.ROOT, folder))
     d = tune.workdir(folder, "bench", None, model_text)
     p = subprocess.run([exe, tune.MODEL[folder]], cwd=d, capture_output=True, text=True)

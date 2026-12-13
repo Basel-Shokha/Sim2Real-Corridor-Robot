@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate firmware/robot_fw/model_defaults.h from the trained model files (never copy numbers by hand).
+"""Generate firmware/shared_with_simulator/model_defaults.h from the trained model files (never copy numbers by hand).
 
 Sources (read-only):
   NN/best_robot_model.txt                      5-8-2 weights (66 numbers)
@@ -13,7 +13,7 @@ import math
 import os
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT = os.path.join(ROOT, "firmware", "robot_fw", "model_defaults.h")
+OUT = os.path.join(ROOT, "firmware", "shared_with_simulator", "model_defaults.h")
 
 
 def kv(path):
@@ -100,7 +100,7 @@ def main():
     hold_s = float(ep["tof_glitch_max_hold_s"]) if "tof_glitch_max_hold_s" in ep else int(ep.get("tof_glitch_max_hold_steps", "3")) * 0.05
     o.append(f"#define DEF_GLITCH_MAX_HOLD_S          {f(hold_s)}")
     o.append(f"#define DEF_SCAN_RESUME_S              {f(ep.get('scan_resume_s', '0.05'))}")
-    # Emergency manoeuvre (firmware/robot_fw/emergency.h): same keys and defaults as SimConfig.hpp.
+    # Emergency manoeuvre (firmware/shared_with_simulator/emergency.h): same keys and defaults as SimConfig.hpp.
     for key, name, dflt in (("emerg_on", "EMERG_ON", "1"), ("emerg_front_m", "EMERG_FRONT_M", "0.12"),
                             ("emerg_side_m", "EMERG_SIDE_M", "0.075"), ("emerg_stop_s", "EMERG_STOP_S", "0.10"),
                             ("emerg_back_speed", "EMERG_BACK_SPEED", "0.08"), ("emerg_turn_frac", "EMERG_TURN_FRAC", "0.6"),

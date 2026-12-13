@@ -139,7 +139,7 @@ def resimulate(a, mode, rows, data):
         raise SystemExit(f"--resim-track: no simulator for mode {mode}")
     d = os.path.join(ROOT, folder)
     exe = os.path.join(tempfile.gettempdir(), f"record_{folder}" + (".exe" if os.name == "nt" else ""))
-    subprocess.run(["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(ROOT, "firmware", "robot_fw"), "record.cpp", "-o", exe],
+    subprocess.run(["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(ROOT, "firmware", "shared_with_simulator"), "record.cpp", "-o", exe],
                    cwd=d, check=True)
     fwd = sorted(0.5 * (float(r["cmd_l"]) + float(r["cmd_r"])) for r in rows)
     top = a.resim_top or max(0.02, fwd[int(0.95 * (len(fwd) - 1))])

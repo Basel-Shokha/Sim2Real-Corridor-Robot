@@ -55,7 +55,7 @@ def _build_if_changed(exe, srcs, cmd, cwd):
 
 
 def _deps(folder, main_src):
-    fw = os.path.join(ROOT, "firmware", "robot_fw")
+    fw = os.path.join(ROOT, "firmware", "shared_with_simulator")
     return [main_src] + [os.path.join(ROOT, folder, f) for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".hpp")] \
         + [os.path.join(fw, f) for f in os.listdir(fw) if f.endswith(".h")]
 

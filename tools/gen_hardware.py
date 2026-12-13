@@ -5,7 +5,7 @@ Writes:
   NN/sim_config.txt, PID/sim_config.txt, LineFit/sim_config.txt
       Only the block between the BEGIN/END markers is rewritten; track selection and anything
       else outside the block is kept. Lengths are converted to metres.
-  firmware/robot_fw/config.h
+  firmware/shared_with_simulator/config.h
       Pins, geometry, ToF settings and wheel-PID defaults as #defines / constexpr.
 
 Run from the repository root (or anywhere):  python tools/gen_hardware.py
@@ -91,7 +91,7 @@ def derive_tof_poses(v, verbose=False):
 
 def wheel_gains(v):
     """Wheel PID gains for wheel_pid_period_ms, from the *_50ms values (Tom's units), with the same conversion
-    as firmware/robot_fw/wheel_pid.h ConvertGains: r = period/50; Kp/r, Ki, Kd/r^2, ff_gain/r."""
+    as firmware/shared_with_simulator/wheel_pid.h ConvertGains: r = period/50; Kp/r, Ki, Kd/r^2, ff_gain/r."""
     r = num(v, "wheel_pid_period_ms") / 50.0
     return {"wheel_kp": num(v, "wheel_kp_50ms") / r, "wheel_ki": num(v, "wheel_ki_50ms"),
             "wheel_kd": num(v, "wheel_kd_50ms") / (r * r), "wheel_ff_gain": num(v, "wheel_ff_gain_50ms") / r,
@@ -300,7 +300,7 @@ def main():
         write_sim_config(p, block)
         print("wrote", os.path.relpath(p, ROOT))
     write_builder()
-    fw = os.path.join(ROOT, "firmware", "robot_fw", "config.h")
+    fw = os.path.join(ROOT, "firmware", "shared_with_simulator", "config.h")
     os.makedirs(os.path.dirname(fw), exist_ok=True)
     with open(fw, "w", encoding="utf-8", newline="\n") as f:
         f.write(config_h(v, tags))

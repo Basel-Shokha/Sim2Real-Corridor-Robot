@@ -94,7 +94,7 @@ def xcorr_lag(a, b, dt, max_lag_s=0.6):
 
 
 def build(folder, src, out):
-    subprocess.run(["g++", "-std=c++17", "-O2", f"-D{DEF[folder]}", "-I.", "-I" + os.path.join(ROOT, "firmware", "robot_fw"),
+    subprocess.run(["g++", "-std=c++17", "-O2", f"-D{DEF[folder]}", "-I.", "-I" + os.path.join(ROOT, "firmware", "shared_with_simulator"),
                     src, "-o", out], cwd=os.path.join(ROOT, folder), check=True)
 
 

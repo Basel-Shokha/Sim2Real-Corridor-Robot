@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""link_bench.py - measure the robot links of firmware/newest_firmware: USB serial, WiFi (TCP 3333) and Bluetooth LE.
+"""link_bench.py - measure the robot links of firmware/loaded_on_robot: USB serial, WiFi (TCP 3333) and Bluetooth LE.
 
 For each link given:
   * command latency: N x "PING" -> "PONG ..." round trip (ms: median, p90, max);

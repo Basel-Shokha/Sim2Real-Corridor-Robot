@@ -42,7 +42,7 @@ def build_tilt():
     src = os.path.join(C.ROOT, "tools", "linefit_tilt", "tilt.cpp")
     os.makedirs(os.path.dirname(exe), exist_ok=True)
     return tune._build_if_changed(exe, tune._deps("LineFit", src),
-                                  ["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(C.ROOT, "firmware", "robot_fw"), src, "-o", exe],
+                                  ["g++", "-std=c++17", "-O2", "-I.", "-I" + os.path.join(C.ROOT, "firmware", "shared_with_simulator"), src, "-o", exe],
                                   os.path.join(C.ROOT, "LineFit"))
 
 

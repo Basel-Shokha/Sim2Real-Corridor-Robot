@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""robot_link.py - talk to robot_fw over USB serial or WiFi (TCP port 3333) with the firmware's command set,
+"""robot_link.py - talk to shared_with_simulator over USB serial or WiFi (TCP port 3333) with the firmware's command set,
 and stream its telemetry to a CSV log.
 
   python tools/robot_link.py --port COM3                       # USB, interactive

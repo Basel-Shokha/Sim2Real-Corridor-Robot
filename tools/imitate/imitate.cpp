@@ -12,9 +12,9 @@
 //               each tick, the data is aggregated and the network refitted, so it also learns to recover from the
 //               states it gets itself into. Writes a normal model file (NeuralBrain::Save format).
 //
-//   cd PID && g++ -O2 -std=c++17 -fopenmp -DIMITATE_COLLECT -I. -I../firmware/robot_fw ../tools/imitate/imitate.cpp -o collect
+//   cd PID && g++ -O2 -std=c++17 -fopenmp -DIMITATE_COLLECT -I. -I../firmware/shared_with_simulator ../tools/imitate/imitate.cpp -o collect
 //   ./collect data.csv [episodes_per_track]
-//   cd NN  && g++ -O2 -std=c++17 -fopenmp -DIMITATE_FIT -I. -I../firmware/robot_fw ../tools/imitate/imitate.cpp -o fit
+//   cd NN  && g++ -O2 -std=c++17 -fopenmp -DIMITATE_FIT -I. -I../firmware/shared_with_simulator ../tools/imitate/imitate.cpp -o fit
 //   ./fit data.csv out_model.txt [dagger_rounds]
 // tools/train.py NN --imitate runs both and then the GA from the result.
 #include "Robot.hpp"

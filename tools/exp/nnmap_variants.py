@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import tune  # noqa: E402
 
-FW = os.path.join(C.ROOT, "firmware", "robot_fw")
+FW = os.path.join(C.ROOT, "firmware", "shared_with_simulator")
 MODELS = os.path.join(C.RESULTS, "nnmap_models")
 HELD = []
 for t in ("hr_err_D", "hr_err_E", "hr_bend_l2", "hr_s2", "hr_long", "hr_narrow"):

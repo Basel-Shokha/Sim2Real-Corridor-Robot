@@ -1,5 +1,5 @@
 // fit_bench.cpp - compute time per control tick of a LineFit-type controller (JOB 2), single thread.
-// Build inside LineFit/ or LineFitHough/:  g++ -std=c++17 -O2 -I. -I../firmware/robot_fw ../tools/exp/fit_bench.cpp -o fit_bench
+// Build inside LineFit/ or LineFitHough/:  g++ -std=c++17 -O2 -I. -I../firmware/shared_with_simulator ../tools/exp/fit_bench.cpp -o fit_bench
 //   fit_bench MODEL [tracks a,b,c] [episodes per track]
 // 1. drives the model on the tracks (1x noise) and records every tick's controller inputs (filtered ToF, encoders);
 // 2. replays those inputs into a fresh controller and times Observe + Control (what the firmware runs per tick).
