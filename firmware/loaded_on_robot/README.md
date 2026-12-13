@@ -1,21 +1,21 @@
-# loaded_on_robot: the firmware to flash (constant cruise speed for PID / LineFit / LF-Hough / LF-RANSAC, plus NN-map and NN-LineFit)
+# loaded_on_robot: the firmware that was on the robot
 
-Formerly `robot_fw_run25_constspeed`. The older in-between versions (`robot_fw_run25`, `robot_fw_run25_nnmap`) were
-removed; they are in git history. Arduino IDE: open `loaded_on_robot/loaded_on_robot.ino`.
+This is the exact firmware that ran on our robot for every real run we recorded (28 Nov 2026, the loop and
+straight-corridor videos). How to flash and use it: [../README.md](../README.md).
 
-A copy of `firmware/robot_fw_run25_nnmap` (that folder is **unchanged**, it stays the build to flash for the as-designed
-controllers). This variant adds the constant-cruise-speed mode of `docs/results/constspeed`. Arduino IDE: open
-`loaded_on_robot.ino`. Use the same board, libraries and settings as run25_nnmap: ESP32 Dev Module, esp32 core 3.3.x,
-ESP32Encoder, Pololu VL53L1X and Adafruit SH110X.
+It has all 7 controllers (PID, LineFit, LineFit-Hough, LineFit-RANSAC, NN-LineFit, NN 5-8-2, NN-map), the robot values we
+measured on 28 Nov, the 36 ms control tick, and Bluetooth off (`USE_BLE 0`).
 
-## What changed against robot_fw_run25_nnmap
+## Notes from development
+
+### What changed against the earlier version
 
 **Constant speed (`speed_mode 1`, the default here)**
 * PID and LineFit drive at base = `v_min + speed_frac × (v_max − v_min)`.
 * PID: `v_l = base − turn`, `v_r = base + turn`.
 * LineFit / LF-Hough: no cos² slow-down and no front brake.
 * The emergency manoeuvre and STOP are unchanged.
-* With `speed_mode 0`, the as-designed speed laws come back (the same code as run25_nnmap).
+* With `speed_mode 0`, the as-designed speed laws come back (the same code as the earlier version).
 
 **Live WiFi parameters (NVS, web page / `SET`)**
 
