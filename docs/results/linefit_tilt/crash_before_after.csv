@@ -1,3 +1,0 @@
-variant,crash_0x,seed_std_0x,ci95_lo_0x,ci95_hi_0x,runs_0x,crash_1x,seed_std_1x,ci95_lo_1x,ci95_hi_1x,runs_1x,crash_2x,seed_std_2x,ci95_lo_2x,ci95_hi_2x,runs_2x,finish_s_1x,centre_mm_1x,jerk_1x
-before fix,35.23,0.35,33.24,37.27,2160,39.17,0.74,37.13,41.24,2160,65.74,1.46,63.71,67.71,2160,20.41,8.66,0.0605
-after fix,33.8,0.13,31.83,35.82,2160,37.82,0.58,35.8,39.89,2160,65.19,1.5,63.15,67.17,2160,20.26,9.43,0.0558
