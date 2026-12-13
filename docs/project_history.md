@@ -1,7 +1,10 @@
-# Straight_Wall_Project
+# Project history (development notes, Nov 2026)
+
+This was the main README while we worked on the project. It is kept as a record; paths in it may be older than the current folders. The current README is [../README.md](../README.md).
+
 
 > **Latest (6 Nov 2026):** real-robot fixes, run logging, no reversing, new narrow tracks: see
-> [`docs/journal_2026-11-05.md`](docs/journal_2026-11-05.md). Real run logs: [`docs/real_runs/`](docs/real_runs/).
+> [`docs/journal_2026-11-05.md`](journal_2026-11-05.md). Real run logs: [`docs/real_runs/`](real_runs/).
 
 Goal: start badly placed (rotated up to ±80°, off-centre), then drive the whole straight track
 **parallel to the walls** and **centred between them**, without being fooled by wall errors
@@ -11,9 +14,9 @@ The same simulator, tracks, noise model (`error_params.txt`) and reward drive th
 
 | Folder | Controller | What training chooses |
 |---|---|---|
-| [`NN/`](NN/) | 5-8-2 neural network (3 ToF + 2 encoder inputs → 2 wheel speeds) | 66 weights and biases |
-| [`PID/`](PID/) | PID on `err = left − right` (the ±45° side sensors) | Kp, Ki, Kd (optionally the cruise speed) |
-| [`LineFit/`](LineFit/) | Fits straight lines to the walls from odometry + ToF points; steers on heading and centre separately | k_heading, k_center, window |
+| [`NN/`](../NN/) | 5-8-2 neural network (3 ToF + 2 encoder inputs → 2 wheel speeds) | 66 weights and biases |
+| [`PID/`](../PID/) | PID on `err = left − right` (the ±45° side sensors) | Kp, Ki, Kd (optionally the cruise speed) |
+| [`LineFit/`](../LineFit/) | Fits straight lines to the walls from odometry + ToF points; steers on heading and centre separately | k_heading, k_center, window |
 
 All three are trained by the same genetic algorithm (`train.cpp`) on the same 12 straight tracks with the
 same reward, and tested by the same noise sweep (`benchmark.cpp`), so the comparison is like for like.
@@ -22,16 +25,16 @@ Each folder is self-contained: build and run it from inside that folder.
 ## Real robot (Nov 2026)
 
 - **Tracks**: all `.track` files and the track builder (`tracks/track_builder.html`) live in ONE shared folder, `tracks/` at the repository root; NN/, PID/ and LineFit/ read `../tracks/`. New narrow tracks: `python tools/gen_narrow_tracks.py`.
-- **[`robot_hardware.txt`](robot_hardware.txt)** is the single source of truth for pins, geometry, sensor poses,
+- **[`robot_hardware.txt`](../robot_hardware.txt)** is the single source of truth for pins, geometry, sensor poses,
   drive train and ToF settings (each value tagged MEASURED / DATASHEET / DERIVED / PLACEHOLDER / ASSUMED).
   `python tools/gen_hardware.py` writes every folder's `sim_config.txt` hardware block, `firmware/shared_with_simulator/config.h`
   and the embedded copy in `robot_hardware_builder.html` (which loads and saves that file).
 - The sim now uses the real outline (180 x 140 mm, rotating about an axle 40 mm from the rear), sensor rays
   starting at each sensor, a 4 cm ToF minimum range, real-encoder / motor-lag / ToF-latency models.
-  **[docs/hardware_audit.md](docs/hardware_audit.md)** lists every change and the benchmark of the existing models
+  **[docs/hardware_audit.md](hardware_audit.md)** lists every change and the benchmark of the existing models
   on the new geometry. In short: geometry alone is fine for NN and PID (2 of the 12 tracks are narrower
   than the robot's 31 cm turning circle), but a one-tick ToF latency breaks the current NN model.
-- **[firmware/](firmware/README.md)**: ESP32 firmware running NN, PID, LineFit and MANUAL on the robot, tunable over
+- **[firmware/](../firmware/README.md)**: ESP32 firmware running NN, PID, LineFit and MANUAL on the robot, tunable over
   WiFi / TCP / serial, with calibration routines. `tools/equiv/run_equiv.sh` proves the firmware's controllers
   match the simulator's bit for bit. `tools/robot_link.py` logs telemetry and `tools/log_to_replay.py` turns
   a real run into the same HTML replay as a simulated one.
@@ -48,7 +51,7 @@ ToF + encoders ─► NN / PID / LineFit (20 Hz) ─► wheel speeds ─► whee
 `wheel_model pid` in `error_params.txt` simulates that inner loop with the firmware's own PID code and a fitted
 DC-motor model (`MotorModel.hpp`; `tools/fit_motor.py`, `tools/wheelsim`); `wheel_model simple` (default until
 the motor is fitted) keeps the old first-order lag. See
-[docs/hardware_audit.md, section 6](docs/hardware_audit.md#6-two-control-loops-wheel_model-pid).
+[docs/hardware_audit.md, section 6](hardware_audit.md#6-two-control-loops-wheel_model-pid).
 
 ## Current results: the real robot in simulation (Nov 2026)
 
