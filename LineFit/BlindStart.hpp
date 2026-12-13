@@ -1,6 +1,6 @@
 // BlindStart.hpp - the start rule used while a controller has no corridor axis yet (Nov 28 2026).
 // Identical copies in LineFit/, LineFitHough/, PID/ and NNMap/ (like MotorModel.hpp); firmware port:
-// firmware/newest_firmware/controllers.h BlindStart.
+// firmware/loaded_on_robot/controllers.h BlindStart.
 //
 // Gap-aware steering error for the PID law on the two side readings:
 //   both readings plausible (< width_m + margin_m) -> err = left - right (the plain PID error);

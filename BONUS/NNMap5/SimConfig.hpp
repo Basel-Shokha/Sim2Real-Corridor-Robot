@@ -114,9 +114,9 @@ struct SimConfig {
     // After the emergency scan the robot drives straight at 0.15 m/s for this long before the controller
     // takes over again (was exactly one 50 ms tick).
     float scan_resume_s = 0.05f;
-    // Emergency manoeuvre (firmware/robot_fw/emergency.h): stop, reverse, steer away. error_params.txt keys.
+    // Emergency manoeuvre (firmware/shared_with_simulator/emergency.h): stop, reverse, steer away. error_params.txt keys.
     int emerg_on = 1;
-    // Output smoothing (firmware/robot_fw/steer_smooth.h)
+    // Output smoothing (firmware/shared_with_simulator/steer_smooth.h)
     int steer_smooth = 1;
     float steer_tau_s = 0.10f, steer_turn_accel = 0.6f, steer_lin_accel = 0.5f, steer_max_step = 0.01f;
     // Reward (train.cpp): weight of the wheel-command change penalty (was a fixed 5)
@@ -126,7 +126,7 @@ struct SimConfig {
     float spawn_margin_m = 0.010f, spawn_heading_min_frac = 0.33f;
     float emerg_front_m = 0.12f, emerg_side_m = 0.075f, emerg_stop_s = 0.10f, emerg_back_speed = 0.08f;
     float emerg_turn_frac = 0.6f, emerg_back_m = 0.06f, emerg_turn_max_rad = 0.35f, emerg_max_s = 1.5f;
-    // Side-wall reflex (firmware/robot_fw/reflex.h), benchmark only.
+    // Side-wall reflex (firmware/shared_with_simulator/reflex.h), benchmark only.
     int reflex_on = 0;
     float reflex_trigger_m = 0.09f, reflex_halt_s = 0.10f, reflex_turn_deg = 45.0f, reflex_turn_speed = 0.08f;
     int slow_on = 0, slow_keep_turn = 0;

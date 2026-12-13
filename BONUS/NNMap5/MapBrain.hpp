@@ -5,7 +5,7 @@
 #include "SlotNet.hpp"  // experiment: one own small layer per point slot, no pooling (docs/results/nnslot)
 #else
 // MapBrain: the NN-map controller in the simulator. The network, the point map and the output mapping are
-// firmware/robot_fw/nnmap.h (included, not copied), so the simulator runs the robot's code.
+// firmware/shared_with_simulator/nnmap.h (included, not copied), so the simulator runs the robot's code.
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include "nnmap5.h"  // BONUS: own copy with 5 sensors (S = 5), not the firmware file

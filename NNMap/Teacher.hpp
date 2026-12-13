@@ -6,7 +6,7 @@
 // The network never copies its inputs, only its decisions (speed, turn rate) at the states the network reaches.
 #include "StraightGuide.hpp"
 #include "Raycast.hpp"
-#include "../firmware/robot_fw/steer_smooth.h"
+#include "../firmware/shared_with_simulator/steer_smooth.h"
 #include <vector>
 #include <algorithm>
 #include <cmath>

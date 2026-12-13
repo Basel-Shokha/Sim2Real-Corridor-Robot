@@ -2,9 +2,9 @@
 #include "Types.hpp"
 #include "Raycast.hpp"
 #include "MotorModel.hpp"
-#include "../firmware/robot_fw/emergency.h"
-#include "../firmware/robot_fw/steer_smooth.h"
-#include "../firmware/robot_fw/reflex.h"
+#include "../firmware/shared_with_simulator/emergency.h"
+#include "../firmware/shared_with_simulator/steer_smooth.h"
+#include "../firmware/shared_with_simulator/reflex.h"
 #include "PidController.hpp"
 #include <vector>
 #include <algorithm>
@@ -14,7 +14,7 @@
 
 enum class RobotState {
     NAVIGATING,
-    EMERG_STOP,     // emergency: standing still (firmware/robot_fw/emergency.h)
+    EMERG_STOP,     // emergency: standing still (firmware/shared_with_simulator/emergency.h)
     EMERG_REVERSE   // emergency: reversing, nose turning away from the closer wall
 };
 
@@ -398,7 +398,7 @@ struct Robot {
                 scan_rotation_accum += (enc_r - enc_l) / brain.hw.track_width * SIMULATION_DT;
         }
 
-        // Emergency manoeuvre (firmware/robot_fw/emergency.h, the SAME code as on the robot): stop, then
+        // Emergency manoeuvre (firmware/shared_with_simulator/emergency.h, the SAME code as on the robot): stop, then
         // reverse while turning the nose away from the closer wall. Replaces the spin-in-place scan, which
         // needs a 313 mm wide corridor; the real ones are 200-250 mm.
         emergency.p.enabled = cfg.emerg_on; emergency.p.front_m = cfg.emerg_front_m; emergency.p.side_m = cfg.emerg_side_m;

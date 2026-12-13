@@ -11,7 +11,7 @@
 #include "Types.hpp"
 #include "SimConfig.hpp"
 #include "LineFitCore.hpp"
-#include "../firmware/robot_fw/nnmap.h"
+#include "../firmware/shared_with_simulator/nnmap.h"
 #include <cmath>
 #include <fstream>
 #include <iostream>

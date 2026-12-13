@@ -18,7 +18,7 @@
 // Output mapping, training (imitation / DAgger, then evolution strategies) and the map itself are NN-map's.
 #include "Types.hpp"
 #include "SimConfig.hpp"
-#include "../firmware/robot_fw/nnmap.h"
+#include "../firmware/shared_with_simulator/nnmap.h"
 #include <cmath>
 #include <fstream>
 #include <iostream>

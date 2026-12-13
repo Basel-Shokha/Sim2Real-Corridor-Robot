@@ -5,7 +5,7 @@
 //     -> wheel PID (firmware code, fw::WheelPid, every wheel_pid_period_ms) -> PWM
 //     -> DC motor model (below)                    -> wheel speed -> encoder ticks (quantised)
 //
-// The wheel PID is NOT a copy: it is firmware/robot_fw/wheel_pid.h, the file the ESP32 runs.
+// The wheel PID is NOT a copy: it is firmware/shared_with_simulator/wheel_pid.h, the file the ESP32 runs.
 // Identical in NN/, PID/, LineFit/.
 //
 // Motor model, per wheel, first order:
@@ -18,7 +18,7 @@
 // these as long as it is not clamped). The ground speed is w * slip * wheel_scale (diameter / calibration
 // error and slip, which the encoder cannot see).
 #include "SimConfig.hpp"
-#include "../../firmware/robot_fw/wheel_pid.h"
+#include "../../firmware/shared_with_simulator/wheel_pid.h"
 #include <cmath>
 #include <algorithm>
 

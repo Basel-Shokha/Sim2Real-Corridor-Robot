@@ -1,6 +1,6 @@
 #pragma once
 // Gradient training of the NN-map network (imitation / DAgger stage), simulator only. The forward pass here is
-// nnmap::Forward (firmware/robot_fw/nnmap.h) with its intermediate values kept; GradCheck() in train.cpp compares
+// nnmap::Forward (firmware/shared_with_simulator/nnmap.h) with its intermediate values kept; GradCheck() in train.cpp compares
 // the gradient with finite differences.
 #include "MapBrain.hpp"
 #include <algorithm>
