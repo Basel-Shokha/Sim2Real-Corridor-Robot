@@ -1,5 +1,0 @@
-controller linefit
-k_heading 0.671177
-k_center 5.50517
-window 45.664
-track_width 0.12
