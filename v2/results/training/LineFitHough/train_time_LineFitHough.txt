@@ -1,1 +1,0 @@
-LineFitHough: training wall time 284.7 min on 4 CPU threads (grid 106.3 min, 648 points; GA 30 generations, 3 checkpoints, stopped by: max 30 generations); winner: GA checkpoint gen 30: 1x 30.3 % 2x 39.0 % (train 1x 31.0, held-out 1x 0.0), centre 12.0 mm, finish 34.9 s

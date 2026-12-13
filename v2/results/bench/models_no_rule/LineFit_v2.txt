@@ -1,7 +1,0 @@
-controller linefit
-k_heading 0.512188
-k_center 3.57768
-window_m 0.373186
-const_speed 1
-min_fit_spread_m 0.12
-track_width 0.118

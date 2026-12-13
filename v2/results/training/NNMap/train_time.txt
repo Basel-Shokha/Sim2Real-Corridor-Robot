@@ -1,1 +1,0 @@
-NNMap: wall time 421.0 min on 4 CPU threads (DAgger + ES 7200 s); chosen: dagger (8.0 % at 1x on the selection run)

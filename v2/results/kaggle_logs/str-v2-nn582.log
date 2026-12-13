@@ -1,7 +1,0 @@
-collected 1420008 PID samples from 87 tracks x 20 episodes -> /tmp/v2_tune_work/PID/v2_nn_collect/imitate_data.csv
-round 0: 1420008 PID samples, fit mse 0.01517
-DAgger round 1: network drove 1392 runs, 632 crashed (45 %); +921453 labels -> 2341461, fit mse 0.01408
-DAgger round 2: network drove 1392 runs, 604 crashed (43 %); +1060529 labels -> 3401990, fit mse 0.01294
-DAgger round 3: network drove 1392 runs, 606 crashed (44 %); +1052847 labels -> 4454837, fit mse 0.01207
-wrote /tmp/v2_tune_work/NN/v2_nn_imit/imit.txt
-NN582: wall time 193.8 min on 4 CPU threads (imitation + 2 GA runs of 60 generations, 94 + 97 min); chosen: GA from v1 model (32.5 % at 1x on the selection run)
