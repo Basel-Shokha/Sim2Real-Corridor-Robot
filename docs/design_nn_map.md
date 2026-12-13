@@ -1,7 +1,7 @@
 # Design: "NN-map" controller - a network that sees the track drawn by its own sensors
 
 Status: **built** (6 Nov 2026, folder [`NNMap/`](../NNMap/README.md)); training results in
-[`docs/journal_2026-11-05.md`](journal_2026-11-05.md). Idea by Nicole: instead of only the three current readings,
+the Nov 2026 development notes ([project_history.md](project_history.md)). Idea by Nicole: instead of only the three current readings,
 give the network the last ~20 readings of each sensor as points on a map whose origin (0,0) is the car, so it "sees"
 the track.
 

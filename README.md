@@ -89,7 +89,5 @@ sh tools/fwcheck/run.sh
 | `robot_hardware.txt` | every measured value of our robot (geometry, motors, sensors) |
 | `docs/results/` | the raw results behind the numbers in the report |
 | `docs/project_history.md` | our development notes |
-| `calib/` | calibration measurements of the motors |
-| `kaggle/`, `gpu/` | the scripts we used to train on Kaggle |
-| `BONUS/` | a side experiment: the same robot with 5 sensors |
+| `kaggle/` | the script we used to train on Kaggle |
 | `report/` | the final report |

@@ -3,8 +3,7 @@
 This was the main README while we worked on the project. It is kept as a record; paths in it may be older than the current folders. The current README is [../README.md](../README.md).
 
 
-> **Latest (6 Nov 2026):** real-robot fixes, run logging, no reversing, new narrow tracks: see
-> [`docs/journal_2026-11-05.md`](journal_2026-11-05.md). Real run logs: [`docs/real_runs/`](real_runs/).
+> **Latest (6 Nov 2026):** real-robot fixes, run logging, no reversing, new narrow tracks: see the notes below.
 
 Goal: start badly placed (rotated up to ±80°, off-centre), then drive the whole straight track
 **parallel to the walls** and **centred between them**, without being fooled by wall errors
