@@ -30,7 +30,7 @@ say(sh("nvidia-smi --query-gpu=name,memory.total --format=csv,noheader").stdout.
 say(sh("nproc").stdout.strip() + " CPU cores")
 sc = "/kaggle/working/sc"
 os.makedirs(sc, exist_ok=True)
-r = sh("cd NN && g++ -std=c++17 -O2 -I. -I../firmware/robot_fw ../gpu/scenarios.cpp -o /kaggle/working/scen")
+r = sh("cd NN && g++ -std=c++17 -O2 -I. -I../firmware/shared_with_simulator ../gpu/scenarios.cpp -o /kaggle/working/scen")
 say(r.stderr[-2000:])
 say(sh(f"cd NN && /kaggle/working/scen {sc} --tracks all --trials 20 --mults 0,1").stdout.strip())
 

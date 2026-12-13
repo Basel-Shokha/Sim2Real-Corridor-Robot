@@ -69,6 +69,6 @@ jobs:
           mkdir -p docs/results/narrow && cp -r "$R/narrow/." docs/results/narrow/
           python tools/gen_fw_models.py
           cp out/*.log docs/results/narrow/kaggle_run.log 2>/dev/null || true
-          git add -A PID NN LineFit NNMap docs/results firmware/robot_fw/model_defaults.h firmware/robot_fw/nnmap_model.h
+          git add -A PID NN LineFit NNMap docs/results firmware/shared_with_simulator/model_defaults.h firmware/shared_with_simulator/nnmap_model.h
           git commit -m "Kaggle training run: models, benchmark, firmware defaults" || echo "nothing new"
           git push -f origin kaggle-results-${{ github.event.inputs.notebook }}
