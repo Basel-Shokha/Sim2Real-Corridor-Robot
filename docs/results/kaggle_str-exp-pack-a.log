@@ -1,8 +1,0 @@
-  hp: grid best k_heading 1.0 k_center 3.5 window 0.3 m: 35.6 % (1x, train, seed 7)
-  hp: GA checkpoint 35.8 %
-turn = k_heading * e (current): 0x 35.9 ± 0.4 %, 1x 39.5 ± 0.6 %, 2x 65.0 ± 2.0 % | finish 1x 20.4 s {'grid_best': 35.55555555555556, 'ga': 35.833333333333336, 'chose': 'grid', 'minutes': 27.9, 'model': 'k_heading 1 k_center 3.5 window_m 0.3 track_width 0.1242'}
-wrote docs/results/linefit_heading_pid/heading_pid.csv
-  hpid: grid best k_heading 1.0 k_center 6.0 window 0.3 m: 36.4 % (1x, train, seed 7)
-  hpid: GA checkpoint 38.6 %
-turn = PID(e): 0x 33.2 ± 0.3 %, 1x 39.5 ± 1.4 %, 2x 65.8 ± 1.1 % | finish 1x 20.8 s {'grid_best': 36.388888888888886, 'ga': 38.611111111111114, 'chose': 'grid', 'minutes': 28.4, 'model': 'k_heading 1 k_center 6 window_m 0.3 track_width 0.1242 ki_heading 0.1 kd_heading 0.02'}
-wrote docs/results/linefit_heading_pid/heading_pid.csv
